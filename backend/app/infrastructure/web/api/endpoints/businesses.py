@@ -8,7 +8,7 @@ from sqlalchemy import select, func, cast, String
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
-from app.infrastructure.web.api.deps import get_current_user
+from app.infrastructure.web.api.deps import get_current_user, require_owner_or_admin
 from app.infrastructure.database.models.user import User
 from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.business_user import BusinessUser, BusinessRole
@@ -25,12 +25,25 @@ router = APIRouter()
 async def create_business(
     business_in: BusinessCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_owner_or_admin)
 ):
+    # Obtener negocios activos previos del OWNER antes de crear el nuevo,
+    # para asignar automáticamente a encargados que tenían acceso a todos los negocios.
+    prev_biz_stmt = (
+        select(BusinessUser.business_id)
+        .join(Business, Business.id == BusinessUser.business_id)
+        .where(
+            BusinessUser.user_id == current_user.id,
+            BusinessUser.role == BusinessRole.OWNER,
+            Business.is_active == True,
+        )
+    )
+    prev_owner_biz_ids = set((await db.execute(prev_biz_stmt)).scalars().all())
+
     # 1. Crear el negocio
     db_business = Business(**business_in.model_dump())
     db.add(db_business)
-    await db.flush()  # Para obtener el ID generado sin commitear aÃºn
+    await db.flush()  # Para obtener el ID generado sin commitear aún
 
     # 2. Asociar el usuario actual como OWNER del negocio
     business_user = BusinessUser(
@@ -39,6 +52,25 @@ async def create_business(
         role=BusinessRole.OWNER
     )
     db.add(business_user)
+
+    # 3. Auto-asignar a encargados (EMPLOYEE) que tenían acceso a todos los negocios previos de este OWNER
+    if prev_owner_biz_ids:
+        emp_stmt = select(BusinessUser.user_id, BusinessUser.business_id).where(
+            BusinessUser.business_id.in_(prev_owner_biz_ids),
+            BusinessUser.role == BusinessRole.EMPLOYEE,
+        )
+        emp_rows = (await db.execute(emp_stmt)).all()
+        emp_to_biz: dict[uuid.UUID, set[uuid.UUID]] = {}
+        for uid, bid in emp_rows:
+            emp_to_biz.setdefault(uid, set()).add(bid)
+
+        for emp_uid, assigned_bids in emp_to_biz.items():
+            if assigned_bids == prev_owner_biz_ids:
+                db.add(BusinessUser(
+                    user_id=emp_uid,
+                    business_id=db_business.id,
+                    role=BusinessRole.EMPLOYEE,
+                ))
     
     await db.commit()
     await db.refresh(db_business)
@@ -73,7 +105,7 @@ async def get_consolidated_report(
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_owner_or_admin)
 ):
     now = datetime.now()
     parsed_start = None

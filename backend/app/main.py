@@ -96,11 +96,16 @@ import subprocess
 import datetime
 import urllib.parse
 import os
-from fastapi import BackgroundTasks
+from fastapi import BackgroundTasks, Depends
 from fastapi.responses import FileResponse
+from app.infrastructure.web.api.deps import require_owner_or_admin
+from app.infrastructure.database.models.user import User
 
 @app.post("/api/v1/system/backup")
-def create_backup(background_tasks: BackgroundTasks):
+async def create_backup(
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(require_owner_or_admin),
+):
     try:
         # postgresql+asyncpg://user:password@host:port/dbname
         db_url_parsed = urllib.parse.urlparse(settings.DATABASE_URL)
@@ -128,8 +133,7 @@ def create_backup(background_tasks: BackgroundTasks):
             "-f", filename
         ]
         
-        # Run synchronously to allow download
-        subprocess.run(cmd, env=env, check=True, capture_output=True)
+        await asyncio.to_thread(subprocess.run, cmd, env=env, check=True, capture_output=True)
         
         # Optionally schedule a background task to delete the file after some time, or let container restart handle it
         def cleanup_file():

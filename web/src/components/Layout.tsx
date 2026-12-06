@@ -3,7 +3,7 @@ import { Outlet, useNavigate, Link, useLocation } from 'react-router-dom';
 import { useBusinessStore } from '../store/businessStore';
 import { useAuthStore } from '../store/authStore';
 import apiClient from '../api/client';
-import { LogOut, ChevronDown, Store, Package, ShoppingCart, Users, Tag, FolderTree, Truck, LayoutDashboard, Settings, Sun, Moon, Undo2 } from 'lucide-react';
+import { LogOut, ChevronDown, Store, Package, ShoppingCart, Users, Tag, FolderTree, Truck, LayoutDashboard, Settings, Sun, Moon, Undo2, Search } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 interface Business {
@@ -130,6 +130,7 @@ export default function Layout() {
             {sidebarOpen ? 'Inventario' : '•••'}
           </div>
           <NavItem to="/products" icon={Package} label="Productos" />
+          <NavItem to="/availability" icon={Search} label="Disponibilidad Global" />
           <NavItem to="/categories" icon={FolderTree} label="Categorías" />
           <NavItem to="/brands" icon={Tag} label="Marcas" />
           

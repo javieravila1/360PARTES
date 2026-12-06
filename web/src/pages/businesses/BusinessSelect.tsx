@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { useBusinessStore } from '../../store/businessStore';
-import { Store, Plus, Edit2, Trash2, LogOut, BarChart3 } from 'lucide-react';
+import { Store, Plus, Edit2, Trash2, LogOut, BarChart3, Search, Users, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useAuthStore } from '../../store/authStore';
 import ConsolidatedReportModal from '../../components/ConsolidatedReportModal';
+import StaffManagementSection from '../../components/StaffManagementSection';
 
 interface Business {
   id: string;
@@ -31,6 +32,7 @@ export default function BusinessSelect() {
   const [deletingBusiness, setDeletingBusiness] = useState<Business | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
+  const [showStaffModal, setShowStaffModal] = useState(false);
 
   const fetchBusinesses = async () => {
     try {
@@ -89,7 +91,21 @@ export default function BusinessSelect() {
             <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100 mb-1">Mis Negocios</h1>
             <p className="text-slate-600 dark:text-slate-300">¿Qué negocio quieres administrar?</p>
           </div>
-          <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+            <button 
+              onClick={() => navigate('/availability')}
+              className="flex-1 sm:flex-none flex items-center justify-center text-emerald-700 dark:text-emerald-400 hover:text-white hover:bg-emerald-600 dark:hover:bg-emerald-600 font-semibold px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 shadow-sm transition cursor-pointer"
+              title="Consultar disponibilidad de stock de todos los negocios sin entrar a cada uno"
+            >
+              <Search size={18} className="mr-2" /> Disponibilidad General
+            </button>
+            <button 
+              onClick={() => setShowStaffModal(true)}
+              className="flex-1 sm:flex-none flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-white hover:bg-slate-800 dark:hover:bg-slate-700 font-semibold px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm transition cursor-pointer"
+              title="Crear y gestionar cuentas de encargados (solo consulta)"
+            >
+              <Users size={18} className="mr-2" /> Encargados
+            </button>
             <button 
               onClick={() => setShowReportModal(true)}
               className="flex-1 sm:flex-none flex items-center justify-center text-indigo-600 dark:text-indigo-400 hover:text-white hover:bg-indigo-600 dark:hover:bg-indigo-600 font-semibold px-4 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 shadow-sm transition cursor-pointer"
@@ -214,6 +230,27 @@ export default function BusinessSelect() {
           }
         }}
       />
+
+      {showStaffModal && (
+        <div
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          onClick={() => setShowStaffModal(false)}
+        >
+          <div
+            className="w-full max-w-3xl max-h-[90vh] overflow-y-auto relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setShowStaffModal(false)}
+              className="absolute top-4 right-4 z-10 p-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-500 hover:text-slate-800 dark:text-slate-300"
+              title="Cerrar"
+            >
+              <X size={18} />
+            </button>
+            <StaffManagementSection />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -135,12 +135,76 @@ class _BusinessSelectScreenState extends ConsumerState<BusinessSelectScreen> {
       appBar: AppBar(
         title: const Text('Mis Negocios', style: TextStyle(fontWeight: FontWeight.bold)),
         centerTitle: false,
+        actions: [
+          IconButton(
+            tooltip: 'Disponibilidad global',
+            icon: const Icon(PhosphorIconsRegular.magnifyingGlass),
+            onPressed: () => context.push('/availability'),
+          ),
+          IconButton(
+            tooltip: 'Encargados',
+            icon: const Icon(PhosphorIconsRegular.users),
+            onPressed: () => context.push('/staff'),
+          ),
+        ],
       ),
       body: _isLoading 
         ? const Center(child: CircularProgressIndicator())
         : ListView(
             padding: const EdgeInsets.all(16).copyWith(bottom: 100),
             children: [
+              // Acceso rápido a Disponibilidad General fuera de los negocios
+              Card(
+                margin: const EdgeInsets.only(bottom: 20),
+                color: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.35) : const Color(0xFFECFDF5),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(
+                    color: isDark ? const Color(0xFF059669).withValues(alpha: 0.5) : const Color(0xFFA7F3D0),
+                  ),
+                ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => context.push('/availability'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF059669).withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(PhosphorIconsRegular.magnifyingGlass, color: Color(0xFF059669), size: 24),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Disponibilidad General',
+                                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Consulta stock y precios de todos los negocios sin entrar a cada uno',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isDark ? const Color(0xFFA7F3D0) : const Color(0xFF065F46),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(PhosphorIconsRegular.caretRight, color: Color(0xFF059669)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
               const Text('¿Qué negocio quieres administrar?', style: TextStyle(fontSize: 16, color: Colors.grey)),
               const SizedBox(height: 16),
               ..._businesses.map((item) {

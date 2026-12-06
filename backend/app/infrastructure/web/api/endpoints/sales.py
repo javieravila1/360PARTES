@@ -169,7 +169,8 @@ async def read_sales(
         out.append(s_dict)
     
     return out
-from pydantic import BaseModel
+
+from pydantic import BaseModel
 
 class ReturnItem(BaseModel):
     sale_detail_id: uuid.UUID

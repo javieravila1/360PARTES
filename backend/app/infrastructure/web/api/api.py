@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.infrastructure.web.api.endpoints import auth, businesses, brands, categories, products, sales, dashboard, payables, contacts, purchases, cash, files, debts
+from app.infrastructure.web.api.endpoints import auth, businesses, brands, categories, products, sales, dashboard, payables, contacts, purchases, cash, files, debts, catalog, staff
 
 api_router = APIRouter()
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
@@ -15,6 +15,8 @@ api_router.include_router(purchases.router, prefix="/purchases", tags=["purchase
 api_router.include_router(cash.router, prefix="/cash", tags=["cash"])
 api_router.include_router(files.router, prefix="/files", tags=["files"])
 api_router.include_router(debts.router, prefix="/debts", tags=["debts"])
+api_router.include_router(catalog.router, prefix="/catalog", tags=["catalog"])
+api_router.include_router(staff.router, prefix="/staff", tags=["staff"])
 
 
 

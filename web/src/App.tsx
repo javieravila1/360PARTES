@@ -21,13 +21,34 @@ import { useAuthStore } from './store/authStore';
 
 import Configuration from './pages/settings/Configuration';
 import Maintenance from './pages/Maintenance';
+import Availability from './pages/catalog/Availability';
 
 import { useState, useEffect } from 'react';
 
 // Protected Route Wrapper
-const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
+const ProtectedRoute = ({ children, adminOnly = false }: { children: React.ReactNode; adminOnly?: boolean }) => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
+  const userLoaded = useAuthStore((state) => state.userLoaded);
+  const fetchMe = useAuthStore((state) => state.fetchMe);
+
+  useEffect(() => {
+    if (isAuthenticated && !userLoaded) {
+      fetchMe();
+    }
+  }, [isAuthenticated, userLoaded, fetchMe]);
+
   if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!userLoaded && !user) {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center text-slate-500 dark:text-slate-400">
+        Verificando permisos...
+      </div>
+    );
+  }
+  if (adminOnly && user?.is_staff_only) {
+    return <Navigate to="/availability" replace />;
+  }
   return <>{children}</>;
 };
 
@@ -69,20 +90,27 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         
-        {/* Protected Routes without Layout */}
-        <Route path="/businesses" element={
+        {/* Consulta de disponibilidad (Encargados y Administradores) */}
+        <Route path="/availability" element={
           <ProtectedRoute>
+            <Availability />
+          </ProtectedRoute>
+        } />
+
+        {/* Protected Routes without Layout (Solo Administradores) */}
+        <Route path="/businesses" element={
+          <ProtectedRoute adminOnly>
             <BusinessSelect />
           </ProtectedRoute>
         } />
         <Route path="/businesses/new" element={
-          <ProtectedRoute>
+          <ProtectedRoute adminOnly>
             <BusinessCreate />
           </ProtectedRoute>
         } />
         
-        {/* Protected Routes with Layout */}
-        <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+        {/* Protected Routes with Layout (Solo Administradores) */}
+        <Route path="/" element={<ProtectedRoute adminOnly><Layout /></ProtectedRoute>}>
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="sales" element={<Sales />} />
           <Route path="purchases" element={<Purchases />} />

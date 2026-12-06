@@ -19,6 +19,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
   const setAuthenticated = useAuthStore((state) => state.setAuthenticated);
+  const fetchMe = useAuthStore((state) => state.fetchMe);
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema)
@@ -36,8 +37,13 @@ export default function Login() {
         }
       });
       setAuthenticated(true);
+      const me = await fetchMe();
       toast.success('Sesión iniciada correctamente');
-      navigate('/businesses');
+      if (me?.is_staff_only) {
+        navigate('/availability', { replace: true });
+      } else {
+        navigate('/businesses', { replace: true });
+      }
     } catch (error: any) {
       toast.error(error.response?.data?.detail || 'Error al iniciar sesión');
     }

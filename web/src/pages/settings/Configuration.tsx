@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import apiClient from '../../api/client';
 import { toast } from 'react-toastify';
 import { Database, Server, Settings2, Activity, HardDriveDownload, Key, Eye, EyeOff } from 'lucide-react';
+import StaffManagementSection from '../../components/StaffManagementSection';
 
 export default function Configuration() {
   const [backendStatus, setBackendStatus] = useState<'checking' | 'online' | 'offline'>('checking');
@@ -178,6 +179,9 @@ export default function Configuration() {
             Generar Backup (.dump)
           </button>
         </div>
+
+        {/* Staff / Encargados Management Card */}
+        <StaffManagementSection />
 
         {/* Change Security Card */}
         <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 md:col-span-2">

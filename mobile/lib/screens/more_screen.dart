@@ -8,6 +8,8 @@ import 'entity_list_screen.dart';
 import 'sales_history_screen.dart';
 import 'returns_screen.dart';
 import 'statistics_screen.dart';
+import 'availability_screen.dart';
+import 'staff_management_screen.dart';
 import '../widgets/form_widgets.dart';
 
 class MoreScreen extends ConsumerWidget {
@@ -76,13 +78,17 @@ class MoreScreen extends ConsumerWidget {
           const SizedBox(height: 24),
           _sectionLabel('CATÁLOGO', muted),
           _buildCardGroup(isDark: isDark, children: [
+            _item(context, isDark, icon: PhosphorIconsRegular.magnifyingGlass, title: 'Disponibilidad global', subtitle: 'Consulta stock en todos los negocios', onTap: () => open(const AvailabilityScreen())),
+            _divider(isDark),
             _item(context, isDark, icon: PhosphorIconsRegular.tag, title: 'Categorías', subtitle: 'Organiza tus productos', onTap: () => open(const EntityListScreen(entityType: EntityType.categories))),
             _divider(isDark),
             _item(context, isDark, icon: PhosphorIconsRegular.bookmarks, title: 'Marcas', subtitle: 'Gestiona las marcas', onTap: () => open(const EntityListScreen(entityType: EntityType.brands))),
           ]),
           const SizedBox(height: 24),
-          _sectionLabel('SEGURIDAD', muted),
+          _sectionLabel('EQUIPO Y SEGURIDAD', muted),
           _buildCardGroup(isDark: isDark, children: [
+            _item(context, isDark, icon: PhosphorIconsRegular.users, title: 'Encargados (Solo consulta)', subtitle: 'Crea y gestiona cuentas de ayudantes', onTap: () => open(const StaffManagementScreen())),
+            _divider(isDark),
             _item(context, isDark, icon: PhosphorIconsRegular.key, title: 'Cambiar contraseña', subtitle: 'Actualiza tu clave de acceso', onTap: () => _showChangePasswordDialog(context, ref)),
           ]),
           const SizedBox(height: 24),

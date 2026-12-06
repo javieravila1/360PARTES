@@ -7,6 +7,8 @@ import '../screens/forgot_password_screen.dart';
 import '../screens/reset_password_screen.dart';
 import '../screens/main_navigation_screen.dart';
 import '../screens/business_select_screen.dart';
+import '../screens/availability_screen.dart';
+import '../screens/staff_management_screen.dart';
 import '../providers/businesses_provider.dart';
 import '../screens/product_form_screen.dart';
 import '../screens/sales_history_screen.dart';
@@ -24,11 +26,22 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isForgot = state.matchedLocation == '/forgot-password';
       final isReset = state.matchedLocation == '/reset-password';
       final isBusinessSelect = state.matchedLocation == '/businesses';
+      final isAvailability = state.matchedLocation == '/availability';
+      final isStaffMgmt = state.matchedLocation == '/staff';
       final isAuthRoute = isLoggingIn || isForgot || isReset;
 
       if (!isAuth && !isAuthRoute) return '/login';
+
+      // Rol Encargado (solo lectura de disponibilidad): restringir exclusivamente a /availability
+      if (isAuth && authState.isStaffOnly) {
+        if (!isAvailability) return '/availability';
+        return null;
+      }
+
       if (isAuth && isAuthRoute) return '/businesses';
-      if (isAuth && currentBusiness == null && !isBusinessSelect) return '/businesses';
+      if (isAuth && currentBusiness == null && !isBusinessSelect && !isAvailability && !isStaffMgmt) {
+        return '/businesses';
+      }
 
       return null;
     },
@@ -55,6 +68,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/businesses',
         builder: (context, state) => const BusinessSelectScreen(),
+      ),
+      GoRoute(
+        path: '/availability',
+        builder: (context, state) => const AvailabilityScreen(),
+      ),
+      GoRoute(
+        path: '/staff',
+        builder: (context, state) => const StaffManagementScreen(),
       ),
       GoRoute(
         path: '/product-form',

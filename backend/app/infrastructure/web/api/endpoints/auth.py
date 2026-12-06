@@ -1,20 +1,22 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Response
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 from datetime import timedelta
 
 from app.core.database import get_db
 from app.core.security import verify_password, create_access_token, get_password_hash
 from app.core.config import settings
 from app.infrastructure.database.models.user import User
+from app.infrastructure.database.models.business import Business
+from app.infrastructure.database.models.business_user import BusinessUser, BusinessRole
 from app.application.dtos.user import UserCreate, UserResponse
 import random
 import string
 from datetime import datetime, timezone, timedelta
 from app.core.email import send_reset_pin_email
 from app.application.dtos.auth import Token, PasswordChange, EmailChange, ForgotPassword, ResetPassword
-from app.infrastructure.web.api.deps import get_current_user
+from app.infrastructure.web.api.deps import get_current_user, is_user_staff_only
 
 router = APIRouter()
 
@@ -24,7 +26,7 @@ async def login(
     db: AsyncSession = Depends(get_db),
     form_data: OAuth2PasswordRequestForm = Depends()
 ):
-    stmt = select(User).where(User.email == form_data.username.strip())
+    stmt = select(User).where(func.lower(User.email) == form_data.username.strip().lower())
     result = await db.execute(stmt)
     user = result.scalar_one_or_none()
     
@@ -63,6 +65,34 @@ async def logout(response: Response):
         secure=False
     )
     return {"message": "Logged out successfully"}
+
+@router.get("/me")
+async def read_current_user(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    stmt = (
+        select(BusinessUser.role)
+        .join(Business, Business.id == BusinessUser.business_id)
+        .where(BusinessUser.user_id == current_user.id, Business.is_active == True)
+    )
+    active_roles = (await db.execute(stmt)).scalars().all()
+    staff_only = await is_user_staff_only(db, current_user.id)
+    unique_roles = sorted({r.value if hasattr(r, "value") else str(r) for r in active_roles})
+
+    return {
+        "id": str(current_user.id),
+        "email": current_user.email,
+        "first_name": current_user.first_name,
+        "last_name": current_user.last_name,
+        "phone": current_user.phone,
+        "is_active": current_user.is_active,
+        "global_role": current_user.global_role.value if hasattr(current_user.global_role, "value") else str(current_user.global_role),
+        "is_staff_only": staff_only,
+        "can_manage_businesses": not staff_only,
+        "roles": unique_roles,
+        "businesses_count": len(active_roles),
+    }
 
 @router.post("/register", response_model=UserResponse)
 async def register(
@@ -140,7 +170,7 @@ async def forgot_password(
     data: ForgotPassword,
     db: AsyncSession = Depends(get_db)
 ):
-    stmt = select(User).where(User.email == data.email.strip())
+    stmt = select(User).where(func.lower(User.email) == data.email.strip().lower())
     result = await db.execute(stmt)
     user = result.scalar_one_or_none()
     
@@ -163,7 +193,7 @@ async def reset_password(
     data: ResetPassword,
     db: AsyncSession = Depends(get_db)
 ):
-    stmt = select(User).where(User.email == data.email.strip())
+    stmt = select(User).where(func.lower(User.email) == data.email.strip().lower())
     result = await db.execute(stmt)
     user = result.scalar_one_or_none()
     

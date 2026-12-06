@@ -64,7 +64,43 @@ async def get_current_business_id(
     
     if not bu:
         raise HTTPException(status_code=403, detail="Not enough permissions for this business")
+
+    if bu.role == BusinessRole.EMPLOYEE:
+        raise HTTPException(
+            status_code=403,
+            detail="Acceso restringido: tu rol de encargado solo permite consultar disponibilidad de productos"
+        )
         
     return business_uuid
+
+
+async def is_user_staff_only(db: AsyncSession, user_id: uuid.UUID) -> bool:
+    stmt = (
+        select(BusinessUser.role)
+        .join(Business, Business.id == BusinessUser.business_id)
+        .where(BusinessUser.user_id == user_id, Business.is_active == True)
+    )
+    roles = (await db.execute(stmt)).scalars().all()
+    if not roles:
+        # También verificar si tiene asignaciones aunque los negocios estén inactivos
+        all_roles = (
+            await db.execute(select(BusinessUser.role).where(BusinessUser.user_id == user_id))
+        ).scalars().all()
+        if not all_roles:
+            return False
+        return all(r == BusinessRole.EMPLOYEE for r in all_roles)
+    return all(r == BusinessRole.EMPLOYEE for r in roles)
+
+
+async def require_owner_or_admin(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+) -> User:
+    if await is_user_staff_only(db, current_user.id):
+        raise HTTPException(
+            status_code=403,
+            detail="Acceso restringido: solo administradores pueden realizar esta acción"
+        )
+    return current_user
 
 
