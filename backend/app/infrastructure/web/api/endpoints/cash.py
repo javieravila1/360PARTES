@@ -4,7 +4,7 @@ from typing import List, Optional
 import uuid
 
 from app.core.database import get_db
-from app.infrastructure.web.api.deps import get_current_business_id, get_current_user
+from app.infrastructure.web.api.deps import get_current_business_id, get_current_user, require_access
 from app.infrastructure.database.models.user import User
 from app.application.dtos.cash_dto import (
     CashSessionOpenDTO,
@@ -64,6 +64,7 @@ async def close_session(
 @router.get("/expenses", response_model=List[ExpenseResponseDTO])
 async def read_expenses(
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm=Depends(require_access("purchases_expenses", "expenses", "view")),
     service: CashService = Depends(get_cash_service)
 ):
     return await service.get_expenses(business_id)
@@ -73,6 +74,7 @@ async def create_expense(
     dto: ExpenseCreateDTO,
     business_id: uuid.UUID = Depends(get_current_business_id),
     current_user: User = Depends(get_current_user),
+    _perm=Depends(require_access("purchases_expenses", "expenses", "create")),
     service: CashService = Depends(get_cash_service)
 ):
     return await service.create_expense(business_id, current_user, dto)
@@ -82,6 +84,7 @@ async def update_expense(
     expense_id: uuid.UUID,
     dto: ExpenseUpdateDTO,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm=Depends(require_access("purchases_expenses", "expenses", "edit")),
     service: CashService = Depends(get_cash_service)
 ):
     try:
@@ -93,6 +96,7 @@ async def update_expense(
 async def delete_expense(
     expense_id: uuid.UUID,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm=Depends(require_access("purchases_expenses", "expenses", "delete")),
     service: CashService = Depends(get_cash_service)
 ):
     try:

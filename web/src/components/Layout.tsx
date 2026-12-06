@@ -3,7 +3,7 @@ import { Outlet, useNavigate, Link, useLocation } from 'react-router-dom';
 import { useBusinessStore } from '../store/businessStore';
 import { useAuthStore } from '../store/authStore';
 import apiClient from '../api/client';
-import { LogOut, ChevronDown, Store, Package, ShoppingCart, Users, Tag, FolderTree, Truck, LayoutDashboard, Settings, Sun, Moon, Undo2, Search } from 'lucide-react';
+import { LogOut, ChevronDown, Store, Package, ShoppingCart, Users, Tag, FolderTree, Truck, LayoutDashboard, Settings, Sun, Moon, Undo2, Search, Shield } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 interface Business {
@@ -18,6 +18,14 @@ export default function Layout() {
   const currentBusiness = useBusinessStore((state) => state.currentBusiness);
   const setCurrentBusiness = useBusinessStore((state) => state.setCurrentBusiness);
   const logout = useAuthStore((state) => state.logout);
+  const user = useAuthStore((state) => state.user);
+  const hasModule = useAuthStore((state) => state.hasModule);
+  const fetchMe = useAuthStore((state) => state.fetchMe);
+  const branding = user?.tenant_config?.branding;
+  const brandName = branding?.brand_name || '360PARTES';
+  const primaryColor = branding?.primary_color || '#4F46E5';
+  const itemPlural = branding?.item_label_plural || 'Productos';
+  const bizPlural = branding?.business_label_plural || 'Negocios';
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(() => {
@@ -61,6 +69,9 @@ export default function Layout() {
     
     const ws = new WebSocket(wsUrl);
     ws.onmessage = (event) => {
+      if (event.data === 'all') {
+        fetchMe();
+      }
       if (event.data === currentBusiness.id || event.data === "all") {
         window.dispatchEvent(new Event('db_updated'));
       }
@@ -108,39 +119,64 @@ export default function Layout() {
       <aside className={`${sidebarOpen ? 'w-72' : 'w-24'} floating-container flex flex-col hidden md:flex h-full overflow-hidden transition-all duration-300`}>
         <div className={`h-20 flex items-center border-b border-slate-100 dark:border-slate-700/50 ${sidebarOpen ? 'px-8' : 'justify-center'}`}>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-tr from-indigo-600 to-blue-500 text-white rounded-xl flex items-center justify-center font-black text-lg shadow-md flex-shrink-0 tracking-tighter">
-              360
+            <div
+              className="w-10 h-10 text-white rounded-xl flex items-center justify-center font-black text-base shadow-md flex-shrink-0 tracking-tighter overflow-hidden"
+              style={{ backgroundColor: primaryColor }}
+            >
+              {branding?.logo_url ? (
+                <img src={branding.logo_url} alt={brandName} className="w-full h-full object-cover" />
+              ) : (
+                brandName.substring(0, 3).toUpperCase()
+              )}
             </div>
             {sidebarOpen && (
-              <span className="font-bold text-xl tracking-tight text-slate-900 dark:text-white transition-opacity duration-300 whitespace-nowrap">
-                360<span className="text-indigo-600 dark:text-indigo-400">PARTES</span>
+              <span className="font-bold text-lg tracking-tight text-slate-900 dark:text-white transition-opacity duration-300 truncate">
+                {brandName}
               </span>
             )}
           </div>
         </div>
         
         <nav className="flex-1 overflow-y-auto py-6 scrollbar-hide overflow-x-hidden">
-          <div className={`text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3 ${sidebarOpen ? 'px-7' : 'text-center'}`}>
-            {sidebarOpen ? 'Principal' : '•••'}
-          </div>
-          <NavItem to="/dashboard" icon={LayoutDashboard} label="Dashboard" />
-          <NavItem to="/sales" icon={ShoppingCart} label="Ventas" />
+          {user?.is_superadmin && (
+            <div className="mb-4">
+              <NavItem to="/superadmin" icon={Shield} label="Panel SuperAdmin" />
+            </div>
+          )}
+
+          {(hasModule('dashboard') || hasModule('pos')) && (
+            <>
+              <div className={`text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3 ${sidebarOpen ? 'px-7' : 'text-center'}`}>
+                {sidebarOpen ? 'Principal' : '•••'}
+              </div>
+              {hasModule('dashboard') && <NavItem to="/dashboard" icon={LayoutDashboard} label="Dashboard" />}
+              {hasModule('pos') && <NavItem to="/sales" icon={ShoppingCart} label="Ventas" />}
+            </>
+          )}
           
-          <div className={`text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3 mt-8 ${sidebarOpen ? 'px-7' : 'text-center'}`}>
-            {sidebarOpen ? 'Inventario' : '•••'}
-          </div>
-          <NavItem to="/products" icon={Package} label="Productos" />
-          <NavItem to="/availability" icon={Search} label="Disponibilidad Global" />
-          <NavItem to="/categories" icon={FolderTree} label="Categorías" />
-          <NavItem to="/brands" icon={Tag} label="Marcas" />
+          {(hasModule('inventory') || hasModule('availability') || hasModule('categories') || hasModule('brands')) && (
+            <>
+              <div className={`text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3 mt-8 ${sidebarOpen ? 'px-7' : 'text-center'}`}>
+                {sidebarOpen ? 'Inventario' : '•••'}
+              </div>
+              {hasModule('inventory') && <NavItem to="/products" icon={Package} label={itemPlural} />}
+              {hasModule('availability') && <NavItem to="/availability" icon={Search} label="Disponibilidad Global" />}
+              {hasModule('categories') && <NavItem to="/categories" icon={FolderTree} label="Categorías" />}
+              {hasModule('brands') && <NavItem to="/brands" icon={Tag} label="Marcas" />}
+            </>
+          )}
           
-          <div className={`text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3 mt-8 ${sidebarOpen ? 'px-7' : 'text-center'}`}>
-            {sidebarOpen ? 'Gestión' : '•••'}
-          </div>
-          <NavItem to="/purchases" icon={Truck} label="Compras & Gastos" />
-          <NavItem to="/customers" icon={Users} label="Clientes" />
-          <NavItem to="/suppliers" icon={Store} label="Proveedores" />
-          <NavItem to="/returns" icon={Undo2} label="Devoluciones" />
+          {(hasModule('purchases_expenses') || hasModule('debts') || hasModule('customers') || hasModule('suppliers') || hasModule('returns')) && (
+            <>
+              <div className={`text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3 mt-8 ${sidebarOpen ? 'px-7' : 'text-center'}`}>
+                {sidebarOpen ? 'Gestión' : '•••'}
+              </div>
+              {(hasModule('purchases_expenses') || hasModule('debts')) && <NavItem to="/purchases" icon={Truck} label="Compras & Gastos" />}
+              {hasModule('customers') && <NavItem to="/customers" icon={Users} label="Clientes" />}
+              {hasModule('suppliers') && <NavItem to="/suppliers" icon={Store} label="Proveedores" />}
+              {hasModule('returns') && <NavItem to="/returns" icon={Undo2} label="Devoluciones" />}
+            </>
+          )}
         </nav>
         
         <div className="p-4">
@@ -212,7 +248,7 @@ export default function Layout() {
                   </div>
                   <div className="border-t border-slate-100 dark:border-slate-700/50 mt-1 p-2">
                     <Link to="/businesses" className="block px-4 py-2 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 rounded-xl transition-all text-sm font-bold text-center">
-                      Administrar Negocios
+                      Administrar {bizPlural}
                     </Link>
                   </div>
                 </div>

@@ -9,7 +9,7 @@ import uuid
 from decimal import Decimal
 
 from app.core.database import get_db
-from app.infrastructure.web.api.deps import get_current_business_id, get_current_user
+from app.infrastructure.web.api.deps import get_current_business_id, get_current_user, require_access
 from app.infrastructure.database.models.debt import Debt, DebtPayment
 
 router = APIRouter()
@@ -103,6 +103,7 @@ def serialize_debt(d: Debt) -> dict:
 async def list_debts(
     debt_type: Optional[str] = None,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm=Depends(require_access("debts", "debts", "view")),
     db: AsyncSession = Depends(get_db)
 ):
     conditions = [Debt.business_id == business_id]
@@ -123,6 +124,7 @@ async def list_debts(
 async def create_debt(
     data: CreateDebtDTO,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm=Depends(require_access("debts", "debts", "create")),
     db: AsyncSession = Depends(get_db)
 ):
     total = Decimal(str(data.total_amount))
@@ -157,6 +159,7 @@ async def add_payment(
     debt_id: uuid.UUID,
     data: CreateDebtPaymentDTO,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm=Depends(require_access("debts", "debts", "pay")),
     db: AsyncSession = Depends(get_db)
 ):
     result = await db.execute(
@@ -204,6 +207,7 @@ async def update_debt(
     debt_id: uuid.UUID,
     data: UpdateDebtDTO,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm=Depends(require_access("debts", "debts", "edit")),
     db: AsyncSession = Depends(get_db)
 ):
     result = await db.execute(
@@ -252,6 +256,7 @@ async def update_debt(
 async def delete_debt(
     debt_id: uuid.UUID,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm=Depends(require_access("debts", "debts", "delete")),
     db: AsyncSession = Depends(get_db)
 ):
     result = await db.execute(

@@ -4,7 +4,7 @@ from typing import List
 import uuid
 
 from app.core.database import get_db
-from app.infrastructure.web.api.deps import get_current_business_id
+from app.infrastructure.web.api.deps import get_current_business_id, require_access
 from app.application.dtos.contact_dto import CustomerCreate, CustomerResponse, CustomerUpdate, SupplierCreate, SupplierResponse, SupplierUpdate
 from fastapi import status
 from app.application.use_cases.contact_service import ContactService
@@ -25,6 +25,7 @@ async def read_customers(
 async def create_customer(
     customer_in: CustomerCreate,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm=Depends(require_access("customers", "customers", "create")),
     service: ContactService = Depends(get_contact_service)
 ):
     return await service.create_customer(business_id, customer_in)
@@ -34,6 +35,7 @@ async def update_customer(
     customer_id: uuid.UUID,
     customer_in: CustomerUpdate,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm=Depends(require_access("customers", "customers", "edit")),
     service: ContactService = Depends(get_contact_service)
 ):
     return await service.update_customer(business_id, customer_id, customer_in)
@@ -42,6 +44,7 @@ async def update_customer(
 async def delete_customer(
     customer_id: uuid.UUID,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm=Depends(require_access("customers", "customers", "delete")),
     service: ContactService = Depends(get_contact_service)
 ):
     await service.delete_customer(business_id, customer_id)
@@ -57,6 +60,7 @@ async def read_suppliers(
 async def create_supplier(
     supplier_in: SupplierCreate,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm=Depends(require_access("suppliers", "suppliers", "create")),
     service: ContactService = Depends(get_contact_service)
 ):
     return await service.create_supplier(business_id, supplier_in)
@@ -66,6 +70,7 @@ async def update_supplier(
     supplier_id: uuid.UUID,
     supplier_in: SupplierUpdate,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm=Depends(require_access("suppliers", "suppliers", "edit")),
     service: ContactService = Depends(get_contact_service)
 ):
     return await service.update_supplier(business_id, supplier_id, supplier_in)
@@ -74,6 +79,7 @@ async def update_supplier(
 async def delete_supplier(
     supplier_id: uuid.UUID,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm=Depends(require_access("suppliers", "suppliers", "delete")),
     service: ContactService = Depends(get_contact_service)
 ):
     await service.delete_supplier(business_id, supplier_id)

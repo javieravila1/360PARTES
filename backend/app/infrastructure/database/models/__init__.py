@@ -15,6 +15,7 @@ from app.infrastructure.database.models.debt import Debt, DebtPayment
 from app.infrastructure.database.models.expense import Expense
 from app.infrastructure.database.models.cash import CashSession
 from app.infrastructure.database.models.audit import AuditLog
+from app.infrastructure.database.models.tenant_config import TenantConfig
 
 __all__ = [
     "Base", "BaseModel", "User", "UserRoleGlobal", 
@@ -23,7 +24,7 @@ __all__ = [
     "InventoryMovement", "ProductBatch", "Customer", "Supplier", 
     "Sale", "SaleDetail", "Purchase", "PurchaseDetail",
     "AccountPayable", "Payment", "Debt", "DebtPayment", "Expense",
-    "CashSession", "AuditLog"
+    "CashSession", "AuditLog", "TenantConfig"
 ]
 
 

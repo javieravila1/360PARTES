@@ -27,6 +27,9 @@ final websocketProvider = Provider<WebSocketChannel?>((ref) {
           debounceTimer?.cancel();
           debounceTimer = Timer(const Duration(milliseconds: 300), () {
             if (disposed) return;
+            if (message.toString() == 'all') {
+              ref.read(authProvider.notifier).refreshProfile();
+            }
             ref.invalidate(availabilityProvider);
             if (!authState.isStaffOnly) {
               ref.invalidate(inventoryProvider);

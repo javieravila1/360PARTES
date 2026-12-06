@@ -1,23 +1,33 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'providers/auth_provider.dart';
 import 'router/app_router.dart';
 
 void main() {
   runApp(const ProviderScope(child: MyApp()));
 }
 
-ThemeData _buildTheme(Brightness brightness) {
+Color? _parseHexColor(String? hex) {
+  if (hex == null || hex.trim().isEmpty) return null;
+  final cleaned = hex.trim().replaceFirst('#', '');
+  if (cleaned.length != 6 && cleaned.length != 8) return null;
+  final full = cleaned.length == 6 ? 'FF$cleaned' : cleaned;
+  final val = int.tryParse(full, radix: 16);
+  return val != null ? Color(val) : null;
+}
+
+ThemeData _buildTheme(Brightness brightness, {Color? brandColor}) {
   final isDark = brightness == Brightness.dark;
   final bg = isDark ? const Color(0xFF0B1120) : const Color(0xFFF8FAFC);
   final surface = isDark ? const Color(0xFF111827) : Colors.white;
   final border = isDark ? const Color(0xFF273244) : const Color(0xFFE2E8F0);
-  final primary = isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B);
-  final onPrimary = isDark ? const Color(0xFF0F172A) : Colors.white;
+  final primary = brandColor ?? (isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B));
+  final onPrimary = primary.computeLuminance() > 0.55 ? const Color(0xFF0F172A) : Colors.white;
   final text = isDark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A);
 
   final scheme = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF1E293B),
+    seedColor: brandColor ?? const Color(0xFF1E293B),
     brightness: brightness,
   ).copyWith(
     primary: primary,
@@ -151,13 +161,19 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    final authState = ref.watch(authProvider);
+    final branding = authState.branding;
+    final brandName = branding['brand_name']?.toString();
+    final customHex = branding['primary_color']?.toString();
+    // Usar el color personalizado del dueño si es distinto al default genérico o si está autenticado
+    final brandColor = authState.isAuthenticated ? _parseHexColor(customHex) : null;
 
     return MaterialApp.router(
-      title: '360PARTES Mobile',
+      title: (brandName != null && brandName.isNotEmpty) ? brandName : '360PARTES Mobile',
       debugShowCheckedModeBanner: false,
       themeMode: ThemeMode.system,
-      theme: _buildTheme(Brightness.light),
-      darkTheme: _buildTheme(Brightness.dark),
+      theme: _buildTheme(Brightness.light, brandColor: brandColor),
+      darkTheme: _buildTheme(Brightness.dark, brandColor: brandColor),
       routerConfig: router,
     );
   }

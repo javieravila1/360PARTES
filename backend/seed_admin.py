@@ -1,7 +1,7 @@
 import asyncio
 from sqlalchemy import select
 from app.core.database import AsyncSessionLocal
-from app.infrastructure.database.models.user import User
+from app.infrastructure.database.models.user import User, UserRoleGlobal
 from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.business_user import BusinessUser, BusinessRole
 from app.core.security import get_password_hash
@@ -19,15 +19,21 @@ async def seed():
             user = User(
                 email=admin_email,
                 hashed_password=get_password_hash(admin_pass),
-                first_name="Admin",
-                last_name="User"
+                first_name="Super",
+                last_name="Admin",
+                global_role=UserRoleGlobal.SUPERADMIN,
             )
             db.add(user)
             await db.commit()
             await db.refresh(user)
-            print(f"User {admin_email} created successfully!")
+            print(f"SuperAdmin {admin_email} created successfully!")
         else:
-            print(f"User {admin_email} already exists!")
+            if user.global_role != UserRoleGlobal.SUPERADMIN:
+                user.global_role = UserRoleGlobal.SUPERADMIN
+                await db.commit()
+                print(f"User {admin_email} promoted to SUPERADMIN!")
+            else:
+                print(f"SuperAdmin {admin_email} already exists!")
 
         # Asegurar que el admin no se quede atascado si no hay negocios, pero dejar que el usuario cree su primer negocio.
         pass

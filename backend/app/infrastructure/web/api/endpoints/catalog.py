@@ -8,8 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
-from app.infrastructure.web.api.deps import get_current_user
-from app.infrastructure.database.models.user import User
+from app.infrastructure.web.api.deps import get_current_user, require_access
+from app.infrastructure.database.models.user import User, UserRoleGlobal
 from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.business_user import BusinessUser
 from app.infrastructure.database.models.product import Product
@@ -32,29 +32,36 @@ async def get_catalog_availability(
     search: Optional[str] = None,
     only_in_stock: bool = False,
     current_user: User = Depends(get_current_user),
+    _perm: User = Depends(require_access("availability")),
     db: AsyncSession = Depends(get_db),
 ):
     """
     Consulta de disponibilidad de productos de solo lectura (sin precios de costo).
-    Funciona tanto para Encargados (EMPLOYEE) como para Administradores (OWNER/ADMIN),
+    Funciona tanto para Encargados (EMPLOYEE) como para Administradores (OWNER/ADMIN) y SUPERADMIN,
     mostrando el stock real actualizado en tiempo real de uno o todos los negocios asignados.
     """
-    bu_stmt = (
-        select(BusinessUser)
-        .join(Business, Business.id == BusinessUser.business_id)
-        .where(
-            BusinessUser.user_id == current_user.id,
-            Business.is_active == True,
-        )
-        .options(selectinload(BusinessUser.business))
-    )
-    bu_rows = (await db.execute(bu_stmt)).scalars().all()
-
     allowed_businesses: dict[uuid.UUID, tuple[Business, str]] = {}
-    for bu in bu_rows:
-        if bu.business and bu.business.is_active:
-            role_val = bu.role.value if hasattr(bu.role, "value") else str(bu.role)
-            allowed_businesses[bu.business.id] = (bu.business, role_val)
+    if current_user.global_role == UserRoleGlobal.SUPERADMIN:
+        all_biz = (
+            await db.execute(select(Business).where(Business.is_active == True))
+        ).scalars().all()
+        for biz in all_biz:
+            allowed_businesses[biz.id] = (biz, "SUPERADMIN")
+    else:
+        bu_stmt = (
+            select(BusinessUser)
+            .join(Business, Business.id == BusinessUser.business_id)
+            .where(
+                BusinessUser.user_id == current_user.id,
+                Business.is_active == True,
+            )
+            .options(selectinload(BusinessUser.business))
+        )
+        bu_rows = (await db.execute(bu_stmt)).scalars().all()
+        for bu in bu_rows:
+            if bu.business and bu.business.is_active:
+                role_val = bu.role.value if hasattr(bu.role, "value") else str(bu.role)
+                allowed_businesses[bu.business.id] = (bu.business, role_val)
 
     if not allowed_businesses:
         return {

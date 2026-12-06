@@ -6,7 +6,7 @@ from typing import List, Optional
 import uuid
 
 from app.core.database import get_db
-from app.infrastructure.web.api.deps import get_current_business_id, get_current_user
+from app.infrastructure.web.api.deps import get_current_business_id, get_current_user, require_access
 from app.infrastructure.database.models.product import Product
 from app.infrastructure.database.models.brand import Brand
 from app.infrastructure.database.models.category import Category
@@ -97,6 +97,7 @@ async def create_product(
     product_in: ProductCreate,
     business_id: uuid.UUID = Depends(get_current_business_id),
     current_user: User = Depends(get_current_user),
+    _perm: User = Depends(require_access("inventory", "products", "create")),
     db: AsyncSession = Depends(get_db)
 ):
     data = product_in.model_dump(exclude={"extra_business_ids"})
@@ -191,6 +192,7 @@ async def create_product(
 @router.get("/", response_model=List[ProductResponse])
 async def read_products(
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm: User = Depends(require_access("inventory", "products", "view")),
     skip: int = 0,
     limit: Optional[int] = None,
     db: AsyncSession = Depends(get_db)
@@ -244,6 +246,7 @@ async def update_product(
     product_id: uuid.UUID,
     product_in: ProductUpdate,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm: User = Depends(require_access("inventory", "products", "edit")),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = select(Product).options(selectinload(Product.batches)).where(Product.id == product_id, Product.business_id == business_id)
@@ -269,6 +272,7 @@ async def update_product(
 async def delete_product(
     product_id: uuid.UUID,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm: User = Depends(require_access("inventory", "products", "delete")),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = select(Product).where(Product.id == product_id, Product.business_id == business_id)
@@ -295,6 +299,7 @@ async def increment_stock(
     data: StockIncrement,
     business_id: uuid.UUID = Depends(get_current_business_id),
     current_user: User = Depends(get_current_user),
+    _perm: User = Depends(require_access("inventory", "products", "adjust_stock")),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = select(Product).options(selectinload(Product.batches)).where(Product.id == product_id, Product.business_id == business_id)

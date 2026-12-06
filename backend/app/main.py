@@ -19,6 +19,7 @@ import app.infrastructure.database.models.cash
 import app.infrastructure.database.models.expense
 import app.infrastructure.database.models.inventory
 import app.infrastructure.database.models.debt
+import app.infrastructure.database.models.tenant_config
 
 from contextlib import asynccontextmanager
 
@@ -98,13 +99,14 @@ import urllib.parse
 import os
 from fastapi import BackgroundTasks, Depends
 from fastapi.responses import FileResponse
-from app.infrastructure.web.api.deps import require_owner_or_admin
+from app.infrastructure.web.api.deps import require_owner_or_admin, require_access
 from app.infrastructure.database.models.user import User
 
 @app.post("/api/v1/system/backup")
 async def create_backup(
     background_tasks: BackgroundTasks,
     current_user: User = Depends(require_owner_or_admin),
+    _perm: User = Depends(require_access("backups", "system", "backup")),
 ):
     try:
         # postgresql+asyncpg://user:password@host:port/dbname

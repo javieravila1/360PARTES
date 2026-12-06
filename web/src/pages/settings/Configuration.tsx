@@ -3,8 +3,11 @@ import apiClient from '../../api/client';
 import { toast } from 'react-toastify';
 import { Database, Server, Settings2, Activity, HardDriveDownload, Key, Eye, EyeOff } from 'lucide-react';
 import StaffManagementSection from '../../components/StaffManagementSection';
+import { useAuthStore } from '../../store/authStore';
 
 export default function Configuration() {
+  const hasModule = useAuthStore((s) => s.hasModule);
+  const hasPermission = useAuthStore((s) => s.hasPermission);
   const [backendStatus, setBackendStatus] = useState<'checking' | 'online' | 'offline'>('checking');
   const [isMaintenance, setIsMaintenance] = useState(false);
   const [passwords, setPasswords] = useState({ current: '', new: '' });
@@ -156,6 +159,7 @@ export default function Configuration() {
         </div>
 
         {/* Database Backup Card */}
+        {hasModule('backups') && hasPermission('system', 'backup') && (
         <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
           <div className="flex items-center gap-3 mb-6">
             <div className="p-3 bg-purple-50 dark:bg-purple-900/30 text-purple-600 rounded-xl">
@@ -179,9 +183,10 @@ export default function Configuration() {
             Generar Backup (.dump)
           </button>
         </div>
+        )}
 
         {/* Staff / Encargados Management Card */}
-        <StaffManagementSection />
+        {hasModule('staff') && hasPermission('staff', 'view') && <StaffManagementSection />}
 
         {/* Change Security Card */}
         <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 md:col-span-2">

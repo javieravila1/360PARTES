@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 import uuid
 
 from app.core.database import get_db
-from app.infrastructure.web.api.deps import get_current_business_id, get_current_user
+from app.infrastructure.web.api.deps import get_current_business_id, get_current_user, require_access
 from app.infrastructure.database.models.sale import Sale, SaleDetail
 from app.infrastructure.database.models.product import Product
 from app.infrastructure.database.models.expense import Expense
@@ -14,7 +14,7 @@ from app.infrastructure.database.models.debt import Debt
 from app.infrastructure.database.models.inventory import ProductBatch, InventoryMovement
 from app.infrastructure.database.models.purchase import Purchase, PurchaseDetail
 from app.infrastructure.database.models.contacts import Supplier
-from app.infrastructure.database.models.user import User
+from app.infrastructure.database.models.user import User, UserRoleGlobal
 from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.business_user import BusinessUser
 
@@ -53,6 +53,7 @@ async def get_dashboard_metrics(
     end_date: str = None,
     business_id: uuid.UUID = Depends(get_current_business_id),
     current_user: User = Depends(get_current_user),
+    _perm: User = Depends(require_access("dashboard", "reports", "view_dashboard")),
     db: AsyncSession = Depends(get_db)
 ):
     now = datetime.now()
@@ -230,12 +231,15 @@ async def get_dashboard_metrics(
     inventory_value = await _calculate_business_inventory_retail_value(db, business_id)
 
     # Costo Total de Inventario y Valor Comercial para cada negocio del usuario (Stock actual disponible)
-    stmt_user_businesses = (
-        select(Business)
-        .join(BusinessUser, Business.id == BusinessUser.business_id)
-        .where(BusinessUser.user_id == current_user.id, Business.is_active == True)
-        .order_by(Business.name)
-    )
+    if current_user.global_role == UserRoleGlobal.SUPERADMIN:
+        stmt_user_businesses = select(Business).where(Business.is_active == True).order_by(Business.name)
+    else:
+        stmt_user_businesses = (
+            select(Business)
+            .join(BusinessUser, Business.id == BusinessUser.business_id)
+            .where(BusinessUser.user_id == current_user.id, Business.is_active == True)
+            .order_by(Business.name)
+        )
     user_businesses = (await db.execute(stmt_user_businesses)).scalars().all()
 
     businesses_inventory = []

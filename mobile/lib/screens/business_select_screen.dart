@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../api/api_client.dart';
+import '../providers/auth_provider.dart';
 import '../providers/businesses_provider.dart';
 import '../widgets/form_widgets.dart';
 
@@ -129,23 +130,34 @@ class _BusinessSelectScreenState extends ConsumerState<BusinessSelectScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final authState = ref.watch(authProvider);
+    final bizPlural = authState.branding['business_label_plural']?.toString() ?? 'Negocios';
+    final bizSingular = authState.branding['business_label_singular']?.toString() ?? 'Negocio';
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        title: const Text('Mis Negocios', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text('Mis $bizPlural', style: const TextStyle(fontWeight: FontWeight.bold)),
         centerTitle: false,
         actions: [
-          IconButton(
-            tooltip: 'Disponibilidad global',
-            icon: const Icon(PhosphorIconsRegular.magnifyingGlass),
-            onPressed: () => context.push('/availability'),
-          ),
-          IconButton(
-            tooltip: 'Encargados',
-            icon: const Icon(PhosphorIconsRegular.users),
-            onPressed: () => context.push('/staff'),
-          ),
+          if (authState.isSuperAdmin)
+            IconButton(
+              tooltip: 'Panel SuperAdmin',
+              icon: const Icon(PhosphorIconsRegular.shieldCheck),
+              onPressed: () => context.go('/superadmin'),
+            ),
+          if (authState.hasModule('availability'))
+            IconButton(
+              tooltip: 'Disponibilidad global',
+              icon: const Icon(PhosphorIconsRegular.magnifyingGlass),
+              onPressed: () => context.push('/availability'),
+            ),
+          if (authState.hasModule('staff') && authState.hasPermission('staff', 'view'))
+            IconButton(
+              tooltip: 'Encargados',
+              icon: const Icon(PhosphorIconsRegular.users),
+              onPressed: () => context.push('/staff'),
+            ),
         ],
       ),
       body: _isLoading 
@@ -154,7 +166,8 @@ class _BusinessSelectScreenState extends ConsumerState<BusinessSelectScreen> {
             padding: const EdgeInsets.all(16).copyWith(bottom: 100),
             children: [
               // Acceso rápido a Disponibilidad General fuera de los negocios
-              Card(
+              if (authState.hasModule('availability'))
+                Card(
                 margin: const EdgeInsets.only(bottom: 20),
                 color: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.35) : const Color(0xFFECFDF5),
                 shape: RoundedRectangleBorder(
@@ -268,29 +281,30 @@ class _BusinessSelectScreenState extends ConsumerState<BusinessSelectScreen> {
                   ),
                 );
               }),
-              Card(
-                margin: const EdgeInsets.only(bottom: 16),
-                color: Colors.transparent,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(color: isDark ? const Color(0xFF273244) : const Color(0xFFE2E8F0), style: BorderStyle.solid),
-                ),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => _showBusinessDialog(),
-                  child: const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(PhosphorIconsRegular.plus, size: 32, color: Colors.grey),
-                        SizedBox(height: 8),
-                        Text('Crear Nuevo Negocio', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
-                      ],
+              if (authState.hasPermission('businesses', 'create'))
+                Card(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  color: Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: isDark ? const Color(0xFF273244) : const Color(0xFFE2E8F0), style: BorderStyle.solid),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => _showBusinessDialog(),
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(PhosphorIconsRegular.plus, size: 32, color: Colors.grey),
+                          const SizedBox(height: 8),
+                          Text('Crear Nuevo $bizSingular', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
     );

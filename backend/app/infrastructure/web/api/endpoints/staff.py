@@ -9,8 +9,9 @@ from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
 from app.core.security import get_password_hash
-from app.infrastructure.web.api.deps import require_owner_or_admin
-from app.infrastructure.database.models.user import User
+from app.core.permissions import get_effective_tenant_config
+from app.infrastructure.web.api.deps import require_owner_or_admin, require_access
+from app.infrastructure.database.models.user import User, UserRoleGlobal
 from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.business_user import BusinessUser, BusinessRole
 
@@ -38,12 +39,17 @@ class StaffUpdate(BaseModel):
     business_ids: Optional[List[uuid.UUID]] = None
 
 
-async def _get_owner_active_businesses(db: AsyncSession, owner_id: uuid.UUID) -> dict[uuid.UUID, Business]:
+async def _get_owner_active_businesses(db: AsyncSession, owner: User) -> dict[uuid.UUID, Business]:
+    if owner.global_role == UserRoleGlobal.SUPERADMIN:
+        businesses = (
+            await db.execute(select(Business).where(Business.is_active == True).order_by(Business.name))
+        ).scalars().all()
+        return {b.id: b for b in businesses}
     stmt = (
         select(Business)
         .join(BusinessUser, Business.id == BusinessUser.business_id)
         .where(
-            BusinessUser.user_id == owner_id,
+            BusinessUser.user_id == owner.id,
             BusinessUser.role == BusinessRole.OWNER,
             Business.is_active == True,
         )
@@ -73,9 +79,10 @@ def _serialize_staff(user: User, assigned_ids: set[uuid.UUID], owner_businesses:
 @router.get("/")
 async def list_staff(
     current_user: User = Depends(require_owner_or_admin),
+    _perm: User = Depends(require_access("staff", "staff", "view")),
     db: AsyncSession = Depends(get_db),
 ):
-    owner_businesses = await _get_owner_active_businesses(db, current_user.id)
+    owner_businesses = await _get_owner_active_businesses(db, current_user)
     if not owner_businesses:
         return []
 
@@ -109,11 +116,32 @@ async def list_staff(
 async def create_staff(
     payload: StaffCreate,
     current_user: User = Depends(require_owner_or_admin),
+    _perm: User = Depends(require_access("staff", "staff", "create")),
     db: AsyncSession = Depends(get_db),
 ):
-    owner_businesses = await _get_owner_active_businesses(db, current_user.id)
+    owner_businesses = await _get_owner_active_businesses(db, current_user)
     if not owner_businesses:
         raise HTTPException(status_code=400, detail="Primero debes tener al menos un negocio activo")
+
+    if current_user.global_role != UserRoleGlobal.SUPERADMIN:
+        cfg = await get_effective_tenant_config(db, current_user)
+        max_staff = cfg.get("max_staff")
+        if max_staff is not None and max_staff > 0:
+            existing_emp = (
+                await db.execute(
+                    select(BusinessUser.user_id)
+                    .where(
+                        BusinessUser.business_id.in_(list(owner_businesses.keys())),
+                        BusinessUser.role == BusinessRole.EMPLOYEE,
+                    )
+                    .distinct()
+                )
+            ).scalars().all()
+            if len(existing_emp) >= max_staff:
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"Has alcanzado el límite máximo de {max_staff} encargado(s) permitido por tu plan",
+                )
 
     if payload.all_businesses:
         target_biz_ids = set(owner_businesses.keys())
@@ -164,12 +192,13 @@ async def update_staff(
     staff_id: uuid.UUID,
     payload: StaffUpdate,
     current_user: User = Depends(require_owner_or_admin),
+    _perm: User = Depends(require_access("staff", "staff", "edit")),
     db: AsyncSession = Depends(get_db),
 ):
     if staff_id == current_user.id:
         raise HTTPException(status_code=400, detail="No puedes modificar tu propia cuenta desde esta sección")
 
-    owner_businesses = await _get_owner_active_businesses(db, current_user.id)
+    owner_businesses = await _get_owner_active_businesses(db, current_user)
     if not owner_businesses:
         raise HTTPException(status_code=403, detail="No tienes negocios activos como propietario")
 
@@ -251,12 +280,13 @@ async def update_staff(
 async def delete_staff(
     staff_id: uuid.UUID,
     current_user: User = Depends(require_owner_or_admin),
+    _perm: User = Depends(require_access("staff", "staff", "delete")),
     db: AsyncSession = Depends(get_db),
 ):
     if staff_id == current_user.id:
         raise HTTPException(status_code=400, detail="No puedes eliminar tu propia cuenta")
 
-    owner_businesses = await _get_owner_active_businesses(db, current_user.id)
+    owner_businesses = await _get_owner_active_businesses(db, current_user)
     if not owner_businesses:
         raise HTTPException(status_code=403, detail="No tienes negocios activos como propietario")
 

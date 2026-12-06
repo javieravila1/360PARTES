@@ -9,6 +9,7 @@ import '../screens/main_navigation_screen.dart';
 import '../screens/business_select_screen.dart';
 import '../screens/availability_screen.dart';
 import '../screens/staff_management_screen.dart';
+import '../screens/superadmin_screen.dart';
 import '../providers/businesses_provider.dart';
 import '../screens/product_form_screen.dart';
 import '../screens/sales_history_screen.dart';
@@ -28,9 +29,28 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isBusinessSelect = state.matchedLocation == '/businesses';
       final isAvailability = state.matchedLocation == '/availability';
       final isStaffMgmt = state.matchedLocation == '/staff';
+      final isSuperAdminRoute = state.matchedLocation == '/superadmin';
       final isAuthRoute = isLoggingIn || isForgot || isReset;
 
       if (!isAuth && !isAuthRoute) return '/login';
+
+      // SuperAdmin: al iniciar sesión entra directo a /superadmin, pero puede acceder a cualquier ruta
+      if (isAuth && authState.isSuperAdmin) {
+        if (isAuthRoute) return '/superadmin';
+        if (currentBusiness == null &&
+            !isSuperAdminRoute &&
+            !isBusinessSelect &&
+            !isAvailability &&
+            !isStaffMgmt) {
+          return '/superadmin';
+        }
+        return null;
+      }
+
+      // Bloquear /superadmin a usuarios no-superadmin
+      if (isAuth && isSuperAdminRoute && !authState.isSuperAdmin) {
+        return authState.isStaffOnly ? '/availability' : '/businesses';
+      }
 
       // Rol Encargado (solo lectura de disponibilidad): restringir exclusivamente a /availability
       if (isAuth && authState.isStaffOnly) {
@@ -60,6 +80,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           final email = state.extra as String? ?? '';
           return ResetPasswordScreen(initialEmail: email);
         },
+      ),
+      GoRoute(
+        path: '/superadmin',
+        builder: (context, state) => const SuperAdminScreen(),
       ),
       GoRoute(
         path: '/',

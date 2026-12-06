@@ -7,9 +7,10 @@ from datetime import timedelta
 from app.core.database import get_db
 from app.core.security import verify_password, create_access_token, get_password_hash
 from app.core.config import settings
-from app.infrastructure.database.models.user import User
+from app.infrastructure.database.models.user import User, UserRoleGlobal
 from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.business_user import BusinessUser, BusinessRole
+from app.core.permissions import get_effective_tenant_config
 from app.application.dtos.user import UserCreate, UserResponse
 import random
 import string
@@ -71,6 +72,26 @@ async def read_current_user(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    is_superadmin = current_user.global_role == UserRoleGlobal.SUPERADMIN
+    if is_superadmin:
+        total_biz = (await db.execute(select(func.count(Business.id)).where(Business.is_active == True))).scalar() or 0
+        tenant_config = await get_effective_tenant_config(db, current_user)
+        return {
+            "id": str(current_user.id),
+            "email": current_user.email,
+            "first_name": current_user.first_name,
+            "last_name": current_user.last_name,
+            "phone": current_user.phone,
+            "is_active": current_user.is_active,
+            "global_role": UserRoleGlobal.SUPERADMIN.value,
+            "is_superadmin": True,
+            "is_staff_only": False,
+            "can_manage_businesses": True,
+            "roles": ["SUPERADMIN"],
+            "businesses_count": int(total_biz),
+            "tenant_config": tenant_config,
+        }
+
     stmt = (
         select(BusinessUser.role)
         .join(Business, Business.id == BusinessUser.business_id)
@@ -79,6 +100,7 @@ async def read_current_user(
     active_roles = (await db.execute(stmt)).scalars().all()
     staff_only = await is_user_staff_only(db, current_user.id)
     unique_roles = sorted({r.value if hasattr(r, "value") else str(r) for r in active_roles})
+    tenant_config = await get_effective_tenant_config(db, current_user)
 
     return {
         "id": str(current_user.id),
@@ -88,10 +110,12 @@ async def read_current_user(
         "phone": current_user.phone,
         "is_active": current_user.is_active,
         "global_role": current_user.global_role.value if hasattr(current_user.global_role, "value") else str(current_user.global_role),
+        "is_superadmin": False,
         "is_staff_only": staff_only,
         "can_manage_businesses": not staff_only,
         "roles": unique_roles,
         "businesses_count": len(active_roles),
+        "tenant_config": tenant_config,
     }
 
 @router.post("/register", response_model=UserResponse)

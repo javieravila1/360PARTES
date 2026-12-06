@@ -5,7 +5,7 @@ from typing import List
 import uuid
 
 from app.core.database import get_db
-from app.infrastructure.web.api.deps import get_current_business_id, get_current_user
+from app.infrastructure.web.api.deps import get_current_business_id, get_current_user, require_access
 from app.infrastructure.database.models.user import User
 from app.infrastructure.database.models.sale import Sale, SaleDetail
 from app.infrastructure.database.models.product import Product
@@ -23,6 +23,7 @@ async def create_sale(
     sale_in: SaleCreate,
     business_id: uuid.UUID = Depends(get_current_business_id),
     current_user: User = Depends(get_current_user),
+    _perm: User = Depends(require_access("pos", "sales", "create")),
     db: AsyncSession = Depends(get_db)
 ):
     try:
@@ -136,6 +137,7 @@ from sqlalchemy.orm import selectinload
 @router.get("/", response_model=List[dict])
 async def read_sales(
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm: User = Depends(require_access("pos", "sales", "view")),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = select(Sale).options(
@@ -186,6 +188,7 @@ async def process_return(
     return_req: ReturnRequest,
     business_id: uuid.UUID = Depends(get_current_business_id),
     current_user: User = Depends(get_current_user),
+    _perm: User = Depends(require_access("returns", "sales", "return")),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = select(Sale).where(Sale.id == sale_id, Sale.business_id == business_id)
@@ -253,6 +256,7 @@ async def delete_sale(
     sale_id: uuid.UUID,
     business_id: uuid.UUID = Depends(get_current_business_id),
     current_user: User = Depends(get_current_user),
+    _perm: User = Depends(require_access("pos", "sales", "delete")),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = (

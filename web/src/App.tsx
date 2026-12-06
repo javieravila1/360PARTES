@@ -22,15 +22,41 @@ import { useAuthStore } from './store/authStore';
 import Configuration from './pages/settings/Configuration';
 import Maintenance from './pages/Maintenance';
 import Availability from './pages/catalog/Availability';
+import SuperAdmin from './pages/superadmin/SuperAdmin';
 
 import { useState, useEffect } from 'react';
 
+// Aplica branding visual dinámico (colores + título) del dueño/tenant
+const TenantThemeSync = () => {
+  const user = useAuthStore((state) => state.user);
+  useEffect(() => {
+    const branding = user?.tenant_config?.branding;
+    const primary = branding?.primary_color || '#4F46E5';
+    const accent = branding?.accent_color || '#10B981';
+    document.documentElement.style.setProperty('--brand-primary', primary);
+    document.documentElement.style.setProperty('--brand-accent', accent);
+    document.title = branding?.brand_name ? `${branding.brand_name} — Gestión` : '360PARTES';
+  }, [user]);
+  return null;
+};
+
 // Protected Route Wrapper
-const ProtectedRoute = ({ children, adminOnly = false }: { children: React.ReactNode; adminOnly?: boolean }) => {
+const ProtectedRoute = ({
+  children,
+  adminOnly = false,
+  superAdminOnly = false,
+  requiredModule,
+}: {
+  children: React.ReactNode;
+  adminOnly?: boolean;
+  superAdminOnly?: boolean;
+  requiredModule?: string;
+}) => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const user = useAuthStore((state) => state.user);
   const userLoaded = useAuthStore((state) => state.userLoaded);
   const fetchMe = useAuthStore((state) => state.fetchMe);
+  const hasModule = useAuthStore((state) => state.hasModule);
 
   useEffect(() => {
     if (isAuthenticated && !userLoaded) {
@@ -46,8 +72,23 @@ const ProtectedRoute = ({ children, adminOnly = false }: { children: React.React
       </div>
     );
   }
+  if (superAdminOnly && !user?.is_superadmin) {
+    return <Navigate to={user?.is_staff_only ? '/availability' : '/businesses'} replace />;
+  }
   if (adminOnly && user?.is_staff_only) {
     return <Navigate to="/availability" replace />;
+  }
+  if (requiredModule && !hasModule(requiredModule)) {
+    return (
+      <div className="h-full min-h-[50vh] flex flex-col items-center justify-center text-center p-8">
+        <div className="max-w-md bg-white dark:bg-slate-800 p-8 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm">
+          <h2 className="text-xl font-bold text-slate-800 dark:text-white mb-2">Módulo no habilitado</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Esta funcionalidad no está habilitada para tu cuenta. Contacta al SuperAdmin si deseas activarla.
+          </p>
+        </div>
+      </div>
+    );
   }
   return <>{children}</>;
 };
@@ -84,20 +125,28 @@ function App() {
 
   return (
     <BrowserRouter>
+      <TenantThemeSync />
       <ToastContainer position="top-right" autoClose={3000} />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+
+        {/* Panel SuperAdmin Global */}
+        <Route path="/superadmin" element={
+          <ProtectedRoute superAdminOnly>
+            <SuperAdmin />
+          </ProtectedRoute>
+        } />
         
-        {/* Consulta de disponibilidad (Encargados y Administradores) */}
+        {/* Consulta de disponibilidad (Encargados, Administradores y SuperAdmin) */}
         <Route path="/availability" element={
-          <ProtectedRoute>
+          <ProtectedRoute requiredModule="availability">
             <Availability />
           </ProtectedRoute>
         } />
 
-        {/* Protected Routes without Layout (Solo Administradores) */}
+        {/* Protected Routes without Layout (Solo Administradores y SuperAdmin) */}
         <Route path="/businesses" element={
           <ProtectedRoute adminOnly>
             <BusinessSelect />
@@ -109,18 +158,18 @@ function App() {
           </ProtectedRoute>
         } />
         
-        {/* Protected Routes with Layout (Solo Administradores) */}
+        {/* Protected Routes with Layout (Solo Administradores y SuperAdmin) */}
         <Route path="/" element={<ProtectedRoute adminOnly><Layout /></ProtectedRoute>}>
-          <Route path="dashboard" element={<Dashboard />} />
-          <Route path="sales" element={<Sales />} />
-          <Route path="purchases" element={<Purchases />} />
-          <Route path="brands" element={<Brands />} />
-          <Route path="categories" element={<Categories />} />
-          <Route path="products" element={<Products />} />
-          <Route path="inventory" element={<Products />} />
-          <Route path="customers" element={<Customers />} />
-          <Route path="returns" element={<Returns />} />
-          <Route path="suppliers" element={<Suppliers />} />
+          <Route path="dashboard" element={<ProtectedRoute requiredModule="dashboard"><Dashboard /></ProtectedRoute>} />
+          <Route path="sales" element={<ProtectedRoute requiredModule="pos"><Sales /></ProtectedRoute>} />
+          <Route path="purchases" element={<ProtectedRoute requiredModule="purchases_expenses"><Purchases /></ProtectedRoute>} />
+          <Route path="brands" element={<ProtectedRoute requiredModule="brands"><Brands /></ProtectedRoute>} />
+          <Route path="categories" element={<ProtectedRoute requiredModule="categories"><Categories /></ProtectedRoute>} />
+          <Route path="products" element={<ProtectedRoute requiredModule="inventory"><Products /></ProtectedRoute>} />
+          <Route path="inventory" element={<ProtectedRoute requiredModule="inventory"><Products /></ProtectedRoute>} />
+          <Route path="customers" element={<ProtectedRoute requiredModule="customers"><Customers /></ProtectedRoute>} />
+          <Route path="returns" element={<ProtectedRoute requiredModule="returns"><Returns /></ProtectedRoute>} />
+          <Route path="suppliers" element={<ProtectedRoute requiredModule="suppliers"><Suppliers /></ProtectedRoute>} />
           <Route path="config" element={<Configuration />} />
           
           <Route index element={<Navigate to="/dashboard" replace />} />

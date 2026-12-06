@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/auth_provider.dart';
@@ -20,7 +21,11 @@ class MoreScreen extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     final business = ref.watch(currentBusinessProvider);
+    final authState = ref.watch(authProvider);
     final businessName = business?['name'] ?? 'Mi Negocio';
+    final roleLabel = authState.isSuperAdmin
+        ? 'SuperAdmin Global'
+        : (authState.branding['brand_name']?.toString() ?? 'Administrador');
 
     void open(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w));
 
@@ -52,42 +57,73 @@ class MoreScreen extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
                       const SizedBox(height: 2),
-                      Text('Administrador', style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 13)),
+                      Text(roleLabel, style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 13)),
                     ],
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 28),
-          _sectionLabel('REPORTES', muted),
-          _buildCardGroup(isDark: isDark, children: [
-            _item(context, isDark, icon: PhosphorIconsRegular.chartPieSlice, title: 'Estadísticas', subtitle: 'Resumen y análisis de tu negocio', onTap: () => open(const StatisticsScreen())),
-            _divider(isDark),
-            _item(context, isDark, icon: PhosphorIconsRegular.receipt, title: 'Historial de ventas', subtitle: 'Consulta ventas realizadas', onTap: () => open(const SalesHistoryScreen())),
-          ]),
+          if (authState.isSuperAdmin) ...[
+            const SizedBox(height: 20),
+            _buildCardGroup(isDark: isDark, children: [
+              _item(
+                context,
+                isDark,
+                icon: PhosphorIconsRegular.shieldCheck,
+                title: 'Panel SuperAdmin',
+                subtitle: 'Dueños, módulos, permisos y branding global',
+                onTap: () => context.go('/superadmin'),
+              ),
+            ]),
+          ],
           const SizedBox(height: 24),
-          _sectionLabel('CONTACTOS', muted),
-          _buildCardGroup(isDark: isDark, children: [
-            _item(context, isDark, icon: PhosphorIconsRegular.users, title: 'Clientes', subtitle: 'Gestiona tu cartera de clientes', onTap: () => open(const EntityListScreen(entityType: EntityType.customers))),
-            _divider(isDark),
-            _item(context, isDark, icon: PhosphorIconsRegular.truck, title: 'Proveedores', subtitle: 'Administra tus proveedores', onTap: () => open(const EntityListScreen(entityType: EntityType.suppliers))),
-            _divider(isDark),
-            _item(context, isDark, icon: PhosphorIconsRegular.arrowUUpLeft, title: 'Devoluciones', subtitle: 'Reversa ventas y stock', onTap: () => open(const ReturnsScreen())),
-          ]),
-          const SizedBox(height: 24),
-          _sectionLabel('CATÁLOGO', muted),
-          _buildCardGroup(isDark: isDark, children: [
-            _item(context, isDark, icon: PhosphorIconsRegular.magnifyingGlass, title: 'Disponibilidad global', subtitle: 'Consulta stock en todos los negocios', onTap: () => open(const AvailabilityScreen())),
-            _divider(isDark),
-            _item(context, isDark, icon: PhosphorIconsRegular.tag, title: 'Categorías', subtitle: 'Organiza tus productos', onTap: () => open(const EntityListScreen(entityType: EntityType.categories))),
-            _divider(isDark),
-            _item(context, isDark, icon: PhosphorIconsRegular.bookmarks, title: 'Marcas', subtitle: 'Gestiona las marcas', onTap: () => open(const EntityListScreen(entityType: EntityType.brands))),
-          ]),
-          const SizedBox(height: 24),
+          if (authState.hasModule('dashboard') || authState.hasModule('pos')) ...[
+            _sectionLabel('REPORTES', muted),
+            _buildCardGroup(isDark: isDark, children: [
+              if (authState.hasModule('dashboard'))
+                _item(context, isDark, icon: PhosphorIconsRegular.chartPieSlice, title: 'Estadísticas', subtitle: 'Resumen y análisis de tu negocio', onTap: () => open(const StatisticsScreen())),
+              if (authState.hasModule('dashboard') && authState.hasModule('pos')) _divider(isDark),
+              if (authState.hasModule('pos'))
+                _item(context, isDark, icon: PhosphorIconsRegular.receipt, title: 'Historial de ventas', subtitle: 'Consulta ventas realizadas', onTap: () => open(const SalesHistoryScreen())),
+            ]),
+            const SizedBox(height: 24),
+          ],
+          if (authState.hasModule('customers') || authState.hasModule('suppliers') || authState.hasModule('returns')) ...[
+            _sectionLabel('CONTACTOS', muted),
+            _buildCardGroup(isDark: isDark, children: [
+              if (authState.hasModule('customers'))
+                _item(context, isDark, icon: PhosphorIconsRegular.users, title: 'Clientes', subtitle: 'Gestiona tu cartera de clientes', onTap: () => open(const EntityListScreen(entityType: EntityType.customers))),
+              if (authState.hasModule('customers') && authState.hasModule('suppliers')) _divider(isDark),
+              if (authState.hasModule('suppliers'))
+                _item(context, isDark, icon: PhosphorIconsRegular.truck, title: 'Proveedores', subtitle: 'Administra tus proveedores', onTap: () => open(const EntityListScreen(entityType: EntityType.suppliers))),
+              if ((authState.hasModule('customers') || authState.hasModule('suppliers')) && authState.hasModule('returns')) _divider(isDark),
+              if (authState.hasModule('returns'))
+                _item(context, isDark, icon: PhosphorIconsRegular.arrowUUpLeft, title: 'Devoluciones', subtitle: 'Reversa ventas y stock', onTap: () => open(const ReturnsScreen())),
+            ]),
+            const SizedBox(height: 24),
+          ],
+          if (authState.hasModule('availability') || authState.hasModule('categories') || authState.hasModule('brands')) ...[
+            _sectionLabel('CATÁLOGO', muted),
+            _buildCardGroup(isDark: isDark, children: [
+              if (authState.hasModule('availability'))
+                _item(context, isDark, icon: PhosphorIconsRegular.magnifyingGlass, title: 'Disponibilidad global', subtitle: 'Consulta stock en todos los negocios', onTap: () => open(const AvailabilityScreen())),
+              if (authState.hasModule('availability') && authState.hasModule('categories')) _divider(isDark),
+              if (authState.hasModule('categories'))
+                _item(context, isDark, icon: PhosphorIconsRegular.tag, title: 'Categorías', subtitle: 'Organiza tus productos', onTap: () => open(const EntityListScreen(entityType: EntityType.categories))),
+              if (authState.hasModule('categories') && authState.hasModule('brands')) _divider(isDark),
+              if (authState.hasModule('brands'))
+                _item(context, isDark, icon: PhosphorIconsRegular.bookmarks, title: 'Marcas', subtitle: 'Gestiona las marcas', onTap: () => open(const EntityListScreen(entityType: EntityType.brands))),
+            ]),
+            const SizedBox(height: 24),
+          ],
           _sectionLabel('EQUIPO Y SEGURIDAD', muted),
           _buildCardGroup(isDark: isDark, children: [
-            _item(context, isDark, icon: PhosphorIconsRegular.users, title: 'Encargados (Solo consulta)', subtitle: 'Crea y gestiona cuentas de ayudantes', onTap: () => open(const StaffManagementScreen())),
+            if (authState.hasModule('staff') && authState.hasPermission('staff', 'view')) ...[
+              _item(context, isDark, icon: PhosphorIconsRegular.users, title: 'Encargados (Solo consulta)', subtitle: 'Crea y gestiona cuentas de ayudantes', onTap: () => open(const StaffManagementScreen())),
+              _divider(isDark),
+            ],
+            _item(context, isDark, icon: PhosphorIconsRegular.storefront, title: 'Cambiar negocio', subtitle: 'Volver al selector de negocios', onTap: () => context.go('/businesses')),
             _divider(isDark),
             _item(context, isDark, icon: PhosphorIconsRegular.key, title: 'Cambiar contraseña', subtitle: 'Actualiza tu clave de acceso', onTap: () => _showChangePasswordDialog(context, ref)),
           ]),

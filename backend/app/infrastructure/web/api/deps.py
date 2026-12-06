@@ -1,33 +1,42 @@
+from typing import Optional
+import uuid
+
 from fastapi import Depends, HTTPException, status, Header, Request
 from fastapi.security import OAuth2PasswordBearer
 from jose import jwt, JWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+
 from app.core.config import settings
 from app.core.database import get_db
-from app.infrastructure.database.models.user import User
+from app.core.permissions import (
+    get_effective_tenant_config,
+    check_module_enabled,
+    check_permission_allowed,
+)
+from app.infrastructure.database.models.user import User, UserRoleGlobal
 from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.business_user import BusinessUser, BusinessRole
 from app.application.dtos.auth import TokenPayload
-import uuid
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"/api/v1/auth/login", auto_error=False)
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
+
 
 async def get_current_user(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    token: str = Depends(oauth2_scheme)
+    token: str = Depends(oauth2_scheme),
 ) -> User:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    
+
     actual_token = request.cookies.get("access_token") or token
     if not actual_token:
         raise credentials_exception
-        
+
     try:
         payload = jwt.decode(actual_token, settings.JWT_SECRET, algorithms=["HS256"])
         token_data = TokenPayload(**payload)
@@ -35,7 +44,7 @@ async def get_current_user(
             raise credentials_exception
     except JWTError:
         raise credentials_exception
-    
+
     stmt = select(User).where(User.id == uuid.UUID(token_data.sub))
     result = await db.execute(stmt)
     user = result.scalar_one_or_none()
@@ -45,36 +54,63 @@ async def get_current_user(
         raise HTTPException(status_code=400, detail="Inactive user")
     return user
 
+
+async def require_superadmin(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    if current_user.global_role != UserRoleGlobal.SUPERADMIN:
+        raise HTTPException(
+            status_code=403,
+            detail="Acceso denegado: se requieren privilegios de SuperAdmin",
+        )
+    return current_user
+
+
 async def get_current_business_id(
     x_business_id: str = Header(..., alias="X-Business-ID"),
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ) -> uuid.UUID:
     try:
         business_uuid = uuid.UUID(x_business_id)
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid Business ID format")
-        
+
+    # SuperAdmin tiene acceso global a cualquier negocio activo de cualquier dueño
+    if current_user.global_role == UserRoleGlobal.SUPERADMIN:
+        biz = (
+            await db.execute(
+                select(Business).where(Business.id == business_uuid, Business.is_active == True)
+            )
+        ).scalar_one_or_none()
+        if not biz:
+            raise HTTPException(status_code=404, detail="Negocio no encontrado o inactivo")
+        return business_uuid
+
     stmt = select(BusinessUser).where(
         BusinessUser.user_id == current_user.id,
-        BusinessUser.business_id == business_uuid
+        BusinessUser.business_id == business_uuid,
     )
     result = await db.execute(stmt)
     bu = result.scalar_one_or_none()
-    
+
     if not bu:
         raise HTTPException(status_code=403, detail="Not enough permissions for this business")
 
     if bu.role == BusinessRole.EMPLOYEE:
         raise HTTPException(
             status_code=403,
-            detail="Acceso restringido: tu rol de encargado solo permite consultar disponibilidad de productos"
+            detail="Acceso restringido: tu rol de encargado solo permite consultar disponibilidad de productos",
         )
-        
+
     return business_uuid
 
 
 async def is_user_staff_only(db: AsyncSession, user_id: uuid.UUID) -> bool:
+    user_obj = await db.get(User, user_id)
+    if user_obj and user_obj.global_role == UserRoleGlobal.SUPERADMIN:
+        return False
+
     stmt = (
         select(BusinessUser.role)
         .join(Business, Business.id == BusinessUser.business_id)
@@ -82,7 +118,6 @@ async def is_user_staff_only(db: AsyncSession, user_id: uuid.UUID) -> bool:
     )
     roles = (await db.execute(stmt)).scalars().all()
     if not roles:
-        # También verificar si tiene asignaciones aunque los negocios estén inactivos
         all_roles = (
             await db.execute(select(BusinessUser.role).where(BusinessUser.user_id == user_id))
         ).scalars().all()
@@ -94,13 +129,57 @@ async def is_user_staff_only(db: AsyncSession, user_id: uuid.UUID) -> bool:
 
 async def require_owner_or_admin(
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ) -> User:
+    if current_user.global_role == UserRoleGlobal.SUPERADMIN:
+        return current_user
     if await is_user_staff_only(db, current_user.id):
         raise HTTPException(
             status_code=403,
-            detail="Acceso restringido: solo administradores pueden realizar esta acción"
+            detail="Acceso restringido: solo administradores pueden realizar esta acción",
         )
     return current_user
 
 
+def require_access(
+    module_key: Optional[str] = None,
+    resource: Optional[str] = None,
+    action: Optional[str] = None,
+):
+    """
+    Valida en tiempo real la Matriz de Módulos y la Matriz de Permisos del dueño del negocio.
+    El SUPERADMIN siempre tiene pase total.
+    """
+    async def _dependency(
+        request: Request,
+        current_user: User = Depends(get_current_user),
+        db: AsyncSession = Depends(get_db),
+    ) -> User:
+        if current_user.global_role == UserRoleGlobal.SUPERADMIN:
+            return current_user
+
+        biz_header = request.headers.get("X-Business-ID") or request.headers.get("x-business-id")
+        biz_uuid: Optional[uuid.UUID] = None
+        if biz_header:
+            try:
+                biz_uuid = uuid.UUID(biz_header)
+            except ValueError:
+                biz_uuid = None
+
+        config = await get_effective_tenant_config(db, current_user, business_id=biz_uuid)
+
+        if module_key and not check_module_enabled(config, module_key):
+            raise HTTPException(
+                status_code=403,
+                detail=f"Módulo deshabilitado ({module_key}): contacta al SuperAdmin para habilitar esta funcionalidad",
+            )
+
+        if resource and action and not check_permission_allowed(config, resource, action):
+            raise HTTPException(
+                status_code=403,
+                detail=f"Permiso denegado ({resource}:{action}): tu cuenta no tiene habilitada esta acción",
+            )
+
+        return current_user
+
+    return _dependency

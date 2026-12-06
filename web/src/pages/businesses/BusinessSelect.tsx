@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { useBusinessStore } from '../../store/businessStore';
-import { Store, Plus, Edit2, Trash2, LogOut, BarChart3, Search, Users } from 'lucide-react';
+import { Store, Plus, Edit2, Trash2, LogOut, BarChart3, Search, Users, Shield } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useAuthStore } from '../../store/authStore';
 import ConsolidatedReportModal from '../../components/ConsolidatedReportModal';
@@ -25,7 +25,10 @@ export default function BusinessSelect() {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const setCurrentBusiness = useBusinessStore((state) => state.setCurrentBusiness);
-  const { logout } = useAuthStore();
+  const { logout, user, hasModule, hasPermission } = useAuthStore();
+  const branding = user?.tenant_config?.branding;
+  const bizPlural = branding?.business_label_plural || 'Negocios';
+  const bizSingular = branding?.business_label_singular || 'Negocio';
 
   const [editingBusiness, setEditingBusiness] = useState<Business | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -88,31 +91,47 @@ export default function BusinessSelect() {
       <div className="max-w-4xl mx-auto">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100 mb-1">Mis Negocios</h1>
-            <p className="text-slate-600 dark:text-slate-300">¿Qué negocio quieres administrar?</p>
+            <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100 mb-1">Mis {bizPlural}</h1>
+            <p className="text-slate-600 dark:text-slate-300">
+              {branding?.brand_name ? `${branding.brand_name} · ` : ''}¿Qué {bizSingular.toLowerCase()} quieres administrar?
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-            <button 
-              onClick={() => navigate('/availability')}
-              className="flex-1 sm:flex-none flex items-center justify-center text-emerald-700 dark:text-emerald-400 hover:text-white hover:bg-emerald-600 dark:hover:bg-emerald-600 font-semibold px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 shadow-sm transition cursor-pointer"
-              title="Consultar disponibilidad de stock de todos los negocios sin entrar a cada uno"
-            >
-              <Search size={18} className="mr-2" /> Disponibilidad General
-            </button>
-            <button 
-              onClick={() => setShowStaffModal(true)}
-              className="flex-1 sm:flex-none flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-white hover:bg-slate-800 dark:hover:bg-slate-700 font-semibold px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm transition cursor-pointer"
-              title="Crear y gestionar cuentas de encargados (solo consulta)"
-            >
-              <Users size={18} className="mr-2" /> Encargados
-            </button>
-            <button 
-              onClick={() => setShowReportModal(true)}
-              className="flex-1 sm:flex-none flex items-center justify-center text-indigo-600 dark:text-indigo-400 hover:text-white hover:bg-indigo-600 dark:hover:bg-indigo-600 font-semibold px-4 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 shadow-sm transition cursor-pointer"
-              title="Ver informe general de todos los negocios con ganancias, ventas, gastos y exportación"
-            >
-              <BarChart3 size={18} className="mr-2" /> Informe General
-            </button>
+            {user?.is_superadmin && (
+              <button
+                onClick={() => navigate('/superadmin')}
+                className="flex-1 sm:flex-none flex items-center justify-center text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:opacity-95 font-bold px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer"
+              >
+                <Shield size={18} className="mr-2" /> Panel SuperAdmin
+              </button>
+            )}
+            {hasModule('availability') && (
+              <button 
+                onClick={() => navigate('/availability')}
+                className="flex-1 sm:flex-none flex items-center justify-center text-emerald-700 dark:text-emerald-400 hover:text-white hover:bg-emerald-600 dark:hover:bg-emerald-600 font-semibold px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 shadow-sm transition cursor-pointer"
+                title="Consultar disponibilidad de stock de todos los negocios sin entrar a cada uno"
+              >
+                <Search size={18} className="mr-2" /> Disponibilidad General
+              </button>
+            )}
+            {hasModule('staff') && hasPermission('staff', 'view') && (
+              <button 
+                onClick={() => setShowStaffModal(true)}
+                className="flex-1 sm:flex-none flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-white hover:bg-slate-800 dark:hover:bg-slate-700 font-semibold px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm transition cursor-pointer"
+                title="Crear y gestionar cuentas de encargados (solo consulta)"
+              >
+                <Users size={18} className="mr-2" /> Encargados
+              </button>
+            )}
+            {hasModule('consolidated_report') && hasPermission('reports', 'view_consolidated') && (
+              <button 
+                onClick={() => setShowReportModal(true)}
+                className="flex-1 sm:flex-none flex items-center justify-center text-indigo-600 dark:text-indigo-400 hover:text-white hover:bg-indigo-600 dark:hover:bg-indigo-600 font-semibold px-4 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 shadow-sm transition cursor-pointer"
+                title="Ver informe general de todos los negocios con ganancias, ventas, gastos y exportación"
+              >
+                <BarChart3 size={18} className="mr-2" /> Informe General
+              </button>
+            )}
             <button 
               onClick={() => logout().then(() => navigate('/login'))}
               className="flex-1 sm:flex-none flex items-center justify-center text-slate-500 hover:text-red-600 dark:hover:text-red-400 font-semibold px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm transition"
@@ -162,13 +181,15 @@ export default function BusinessSelect() {
             </div>
           ))}
 
-          <div 
-            onClick={() => navigate('/businesses/new')}
-            className="bg-slate-100 dark:bg-slate-800/50 border-2 border-dashed border-slate-300 dark:border-slate-700 p-6 rounded-2xl hover:border-blue-500 dark:hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition cursor-pointer flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
-          >
-            <Plus size={48} className="mb-2" />
-            <span className="font-semibold">Crear Nuevo Negocio</span>
-          </div>
+          {hasPermission('businesses', 'create') && (
+            <div 
+              onClick={() => navigate('/businesses/new')}
+              className="bg-slate-100 dark:bg-slate-800/50 border-2 border-dashed border-slate-300 dark:border-slate-700 p-6 rounded-2xl hover:border-blue-500 dark:hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition cursor-pointer flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
+            >
+              <Plus size={48} className="mb-2" />
+              <span className="font-semibold">Crear Nuevo {bizSingular}</span>
+            </div>
+          )}
         </div>
       </div>
 

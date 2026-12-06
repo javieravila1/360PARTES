@@ -39,7 +39,9 @@ export default function Login() {
       setAuthenticated(true);
       const me = await fetchMe();
       toast.success('Sesión iniciada correctamente');
-      if (me?.is_staff_only) {
+      if (me?.is_superadmin) {
+        navigate('/superadmin', { replace: true });
+      } else if (me?.is_staff_only) {
         navigate('/availability', { replace: true });
       } else {
         navigate('/businesses', { replace: true });

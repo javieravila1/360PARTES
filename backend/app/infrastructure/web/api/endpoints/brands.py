@@ -5,7 +5,7 @@ from typing import List
 import uuid
 
 from app.core.database import get_db
-from app.infrastructure.web.api.deps import get_current_business_id
+from app.infrastructure.web.api.deps import get_current_business_id, require_access
 from app.infrastructure.database.models.brand import Brand
 from app.application.dtos.brand import BrandCreate, BrandResponse, BrandUpdate
 
@@ -15,6 +15,7 @@ router = APIRouter()
 async def create_brand(
     brand_in: BrandCreate,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm=Depends(require_access("brands", "brands", "create")),
     db: AsyncSession = Depends(get_db)
 ):
     db_brand = Brand(**brand_in.model_dump(), business_id=business_id)
@@ -37,6 +38,7 @@ async def update_brand(
     brand_id: uuid.UUID,
     brand_in: BrandUpdate,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm=Depends(require_access("brands", "brands", "edit")),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = select(Brand).where(Brand.id == brand_id, Brand.business_id == business_id)
@@ -58,6 +60,7 @@ async def update_brand(
 async def delete_brand(
     brand_id: uuid.UUID,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm=Depends(require_access("brands", "brands", "delete")),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = select(Brand).where(Brand.id == brand_id, Brand.business_id == business_id)

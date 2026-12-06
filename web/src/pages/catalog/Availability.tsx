@@ -118,6 +118,9 @@ export default function Availability() {
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
   const isStaffOnly = Boolean(user?.is_staff_only);
+  const branding = user?.tenant_config?.branding;
+  const brandName = branding?.brand_name || '360PARTES';
+  const brandPrimary = branding?.primary_color || '#4F46E5';
 
   const [data, setData] = useState<AvailabilityResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -434,8 +437,15 @@ export default function Availability() {
                 <ArrowLeft size={18} />
               </button>
             )}
-            <div className="w-10 h-10 bg-gradient-to-tr from-indigo-600 to-blue-500 text-white rounded-xl flex items-center justify-center font-black text-base shadow-md">
-              360
+            <div
+              className="w-10 h-10 text-white rounded-xl flex items-center justify-center font-black text-base shadow-md overflow-hidden"
+              style={{ backgroundColor: brandPrimary }}
+            >
+              {branding?.logo_url ? (
+                <img src={branding.logo_url} alt={brandName} className="w-full h-full object-cover" />
+              ) : (
+                brandName.substring(0, 3).toUpperCase()
+              )}
             </div>
             <div>
               <div className="flex items-center gap-2">

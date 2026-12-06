@@ -1,0 +1,1058 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+import 'package:dio/dio.dart';
+
+import '../api/api_client.dart';
+import '../providers/auth_provider.dart';
+import '../providers/businesses_provider.dart';
+import '../widgets/form_widgets.dart';
+
+const _brandPalette = [
+  '#4F46E5',
+  '#2563EB',
+  '#059669',
+  '#0F766E',
+  '#EA580C',
+  '#DC2626',
+  '#9333EA',
+  '#DB2777',
+  '#1E293B',
+  '#B45309',
+];
+
+Color _hexToColor(String? hex) {
+  if (hex == null || hex.isEmpty) return const Color(0xFF4F46E5);
+  final clean = hex.replaceFirst('#', '');
+  final full = clean.length == 6 ? 'FF$clean' : clean;
+  return Color(int.tryParse(full, radix: 16) ?? 0xFF4F46E5);
+}
+
+class SuperAdminScreen extends ConsumerStatefulWidget {
+  const SuperAdminScreen({super.key});
+
+  @override
+  ConsumerState<SuperAdminScreen> createState() => _SuperAdminScreenState();
+}
+
+class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+  bool _isLoading = true;
+  String _search = '';
+
+  Map<String, dynamic> _schema = {};
+  Map<String, dynamic> _overview = {};
+  List<Map<String, dynamic>> _owners = [];
+  List<Map<String, dynamic>> _businesses = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+    _fetchAll();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetchAll() async {
+    setState(() => _isLoading = true);
+    try {
+      final results = await Future.wait([
+        apiClient.get('/superadmin/schema'),
+        apiClient.get('/superadmin/overview'),
+        apiClient.get('/superadmin/owners'),
+        apiClient.get('/superadmin/businesses'),
+      ]);
+      if (mounted) {
+        setState(() {
+          _schema = Map<String, dynamic>.from(results[0].data as Map);
+          _overview = Map<String, dynamic>.from(results[1].data as Map);
+          _owners = (results[2].data as List).cast<Map<String, dynamic>>();
+          _businesses = (results[3].data as List).cast<Map<String, dynamic>>();
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al cargar SuperAdmin: $e'), backgroundColor: Colors.red),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _enterBusiness(Map<String, dynamic> biz) async {
+    await ref.read(currentBusinessProvider.notifier).setBusiness(biz['id'].toString(), {
+      'id': biz['id'],
+      'name': biz['name'],
+      'currency': biz['currency'] ?? 'COP',
+      'logo': biz['logo'],
+    });
+    if (mounted) context.go('/');
+  }
+
+  void _openOwnerEditor({Map<String, dynamic>? owner, int initialTab = 0}) async {
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _OwnerConfigScreen(
+          schema: _schema,
+          owner: owner,
+          initialTab: initialTab,
+        ),
+      ),
+    );
+    if (saved == true) {
+      _fetchAll();
+    }
+  }
+
+  void _showCreateBizDialog(Map<String, dynamic> owner) {
+    final nameCtrl = TextEditingController();
+    final currCtrl = TextEditingController(text: 'COP');
+    bool isSaving = false;
+
+    showFormSheet(
+      context: context,
+      title: 'Nuevo negocio para ${owner['first_name']}',
+      subtitle: owner['email']?.toString(),
+      builder: (ctx, setModalState) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppField(label: 'Nombre del negocio', controller: nameCtrl, required: true),
+          const SizedBox(height: 12),
+          AppField(label: 'Moneda', controller: currCtrl, required: true),
+          const SizedBox(height: 20),
+          AppButton(
+            label: 'Crear negocio',
+            loading: isSaving,
+            onPressed: () async {
+              if (nameCtrl.text.trim().isEmpty) return;
+              setModalState(() => isSaving = true);
+              try {
+                await apiClient.post('/superadmin/owners/${owner['id']}/businesses', data: {
+                  'name': nameCtrl.text.trim(),
+                  'currency': currCtrl.text.trim().isEmpty ? 'COP' : currCtrl.text.trim(),
+                });
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Negocio creado')));
+                  _fetchAll();
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                  );
+                }
+              } finally {
+                if (ctx.mounted) setModalState(() => isSaving = false);
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final q = _search.trim().toLowerCase();
+
+    final filteredOwners = _owners.where((o) {
+      if (q.isEmpty) return true;
+      final full = '${o['first_name']} ${o['last_name']} ${o['email']} ${(o['tenant_config']?['branding']?['brand_name'] ?? '')}'
+          .toLowerCase();
+      return full.contains(q);
+    }).toList();
+
+    final filteredBiz = _businesses.where((b) {
+      if (q.isEmpty) return true;
+      final full = '${b['name']} ${b['owner_name']} ${b['owner_email']}'.toLowerCase();
+      return full.contains(q);
+    }).toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Panel SuperAdmin', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
+            Text('Control global SaaS multi-negocio', style: TextStyle(fontSize: 11.5, color: Colors.grey)),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Disponibilidad Global',
+            icon: const Icon(PhosphorIconsRegular.magnifyingGlass),
+            onPressed: () => context.push('/availability'),
+          ),
+          IconButton(
+            tooltip: 'Actualizar',
+            icon: const Icon(PhosphorIconsRegular.arrowsClockwise),
+            onPressed: _fetchAll,
+          ),
+          IconButton(
+            tooltip: 'Cerrar sesión',
+            icon: const Icon(PhosphorIconsRegular.signOut, color: Colors.redAccent),
+            onPressed: () => ref.read(authProvider.notifier).logout(),
+          ),
+        ],
+        bottom: TabBar(
+          controller: _tabController,
+          tabs: [
+            Tab(text: 'Dueños (${_owners.length})'),
+            Tab(text: 'Negocios (${_businesses.length})'),
+          ],
+        ),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openOwnerEditor(),
+        icon: const Icon(PhosphorIconsBold.plus, size: 18),
+        label: const Text('Nuevo Dueño'),
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              children: [
+                // KPIs compactos
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Row(
+                    children: [
+                      _kpiBox('Dueños', '${_overview['total_owners'] ?? 0}', const Color(0xFF4F46E5), isDark),
+                      const SizedBox(width: 8),
+                      _kpiBox('Negocios', '${_overview['total_businesses'] ?? 0}', const Color(0xFF2563EB), isDark),
+                      const SizedBox(width: 8),
+                      _kpiBox('Encarg.', '${_overview['total_staff'] ?? 0}', const Color(0xFF059669), isDark),
+                      const SizedBox(width: 8),
+                      _kpiBox('Ítems', '${_overview['total_products'] ?? 0}', const Color(0xFFD97706), isDark),
+                    ],
+                  ),
+                ),
+
+                // Buscador
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: TextField(
+                    onChanged: (v) => setState(() => _search = v),
+                    decoration: const InputDecoration(
+                      hintText: 'Buscar dueño, marca o negocio...',
+                      prefixIcon: Icon(PhosphorIconsRegular.magnifyingGlass, size: 18),
+                      isDense: true,
+                    ),
+                  ),
+                ),
+
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      // TAB 1: DUEÑOS
+                      RefreshIndicator(
+                        onRefresh: _fetchAll,
+                        child: ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 95),
+                          itemCount: filteredOwners.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 12),
+                          itemBuilder: (_, idx) {
+                            final o = filteredOwners[idx];
+                            final cfg = Map<String, dynamic>.from((o['tenant_config'] as Map?) ?? {});
+                            final branding = Map<String, dynamic>.from((cfg['branding'] as Map?) ?? {});
+                            final mods = Map<String, dynamic>.from((cfg['enabled_modules'] as Map?) ?? {});
+                            final activeMods = mods.values.where((v) => v == true).length;
+                            final totalMods = mods.length;
+                            final color = _hexToColor(branding['primary_color']?.toString());
+                            final active = o['is_active'] == true;
+                            final ownerBiz = (o['businesses'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+
+                            return Material(
+                              color: isDark ? const Color(0xFF111827) : Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                                side: BorderSide(color: isDark ? const Color(0xFF273244) : const Color(0xFFE2E8F0)),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Container(
+                                          width: 44,
+                                          height: 44,
+                                          decoration: BoxDecoration(
+                                            color: color,
+                                            borderRadius: BorderRadius.circular(12),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            (branding['brand_name'] ?? o['first_name'] ?? '36')
+                                                .toString()
+                                                .substring(0, 2)
+                                                .toUpperCase(),
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Flexible(
+                                                    child: Text(
+                                                      '${o['first_name']} ${o['last_name']}',
+                                                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                                                      overflow: TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  Container(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                    decoration: BoxDecoration(
+                                                      color: (active ? const Color(0xFF059669) : const Color(0xFFB91C1C))
+                                                          .withValues(alpha: 0.14),
+                                                      borderRadius: BorderRadius.circular(20),
+                                                    ),
+                                                    child: Text(
+                                                      active ? 'Activo' : 'Suspendido',
+                                                      style: TextStyle(
+                                                        fontSize: 10,
+                                                        fontWeight: FontWeight.w700,
+                                                        color: active ? const Color(0xFF059669) : const Color(0xFFB91C1C),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              Text(o['email']?.toString() ?? '',
+                                                  style: TextStyle(fontSize: 12, color: muted)),
+                                              Text(
+                                                '${branding['brand_name'] ?? '360PARTES'} · ${o['businesses_count']} neg. · $activeMods/$totalMods mód.',
+                                                style: TextStyle(fontSize: 11.5, color: color, fontWeight: FontWeight.w600),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    if (ownerBiz.isNotEmpty) ...[
+                                      const SizedBox(height: 10),
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 6,
+                                        children: [
+                                          ...ownerBiz.take(6).map((b) => ActionChip(
+                                                visualDensity: VisualDensity.compact,
+                                                avatar: const Icon(PhosphorIconsRegular.storefront, size: 13),
+                                                label: Text(b['name']?.toString() ?? '', style: const TextStyle(fontSize: 11)),
+                                                onPressed: () => _enterBusiness(b),
+                                              )),
+                                          if (ownerBiz.length > 6)
+                                            Chip(
+                                              visualDensity: VisualDensity.compact,
+                                              label: Text('+${ownerBiz.length - 6} más', style: const TextStyle(fontSize: 11)),
+                                            ),
+                                        ],
+                                      ),
+                                    ],
+                                    const SizedBox(height: 10),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            style: OutlinedButton.styleFrom(
+                                              minimumSize: const Size(0, 36),
+                                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                                            ),
+                                            onPressed: () => _openOwnerEditor(owner: o, initialTab: 1),
+                                            child: const Text('Visual', style: TextStyle(fontSize: 12)),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            style: OutlinedButton.styleFrom(
+                                              minimumSize: const Size(0, 36),
+                                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                                            ),
+                                            onPressed: () => _openOwnerEditor(owner: o, initialTab: 2),
+                                            child: const Text('Módulos', style: TextStyle(fontSize: 12)),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            style: OutlinedButton.styleFrom(
+                                              minimumSize: const Size(0, 36),
+                                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                                            ),
+                                            onPressed: () => _openOwnerEditor(owner: o, initialTab: 3),
+                                            child: const Text('Permisos', style: TextStyle(fontSize: 12)),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        IconButton(
+                                          tooltip: 'Agregar negocio',
+                                          icon: const Icon(PhosphorIconsRegular.plusCircle, size: 22),
+                                          onPressed: () => _showCreateBizDialog(o),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+
+                      // TAB 2: TODOS LOS NEGOCIOS
+                      RefreshIndicator(
+                        onRefresh: _fetchAll,
+                        child: ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 95),
+                          itemCount: filteredBiz.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 10),
+                          itemBuilder: (_, idx) {
+                            final b = filteredBiz[idx];
+                            return Material(
+                              color: isDark ? const Color(0xFF111827) : Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                side: BorderSide(color: isDark ? const Color(0xFF273244) : const Color(0xFFE2E8F0)),
+                              ),
+                              child: ListTile(
+                                onTap: () => _enterBusiness(b),
+                                leading: Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF4F46E5).withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Icon(PhosphorIconsRegular.storefront, color: Color(0xFF4F46E5)),
+                                ),
+                                title: Text(b['name']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
+                                subtitle: Text(
+                                  'Dueño: ${b['owner_name']} · ${b['products_count']} ítems',
+                                  style: TextStyle(fontSize: 12, color: muted),
+                                ),
+                                trailing: const Icon(PhosphorIconsRegular.caretRight),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _kpiBox(String label, String value, Color color, bool isDark) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF111827) : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: isDark ? const Color(0xFF273244) : const Color(0xFFE2E8F0)),
+        ),
+        child: Column(
+          children: [
+            Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: color)),
+            const SizedBox(height: 2),
+            Text(label, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Colors.grey)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OwnerConfigScreen extends StatefulWidget {
+  final Map<String, dynamic> schema;
+  final Map<String, dynamic>? owner;
+  final int initialTab;
+
+  const _OwnerConfigScreen({
+    required this.schema,
+    this.owner,
+    this.initialTab = 0,
+  });
+
+  @override
+  State<_OwnerConfigScreen> createState() => _OwnerConfigScreenState();
+}
+
+class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTickerProviderStateMixin {
+  late TabController _tabs;
+  bool _saving = false;
+  bool _obscure = true;
+
+  late TextEditingController _firstNameCtrl;
+  late TextEditingController _lastNameCtrl;
+  late TextEditingController _emailCtrl;
+  late TextEditingController _phoneCtrl;
+  late TextEditingController _passwordCtrl;
+  late TextEditingController _initBizCtrl;
+  late TextEditingController _maxBizCtrl;
+  late TextEditingController _maxStaffCtrl;
+
+  // Branding
+  late TextEditingController _brandNameCtrl;
+  late TextEditingController _brandSubCtrl;
+  late TextEditingController _logoUrlCtrl;
+  late TextEditingController _itemSingCtrl;
+  late TextEditingController _itemPlurCtrl;
+  late TextEditingController _bizSingCtrl;
+  late TextEditingController _bizPlurCtrl;
+  String _primaryColor = '#4F46E5';
+  String _accentColor = '#10B981';
+  String _industryType = 'GENERAL';
+  bool _isActive = true;
+
+  final Map<String, bool> _enabledModules = {};
+  final Map<String, Map<String, bool>> _permissionsMatrix = {};
+
+  bool get _isEdit => widget.owner != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: 4, vsync: this, initialIndex: widget.initialTab);
+
+    final o = widget.owner;
+    final cfg = Map<String, dynamic>.from((o?['tenant_config'] as Map?) ?? {});
+    final branding = Map<String, dynamic>.from((cfg['branding'] as Map?) ?? {});
+
+    _firstNameCtrl = TextEditingController(text: o?['first_name']?.toString() ?? '');
+    _lastNameCtrl = TextEditingController(text: o?['last_name']?.toString() ?? '');
+    _emailCtrl = TextEditingController(text: o?['email']?.toString() ?? '');
+    _phoneCtrl = TextEditingController(text: o?['phone']?.toString() ?? '');
+    _passwordCtrl = TextEditingController();
+    _initBizCtrl = TextEditingController();
+    _maxBizCtrl = TextEditingController(text: cfg['max_businesses']?.toString() ?? '');
+    _maxStaffCtrl = TextEditingController(text: cfg['max_staff']?.toString() ?? '');
+    _isActive = o?['is_active'] ?? true;
+
+    _brandNameCtrl = TextEditingController(text: branding['brand_name']?.toString() ?? 'Mi Plataforma');
+    _brandSubCtrl = TextEditingController(text: branding['brand_subtitle']?.toString() ?? 'Gestión comercial');
+    _logoUrlCtrl = TextEditingController(text: branding['logo_url']?.toString() ?? '');
+    _itemSingCtrl = TextEditingController(text: branding['item_label_singular']?.toString() ?? 'Producto');
+    _itemPlurCtrl = TextEditingController(text: branding['item_label_plural']?.toString() ?? 'Productos');
+    _bizSingCtrl = TextEditingController(text: branding['business_label_singular']?.toString() ?? 'Negocio');
+    _bizPlurCtrl = TextEditingController(text: branding['business_label_plural']?.toString() ?? 'Negocios');
+    _primaryColor = branding['primary_color']?.toString() ?? '#4F46E5';
+    _accentColor = branding['accent_color']?.toString() ?? '#10B981';
+    _industryType = branding['industry_type']?.toString() ?? 'GENERAL';
+
+    // Inicializar módulos
+    final schemaMods = (widget.schema['modules'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    final rawMods = (cfg['enabled_modules'] as Map?) ?? {};
+    for (final m in schemaMods) {
+      final k = m['key'].toString();
+      _enabledModules[k] = rawMods.containsKey(k) ? rawMods[k] == true : (m['default'] == true);
+    }
+
+    // Inicializar permisos
+    final schemaPerms = (widget.schema['permissions'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    final rawPerms = (cfg['permissions_matrix'] as Map?) ?? {};
+    for (final res in schemaPerms) {
+      final resKey = res['resource'].toString();
+      final actions = (res['actions'] as List).cast<Map<String, dynamic>>();
+      final resRaw = (rawPerms[resKey] as Map?) ?? {};
+      _permissionsMatrix[resKey] = {
+        for (final act in actions)
+          act['key'].toString(): resRaw.containsKey(act['key']) ? resRaw[act['key']] == true : true,
+      };
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    _firstNameCtrl.dispose();
+    _lastNameCtrl.dispose();
+    _emailCtrl.dispose();
+    _phoneCtrl.dispose();
+    _passwordCtrl.dispose();
+    _initBizCtrl.dispose();
+    _maxBizCtrl.dispose();
+    _maxStaffCtrl.dispose();
+    _brandNameCtrl.dispose();
+    _brandSubCtrl.dispose();
+    _logoUrlCtrl.dispose();
+    _itemSingCtrl.dispose();
+    _itemPlurCtrl.dispose();
+    _bizSingCtrl.dispose();
+    _bizPlurCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_firstNameCtrl.text.trim().isEmpty ||
+        _lastNameCtrl.text.trim().isEmpty ||
+        _emailCtrl.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Completa nombre, apellido y correo en la pestaña Cuenta')),
+      );
+      _tabs.animateTo(0);
+      return;
+    }
+    if (!_isEdit && _passwordCtrl.text.trim().length < 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('La contraseña inicial debe tener al menos 6 caracteres')),
+      );
+      _tabs.animateTo(0);
+      return;
+    }
+
+    setState(() => _saving = true);
+    try {
+      final brandingPayload = {
+        'brand_name': _brandNameCtrl.text.trim().isEmpty ? '360PARTES' : _brandNameCtrl.text.trim(),
+        'brand_subtitle': _brandSubCtrl.text.trim().isEmpty ? 'Gestión comercial' : _brandSubCtrl.text.trim(),
+        'logo_url': _logoUrlCtrl.text.trim().isEmpty ? null : _logoUrlCtrl.text.trim(),
+        'primary_color': _primaryColor,
+        'accent_color': _accentColor,
+        'industry_type': _industryType,
+        'item_label_singular': _itemSingCtrl.text.trim().isEmpty ? 'Producto' : _itemSingCtrl.text.trim(),
+        'item_label_plural': _itemPlurCtrl.text.trim().isEmpty ? 'Productos' : _itemPlurCtrl.text.trim(),
+        'business_label_singular': _bizSingCtrl.text.trim().isEmpty ? 'Negocio' : _bizSingCtrl.text.trim(),
+        'business_label_plural': _bizPlurCtrl.text.trim().isEmpty ? 'Negocios' : _bizPlurCtrl.text.trim(),
+      };
+
+      final maxBiz = int.tryParse(_maxBizCtrl.text.trim());
+      final maxStaff = int.tryParse(_maxStaffCtrl.text.trim());
+
+      if (_isEdit) {
+        final payload = <String, dynamic>{
+          'first_name': _firstNameCtrl.text.trim(),
+          'last_name': _lastNameCtrl.text.trim(),
+          'email': _emailCtrl.text.trim(),
+          'phone': _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
+          'is_active': _isActive,
+          'branding': brandingPayload,
+          'enabled_modules': _enabledModules,
+          'permissions_matrix': _permissionsMatrix,
+          'max_businesses': maxBiz,
+          'max_staff': maxStaff,
+        };
+        if (_passwordCtrl.text.trim().isNotEmpty) {
+          payload['new_password'] = _passwordCtrl.text.trim();
+        }
+        await apiClient.put('/superadmin/owners/${widget.owner!['id']}', data: payload);
+      } else {
+        await apiClient.post('/superadmin/owners', data: {
+          'first_name': _firstNameCtrl.text.trim(),
+          'last_name': _lastNameCtrl.text.trim(),
+          'email': _emailCtrl.text.trim(),
+          'phone': _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
+          'password': _passwordCtrl.text.trim(),
+          'initial_business_name': _initBizCtrl.text.trim().isEmpty ? null : _initBizCtrl.text.trim(),
+          'initial_business_currency': 'COP',
+          'branding': brandingPayload,
+          'enabled_modules': _enabledModules,
+          'permissions_matrix': _permissionsMatrix,
+          'max_businesses': maxBiz,
+          'max_staff': maxStaff,
+        });
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_isEdit ? 'Configuración guardada' : 'Dueño registrado')),
+        );
+        Navigator.pop(context, true);
+      }
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map ? e.response?.data['detail']?.toString() : e.message;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg ?? 'Error al guardar'), backgroundColor: Colors.red),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final schemaMods = (widget.schema['modules'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    final schemaPerms = (widget.schema['permissions'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    final industries = (widget.schema['industries'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_isEdit ? 'Configurar Dueño' : 'Registrar Nuevo Dueño'),
+        bottom: TabBar(
+          controller: _tabs,
+          isScrollable: true,
+          tabs: const [
+            Tab(text: '1. Cuenta'),
+            Tab(text: '2. Visual'),
+            Tab(text: '3. Módulos'),
+            Tab(text: '4. Permisos'),
+          ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: AppButton(
+            label: _isEdit ? 'Guardar Configuración' : 'Registrar Dueño',
+            loading: _saving,
+            icon: PhosphorIconsRegular.floppyDisk,
+            onPressed: _save,
+          ),
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabs,
+        children: [
+          // TAB 1: CUENTA
+          ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              AppField(label: 'Nombre', controller: _firstNameCtrl, required: true),
+              const SizedBox(height: 12),
+              AppField(label: 'Apellido', controller: _lastNameCtrl, required: true),
+              const SizedBox(height: 12),
+              AppField(label: 'Correo electrónico', controller: _emailCtrl, required: true, keyboardType: TextInputType.emailAddress),
+              const SizedBox(height: 12),
+              AppField(label: 'Teléfono', controller: _phoneCtrl, keyboardType: TextInputType.phone),
+              const SizedBox(height: 12),
+              AppField(
+                label: _isEdit ? 'Nueva contraseña (opcional)' : 'Contraseña inicial',
+                controller: _passwordCtrl,
+                obscure: _obscure,
+                required: !_isEdit,
+                suffix: IconButton(
+                  icon: Icon(_obscure ? PhosphorIconsRegular.eye : PhosphorIconsRegular.eyeSlash, size: 20),
+                  onPressed: () => setState(() => _obscure = !_obscure),
+                ),
+              ),
+              if (!_isEdit) ...[
+                const SizedBox(height: 12),
+                AppField(label: 'Primer negocio inicial (opcional)', controller: _initBizCtrl),
+              ],
+              if (_isEdit) ...[
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Cuenta activa', style: TextStyle(fontWeight: FontWeight.w600)),
+                  value: _isActive,
+                  onChanged: (v) => setState(() => _isActive = v),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: AppField(
+                      label: 'Máx. negocios',
+                      controller: _maxBizCtrl,
+                      hint: 'Ilimitado',
+                      keyboardType: TextInputType.number,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: AppField(
+                      label: 'Máx. encargados',
+                      controller: _maxStaffCtrl,
+                      hint: 'Ilimitado',
+                      keyboardType: TextInputType.number,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+
+          // TAB 2: PERSONALIZACION VISUAL
+          ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              // Vista previa en vivo
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: _hexToColor(_primaryColor),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        (_brandNameCtrl.text.isEmpty ? '360' : _brandNameCtrl.text)
+                            .substring(0, _brandNameCtrl.text.length >= 2 ? 2 : 1)
+                            .toUpperCase(),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _brandNameCtrl.text.isEmpty ? 'Mi Marca' : _brandNameCtrl.text,
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16),
+                          ),
+                          Text(
+                            _brandSubCtrl.text,
+                            style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text('Plantilla de industria', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: industries.map((ind) {
+                  final sel = _industryType == ind['key'];
+                  return ChoiceChip(
+                    label: Text(ind['label'].toString(), style: const TextStyle(fontSize: 12)),
+                    selected: sel,
+                    onSelected: (_) {
+                      setState(() {
+                        _industryType = ind['key'].toString();
+                        _primaryColor = ind['primary_color'].toString();
+                        _accentColor = ind['accent_color'].toString();
+                        _itemSingCtrl.text = ind['item_label_singular'].toString();
+                        _itemPlurCtrl.text = ind['item_label_plural'].toString();
+                        _bizSingCtrl.text = ind['business_label_singular'].toString();
+                        _bizPlurCtrl.text = ind['business_label_plural'].toString();
+                        _enabledModules['spare_parts_fields'] = ind['spare_parts_fields'] == true;
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
+              const Text('Color Principal', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: _brandPalette.map((hex) {
+                  final sel = _primaryColor.toUpperCase() == hex.toUpperCase();
+                  return GestureDetector(
+                    onTap: () => setState(() => _primaryColor = hex),
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: _hexToColor(hex),
+                        borderRadius: BorderRadius.circular(10),
+                        border: sel ? Border.all(color: Colors.black, width: 2.5) : null,
+                      ),
+                      child: sel ? const Icon(Icons.check, color: Colors.white, size: 18) : null,
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
+              AppField(
+                label: 'Nombre de la marca',
+                controller: _brandNameCtrl,
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 12),
+              AppField(
+                label: 'Subtítulo',
+                controller: _brandSubCtrl,
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 12),
+              AppField(label: 'URL de logo (opcional)', controller: _logoUrlCtrl),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: AppField(label: 'Ítem (sing.)', controller: _itemSingCtrl)),
+                  const SizedBox(width: 10),
+                  Expanded(child: AppField(label: 'Ítems (plur.)', controller: _itemPlurCtrl)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: AppField(label: 'Negocio (sing.)', controller: _bizSingCtrl)),
+                  const SizedBox(width: 10),
+                  Expanded(child: AppField(label: 'Negocios (plur.)', controller: _bizPlurCtrl)),
+                ],
+              ),
+            ],
+          ),
+
+          // TAB 3: MATRIZ DE MODULOS
+          ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ActionChip(
+                    label: const Text('Activar todos'),
+                    onPressed: () => setState(() {
+                      for (final k in _enabledModules.keys) {
+                        _enabledModules[k] = true;
+                      }
+                    }),
+                  ),
+                  ActionChip(
+                    label: const Text('Básico (POS + Inv.)'),
+                    onPressed: () => setState(() {
+                      const basic = {'dashboard', 'pos', 'inventory', 'categories', 'brands', 'availability', 'customers'};
+                      for (final k in _enabledModules.keys) {
+                        _enabledModules[k] = basic.contains(k);
+                      }
+                    }),
+                  ),
+                  ActionChip(
+                    label: const Text('Solo Catálogo'),
+                    onPressed: () => setState(() {
+                      const cat = {'inventory', 'categories', 'brands', 'availability', 'staff'};
+                      for (final k in _enabledModules.keys) {
+                        _enabledModules[k] = cat.contains(k);
+                      }
+                    }),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ...schemaMods.map((m) {
+                final k = m['key'].toString();
+                final enabled = _enabledModules[k] ?? true;
+                return SwitchListTile(
+                  title: Text(m['label'].toString(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  subtitle: Text('${m['category']} · ${m['description']}', style: const TextStyle(fontSize: 12)),
+                  value: enabled,
+                  onChanged: (v) => setState(() => _enabledModules[k] = v),
+                );
+              }),
+            ],
+          ),
+
+          // TAB 4: MATRIZ DE PERMISOS GRANULAR
+          ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Wrap(
+                spacing: 8,
+                children: [
+                  ActionChip(
+                    label: const Text('Permitir todo'),
+                    onPressed: () => setState(() {
+                      for (final row in _permissionsMatrix.values) {
+                        for (final a in row.keys) {
+                          row[a] = true;
+                        }
+                      }
+                    }),
+                  ),
+                  ActionChip(
+                    label: const Text('Solo lectura'),
+                    onPressed: () => setState(() {
+                      for (final row in _permissionsMatrix.values) {
+                        for (final a in row.keys) {
+                          row[a] = a == 'view' || a == 'view_dashboard' || a == 'view_consolidated';
+                        }
+                      }
+                    }),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ...schemaPerms.map((res) {
+                final resKey = res['resource'].toString();
+                final actions = (res['actions'] as List).cast<Map<String, dynamic>>();
+                final rowMap = _permissionsMatrix[resKey] ?? {};
+                final allOn = actions.every((a) => rowMap[a['key'].toString()] == true);
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(res['label'].toString(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                            TextButton(
+                              onPressed: () => setState(() {
+                                for (final a in actions) {
+                                  _permissionsMatrix[resKey]![a['key'].toString()] = !allOn;
+                                }
+                              }),
+                              child: Text(allOn ? 'Quitar' : 'Todos', style: const TextStyle(fontSize: 12)),
+                            ),
+                          ],
+                        ),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: actions.map((a) {
+                            final actKey = a['key'].toString();
+                            final checked = rowMap[actKey] == true;
+                            return FilterChip(
+                              label: Text(a['label'].toString(), style: const TextStyle(fontSize: 12)),
+                              selected: checked,
+                              onSelected: (v) => setState(() => _permissionsMatrix[resKey]![actKey] = v),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

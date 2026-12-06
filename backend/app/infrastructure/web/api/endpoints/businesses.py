@@ -8,8 +8,9 @@ from sqlalchemy import select, func, cast, String
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
-from app.infrastructure.web.api.deps import get_current_user, require_owner_or_admin
-from app.infrastructure.database.models.user import User
+from app.core.permissions import get_effective_tenant_config
+from app.infrastructure.web.api.deps import get_current_user, require_owner_or_admin, require_access
+from app.infrastructure.database.models.user import User, UserRoleGlobal
 from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.business_user import BusinessUser, BusinessRole
 from app.infrastructure.database.models.sale import Sale, SaleDetail
@@ -25,7 +26,8 @@ router = APIRouter()
 async def create_business(
     business_in: BusinessCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_owner_or_admin)
+    current_user: User = Depends(require_owner_or_admin),
+    _perm: User = Depends(require_access(None, "businesses", "create")),
 ):
     # Obtener negocios activos previos del OWNER antes de crear el nuevo,
     # para asignar automáticamente a encargados que tenían acceso a todos los negocios.
@@ -39,6 +41,16 @@ async def create_business(
         )
     )
     prev_owner_biz_ids = set((await db.execute(prev_biz_stmt)).scalars().all())
+
+    # Validar límite de negocios si no es SuperAdmin
+    if current_user.global_role != UserRoleGlobal.SUPERADMIN:
+        cfg = await get_effective_tenant_config(db, current_user)
+        max_biz = cfg.get("max_businesses")
+        if max_biz is not None and max_biz > 0 and len(prev_owner_biz_ids) >= max_biz:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Has alcanzado el límite máximo de {max_biz} negocio(s) permitido por tu plan",
+            )
 
     # 1. Crear el negocio
     db_business = Business(**business_in.model_dump())
@@ -81,7 +93,15 @@ async def read_businesses(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    # Obtener los negocios donde el usuario tiene algÃºn rol
+    if current_user.global_role == UserRoleGlobal.SUPERADMIN:
+        all_biz = (
+            await db.execute(
+                select(Business).where(Business.is_active == True).order_by(func.lower(Business.name).asc())
+            )
+        ).scalars().all()
+        return [{"business": b, "role": BusinessRole.OWNER} for b in all_biz]
+
+    # Obtener los negocios donde el usuario tiene algún rol
     stmt = (
         select(BusinessUser)
         .where(BusinessUser.user_id == current_user.id)
@@ -105,7 +125,8 @@ async def get_consolidated_report(
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_owner_or_admin)
+    current_user: User = Depends(require_owner_or_admin),
+    _perm: User = Depends(require_access("consolidated_report", "reports", "view_consolidated")),
 ):
     now = datetime.now()
     parsed_start = None
@@ -157,14 +178,23 @@ async def get_consolidated_report(
     start_date_str = start_date_dt.strftime("%Y-%m-%d") if start_date_dt else None
     end_date_str = end_date_dt.strftime("%Y-%m-%d") if end_date_dt else None
 
-    stmt_biz = (
-        select(BusinessUser)
-        .where(BusinessUser.user_id == current_user.id)
-        .options(selectinload(BusinessUser.business))
-    )
-    result_biz = await db.execute(stmt_biz)
-    business_users = [bu for bu in result_biz.scalars().all() if bu.business.is_active]
-    business_users.sort(key=lambda bu: (bu.business.name or "").lower())
+    if current_user.global_role == UserRoleGlobal.SUPERADMIN:
+        all_biz = (
+            await db.execute(
+                select(Business).where(Business.is_active == True).order_by(func.lower(Business.name).asc())
+            )
+        ).scalars().all()
+        business_entries = [(b, "SUPERADMIN") for b in all_biz]
+    else:
+        stmt_biz = (
+            select(BusinessUser)
+            .where(BusinessUser.user_id == current_user.id)
+            .options(selectinload(BusinessUser.business))
+        )
+        result_biz = await db.execute(stmt_biz)
+        business_users = [bu for bu in result_biz.scalars().all() if bu.business.is_active]
+        business_users.sort(key=lambda bu: (bu.business.name or "").lower())
+        business_entries = [(bu.business, bu.role) for bu in business_users]
 
     reports = []
     totals = {
@@ -182,8 +212,7 @@ async def get_consolidated_report(
         "total_receivables": 0.0,
     }
 
-    for bu in business_users:
-        b = bu.business
+    for b, b_role in business_entries:
         b_id = b.id
 
         cond_sales = [Sale.business_id == b_id]
@@ -257,7 +286,7 @@ async def get_consolidated_report(
         biz_data = {
             "business_id": str(b.id),
             "business_name": b.name,
-            "role": bu.role,
+            "role": b_role,
             "currency": b.currency or "$",
             "total_sales": b_sales,
             "sales_count": b_sales_count,
@@ -305,14 +334,15 @@ async def read_business(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    # Validar que el usuario pertenece a este negocio
-    stmt_role = select(BusinessUser).where(
-        BusinessUser.user_id == current_user.id,
-        BusinessUser.business_id == business_id
-    )
-    role_result = await db.execute(stmt_role)
-    if not role_result.scalar_one_or_none():
-        raise HTTPException(status_code=403, detail="Not enough permissions")
+    if current_user.global_role != UserRoleGlobal.SUPERADMIN:
+        # Validar que el usuario pertenece a este negocio
+        stmt_role = select(BusinessUser).where(
+            BusinessUser.user_id == current_user.id,
+            BusinessUser.business_id == business_id
+        )
+        role_result = await db.execute(stmt_role)
+        if not role_result.scalar_one_or_none():
+            raise HTTPException(status_code=403, detail="Not enough permissions")
 
     stmt = select(Business).where(Business.id == business_id)
     result = await db.execute(stmt)
@@ -328,16 +358,18 @@ async def update_business(
     business_id: uuid.UUID,
     business_in: BusinessUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
+    _perm: User = Depends(require_access(None, "businesses", "edit")),
 ):
-    stmt_role = select(BusinessUser).where(
-        BusinessUser.user_id == current_user.id,
-        BusinessUser.business_id == business_id,
-        BusinessUser.role == BusinessRole.OWNER
-    )
-    role_result = await db.execute(stmt_role)
-    if not role_result.scalar_one_or_none():
-        raise HTTPException(status_code=403, detail="Only owners can update business")
+    if current_user.global_role != UserRoleGlobal.SUPERADMIN:
+        stmt_role = select(BusinessUser).where(
+            BusinessUser.user_id == current_user.id,
+            BusinessUser.business_id == business_id,
+            BusinessUser.role == BusinessRole.OWNER
+        )
+        role_result = await db.execute(stmt_role)
+        if not role_result.scalar_one_or_none():
+            raise HTTPException(status_code=403, detail="Only owners can update business")
 
     stmt = select(Business).where(Business.id == business_id)
     result = await db.execute(stmt)
@@ -358,16 +390,18 @@ async def update_business(
 async def delete_business(
     business_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
+    _perm: User = Depends(require_access(None, "businesses", "delete")),
 ):
-    stmt_role = select(BusinessUser).where(
-        BusinessUser.user_id == current_user.id,
-        BusinessUser.business_id == business_id,
-        BusinessUser.role == BusinessRole.OWNER
-    )
-    role_result = await db.execute(stmt_role)
-    if not role_result.scalar_one_or_none():
-        raise HTTPException(status_code=403, detail="Only owners can delete business")
+    if current_user.global_role != UserRoleGlobal.SUPERADMIN:
+        stmt_role = select(BusinessUser).where(
+            BusinessUser.user_id == current_user.id,
+            BusinessUser.business_id == business_id,
+            BusinessUser.role == BusinessRole.OWNER
+        )
+        role_result = await db.execute(stmt_role)
+        if not role_result.scalar_one_or_none():
+            raise HTTPException(status_code=403, detail="Only owners can delete business")
 
     stmt = select(Business).where(Business.id == business_id)
     result = await db.execute(stmt)
