@@ -34,7 +34,7 @@ interface OwnerBusiness {
   name: string;
 }
 
-export default function StaffManagementSection() {
+export default function StaffManagementSection({ onClose }: { onClose?: () => void } = {}) {
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [businesses, setBusinesses] = useState<OwnerBusiness[]>([]);
   const [loading, setLoading] = useState(true);
@@ -210,12 +210,23 @@ export default function StaffManagementSection() {
           </div>
         </div>
 
-        <button
-          onClick={openCreate}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm transition shadow-sm cursor-pointer"
-        >
-          <UserPlus size={18} /> Nuevo Encargado
-        </button>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <button
+            onClick={openCreate}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm transition shadow-sm cursor-pointer whitespace-nowrap"
+          >
+            <UserPlus size={18} /> Nuevo Encargado
+          </button>
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-500 hover:text-slate-800 dark:text-slate-300 dark:hover:text-white transition cursor-pointer"
+              title="Cerrar"
+            >
+              <X size={18} />
+            </button>
+          )}
+        </div>
       </div>
 
       {loading ? (

@@ -101,7 +101,7 @@ async def list_staff(
         _serialize_staff(user, assigned_ids, owner_businesses)
         for user, assigned_ids in by_user.values()
     ]
-    result.sort(key=lambda s: (s["first_name"] or "", s["last_name"] or "", s["email"] or "").lower())
+    result.sort(key=lambda s: ((s["first_name"] or "").lower(), (s["last_name"] or "").lower(), (s["email"] or "").lower()))
     return result
 
 

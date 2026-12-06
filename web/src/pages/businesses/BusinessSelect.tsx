@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { useBusinessStore } from '../../store/businessStore';
-import { Store, Plus, Edit2, Trash2, LogOut, BarChart3, Search, Users, X } from 'lucide-react';
+import { Store, Plus, Edit2, Trash2, LogOut, BarChart3, Search, Users } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useAuthStore } from '../../store/authStore';
 import ConsolidatedReportModal from '../../components/ConsolidatedReportModal';
@@ -237,17 +237,10 @@ export default function BusinessSelect() {
           onClick={() => setShowStaffModal(false)}
         >
           <div
-            className="w-full max-w-3xl max-h-[90vh] overflow-y-auto relative"
+            className="w-full max-w-3xl max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <button
-              onClick={() => setShowStaffModal(false)}
-              className="absolute top-4 right-4 z-10 p-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-500 hover:text-slate-800 dark:text-slate-300"
-              title="Cerrar"
-            >
-              <X size={18} />
-            </button>
-            <StaffManagementSection />
+            <StaffManagementSection onClose={() => setShowStaffModal(false)} />
           </div>
         </div>
       )}
