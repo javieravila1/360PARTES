@@ -22,12 +22,19 @@ import app.infrastructure.database.models.debt
 import app.infrastructure.database.models.tenant_config
 
 from contextlib import asynccontextmanager
+from sqlalchemy import text
+from app.core.audit import AuditMiddleware
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Crear todas las tablas al iniciar
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        # Permitir business_id nulo en audit_logs para registrar logins y eventos globales
+        try:
+            await conn.execute(text("ALTER TABLE audit_logs ALTER COLUMN business_id DROP NOT NULL"))
+        except Exception:
+            pass
         
     # Auto-seed the admin user
     try:
@@ -75,6 +82,7 @@ class BroadcastMiddleware(BaseHTTPMiddleware):
         return response
 
 app.add_middleware(BroadcastMiddleware)
+app.add_middleware(AuditMiddleware)
 
 @app.websocket("/api/v1/ws")
 async def websocket_endpoint(websocket: WebSocket):

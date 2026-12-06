@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { useAuthStore, type TenantBranding } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
+import SuperAdminAuditTab from '../../components/SuperAdminAuditTab';
 import { toast } from 'react-toastify';
 import {
   Shield,
@@ -31,6 +32,7 @@ import {
   CheckSquare,
   Square,
   Sparkles,
+  Activity,
 } from 'lucide-react';
 
 interface ModuleMeta {
@@ -116,7 +118,7 @@ export default function SuperAdmin() {
   const { user, logout } = useAuthStore();
   const setCurrentBusiness = useBusinessStore((s) => s.setCurrentBusiness);
 
-  const [activeTab, setActiveTab] = useState<'OWNERS' | 'BUSINESSES'>('OWNERS');
+  const [activeTab, setActiveTab] = useState<'OWNERS' | 'BUSINESSES' | 'AUDIT'>('OWNERS');
   const [schema, setSchema] = useState<SchemaData | null>(null);
   const [overview, setOverview] = useState<any>(null);
   const [owners, setOwners] = useState<OwnerRecord[]>([]);
@@ -650,6 +652,16 @@ export default function SuperAdmin() {
             >
               <Building2 size={16} /> Todos los Negocios ({allBusinesses.length})
             </button>
+            <button
+              onClick={() => setActiveTab('AUDIT')}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer ${
+                activeTab === 'AUDIT'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <Activity size={16} /> Auditoría
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 flex-1 md:justify-end">
@@ -687,8 +699,10 @@ export default function SuperAdmin() {
           </div>
         </div>
 
-        {/* CONTENIDO TAB DUEÑOS */}
-        {loading ? (
+        {/* CONTENIDO TAB DUEÑOS / NEGOCIOS / AUDITORIA */}
+        {activeTab === 'AUDIT' ? (
+          <SuperAdminAuditTab owners={owners} businesses={allBusinesses} />
+        ) : loading ? (
           <div className="bg-white dark:bg-slate-800 rounded-2xl p-16 text-center text-slate-400 border border-slate-200 dark:border-slate-700">
             Cargando información de plataforma...
           </div>

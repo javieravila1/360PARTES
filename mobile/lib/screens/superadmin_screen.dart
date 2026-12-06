@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -45,11 +46,14 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
   Map<String, dynamic> _overview = {};
   List<Map<String, dynamic>> _owners = [];
   List<Map<String, dynamic>> _businesses = [];
+  List<Map<String, dynamic>> _auditLogs = [];
+  String _auditActionFilter = '';
+  String _auditOwnerFilter = '';
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     _fetchAll();
   }
 
@@ -67,13 +71,16 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
         apiClient.get('/superadmin/overview'),
         apiClient.get('/superadmin/owners'),
         apiClient.get('/superadmin/businesses'),
+        apiClient.get('/superadmin/audit-logs?limit=80'),
       ]);
       if (mounted) {
+        final auditMap = Map<String, dynamic>.from(results[4].data as Map);
         setState(() {
           _schema = Map<String, dynamic>.from(results[0].data as Map);
           _overview = Map<String, dynamic>.from(results[1].data as Map);
           _owners = (results[2].data as List).cast<Map<String, dynamic>>();
           _businesses = (results[3].data as List).cast<Map<String, dynamic>>();
+          _auditLogs = (auditMap['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
         });
       }
     } catch (e) {
@@ -85,6 +92,177 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Future<void> _fetchAuditFiltered() async {
+    try {
+      final params = <String, dynamic>{'limit': 80};
+      if (_auditActionFilter.isNotEmpty) params['action'] = _auditActionFilter;
+      if (_auditOwnerFilter.isNotEmpty) params['owner_id'] = _auditOwnerFilter;
+      final res = await apiClient.get('/superadmin/audit-logs', queryParameters: params);
+      final map = Map<String, dynamic>.from(res.data as Map);
+      if (mounted) {
+        setState(() => _auditLogs = (map['items'] as List?)?.cast<Map<String, dynamic>>() ?? []);
+      }
+    } catch (_) {}
+  }
+
+  Color _auditActionColor(String action) {
+    switch (action) {
+      case 'LOGIN':
+        return const Color(0xFF0284C7);
+      case 'CREATE':
+        return const Color(0xFF059669);
+      case 'UPDATE':
+      case 'ADJUST_STOCK':
+      case 'RETURN':
+      case 'PAYMENT':
+        return const Color(0xFFD97706);
+      case 'DELETE':
+        return const Color(0xFFDC2626);
+      default:
+        return const Color(0xFF4F46E5);
+    }
+  }
+
+  String _formatAuditDate(String? iso) {
+    if (iso == null || iso.isEmpty) return '';
+    final normalized = (iso.endsWith('Z') || iso.contains('+')) ? iso : '${iso}Z';
+    final dt = DateTime.tryParse(normalized)?.toLocal();
+    if (dt == null) return iso;
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(dt.day)}/${two(dt.month)}/${dt.year} ${two(dt.hour)}:${two(dt.minute)}:${two(dt.second)}';
+  }
+
+  void _showAuditDetail(Map<String, dynamic> log) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final changes = (log['changes'] is Map) ? Map<String, dynamic>.from(log['changes'] as Map) : <String, dynamic>{};
+    final before = log['before'];
+    final after = log['after'];
+    const encoder = JsonEncoder.withIndent('  ');
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.78,
+        minChildSize: 0.45,
+        maxChildSize: 0.94,
+        expand: false,
+        builder: (_, scrollCtrl) => ListView(
+          controller: scrollCtrl,
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: Colors.grey.shade400, borderRadius: BorderRadius.circular(10)),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: _auditActionColor(log['action'].toString()).withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '${log['action']} · ${log['entity']}',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: _auditActionColor(log['action'].toString()),
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Text(_formatAuditDate(log['created_at']?.toString()), style: TextStyle(fontSize: 11, color: muted)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(log['summary']?.toString() ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF111827) : const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: isDark ? const Color(0xFF273244) : const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Usuario: ${log['user_name']} (${log['user_email'] ?? '-'})', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 4),
+                  Text('Negocio: ${log['business_name'] ?? 'Global'}', style: TextStyle(fontSize: 12, color: muted)),
+                  if (log['ip_address'] != null) ...[
+                    const SizedBox(height: 4),
+                    Text('IP: ${log['ip_address']}', style: TextStyle(fontSize: 11.5, color: muted)),
+                  ],
+                ],
+              ),
+            ),
+            if (changes.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              const Text('CAMBIOS REALIZADOS (ANTES → DESPUÉS)', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFD97706))),
+              const SizedBox(height: 8),
+              ...changes.entries.map((entry) {
+                final diff = Map<String, dynamic>.from(entry.value as Map);
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF111827) : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: isDark ? const Color(0xFF273244) : const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+                      const SizedBox(height: 4),
+                      Text('Antes: ${diff['before'] ?? '—'}', style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626))),
+                      Text('Después: ${diff['after'] ?? '—'}', style: const TextStyle(fontSize: 12, color: Color(0xFF059669))),
+                    ],
+                  ),
+                );
+              }),
+            ],
+            if (before != null) ...[
+              const SizedBox(height: 14),
+              const Text('REGISTRO ANTES', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFDC2626))),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDC2626).withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: SelectableText(encoder.convert(before), style: const TextStyle(fontSize: 11, fontFamily: 'monospace')),
+              ),
+            ],
+            if (after != null) ...[
+              const SizedBox(height: 14),
+              const Text('REGISTRO DESPUÉS', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF059669))),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF059669).withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: SelectableText(encoder.convert(after), style: const TextStyle(fontSize: 11, fontFamily: 'monospace')),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _enterBusiness(Map<String, dynamic> biz) async {
@@ -211,6 +389,7 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
           tabs: [
             Tab(text: 'Dueños (${_owners.length})'),
             Tab(text: 'Negocios (${_businesses.length})'),
+            const Tab(text: 'Auditoría'),
           ],
         ),
       ),
@@ -458,6 +637,147 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                             );
                           },
                         ),
+                      ),
+
+                      // TAB 3: AUDITORIA
+                      Column(
+                        children: [
+                          if (_owners.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+                              child: DropdownButtonFormField<String>(
+                                initialValue: _auditOwnerFilter,
+                                isExpanded: true,
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  prefixIcon: const Icon(PhosphorIconsRegular.userFocus, size: 18),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                items: [
+                                  const DropdownMenuItem(value: '', child: Text('Todos los dueños', style: TextStyle(fontSize: 12.5))),
+                                  ..._owners.map((o) => DropdownMenuItem(
+                                        value: o['id']?.toString() ?? '',
+                                        child: Text(
+                                          '${o['full_name'] ?? o['email']} (${o['email']})',
+                                          style: const TextStyle(fontSize: 12.5),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      )),
+                                ],
+                                onChanged: (val) {
+                                  setState(() => _auditOwnerFilter = val ?? '');
+                                  _fetchAuditFiltered();
+                                },
+                              ),
+                            ),
+                          SizedBox(
+                            height: 44,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              children: [
+                                for (final opt in [
+                                  ['', 'Todos'],
+                                  ['LOGIN', 'Logins'],
+                                  ['CREATE', 'Registros'],
+                                  ['UPDATE', 'Cambios'],
+                                  ['ADJUST_STOCK', '+ Stock'],
+                                  ['DELETE', 'Eliminados'],
+                                ])
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 6),
+                                    child: ChoiceChip(
+                                      label: Text(opt[1], style: const TextStyle(fontSize: 12)),
+                                      selected: _auditActionFilter == opt[0],
+                                      onSelected: (_) {
+                                        setState(() => _auditActionFilter = opt[0]);
+                                        _fetchAuditFiltered();
+                                      },
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: RefreshIndicator(
+                              onRefresh: _fetchAuditFiltered,
+                              child: _auditLogs.isEmpty
+                                  ? ListView(
+                                      children: const [
+                                        SizedBox(height: 60),
+                                        Center(child: Text('Sin registros de auditoría aún', style: TextStyle(color: Colors.grey))),
+                                      ],
+                                    )
+                                  : ListView.separated(
+                                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 95),
+                                      itemCount: _auditLogs.length,
+                                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                                      itemBuilder: (_, idx) {
+                                        final log = _auditLogs[idx];
+                                        final act = log['action']?.toString() ?? '';
+                                        final actColor = _auditActionColor(act);
+                                        final diffCount = (log['changes'] is Map) ? (log['changes'] as Map).length : 0;
+                                        return Material(
+                                          color: isDark ? const Color(0xFF111827) : Colors.white,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(14),
+                                            side: BorderSide(color: isDark ? const Color(0xFF273244) : const Color(0xFFE2E8F0)),
+                                          ),
+                                          child: InkWell(
+                                            borderRadius: BorderRadius.circular(14),
+                                            onTap: () => _showAuditDetail(log),
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(12),
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Row(
+                                                    children: [
+                                                      Container(
+                                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                                        decoration: BoxDecoration(
+                                                          color: actColor.withValues(alpha: 0.14),
+                                                          borderRadius: BorderRadius.circular(20),
+                                                        ),
+                                                        child: Text(
+                                                          '$act · ${log['entity']}',
+                                                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: actColor),
+                                                        ),
+                                                      ),
+                                                      const Spacer(),
+                                                      Text(_formatAuditDate(log['created_at']?.toString()),
+                                                          style: TextStyle(fontSize: 10.5, color: muted)),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 6),
+                                                  Text(log['summary']?.toString() ?? '',
+                                                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                                                  const SizedBox(height: 4),
+                                                  Row(
+                                                    children: [
+                                                      Expanded(
+                                                        child: Text(
+                                                          '${log['user_name']}${log['business_name'] != null ? ' · ${log['business_name']}' : ''}',
+                                                          style: TextStyle(fontSize: 11.5, color: muted),
+                                                          overflow: TextOverflow.ellipsis,
+                                                        ),
+                                                      ),
+                                                      if (diffCount > 0)
+                                                        Text('$diffCount cambios →',
+                                                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFD97706))),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

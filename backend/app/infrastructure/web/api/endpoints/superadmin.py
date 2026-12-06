@@ -1,10 +1,11 @@
+from datetime import datetime, timedelta
 from typing import Optional
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import select, func
+from sqlalchemy import select, func, or_, cast, String
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -25,6 +26,7 @@ from app.infrastructure.database.models.business_user import BusinessUser, Busin
 from app.infrastructure.database.models.product import Product
 from app.infrastructure.database.models.sale import Sale
 from app.infrastructure.database.models.tenant_config import TenantConfig
+from app.infrastructure.database.models.audit import AuditLog
 from app.infrastructure.services.storage_service import StorageService
 
 router = APIRouter()
@@ -495,3 +497,174 @@ async def upload_tenant_logo(
         return {"url": file_url}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error subiendo logo: {str(e)}")
+
+
+@router.get("/audit-logs")
+async def get_audit_logs(
+    owner_id: Optional[uuid.UUID] = None,
+    business_id: Optional[uuid.UUID] = None,
+    user_id: Optional[uuid.UUID] = None,
+    action: Optional[str] = None,
+    entity: Optional[str] = None,
+    search: Optional[str] = None,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    limit: int = 50,
+    offset: int = 0,
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Registro global de auditoría para el SuperAdmin:
+    inicios de sesión, creaciones, modificaciones (con snapshot antes/después y diff exacto) y eliminaciones.
+    """
+    limit = max(1, min(limit, 200))
+    offset = max(0, offset)
+
+    conditions = []
+
+    if owner_id:
+        # Incluir acciones directas del dueño + acciones en sus negocios + acciones de sus encargados
+        owner_biz_ids = (
+            await db.execute(
+                select(BusinessUser.business_id).where(
+                    BusinessUser.user_id == owner_id,
+                    BusinessUser.role == BusinessRole.OWNER,
+                )
+            )
+        ).scalars().all()
+        related_user_ids = {owner_id}
+        if owner_biz_ids:
+            emp_ids = (
+                await db.execute(
+                    select(BusinessUser.user_id).where(BusinessUser.business_id.in_(owner_biz_ids))
+                )
+            ).scalars().all()
+            related_user_ids.update(emp_ids)
+        if owner_biz_ids:
+            conditions.append(
+                or_(
+                    AuditLog.user_id.in_(list(related_user_ids)),
+                    AuditLog.business_id.in_(owner_biz_ids),
+                )
+            )
+        else:
+            conditions.append(AuditLog.user_id == owner_id)
+
+    if business_id:
+        conditions.append(AuditLog.business_id == business_id)
+    if user_id:
+        conditions.append(AuditLog.user_id == user_id)
+    if action:
+        conditions.append(AuditLog.action == action.upper())
+    if entity:
+        conditions.append(AuditLog.entity == entity)
+    if start_date:
+        try:
+            dt_start = datetime.strptime(start_date[:10], "%Y-%m-%d")
+            conditions.append(AuditLog.created_at >= dt_start)
+        except ValueError:
+            pass
+    if end_date:
+        try:
+            dt_end = datetime.strptime(end_date[:10], "%Y-%m-%d") + timedelta(days=1)
+            conditions.append(AuditLog.created_at < dt_end)
+        except ValueError:
+            pass
+    if search and search.strip():
+        q = f"%{search.strip()}%"
+        conditions.append(
+            or_(
+                AuditLog.action.ilike(q),
+                AuditLog.entity.ilike(q),
+                AuditLog.entity_id.ilike(q),
+                cast(AuditLog.details, String).ilike(q),
+            )
+        )
+
+    total_stmt = select(func.count(AuditLog.id)).where(*conditions)
+    total = int((await db.execute(total_stmt)).scalar() or 0)
+
+    # Estadísticas del día actual (UTC/server)
+    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    logins_today = int(
+        (
+            await db.execute(
+                select(func.count(AuditLog.id)).where(
+                    AuditLog.action == "LOGIN",
+                    AuditLog.created_at >= today_start,
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    updates_today = int(
+        (
+            await db.execute(
+                select(func.count(AuditLog.id)).where(
+                    AuditLog.action.in_(["UPDATE", "ADJUST_STOCK", "RETURN", "PAYMENT"]),
+                    AuditLog.created_at >= today_start,
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    deletes_today = int(
+        (
+            await db.execute(
+                select(func.count(AuditLog.id)).where(
+                    AuditLog.action == "DELETE",
+                    AuditLog.created_at >= today_start,
+                )
+            )
+        ).scalar()
+        or 0
+    )
+
+    stmt = (
+        select(AuditLog)
+        .options(selectinload(AuditLog.user), selectinload(AuditLog.business))
+        .where(*conditions)
+        .order_by(AuditLog.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+    )
+    rows = (await db.execute(stmt)).scalars().all()
+
+    items = []
+    for log in rows:
+        details = log.details if isinstance(log.details, dict) else {}
+        items.append({
+            "id": str(log.id),
+            "created_at": log.created_at.isoformat() if log.created_at else None,
+            "action": log.action,
+            "entity": log.entity,
+            "entity_id": log.entity_id,
+            "user_id": str(log.user_id) if log.user_id else None,
+            "user_name": f"{log.user.first_name} {log.user.last_name}".strip() if log.user else "Sistema / Anónimo",
+            "user_email": log.user.email if log.user else None,
+            "user_global_role": log.user.global_role.value if log.user and hasattr(log.user.global_role, "value") else None,
+            "business_id": str(log.business_id) if log.business_id else None,
+            "business_name": log.business.name if log.business else None,
+            "summary": details.get("summary") or f"{log.action} {log.entity}",
+            "method": details.get("method"),
+            "path": details.get("path"),
+            "ip_address": details.get("ip_address"),
+            "user_agent": details.get("user_agent"),
+            "before": details.get("before"),
+            "after": details.get("after"),
+            "changes": details.get("changes") or {},
+        })
+
+    return {
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "stats": {
+            "total_logs": total,
+            "logins_today": logins_today,
+            "updates_today": updates_today,
+            "deletes_today": deletes_today,
+        },
+        "items": items,
+    }

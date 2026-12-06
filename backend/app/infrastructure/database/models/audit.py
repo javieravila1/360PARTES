@@ -8,7 +8,7 @@ from app.infrastructure.database.models.base import BaseModel
 class AuditLog(BaseModel):
     __tablename__ = "audit_logs"
 
-    business_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("businesses.id", ondelete="CASCADE"), index=True)
+    business_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("businesses.id", ondelete="CASCADE"), index=True, nullable=True)
     user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     
     action: Mapped[str] = mapped_column(String, index=True) # CREATE_PRODUCT, DELETE_SALE, etc.
