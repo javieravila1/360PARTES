@@ -1,20 +1,22 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select, func, or_, cast, String
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_password_hash
 from app.core.permissions import (
     MODULES_CATALOG,
     PERMISSIONS_CATALOG,
     INDUSTRY_PRESETS,
+    THEME_PRESETS,
     merge_modules,
     merge_permissions,
     serialize_tenant_config,
@@ -26,6 +28,7 @@ from app.infrastructure.database.models.business_user import BusinessUser, Busin
 from app.infrastructure.database.models.product import Product
 from app.infrastructure.database.models.sale import Sale
 from app.infrastructure.database.models.tenant_config import TenantConfig
+from app.infrastructure.database.models.system_setting import SystemSetting
 from app.infrastructure.database.models.audit import AuditLog
 from app.infrastructure.services.storage_service import StorageService
 
@@ -37,13 +40,37 @@ class BrandingPayload(BaseModel):
     brand_name: str = "360PARTES"
     brand_subtitle: str = "Gestión comercial"
     logo_url: Optional[str] = None
-    primary_color: str = "#4F46E5"
-    accent_color: str = "#10B981"
+    primary_color: str = "#0F4C81"
+    accent_color: str = "#D97706"
+    background_color: str = "#F4F5F7"
+    surface_color: str = "#FFFFFF"
+    sidebar_color: str = "#111827"
+    text_color: str = "#0F172A"
+    dark_background_color: str = "#0B0F17"
+    dark_surface_color: str = "#131A26"
+    dark_text_color: str = "#F1F5F9"
+    contrast_level: str = "standard"
+    font_scale: str = "md"
+    border_radius: str = "md"
+    theme_mode: str = "system"
     industry_type: str = "GENERAL"
     item_label_singular: str = "Producto"
     item_label_plural: str = "Productos"
     business_label_singular: str = "Negocio"
     business_label_plural: str = "Negocios"
+
+
+class AISubscriptionPayload(BaseModel):
+    status: str = "inactive"  # inactive | trial | active | expired
+    expires_at: Optional[datetime] = None
+    months_to_add: Optional[int] = None
+    monthly_message_limit: Optional[int] = 500
+    reset_usage: bool = False
+
+
+class AISettingsPayload(BaseModel):
+    groq_api_key: Optional[str] = None
+    groq_model: Optional[str] = None
 
 
 class OwnerCreatePayload(BaseModel):
@@ -59,6 +86,7 @@ class OwnerCreatePayload(BaseModel):
     permissions_matrix: Optional[dict[str, dict[str, bool]]] = None
     max_businesses: Optional[int] = None
     max_staff: Optional[int] = None
+    ai_subscription: Optional[AISubscriptionPayload] = None
 
 
 class OwnerUpdatePayload(BaseModel):
@@ -73,12 +101,58 @@ class OwnerUpdatePayload(BaseModel):
     permissions_matrix: Optional[dict[str, dict[str, bool]]] = None
     max_businesses: Optional[int] = None
     max_staff: Optional[int] = None
+    ai_subscription: Optional[AISubscriptionPayload] = None
 
 
 class OwnerBusinessCreatePayload(BaseModel):
     name: str = Field(..., min_length=1)
     currency: str = "COP"
     description: Optional[str] = None
+
+
+def _apply_branding_to_cfg(cfg: TenantConfig, b: BrandingPayload) -> None:
+    cfg.brand_name = b.brand_name.strip() or "360PARTES"
+    cfg.brand_subtitle = b.brand_subtitle.strip() or "Gestión comercial"
+    cfg.logo_url = b.logo_url.strip() if b.logo_url else None
+    cfg.primary_color = b.primary_color or "#0F4C81"
+    cfg.accent_color = b.accent_color or "#D97706"
+    cfg.background_color = b.background_color or "#F4F5F7"
+    cfg.surface_color = b.surface_color or "#FFFFFF"
+    cfg.sidebar_color = b.sidebar_color or "#111827"
+    cfg.text_color = b.text_color or "#0F172A"
+    cfg.dark_background_color = b.dark_background_color or "#0B0F17"
+    cfg.dark_surface_color = b.dark_surface_color or "#131A26"
+    cfg.dark_text_color = b.dark_text_color or "#F1F5F9"
+    cfg.contrast_level = b.contrast_level if b.contrast_level in ("soft", "standard", "high") else "standard"
+    cfg.font_scale = b.font_scale if b.font_scale in ("sm", "md", "lg", "xl") else "md"
+    cfg.border_radius = b.border_radius if b.border_radius in ("sharp", "md", "rounded") else "md"
+    cfg.theme_mode = b.theme_mode if b.theme_mode in ("system", "light", "dark") else "system"
+    cfg.industry_type = b.industry_type or "GENERAL"
+    cfg.item_label_singular = b.item_label_singular.strip() or "Producto"
+    cfg.item_label_plural = b.item_label_plural.strip() or "Productos"
+    cfg.business_label_singular = b.business_label_singular.strip() or "Negocio"
+    cfg.business_label_plural = b.business_label_plural.strip() or "Negocios"
+
+
+def _apply_ai_subscription_to_cfg(cfg: TenantConfig, sub: AISubscriptionPayload) -> None:
+    valid_status = {"inactive", "trial", "active", "expired"}
+    cfg.ai_subscription_status = sub.status if sub.status in valid_status else "inactive"
+    if sub.months_to_add and sub.months_to_add > 0:
+        now = datetime.now(timezone.utc)
+        base = cfg.ai_subscription_expires_at
+        if base and base.tzinfo is None:
+            base = base.replace(tzinfo=timezone.utc)
+        start = base if (base and base > now) else now
+        cfg.ai_subscription_expires_at = start + timedelta(days=30 * sub.months_to_add)
+        if cfg.ai_subscription_status == "inactive":
+            cfg.ai_subscription_status = "active"
+    elif "expires_at" in sub.model_fields_set:
+        cfg.ai_subscription_expires_at = sub.expires_at
+    if "monthly_message_limit" in sub.model_fields_set:
+        cfg.ai_monthly_message_limit = sub.monthly_message_limit if (sub.monthly_message_limit and sub.monthly_message_limit > 0) else None
+    if sub.reset_usage:
+        cfg.ai_messages_used_this_month = 0
+        cfg.ai_usage_month = datetime.now(timezone.utc).strftime("%Y-%m")
 
 
 @router.get("/schema")
@@ -89,6 +163,7 @@ async def get_superadmin_schema(
         "modules": MODULES_CATALOG,
         "permissions": PERMISSIONS_CATALOG,
         "industries": INDUSTRY_PRESETS,
+        "theme_presets": THEME_PRESETS,
     }
 
 
@@ -260,21 +335,14 @@ async def create_owner(
     b_data = payload.branding or BrandingPayload()
     cfg = TenantConfig(
         owner_id=owner.id,
-        brand_name=b_data.brand_name.strip() or "360PARTES",
-        brand_subtitle=b_data.brand_subtitle.strip() or "Gestión comercial",
-        logo_url=b_data.logo_url.strip() if b_data.logo_url else None,
-        primary_color=b_data.primary_color or "#4F46E5",
-        accent_color=b_data.accent_color or "#10B981",
-        industry_type=b_data.industry_type or "GENERAL",
-        item_label_singular=b_data.item_label_singular.strip() or "Producto",
-        item_label_plural=b_data.item_label_plural.strip() or "Productos",
-        business_label_singular=b_data.business_label_singular.strip() or "Negocio",
-        business_label_plural=b_data.business_label_plural.strip() or "Negocios",
         enabled_modules=merge_modules(payload.enabled_modules),
         permissions_matrix=merge_permissions(payload.permissions_matrix),
         max_businesses=payload.max_businesses if payload.max_businesses and payload.max_businesses > 0 else None,
         max_staff=payload.max_staff if payload.max_staff and payload.max_staff > 0 else None,
     )
+    _apply_branding_to_cfg(cfg, b_data)
+    if payload.ai_subscription is not None:
+        _apply_ai_subscription_to_cfg(cfg, payload.ai_subscription)
     db.add(cfg)
 
     if payload.initial_business_name and payload.initial_business_name.strip():
@@ -336,17 +404,9 @@ async def update_owner(
         db.add(cfg)
 
     if payload.branding is not None:
-        b = payload.branding
-        cfg.brand_name = b.brand_name.strip() or "360PARTES"
-        cfg.brand_subtitle = b.brand_subtitle.strip() or "Gestión comercial"
-        cfg.logo_url = b.logo_url.strip() if b.logo_url else None
-        cfg.primary_color = b.primary_color or "#4F46E5"
-        cfg.accent_color = b.accent_color or "#10B981"
-        cfg.industry_type = b.industry_type or "GENERAL"
-        cfg.item_label_singular = b.item_label_singular.strip() or "Producto"
-        cfg.item_label_plural = b.item_label_plural.strip() or "Productos"
-        cfg.business_label_singular = b.business_label_singular.strip() or "Negocio"
-        cfg.business_label_plural = b.business_label_plural.strip() or "Negocios"
+        _apply_branding_to_cfg(cfg, payload.branding)
+    if payload.ai_subscription is not None:
+        _apply_ai_subscription_to_cfg(cfg, payload.ai_subscription)
 
     if payload.enabled_modules is not None:
         cfg.enabled_modules = merge_modules(payload.enabled_modules)
@@ -484,19 +544,75 @@ async def list_all_businesses(
 
 @router.post("/upload-logo")
 async def upload_tenant_logo(
+    request: Request,
     file: UploadFile = File(...),
     _admin: User = Depends(require_superadmin),
 ):
     try:
+        proto = request.headers.get("x-forwarded-proto") or request.url.scheme
+        host = request.headers.get("x-forwarded-host") or request.headers.get("host")
+        base_url = f"{proto}://{host}" if host else str(request.base_url).rstrip("/")
         file_url = await run_in_threadpool(
             storage_service.upload_file,
             file.file,
-            file.filename,
+            file.filename or "logo.png",
             file.content_type,
+            base_url,
+            "logo",
         )
         return {"url": file_url}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error subiendo logo: {str(e)}")
+
+
+@router.get("/ai-settings")
+async def get_ai_settings(
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    rows = (
+        await db.execute(
+            select(SystemSetting).where(SystemSetting.key.in_(["groq_api_key", "groq_model"]))
+        )
+    ).scalars().all()
+    kv = {r.key: r.value for r in rows}
+    raw_key = (kv.get("groq_api_key") or settings.GROQ_API_KEY or "").strip()
+    model = (kv.get("groq_model") or settings.GROQ_MODEL or "llama-3.3-70b-versatile").strip()
+    masked = f"{raw_key[:6]}...{raw_key[-4:]}" if len(raw_key) >= 12 else ("Configurada" if raw_key else "")
+    return {
+        "configured": bool(raw_key),
+        "masked_api_key": masked,
+        "groq_model": model,
+        "available_models": [
+            "llama-3.3-70b-versatile",
+            "llama-3.1-8b-instant",
+            "qwen/qwen3-32b",
+            "openai/gpt-oss-120b",
+        ],
+    }
+
+
+@router.put("/ai-settings")
+async def update_ai_settings(
+    payload: AISettingsPayload,
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    async def _upsert(k: str, v: str):
+        existing = (
+            await db.execute(select(SystemSetting).where(SystemSetting.key == k))
+        ).scalar_one_or_none()
+        if existing:
+            existing.value = v
+        else:
+            db.add(SystemSetting(key=k, value=v))
+
+    if payload.groq_api_key is not None:
+        await _upsert("groq_api_key", payload.groq_api_key.strip())
+    if payload.groq_model is not None and payload.groq_model.strip():
+        await _upsert("groq_model", payload.groq_model.strip())
+    await db.commit()
+    return await get_ai_settings(_admin=_admin, db=db)
 
 
 @router.get("/audit-logs")

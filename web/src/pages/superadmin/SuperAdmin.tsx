@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../../api/client';
-import { useAuthStore, type TenantBranding } from '../../store/authStore';
+import { useAuthStore, type TenantBranding, type AISubscription } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
 import SuperAdminAuditTab from '../../components/SuperAdminAuditTab';
 import { toast } from 'react-toastify';
@@ -85,6 +85,7 @@ interface OwnerRecord {
     permissions_matrix: Record<string, Record<string, boolean>>;
     max_businesses?: number | null;
     max_staff?: number | null;
+    ai_subscription?: AISubscription;
   };
 }
 
@@ -118,7 +119,16 @@ export default function SuperAdmin() {
   const { user, logout } = useAuthStore();
   const setCurrentBusiness = useBusinessStore((s) => s.setCurrentBusiness);
 
-  const [activeTab, setActiveTab] = useState<'OWNERS' | 'BUSINESSES' | 'AUDIT'>('OWNERS');
+  const [activeTab, setActiveTab] = useState<'OWNERS' | 'BUSINESSES' | 'AUDIT' | 'AI'>('OWNERS');
+  const [aiSettings, setAiSettings] = useState<{
+    configured: boolean;
+    masked_api_key: string;
+    groq_model: string;
+    available_models: string[];
+  } | null>(null);
+  const [groqKeyInput, setGroqKeyInput] = useState('');
+  const [groqModelInput, setGroqModelInput] = useState('llama-3.3-70b-versatile');
+  const [savingAiSettings, setSavingAiSettings] = useState(false);
   const [schema, setSchema] = useState<SchemaData | null>(null);
   const [overview, setOverview] = useState<any>(null);
   const [owners, setOwners] = useState<OwnerRecord[]>([]);
@@ -154,8 +164,19 @@ export default function SuperAdmin() {
       brand_name: '360PARTES',
       brand_subtitle: 'Gestión comercial',
       logo_url: '',
-      primary_color: '#4F46E5',
-      accent_color: '#10B981',
+      primary_color: '#0F4C81',
+      accent_color: '#D97706',
+      background_color: '#F4F5F7',
+      surface_color: '#FFFFFF',
+      sidebar_color: '#111827',
+      text_color: '#0F172A',
+      dark_background_color: '#0B0F17',
+      dark_surface_color: '#131A26',
+      dark_text_color: '#F1F5F9',
+      contrast_level: 'standard',
+      font_scale: 'md',
+      border_radius: 'md',
+      theme_mode: 'system',
       industry_type: 'GENERAL',
       item_label_singular: 'Producto',
       item_label_plural: 'Productos',
@@ -164,6 +185,14 @@ export default function SuperAdmin() {
     } as TenantBranding,
     enabled_modules: {} as Record<string, boolean>,
     permissions_matrix: {} as Record<string, Record<string, boolean>>,
+    ai_subscription: {
+      status: 'inactive',
+      months_to_add: 0,
+      monthly_message_limit: '500',
+      expires_at: '',
+      reset_usage: false,
+      used_this_month: 0,
+    },
   });
 
   const [darkMode, setDarkMode] = useState(() => {
@@ -186,16 +215,19 @@ export default function SuperAdmin() {
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const [schemaRes, overviewRes, ownersRes, bizRes] = await Promise.all([
+      const [schemaRes, overviewRes, ownersRes, bizRes, aiRes] = await Promise.all([
         apiClient.get<SchemaData>('/superadmin/schema'),
         apiClient.get('/superadmin/overview'),
         apiClient.get<OwnerRecord[]>('/superadmin/owners'),
         apiClient.get<GlobalBusinessRecord[]>('/superadmin/businesses'),
+        apiClient.get('/superadmin/ai-settings'),
       ]);
       setSchema(schemaRes.data);
       setOverview(overviewRes.data);
       setOwners(ownersRes.data);
       setAllBusinesses(bizRes.data);
+      setAiSettings(aiRes.data);
+      setGroqModelInput(aiRes.data?.groq_model || 'llama-3.3-70b-versatile');
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'Error al cargar panel SuperAdmin');
     } finally {
@@ -245,8 +277,19 @@ export default function SuperAdmin() {
         brand_name: 'Mi Plataforma',
         brand_subtitle: 'Gestión de inventario y ventas',
         logo_url: '',
-        primary_color: '#2563EB',
-        accent_color: '#10B981',
+        primary_color: '#0F4C81',
+        accent_color: '#D97706',
+        background_color: '#F4F5F7',
+        surface_color: '#FFFFFF',
+        sidebar_color: '#111827',
+        text_color: '#0F172A',
+        dark_background_color: '#0B0F17',
+        dark_surface_color: '#131A26',
+        dark_text_color: '#F1F5F9',
+        contrast_level: 'standard',
+        font_scale: 'md',
+        border_radius: 'md',
+        theme_mode: 'system',
         industry_type: 'GENERAL',
         item_label_singular: 'Producto',
         item_label_plural: 'Productos',
@@ -255,6 +298,14 @@ export default function SuperAdmin() {
       },
       enabled_modules: buildDefaultModules(),
       permissions_matrix: buildDefaultPermissions(true),
+      ai_subscription: {
+        status: 'inactive',
+        months_to_add: 0,
+        monthly_message_limit: '500',
+        expires_at: '',
+        reset_usage: false,
+        used_this_month: 0,
+      },
     });
     setShowOwnerModal(true);
   };
@@ -275,6 +326,17 @@ export default function SuperAdmin() {
       max_businesses: owner.tenant_config.max_businesses ? String(owner.tenant_config.max_businesses) : '',
       max_staff: owner.tenant_config.max_staff ? String(owner.tenant_config.max_staff) : '',
       branding: {
+        background_color: '#F4F5F7',
+        surface_color: '#FFFFFF',
+        sidebar_color: '#111827',
+        text_color: '#0F172A',
+        dark_background_color: '#0B0F17',
+        dark_surface_color: '#131A26',
+        dark_text_color: '#F1F5F9',
+        contrast_level: 'standard',
+        font_scale: 'md',
+        border_radius: 'md',
+        theme_mode: 'system',
         ...owner.tenant_config.branding,
         logo_url: owner.tenant_config.branding.logo_url || '',
       },
@@ -282,6 +344,16 @@ export default function SuperAdmin() {
       permissions_matrix: JSON.parse(
         JSON.stringify({ ...buildDefaultPermissions(true), ...owner.tenant_config.permissions_matrix })
       ),
+      ai_subscription: {
+        status: owner.tenant_config.ai_subscription?.status || 'inactive',
+        months_to_add: 0,
+        monthly_message_limit: owner.tenant_config.ai_subscription?.monthly_limit
+          ? String(owner.tenant_config.ai_subscription.monthly_limit)
+          : '500',
+        expires_at: owner.tenant_config.ai_subscription?.expires_at || '',
+        reset_usage: false,
+        used_this_month: owner.tenant_config.ai_subscription?.used_this_month || 0,
+      },
     });
     setShowOwnerModal(true);
   };
@@ -393,6 +465,17 @@ export default function SuperAdmin() {
         logo_url: ownerForm.branding.logo_url?.trim() || null,
       };
 
+      const aiSubPayload: any = {
+        status: ownerForm.ai_subscription.status,
+        monthly_message_limit: ownerForm.ai_subscription.monthly_message_limit.trim()
+          ? Number(ownerForm.ai_subscription.monthly_message_limit)
+          : null,
+        reset_usage: ownerForm.ai_subscription.reset_usage,
+      };
+      if (ownerForm.ai_subscription.months_to_add > 0) {
+        aiSubPayload.months_to_add = ownerForm.ai_subscription.months_to_add;
+      }
+
       if (editingOwner) {
         const payload: any = {
           first_name: ownerForm.first_name.trim(),
@@ -405,6 +488,7 @@ export default function SuperAdmin() {
           permissions_matrix: ownerForm.permissions_matrix,
           max_businesses: maxBiz,
           max_staff: maxStf,
+          ai_subscription: aiSubPayload,
         };
         if (ownerForm.password.trim()) {
           payload.new_password = ownerForm.password.trim();
@@ -425,6 +509,7 @@ export default function SuperAdmin() {
           permissions_matrix: ownerForm.permissions_matrix,
           max_businesses: maxBiz,
           max_staff: maxStf,
+          ai_subscription: aiSubPayload,
         });
         toast.success('Nuevo dueño registrado correctamente');
       }
@@ -662,6 +747,16 @@ export default function SuperAdmin() {
             >
               <Activity size={16} /> Auditoría
             </button>
+            <button
+              onClick={() => setActiveTab('AI')}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer ${
+                activeTab === 'AI'
+                  ? 'bg-amber-600 text-white shadow-sm'
+                  : 'bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <Sparkles size={16} /> Copiloto IA (Groq)
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 flex-1 md:justify-end">
@@ -699,9 +794,92 @@ export default function SuperAdmin() {
           </div>
         </div>
 
-        {/* CONTENIDO TAB DUEÑOS / NEGOCIOS / AUDITORIA */}
+        {/* CONTENIDO TAB DUEÑOS / NEGOCIOS / AUDITORIA / GROQ AI */}
         {activeTab === 'AUDIT' ? (
           <SuperAdminAuditTab owners={owners} businesses={allBusinesses} />
+        ) : activeTab === 'AI' ? (
+          <div className="floating-container p-6 max-w-2xl space-y-5">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+              <div>
+                <h2 className="text-lg font-semibold flex items-center gap-2">
+                  <Sparkles size={19} className="text-amber-500" />
+                  Motor de Inteligencia Artificial — Groq
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Configura la API Key de Groq y el modelo para el Copiloto IA flotante (Web y Móvil).
+                </p>
+              </div>
+              <span
+                className={`erp-badge ${
+                  aiSettings?.configured
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                }`}
+              >
+                {aiSettings?.configured ? 'API KEY ACTIVA' : 'PENDIENTE API KEY'}
+              </span>
+            </div>
+
+            {aiSettings?.masked_api_key && (
+              <div className="p-3 rounded-md bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono-num">
+                Llave actual configurada: <strong>{aiSettings.masked_api_key}</strong>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <div>
+                <label className="label-field">Groq API Key (gsk_...)</label>
+                <input
+                  type="password"
+                  value={groqKeyInput}
+                  onChange={(e) => setGroqKeyInput(e.target.value)}
+                  placeholder="Pega aquí tu nueva GROQ API Key (ej. gsk_...)"
+                  className="input-field font-mono-num"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Deja vacío si solo deseas cambiar el modelo sin sobreescribir la API Key actual.
+                </p>
+              </div>
+
+              <div>
+                <label className="label-field">Modelo Groq</label>
+                <select
+                  value={groqModelInput}
+                  onChange={(e) => setGroqModelInput(e.target.value)}
+                  className="input-field font-mono-num"
+                >
+                  {(aiSettings?.available_models || ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant']).map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                disabled={savingAiSettings}
+                onClick={async () => {
+                  setSavingAiSettings(true);
+                  try {
+                    const payload: any = { groq_model: groqModelInput };
+                    if (groqKeyInput.trim()) payload.groq_api_key = groqKeyInput.trim();
+                    const res = await apiClient.put('/superadmin/ai-settings', payload);
+                    setAiSettings(res.data);
+                    setGroqKeyInput('');
+                    toast.success('Configuración de Groq IA guardada');
+                  } catch (e: any) {
+                    toast.error(e?.response?.data?.detail || 'Error al guardar configuración IA');
+                  } finally {
+                    setSavingAiSettings(false);
+                  }
+                }}
+                className="btn-primary"
+              >
+                {savingAiSettings ? 'Guardando...' : 'Guardar configuración Groq'}
+              </button>
+            </div>
+          </div>
         ) : loading ? (
           <div className="bg-white dark:bg-slate-800 rounded-2xl p-16 text-center text-slate-400 border border-slate-200 dark:border-slate-700">
             Cargando información de plataforma...
@@ -1283,6 +1461,122 @@ export default function SuperAdmin() {
                       </div>
                     </div>
 
+                    {/* Colores completos, contraste y tamaño de letra */}
+                    <div className="pt-3 border-t border-slate-100 dark:border-slate-700 space-y-3">
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                        Paleta completa del sistema, contraste y tamaño de letra
+                      </p>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        {[
+                          { key: 'sidebar_color', label: 'Barra lateral' },
+                          { key: 'background_color', label: 'Fondo claro' },
+                          { key: 'surface_color', label: 'Tarjetas claro' },
+                          { key: 'text_color', label: 'Texto claro' },
+                          { key: 'dark_background_color', label: 'Fondo oscuro' },
+                          { key: 'dark_surface_color', label: 'Tarjetas oscuro' },
+                          { key: 'dark_text_color', label: 'Texto oscuro' },
+                        ].map((c) => (
+                          <div key={c.key} className="p-2 rounded-lg border border-slate-200 dark:border-slate-700">
+                            <div className="text-[10.5px] font-semibold text-slate-500 mb-1">{c.label}</div>
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="color"
+                                value={(ownerForm.branding as any)[c.key] || '#0F4C81'}
+                                onChange={(e) =>
+                                  setOwnerForm({
+                                    ...ownerForm,
+                                    branding: { ...ownerForm.branding, [c.key]: e.target.value },
+                                  })
+                                }
+                                className="w-7 h-7 rounded cursor-pointer border-0 bg-transparent p-0"
+                              />
+                              <input
+                                value={(ownerForm.branding as any)[c.key] || ''}
+                                onChange={(e) =>
+                                  setOwnerForm({
+                                    ...ownerForm,
+                                    branding: { ...ownerForm.branding, [c.key]: e.target.value },
+                                  })
+                                }
+                                className="w-full rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 px-1.5 py-1 text-[11px] font-mono"
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Contraste</label>
+                          <select
+                            value={ownerForm.branding.contrast_level || 'standard'}
+                            onChange={(e) =>
+                              setOwnerForm({
+                                ...ownerForm,
+                                branding: { ...ownerForm.branding, contrast_level: e.target.value },
+                              })
+                            }
+                            className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2 text-xs"
+                          >
+                            <option value="soft">Suave</option>
+                            <option value="standard">Estándar</option>
+                            <option value="high">Alto contraste</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Tamaño letra</label>
+                          <select
+                            value={ownerForm.branding.font_scale || 'md'}
+                            onChange={(e) =>
+                              setOwnerForm({
+                                ...ownerForm,
+                                branding: { ...ownerForm.branding, font_scale: e.target.value },
+                              })
+                            }
+                            className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2 text-xs"
+                          >
+                            <option value="sm">Compacto</option>
+                            <option value="md">Normal</option>
+                            <option value="lg">Grande</option>
+                            <option value="xl">Extra grande</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Bordes</label>
+                          <select
+                            value={ownerForm.branding.border_radius || 'md'}
+                            onChange={(e) =>
+                              setOwnerForm({
+                                ...ownerForm,
+                                branding: { ...ownerForm.branding, border_radius: e.target.value },
+                              })
+                            }
+                            className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2 text-xs"
+                          >
+                            <option value="sharp">Rectos</option>
+                            <option value="md">Precisión</option>
+                            <option value="rounded">Suaves</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Modo color</label>
+                          <select
+                            value={ownerForm.branding.theme_mode || 'system'}
+                            onChange={(e) =>
+                              setOwnerForm({
+                                ...ownerForm,
+                                branding: { ...ownerForm.branding, theme_mode: e.target.value },
+                              })
+                            }
+                            className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2 text-xs"
+                          >
+                            <option value="system">Sistema / Manual</option>
+                            <option value="light">Claro</option>
+                            <option value="dark">Oscuro</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
                     {/* Terminología personalizada */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-100 dark:border-slate-700">
                       <div>
@@ -1344,6 +1638,99 @@ export default function SuperAdmin() {
                 {/* TAB 3: MATRIZ DE HABILITACION DE MODULOS */}
                 {modalTab === 'MODULES' && (
                   <div className="space-y-4">
+                    {/* Suscripción Mensual Copiloto IA */}
+                    <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="text-xs font-bold flex items-center gap-1.5 text-amber-700 dark:text-amber-300">
+                            <Sparkles size={14} /> Suscripción Mensual — Copiloto IA (Muñequito Flotante)
+                          </div>
+                          <p className="text-[11px] text-slate-500">
+                            Para que este dueño vea al Copiloto IA debe tener el módulo <strong>Copiloto IA</strong> activo y una suscripción mensual vigente.
+                          </p>
+                        </div>
+                        {ownerForm.ai_subscription.expires_at && (
+                          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                            Vence: {new Date(ownerForm.ai_subscription.expires_at).toLocaleDateString('es-CO')}
+                          </span>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Estado suscripción</label>
+                          <select
+                            value={ownerForm.ai_subscription.status}
+                            onChange={(e) =>
+                              setOwnerForm({
+                                ...ownerForm,
+                                enabled_modules: {
+                                  ...ownerForm.enabled_modules,
+                                  ai_copilot: e.target.value === 'active' || e.target.value === 'trial' ? true : ownerForm.enabled_modules.ai_copilot,
+                                },
+                                ai_subscription: { ...ownerForm.ai_subscription, status: e.target.value },
+                              })
+                            }
+                            className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2 text-xs"
+                          >
+                            <option value="inactive">Inactiva</option>
+                            <option value="trial">Prueba (Trial)</option>
+                            <option value="active">Activa (Mensual)</option>
+                            <option value="expired">Vencida</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Extender vigencia</label>
+                          <div className="flex gap-1.5">
+                            {[1, 3, 12].map((m) => (
+                              <button
+                                key={m}
+                                type="button"
+                                onClick={() =>
+                                  setOwnerForm({
+                                    ...ownerForm,
+                                    enabled_modules: { ...ownerForm.enabled_modules, ai_copilot: true },
+                                    ai_subscription: {
+                                      ...ownerForm.ai_subscription,
+                                      status: 'active',
+                                      months_to_add: m,
+                                    },
+                                  })
+                                }
+                                className={`flex-1 py-2 rounded-lg text-xs font-bold border transition ${
+                                  ownerForm.ai_subscription.months_to_add === m
+                                    ? 'bg-amber-600 text-white border-amber-600'
+                                    : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600'
+                                }`}
+                              >
+                                +{m}m
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                            Límite mensual ({ownerForm.ai_subscription.used_this_month} usadas)
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={ownerForm.ai_subscription.monthly_message_limit}
+                            onChange={(e) =>
+                              setOwnerForm({
+                                ...ownerForm,
+                                ai_subscription: {
+                                  ...ownerForm.ai_subscription,
+                                  monthly_message_limit: e.target.value,
+                                },
+                              })
+                            }
+                            placeholder="500 (vacío = ilimitado)"
+                            className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2 text-xs font-mono"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
                     <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
                       <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
                         Activa o bloquea módulos completos para este dueño (Web y Móvil):

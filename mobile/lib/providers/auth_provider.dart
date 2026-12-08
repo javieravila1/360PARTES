@@ -13,6 +13,7 @@ class AuthState {
   final bool isCheckingAuth;
   final bool isAuthenticated;
   final bool isSuperAdmin;
+  final bool isEmployee;
   final bool isStaffOnly;
   final Map<String, dynamic>? user;
   final String? error;
@@ -22,6 +23,7 @@ class AuthState {
     this.isCheckingAuth = true,
     this.isAuthenticated = false,
     this.isSuperAdmin = false,
+    this.isEmployee = false,
     this.isStaffOnly = false,
     this.user,
     this.error,
@@ -39,8 +41,20 @@ class AuthState {
     return {};
   }
 
+  Map<String, dynamic> get aiSubscription {
+    final raw = tenantConfig['ai_subscription'];
+    if (raw is Map) return Map<String, dynamic>.from(raw);
+    return {};
+  }
+
   bool hasModule(String moduleKey) {
     if (isSuperAdmin) return true;
+    if (moduleKey == 'ai_copilot') {
+      final mods = tenantConfig['enabled_modules'];
+      final modOn = mods is Map && mods['ai_copilot'] == true;
+      final subOn = aiSubscription['is_active'] == true;
+      return modOn && subOn;
+    }
     final mods = tenantConfig['enabled_modules'];
     if (mods is Map && mods.containsKey(moduleKey)) {
       return mods[moduleKey] == true;
@@ -60,11 +74,18 @@ class AuthState {
     return true;
   }
 
+  bool get canUseCopilot {
+    if (!isAuthenticated) return false;
+    if (isSuperAdmin) return true;
+    return hasModule('ai_copilot') && hasPermission('ai_copilot', 'view');
+  }
+
   AuthState copyWith({
     bool? isLoading,
     bool? isCheckingAuth,
     bool? isAuthenticated,
     bool? isSuperAdmin,
+    bool? isEmployee,
     bool? isStaffOnly,
     Map<String, dynamic>? user,
     bool clearUser = false,
@@ -75,6 +96,7 @@ class AuthState {
       isCheckingAuth: isCheckingAuth ?? this.isCheckingAuth,
       isAuthenticated: isAuthenticated ?? this.isAuthenticated,
       isSuperAdmin: isSuperAdmin ?? this.isSuperAdmin,
+      isEmployee: isEmployee ?? this.isEmployee,
       isStaffOnly: isStaffOnly ?? this.isStaffOnly,
       user: clearUser ? null : (user ?? this.user),
       error: error,
@@ -97,6 +119,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
           isCheckingAuth: false,
           isAuthenticated: false,
           isSuperAdmin: false,
+          isEmployee: false,
           isStaffOnly: false,
           clearUser: true,
         );
@@ -114,12 +137,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final res = await apiClient.get('/auth/me');
       final data = Map<String, dynamic>.from(res.data as Map);
       final superAdmin = data['is_superadmin'] == true;
+      final employee = !superAdmin && data['is_employee'] == true;
       final staffOnly = !superAdmin && data['is_staff_only'] == true;
       state = state.copyWith(
         isCheckingAuth: false,
         isLoading: false,
         isAuthenticated: true,
         isSuperAdmin: superAdmin,
+        isEmployee: employee,
         isStaffOnly: staffOnly,
         user: data,
       );
@@ -135,6 +160,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
           isLoading: false,
           isAuthenticated: false,
           isSuperAdmin: false,
+          isEmployee: false,
           isStaffOnly: false,
           clearUser: true,
         );
@@ -193,6 +219,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = state.copyWith(
       isAuthenticated: false,
       isSuperAdmin: false,
+      isEmployee: false,
       isStaffOnly: false,
       isCheckingAuth: false,
       clearUser: true,

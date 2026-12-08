@@ -49,17 +49,22 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
   List<Map<String, dynamic>> _auditLogs = [];
   String _auditActionFilter = '';
   String _auditOwnerFilter = '';
+  Map<String, dynamic> _aiSettings = {};
+  final _groqKeyCtrl = TextEditingController();
+  String _groqModel = 'llama-3.3-70b-versatile';
+  bool _savingAi = false;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
     _fetchAll();
   }
 
   @override
   void dispose() {
     _tabController.dispose();
+    _groqKeyCtrl.dispose();
     super.dispose();
   }
 
@@ -72,15 +77,19 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
         apiClient.get('/superadmin/owners'),
         apiClient.get('/superadmin/businesses'),
         apiClient.get('/superadmin/audit-logs?limit=80'),
+        apiClient.get('/superadmin/ai-settings'),
       ]);
       if (mounted) {
         final auditMap = Map<String, dynamic>.from(results[4].data as Map);
+        final aiMap = Map<String, dynamic>.from(results[5].data as Map);
         setState(() {
           _schema = Map<String, dynamic>.from(results[0].data as Map);
           _overview = Map<String, dynamic>.from(results[1].data as Map);
           _owners = (results[2].data as List).cast<Map<String, dynamic>>();
           _businesses = (results[3].data as List).cast<Map<String, dynamic>>();
           _auditLogs = (auditMap['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+          _aiSettings = aiMap;
+          _groqModel = aiMap['groq_model']?.toString() ?? 'llama-3.3-70b-versatile';
         });
       }
     } catch (e) {
@@ -386,10 +395,13 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
         ],
         bottom: TabBar(
           controller: _tabController,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
           tabs: [
             Tab(text: 'Dueños (${_owners.length})'),
             Tab(text: 'Negocios (${_businesses.length})'),
             const Tab(text: 'Auditoría'),
+            const Tab(text: 'Copiloto IA'),
           ],
         ),
       ),
@@ -779,6 +791,94 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                           ),
                         ],
                       ),
+
+                      // TAB 4: CONFIGURACION GROQ IA
+                      ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 95),
+                        children: [
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      const Text('Motor Groq IA', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                                      Chip(
+                                        label: Text(
+                                          _aiSettings['configured'] == true ? 'ACTIVA' : 'PENDIENTE',
+                                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if ((_aiSettings['masked_api_key']?.toString() ?? '').isNotEmpty) ...[
+                                    const SizedBox(height: 6),
+                                    Text('Llave actual: ${_aiSettings['masked_api_key']}',
+                                        style: TextStyle(fontSize: 12, color: muted)),
+                                  ],
+                                  const SizedBox(height: 14),
+                                  AppField(
+                                    label: 'Groq API Key (gsk_...)',
+                                    controller: _groqKeyCtrl,
+                                    obscure: true,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  DropdownButtonFormField<String>(
+                                    initialValue: _groqModel,
+                                    decoration: const InputDecoration(labelText: 'Modelo Groq'),
+                                    items: ((_aiSettings['available_models'] as List?) ??
+                                            ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'])
+                                        .map((m) => DropdownMenuItem(value: m.toString(), child: Text(m.toString())))
+                                        .toList(),
+                                    onChanged: (v) {
+                                      if (v != null) setState(() => _groqModel = v);
+                                    },
+                                  ),
+                                  const SizedBox(height: 16),
+                                  AppButton(
+                                    label: 'Guardar configuración Groq',
+                                    loading: _savingAi,
+                                    onPressed: () async {
+                                      final messenger = ScaffoldMessenger.of(context);
+                                      setState(() => _savingAi = true);
+                                      try {
+                                        final body = <String, dynamic>{'groq_model': _groqModel};
+                                        if (_groqKeyCtrl.text.trim().isNotEmpty) {
+                                          body['groq_api_key'] = _groqKeyCtrl.text.trim();
+                                        }
+                                        final res = await apiClient.put('/superadmin/ai-settings', data: body);
+                                        if (mounted) {
+                                          setState(() {
+                                            _aiSettings = Map<String, dynamic>.from(res.data as Map);
+                                            _groqKeyCtrl.clear();
+                                          });
+                                          messenger.showSnackBar(
+                                            const SnackBar(
+                                              content: Text('Configuración de Groq guardada'),
+                                              backgroundColor: Color(0xFF047857),
+                                            ),
+                                          );
+                                        }
+                                      } catch (e) {
+                                        if (mounted) {
+                                          messenger.showSnackBar(
+                                            SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                                          );
+                                        }
+                                      } finally {
+                                        if (mounted) setState(() => _savingAi = false);
+                                      }
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -845,9 +945,16 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
   late TextEditingController _itemPlurCtrl;
   late TextEditingController _bizSingCtrl;
   late TextEditingController _bizPlurCtrl;
-  String _primaryColor = '#4F46E5';
-  String _accentColor = '#10B981';
+  String _primaryColor = '#0F4C81';
+  String _accentColor = '#D97706';
   String _industryType = 'GENERAL';
+  String _contrastLevel = 'standard';
+  String _fontScale = 'md';
+  String _borderRadius = 'md';
+  String _themeMode = 'system';
+  String _aiSubStatus = 'inactive';
+  int _aiMonthsToAdd = 0;
+  late TextEditingController _aiLimitCtrl;
   bool _isActive = true;
 
   final Map<String, bool> _enabledModules = {};
@@ -881,9 +988,17 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
     _itemPlurCtrl = TextEditingController(text: branding['item_label_plural']?.toString() ?? 'Productos');
     _bizSingCtrl = TextEditingController(text: branding['business_label_singular']?.toString() ?? 'Negocio');
     _bizPlurCtrl = TextEditingController(text: branding['business_label_plural']?.toString() ?? 'Negocios');
-    _primaryColor = branding['primary_color']?.toString() ?? '#4F46E5';
-    _accentColor = branding['accent_color']?.toString() ?? '#10B981';
+    _primaryColor = branding['primary_color']?.toString() ?? '#0F4C81';
+    _accentColor = branding['accent_color']?.toString() ?? '#D97706';
     _industryType = branding['industry_type']?.toString() ?? 'GENERAL';
+    _contrastLevel = branding['contrast_level']?.toString() ?? 'standard';
+    _fontScale = branding['font_scale']?.toString() ?? 'md';
+    _borderRadius = branding['border_radius']?.toString() ?? 'md';
+    _themeMode = branding['theme_mode']?.toString() ?? 'system';
+
+    final aiSub = Map<String, dynamic>.from((cfg['ai_subscription'] as Map?) ?? {});
+    _aiSubStatus = aiSub['status']?.toString() ?? 'inactive';
+    _aiLimitCtrl = TextEditingController(text: (aiSub['monthly_limit'] ?? 500).toString());
 
     // Inicializar módulos
     final schemaMods = (widget.schema['modules'] as List?)?.cast<Map<String, dynamic>>() ?? [];
@@ -925,6 +1040,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
     _itemPlurCtrl.dispose();
     _bizSingCtrl.dispose();
     _bizPlurCtrl.dispose();
+    _aiLimitCtrl.dispose();
     super.dispose();
   }
 
@@ -954,12 +1070,24 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
         'logo_url': _logoUrlCtrl.text.trim().isEmpty ? null : _logoUrlCtrl.text.trim(),
         'primary_color': _primaryColor,
         'accent_color': _accentColor,
+        'contrast_level': _contrastLevel,
+        'font_scale': _fontScale,
+        'border_radius': _borderRadius,
+        'theme_mode': _themeMode,
         'industry_type': _industryType,
         'item_label_singular': _itemSingCtrl.text.trim().isEmpty ? 'Producto' : _itemSingCtrl.text.trim(),
         'item_label_plural': _itemPlurCtrl.text.trim().isEmpty ? 'Productos' : _itemPlurCtrl.text.trim(),
         'business_label_singular': _bizSingCtrl.text.trim().isEmpty ? 'Negocio' : _bizSingCtrl.text.trim(),
         'business_label_plural': _bizPlurCtrl.text.trim().isEmpty ? 'Negocios' : _bizPlurCtrl.text.trim(),
       };
+
+      final aiSubPayload = <String, dynamic>{
+        'status': _aiSubStatus,
+        'monthly_message_limit': int.tryParse(_aiLimitCtrl.text.trim()),
+      };
+      if (_aiMonthsToAdd > 0) {
+        aiSubPayload['months_to_add'] = _aiMonthsToAdd;
+      }
 
       final maxBiz = int.tryParse(_maxBizCtrl.text.trim());
       final maxStaff = int.tryParse(_maxStaffCtrl.text.trim());
@@ -976,6 +1104,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
           'permissions_matrix': _permissionsMatrix,
           'max_businesses': maxBiz,
           'max_staff': maxStaff,
+          'ai_subscription': aiSubPayload,
         };
         if (_passwordCtrl.text.trim().isNotEmpty) {
           payload['new_password'] = _passwordCtrl.text.trim();
@@ -993,6 +1122,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
           'branding': brandingPayload,
           'enabled_modules': _enabledModules,
           'permissions_matrix': _permissionsMatrix,
+          'ai_subscription': aiSubPayload,
           'max_businesses': maxBiz,
           'max_staff': maxStaff,
         });
@@ -1242,6 +1372,65 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                   Expanded(child: AppField(label: 'Negocios (plur.)', controller: _bizPlurCtrl)),
                 ],
               ),
+              const SizedBox(height: 14),
+              const Text('Tamaño de letra', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+              const SizedBox(height: 6),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'sm', label: Text('S')),
+                  ButtonSegment(value: 'md', label: Text('M')),
+                  ButtonSegment(value: 'lg', label: Text('L')),
+                  ButtonSegment(value: 'xl', label: Text('XL')),
+                ],
+                selected: {_fontScale},
+                onSelectionChanged: (s) => setState(() => _fontScale = s.first),
+              ),
+              const SizedBox(height: 12),
+              const Text('Contraste', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+              const SizedBox(height: 6),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'soft', label: Text('Suave')),
+                  ButtonSegment(value: 'standard', label: Text('Normal')),
+                  ButtonSegment(value: 'high', label: Text('Alto')),
+                ],
+                selected: {_contrastLevel},
+                onSelectionChanged: (s) => setState(() => _contrastLevel = s.first),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      initialValue: _borderRadius,
+                      decoration: const InputDecoration(labelText: 'Bordes'),
+                      items: const [
+                        DropdownMenuItem(value: 'sharp', child: Text('Rectos')),
+                        DropdownMenuItem(value: 'md', child: Text('Precisión')),
+                        DropdownMenuItem(value: 'rounded', child: Text('Suaves')),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setState(() => _borderRadius = v);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      initialValue: _themeMode,
+                      decoration: const InputDecoration(labelText: 'Modo'),
+                      items: const [
+                        DropdownMenuItem(value: 'system', child: Text('Sistema')),
+                        DropdownMenuItem(value: 'light', child: Text('Claro')),
+                        DropdownMenuItem(value: 'dark', child: Text('Oscuro')),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setState(() => _themeMode = v);
+                      },
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
 
@@ -1249,6 +1438,59 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
           ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              Card(
+                margin: const EdgeInsets.only(bottom: 14),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text('Suscripción Mensual — Copiloto IA',
+                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<String>(
+                        initialValue: _aiSubStatus,
+                        decoration: const InputDecoration(labelText: 'Estado suscripción'),
+                        items: const [
+                          DropdownMenuItem(value: 'inactive', child: Text('Inactiva')),
+                          DropdownMenuItem(value: 'trial', child: Text('Prueba (Trial)')),
+                          DropdownMenuItem(value: 'active', child: Text('Activa (Mensual)')),
+                          DropdownMenuItem(value: 'expired', child: Text('Vencida')),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) {
+                            setState(() {
+                              _aiSubStatus = v;
+                              if (v == 'active' || v == 'trial') _enabledModules['ai_copilot'] = true;
+                            });
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 6,
+                        children: [1, 3, 12].map((m) {
+                          return ChoiceChip(
+                            label: Text('+$m mes${m > 1 ? 'es' : ''}'),
+                            selected: _aiMonthsToAdd == m,
+                            onSelected: (_) => setState(() {
+                              _aiMonthsToAdd = m;
+                              _aiSubStatus = 'active';
+                              _enabledModules['ai_copilot'] = true;
+                            }),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 10),
+                      AppField(
+                        label: 'Límite mensual de consultas IA',
+                        controller: _aiLimitCtrl,
+                        keyboardType: TextInputType.number,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,

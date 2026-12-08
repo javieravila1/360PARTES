@@ -275,8 +275,8 @@ class AuditMiddleware(BaseHTTPMiddleware):
         if method not in ("POST", "PUT", "PATCH", "DELETE") or not path.startswith("/api/v1/"):
             return await call_next(request)
 
-        # Ignorar subida de archivos binarios sin cuerpo JSON (se registra igualmente metadato)
-        if path.endswith("/upload") or path.endswith("/upload-logo"):
+        # Ignorar subida de archivos binarios y chat IA (las mutaciones IA registran su propia auditoría con before/after)
+        if path.endswith("/upload") or path.endswith("/upload-logo") or path.startswith("/api/v1/ai/"):
             return await call_next(request)
 
         action, entity, entity_id, base_summary = _extract_route_info(method, path)

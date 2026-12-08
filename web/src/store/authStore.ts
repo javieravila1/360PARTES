@@ -9,11 +9,31 @@ export interface TenantBranding {
   logo_url?: string | null;
   primary_color: string;
   accent_color: string;
+  background_color?: string;
+  surface_color?: string;
+  sidebar_color?: string;
+  text_color?: string;
+  dark_background_color?: string;
+  dark_surface_color?: string;
+  dark_text_color?: string;
+  contrast_level?: 'soft' | 'standard' | 'high' | string;
+  font_scale?: 'sm' | 'md' | 'lg' | 'xl' | string;
+  border_radius?: 'sharp' | 'md' | 'rounded' | string;
+  theme_mode?: 'system' | 'light' | 'dark' | string;
   industry_type: string;
   item_label_singular: string;
   item_label_plural: string;
   business_label_singular: string;
   business_label_plural: string;
+}
+
+export interface AISubscription {
+  status: 'inactive' | 'trial' | 'active' | 'expired' | string;
+  is_active: boolean;
+  expires_at?: string | null;
+  monthly_limit?: number | null;
+  used_this_month: number;
+  remaining?: number | null;
 }
 
 export interface TenantConfig {
@@ -22,6 +42,7 @@ export interface TenantConfig {
   permissions_matrix: Record<string, Record<string, boolean>>;
   max_businesses?: number | null;
   max_staff?: number | null;
+  ai_subscription?: AISubscription;
 }
 
 export interface AuthUser {
@@ -33,6 +54,8 @@ export interface AuthUser {
   is_active: boolean;
   global_role: string;
   is_superadmin?: boolean;
+  is_employee?: boolean;
+  has_business_access?: boolean;
   is_staff_only: boolean;
   can_manage_businesses: boolean;
   roles: string[];
@@ -48,6 +71,7 @@ interface AuthState {
   fetchMe: () => Promise<AuthUser | null>;
   hasModule: (moduleKey: string) => boolean;
   hasPermission: (resource: string, action: string) => boolean;
+  canUseCopilot: () => boolean;
   logout: () => Promise<void>;
 }
 
@@ -77,6 +101,11 @@ export const useAuthStore = create<AuthState>()(
         const u = get().user;
         if (!u) return true;
         if (u.is_superadmin) return true;
+        if (moduleKey === 'ai_copilot') {
+          const mods = u.tenant_config?.enabled_modules;
+          const subActive = Boolean(u.tenant_config?.ai_subscription?.is_active);
+          return Boolean(mods?.ai_copilot) && subActive;
+        }
         const mods = u.tenant_config?.enabled_modules;
         if (!mods || !(moduleKey in mods)) return true;
         return Boolean(mods[moduleKey]);
@@ -88,6 +117,15 @@ export const useAuthStore = create<AuthState>()(
         const perms = u.tenant_config?.permissions_matrix;
         if (!perms || !perms[resource] || !(action in perms[resource])) return true;
         return Boolean(perms[resource][action]);
+      },
+      canUseCopilot: () => {
+        const u = get().user;
+        if (!u) return false;
+        if (u.is_superadmin) return true;
+        const modOn = Boolean(u.tenant_config?.enabled_modules?.ai_copilot);
+        const subOn = Boolean(u.tenant_config?.ai_subscription?.is_active);
+        const canView = Boolean(u.tenant_config?.permissions_matrix?.ai_copilot?.view);
+        return modOn && subOn && canView;
       },
       logout: async () => {
         try {

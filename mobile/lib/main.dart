@@ -1,8 +1,9 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'providers/auth_provider.dart';
 import 'router/app_router.dart';
+import 'widgets/ai_copilot_overlay.dart';
 
 void main() {
   runApp(const ProviderScope(child: MyApp()));
@@ -17,32 +18,78 @@ Color? _parseHexColor(String? hex) {
   return val != null ? Color(val) : null;
 }
 
-ThemeData _buildTheme(Brightness brightness, {Color? brandColor}) {
+double _radiusValue(String? radiusKey) {
+  switch (radiusKey) {
+    case 'sharp':
+      return 6;
+    case 'rounded':
+      return 16;
+    default:
+      return 10;
+  }
+}
+
+double _fontScaleValue(String? scaleKey) {
+  switch (scaleKey) {
+    case 'sm':
+      return 0.90;
+    case 'lg':
+      return 1.12;
+    case 'xl':
+      return 1.24;
+    default:
+      return 1.0;
+  }
+}
+
+ThemeMode _resolveThemeMode(String? mode) {
+  switch (mode) {
+    case 'light':
+      return ThemeMode.light;
+    case 'dark':
+      return ThemeMode.dark;
+    default:
+      return ThemeMode.system;
+  }
+}
+
+ThemeData _buildTheme(Brightness brightness, Map<String, dynamic> branding) {
   final isDark = brightness == Brightness.dark;
-  final bg = isDark ? const Color(0xFF0B1120) : const Color(0xFFF8FAFC);
-  final surface = isDark ? const Color(0xFF111827) : Colors.white;
-  final border = isDark ? const Color(0xFF273244) : const Color(0xFFE2E8F0);
-  final primary = brandColor ?? (isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B));
+  final contrast = branding['contrast_level']?.toString() ?? 'standard';
+  final r = _radiusValue(branding['border_radius']?.toString());
+
+  final bg = _parseHexColor(isDark ? branding['dark_background_color']?.toString() : branding['background_color']?.toString()) ??
+      (isDark ? const Color(0xFF0B0F17) : const Color(0xFFF4F5F7));
+  final surface = _parseHexColor(isDark ? branding['dark_surface_color']?.toString() : branding['surface_color']?.toString()) ??
+      (isDark ? const Color(0xFF131A26) : Colors.white);
+  final text = _parseHexColor(isDark ? branding['dark_text_color']?.toString() : branding['text_color']?.toString()) ??
+      (isDark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A));
+  final primary = _parseHexColor(branding['primary_color']?.toString()) ?? const Color(0xFF0F4C81);
+  final accent = _parseHexColor(branding['accent_color']?.toString()) ?? const Color(0xFFD97706);
+
+  final borderAlpha = contrast == 'high' ? 0.36 : (contrast == 'soft' ? 0.08 : 0.14);
+  final border = text.withValues(alpha: borderAlpha);
+  final borderWidth = contrast == 'high' ? 1.4 : 1.0;
   final onPrimary = primary.computeLuminance() > 0.55 ? const Color(0xFF0F172A) : Colors.white;
-  final text = isDark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A);
 
   final scheme = ColorScheme.fromSeed(
-    seedColor: brandColor ?? const Color(0xFF1E293B),
+    seedColor: primary,
     brightness: brightness,
   ).copyWith(
     primary: primary,
     onPrimary: onPrimary,
+    secondary: accent,
     surface: bg,
     onSurface: text,
     outlineVariant: border,
   );
 
   final base = ThemeData(brightness: brightness, useMaterial3: true);
-  final textTheme = GoogleFonts.interTextTheme(base.textTheme)
+  final textTheme = GoogleFonts.instrumentSansTextTheme(base.textTheme)
       .apply(bodyColor: text, displayColor: text);
 
   OutlineInputBorder inputBorder(Color c, [double w = 1]) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(r),
         borderSide: BorderSide(color: c, width: w),
       );
 
@@ -53,14 +100,19 @@ ThemeData _buildTheme(Brightness brightness, {Color? brandColor}) {
     dividerColor: border,
     splashFactory: InkRipple.splashFactory,
     appBarTheme: AppBarTheme(
-      backgroundColor: bg,
+      backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
       iconTheme: IconThemeData(color: text),
-      titleTextStyle: GoogleFonts.inter(
-          color: text, fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.3),
+      shape: Border(bottom: BorderSide(color: border, width: borderWidth)),
+      titleTextStyle: GoogleFonts.instrumentSans(
+        color: text,
+        fontSize: 19,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.35,
+      ),
     ),
     cardTheme: CardThemeData(
       color: surface,
@@ -68,21 +120,21 @@ ThemeData _buildTheme(Brightness brightness, {Color? brandColor}) {
       margin: EdgeInsets.zero,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: border),
+        borderRadius: BorderRadius.circular(r + 2),
+        side: BorderSide(color: border, width: borderWidth),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: surface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      border: inputBorder(border),
-      enabledBorder: inputBorder(border),
-      focusedBorder: inputBorder(primary, 1.5),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: inputBorder(border, borderWidth),
+      enabledBorder: inputBorder(border, borderWidth),
+      focusedBorder: inputBorder(primary, 1.6),
       errorBorder: inputBorder(const Color(0xFFB91C1C)),
-      focusedErrorBorder: inputBorder(const Color(0xFFB91C1C), 1.5),
-      labelStyle: TextStyle(color: text.withValues(alpha: 0.55)),
-      hintStyle: TextStyle(color: text.withValues(alpha: 0.4)),
+      focusedErrorBorder: inputBorder(const Color(0xFFB91C1C), 1.6),
+      labelStyle: TextStyle(color: text.withValues(alpha: contrast == 'high' ? 0.85 : 0.6)),
+      hintStyle: TextStyle(color: text.withValues(alpha: 0.42)),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
@@ -90,27 +142,27 @@ ThemeData _buildTheme(Brightness brightness, {Color? brandColor}) {
         foregroundColor: onPrimary,
         elevation: 0,
         shadowColor: Colors.transparent,
-        minimumSize: const Size(0, 52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600),
+        minimumSize: const Size(0, 48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r)),
+        textStyle: GoogleFonts.instrumentSans(fontSize: 14.5, fontWeight: FontWeight.w600),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: primary,
         foregroundColor: onPrimary,
-        minimumSize: const Size(0, 52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600),
+        minimumSize: const Size(0, 48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r)),
+        textStyle: GoogleFonts.instrumentSans(fontSize: 14.5, fontWeight: FontWeight.w600),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: text,
-        minimumSize: const Size(0, 52),
-        side: BorderSide(color: border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600),
+        minimumSize: const Size(0, 48),
+        side: BorderSide(color: border, width: borderWidth),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r)),
+        textStyle: GoogleFonts.instrumentSans(fontSize: 14.5, fontWeight: FontWeight.w600),
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -118,39 +170,43 @@ ThemeData _buildTheme(Brightness brightness, {Color? brandColor}) {
       foregroundColor: onPrimary,
       elevation: 0,
       highlightElevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r + 2)),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(r + 4),
+        side: BorderSide(color: border, width: borderWidth),
+      ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(r + 8)),
+      ),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B),
-      contentTextStyle:
-          TextStyle(color: isDark ? const Color(0xFF0F172A) : Colors.white),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      backgroundColor: const Color(0xFF111827),
+      contentTextStyle: const TextStyle(color: Colors.white),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r)),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      height: 68,
-      indicatorColor: isDark ? const Color(0xFF1F2A3D) : const Color(0xFFE2E8F0),
+      height: 66,
+      indicatorColor: primary.withValues(alpha: 0.14),
       labelTextStyle: WidgetStatePropertyAll(
-          GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600)),
+        GoogleFonts.instrumentSans(fontSize: 11, fontWeight: FontWeight.w600),
+      ),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: surface,
-      side: BorderSide(color: border),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      side: BorderSide(color: border, width: borderWidth),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r - 2)),
     ),
   );
 }
@@ -163,18 +219,23 @@ class MyApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
     final authState = ref.watch(authProvider);
     final branding = authState.branding;
-    final brandName = branding['brand_name']?.toString();
-    final customHex = branding['primary_color']?.toString();
-    // Usar el color personalizado del dueño si es distinto al default genérico o si está autenticado
-    final brandColor = authState.isAuthenticated ? _parseHexColor(customHex) : null;
+    final brandName = branding['brand_name']?.toString() ?? '360PARTES';
+    final textScale = _fontScaleValue(branding['font_scale']?.toString());
 
     return MaterialApp.router(
-      title: (brandName != null && brandName.isNotEmpty) ? brandName : '360PARTES Mobile',
+      title: brandName,
       debugShowCheckedModeBanner: false,
-      themeMode: ThemeMode.system,
-      theme: _buildTheme(Brightness.light, brandColor: brandColor),
-      darkTheme: _buildTheme(Brightness.dark, brandColor: brandColor),
+      theme: _buildTheme(Brightness.light, branding),
+      darkTheme: _buildTheme(Brightness.dark, branding),
+      themeMode: _resolveThemeMode(branding['theme_mode']?.toString()),
       routerConfig: router,
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          data: media.copyWith(textScaler: TextScaler.linear(textScale)),
+          child: AICopilotOverlay(child: child ?? const SizedBox.shrink()),
+        );
+      },
     );
   }
 }

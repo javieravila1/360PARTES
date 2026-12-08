@@ -20,21 +20,43 @@ import app.infrastructure.database.models.expense
 import app.infrastructure.database.models.inventory
 import app.infrastructure.database.models.debt
 import app.infrastructure.database.models.tenant_config
+import app.infrastructure.database.models.staff_config
+import app.infrastructure.database.models.system_setting
 
 from contextlib import asynccontextmanager
 from sqlalchemy import text
 from app.core.audit import AuditMiddleware
 
+SAFE_ADDITIVE_DDL = [
+    "ALTER TABLE audit_logs ALTER COLUMN business_id DROP NOT NULL",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS background_color VARCHAR DEFAULT '#F4F5F7'",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS surface_color VARCHAR DEFAULT '#FFFFFF'",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS sidebar_color VARCHAR DEFAULT '#111827'",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS text_color VARCHAR DEFAULT '#0F172A'",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS dark_background_color VARCHAR DEFAULT '#0B0F17'",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS dark_surface_color VARCHAR DEFAULT '#131A26'",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS dark_text_color VARCHAR DEFAULT '#F1F5F9'",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS contrast_level VARCHAR DEFAULT 'standard'",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS font_scale VARCHAR DEFAULT 'md'",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS border_radius VARCHAR DEFAULT 'md'",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS theme_mode VARCHAR DEFAULT 'system'",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS ai_subscription_status VARCHAR DEFAULT 'inactive'",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS ai_subscription_expires_at TIMESTAMPTZ",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS ai_monthly_message_limit INTEGER DEFAULT 500",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS ai_messages_used_this_month INTEGER DEFAULT 0",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS ai_usage_month VARCHAR",
+]
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Crear todas las tablas al iniciar
+    # Crear tablas nuevas y agregar columnas de forma 100% aditiva sin tocar datos existentes
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        # Permitir business_id nulo en audit_logs para registrar logins y eventos globales
-        try:
-            await conn.execute(text("ALTER TABLE audit_logs ALTER COLUMN business_id DROP NOT NULL"))
-        except Exception:
-            pass
+        for ddl in SAFE_ADDITIVE_DDL:
+            try:
+                await conn.execute(text(ddl))
+            except Exception as e:
+                print(f"[DDL SKIP] {ddl}: {e}")
         
     # Auto-seed the admin user
     try:

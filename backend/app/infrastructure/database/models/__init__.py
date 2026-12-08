@@ -16,15 +16,15 @@ from app.infrastructure.database.models.expense import Expense
 from app.infrastructure.database.models.cash import CashSession
 from app.infrastructure.database.models.audit import AuditLog
 from app.infrastructure.database.models.tenant_config import TenantConfig
+from app.infrastructure.database.models.staff_config import StaffConfig
+from app.infrastructure.database.models.system_setting import SystemSetting
 
 __all__ = [
-    "Base", "BaseModel", "User", "UserRoleGlobal", 
+    "Base", "BaseModel", "User", "UserRoleGlobal",
     "Business", "BusinessUser", "BusinessRole",
     "Brand", "Category", "Product",
-    "InventoryMovement", "ProductBatch", "Customer", "Supplier", 
+    "InventoryMovement", "ProductBatch", "Customer", "Supplier",
     "Sale", "SaleDetail", "Purchase", "PurchaseDetail",
     "AccountPayable", "Payment", "Debt", "DebtPayment", "Expense",
-    "CashSession", "AuditLog", "TenantConfig"
+    "CashSession", "AuditLog", "TenantConfig", "StaffConfig", "SystemSetting"
 ]
-
-

@@ -16,6 +16,9 @@ class StaffManagementScreen extends ConsumerStatefulWidget {
 class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
   List<Map<String, dynamic>> _staff = [];
   List<Map<String, dynamic>> _ownerBusinesses = [];
+  List<Map<String, dynamic>> _delegableModules = [];
+  List<Map<String, dynamic>> _delegablePermissions = [];
+  List<Map<String, dynamic>> _presets = [];
   bool _isLoading = true;
 
   @override
@@ -30,18 +33,23 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
       final results = await Future.wait([
         apiClient.get('/staff/'),
         apiClient.get('/businesses/'),
+        apiClient.get('/staff/schema'),
       ]);
       final staffData = (results[0].data as List).cast<Map<String, dynamic>>();
       final bizData = (results[1].data as List)
-          .where((item) => item['role'] == 'OWNER')
+          .where((item) => item['role'] == 'OWNER' || item['role'] == 'SUPERADMIN')
           .map<Map<String, dynamic>>((item) => Map<String, dynamic>.from(item['business'] as Map))
           .toList()
         ..sort((a, b) => (a['name'] ?? '').toString().toLowerCase().compareTo((b['name'] ?? '').toString().toLowerCase()));
+      final schema = Map<String, dynamic>.from(results[2].data as Map);
 
       if (mounted) {
         setState(() {
           _staff = staffData;
           _ownerBusinesses = bizData;
+          _delegableModules = ((schema['modules'] as List?) ?? []).cast<Map<String, dynamic>>();
+          _delegablePermissions = ((schema['permissions'] as List?) ?? []).cast<Map<String, dynamic>>();
+          _presets = ((schema['presets'] as List?) ?? []).cast<Map<String, dynamic>>();
         });
       }
     } catch (e) {
@@ -53,6 +61,29 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Map<String, bool> _buildModulesMap(Map? raw) {
+    final map = <String, bool>{};
+    for (final m in _delegableModules) {
+      final k = m['key'].toString();
+      map[k] = raw != null ? raw[k] == true : (k == 'availability');
+    }
+    return map;
+  }
+
+  Map<String, Map<String, bool>> _buildPermsMap(Map? raw) {
+    final map = <String, Map<String, bool>>{};
+    for (final r in _delegablePermissions) {
+      final rk = r['resource'].toString();
+      map[rk] = {};
+      final actions = (r['actions'] as List?) ?? const [];
+      for (final a in actions) {
+        final ak = a['key'].toString();
+        map[rk]![ak] = raw != null && raw[rk] is Map ? (raw[rk][ak] == true) : false;
+      }
+    }
+    return map;
   }
 
   void _showStaffForm({Map<String, dynamic>? member}) {
@@ -69,105 +100,179 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
       ...((member?['business_ids'] as List?)?.map((e) => e.toString()) ??
           _ownerBusinesses.map((b) => b['id'].toString())),
     };
+    Map<String, bool> enabledMods = _buildModulesMap(member?['enabled_modules'] as Map?);
+    Map<String, Map<String, bool>> permsMatrix = _buildPermsMap(member?['permissions_matrix'] as Map?);
+
+    int subTab = 0; // 0: Datos, 1: Módulos, 2: Permisos
     bool obscure = true;
     bool isSaving = false;
 
     showFormSheet(
       context: context,
-      title: isEdit ? 'Editar Encargado' : 'Nuevo Encargado',
-      subtitle: 'Solo consulta de stock, marcas, categorías y precios de venta',
+      title: isEdit ? 'Configurar Encargado' : 'Nuevo Encargado',
+      subtitle: 'Parametriza negocios, módulos habilitados y permisos por acción',
       builder: (ctx, setModalState) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppField(label: 'Nombre', controller: firstNameCtrl, required: true),
-            const SizedBox(height: 12),
-            AppField(label: 'Apellido', controller: lastNameCtrl, required: true),
-            const SizedBox(height: 12),
-            AppField(
-              label: 'Correo electrónico',
-              controller: emailCtrl,
-              required: true,
-              keyboardType: TextInputType.emailAddress,
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 0, label: Text('Cuenta')),
+                ButtonSegment(value: 1, label: Text('Módulos')),
+                ButtonSegment(value: 2, label: Text('Permisos')),
+              ],
+              selected: {subTab},
+              onSelectionChanged: (s) => setModalState(() => subTab = s.first),
             ),
-            const SizedBox(height: 12),
-            AppField(
-              label: 'Teléfono (Opcional)',
-              controller: phoneCtrl,
-              keyboardType: TextInputType.phone,
-            ),
-            const SizedBox(height: 12),
-            AppField(
-              label: isEdit ? 'Nueva contraseña (Opcional)' : 'Contraseña',
-              controller: passwordCtrl,
-              obscure: obscure,
-              required: !isEdit,
-              suffix: IconButton(
-                icon: Icon(obscure ? PhosphorIconsRegular.eye : PhosphorIconsRegular.eyeSlash, size: 20),
-                onPressed: () => setModalState(() => obscure = !obscure),
+            const SizedBox(height: 14),
+            if (subTab != 0 && _presets.isNotEmpty) ...[
+              const Text('Perfiles rápidos (1 toque)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey)),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: _presets.map((pr) {
+                  return ActionChip(
+                    label: Text(pr['label']?.toString() ?? '', style: const TextStyle(fontSize: 11.5)),
+                    onPressed: () {
+                      setModalState(() {
+                        enabledMods = _buildModulesMap(pr['enabled_modules'] as Map?);
+                        permsMatrix = _buildPermsMap(pr['permissions_matrix'] as Map?);
+                      });
+                    },
+                  );
+                }).toList(),
               ),
-            ),
-            if (isEdit) ...[
-              const SizedBox(height: 8),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Cuenta activa', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                value: isActive,
-                onChanged: (v) => setModalState(() => isActive = v),
-              ),
+              const SizedBox(height: 12),
             ],
-            const SizedBox(height: 8),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(
-                'Acceso a todos mis negocios (${_ownerBusinesses.length})',
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+
+            if (subTab == 0) ...[
+              AppField(label: 'Nombre', controller: firstNameCtrl, required: true),
+              const SizedBox(height: 10),
+              AppField(label: 'Apellido', controller: lastNameCtrl, required: true),
+              const SizedBox(height: 10),
+              AppField(
+                label: 'Correo electrónico',
+                controller: emailCtrl,
+                required: true,
+                keyboardType: TextInputType.emailAddress,
               ),
-              value: allBusinesses,
-              onChanged: (v) {
-                setModalState(() {
-                  allBusinesses = v ?? true;
-                  if (allBusinesses) {
-                    selectedBizIds
-                      ..clear()
-                      ..addAll(_ownerBusinesses.map((b) => b['id'].toString()));
-                  }
-                });
-              },
-            ),
-            if (!allBusinesses)
-              Container(
-                constraints: const BoxConstraints(maxHeight: 180),
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.withValues(alpha: 0.25)),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: ListView(
-                  shrinkWrap: true,
-                  padding: EdgeInsets.zero,
-                  children: _ownerBusinesses.map((b) {
-                    final bid = b['id'].toString();
-                    return CheckboxListTile(
-                      dense: true,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      title: Text(b['name']?.toString() ?? '', style: const TextStyle(fontSize: 13.5)),
-                      value: selectedBizIds.contains(bid),
-                      onChanged: (val) {
-                        setModalState(() {
-                          if (val == true) {
-                            selectedBizIds.add(bid);
-                          } else {
-                            selectedBizIds.remove(bid);
-                          }
-                          allBusinesses = selectedBizIds.length == _ownerBusinesses.length;
-                        });
-                      },
-                    );
-                  }).toList(),
+              const SizedBox(height: 10),
+              AppField(label: 'Teléfono (Opcional)', controller: phoneCtrl, keyboardType: TextInputType.phone),
+              const SizedBox(height: 10),
+              AppField(
+                label: isEdit ? 'Nueva contraseña (Opcional)' : 'Contraseña',
+                controller: passwordCtrl,
+                obscure: obscure,
+                required: !isEdit,
+                suffix: IconButton(
+                  icon: Icon(obscure ? PhosphorIconsRegular.eye : PhosphorIconsRegular.eyeSlash, size: 20),
+                  onPressed: () => setModalState(() => obscure = !obscure),
                 ),
               ),
-            const SizedBox(height: 20),
+              if (isEdit)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Cuenta activa', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                  value: isActive,
+                  onChanged: (v) => setModalState(() => isActive = v),
+                ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text('Acceso a todos mis negocios (${_ownerBusinesses.length})',
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                value: allBusinesses,
+                onChanged: (v) {
+                  setModalState(() {
+                    allBusinesses = v ?? true;
+                    if (allBusinesses) {
+                      selectedBizIds
+                        ..clear()
+                        ..addAll(_ownerBusinesses.map((b) => b['id'].toString()));
+                    }
+                  });
+                },
+              ),
+              if (!allBusinesses)
+                Container(
+                  constraints: const BoxConstraints(maxHeight: 160),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.grey.withValues(alpha: 0.25)),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: EdgeInsets.zero,
+                    children: _ownerBusinesses.map((b) {
+                      final bid = b['id'].toString();
+                      return CheckboxListTile(
+                        dense: true,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: Text(b['name']?.toString() ?? '', style: const TextStyle(fontSize: 13)),
+                        value: selectedBizIds.contains(bid),
+                        onChanged: (val) {
+                          setModalState(() {
+                            if (val == true) {
+                              selectedBizIds.add(bid);
+                            } else {
+                              selectedBizIds.remove(bid);
+                            }
+                            allBusinesses = selectedBizIds.length == _ownerBusinesses.length;
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ),
+            ],
+
+            if (subTab == 1)
+              ..._delegableModules.map((m) {
+                final k = m['key'].toString();
+                return SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(m['label']?.toString() ?? '', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  subtitle: Text(m['description']?.toString() ?? '', style: const TextStyle(fontSize: 11.5)),
+                  value: enabledMods[k] == true,
+                  onChanged: (v) => setModalState(() => enabledMods[k] = v),
+                );
+              }),
+
+            if (subTab == 2)
+              ..._delegablePermissions.map((res) {
+                final rk = res['resource'].toString();
+                final actions = (res['actions'] as List?) ?? const [];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(res['label']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: actions.map((a) {
+                          final ak = a['key'].toString();
+                          final selected = permsMatrix[rk]?[ak] == true;
+                          return FilterChip(
+                            label: Text(a['label']?.toString() ?? '', style: const TextStyle(fontSize: 11.5)),
+                            selected: selected,
+                            onSelected: (v) => setModalState(() {
+                              permsMatrix.putIfAbsent(rk, () => {});
+                              permsMatrix[rk]![ak] = v;
+                            }),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+
+            const SizedBox(height: 18),
             AppButton(
               label: isEdit ? 'Guardar cambios' : 'Crear encargado',
               loading: isSaving,
@@ -182,7 +287,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
                 }
                 if (!isEdit && passwordCtrl.text.trim().length < 6) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('La contraseña debe tener al menos 6 caracteres')),
+                    const SnackBar(content: Text('La contraseña debe tener mínimo 6 caracteres')),
                   );
                   return;
                 }
@@ -195,58 +300,37 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
 
                 setModalState(() => isSaving = true);
                 try {
-                  final bizList = allBusinesses
-                      ? _ownerBusinesses.map((b) => b['id'].toString()).toList()
-                      : selectedBizIds.toList();
-
+                  final body = <String, dynamic>{
+                    'first_name': firstNameCtrl.text.trim(),
+                    'last_name': lastNameCtrl.text.trim(),
+                    'email': emailCtrl.text.trim(),
+                    'phone': phoneCtrl.text.trim().isEmpty ? null : phoneCtrl.text.trim(),
+                    'all_businesses': allBusinesses,
+                    'business_ids': allBusinesses ? [] : selectedBizIds.toList(),
+                    'enabled_modules': enabledMods,
+                    'permissions_matrix': permsMatrix,
+                  };
                   if (isEdit) {
-                    final data = <String, dynamic>{
-                      'first_name': firstNameCtrl.text.trim(),
-                      'last_name': lastNameCtrl.text.trim(),
-                      'email': emailCtrl.text.trim(),
-                      'phone': phoneCtrl.text.trim().isEmpty ? null : phoneCtrl.text.trim(),
-                      'is_active': isActive,
-                      'all_businesses': allBusinesses,
-                      'business_ids': bizList,
-                    };
+                    body['is_active'] = isActive;
                     if (passwordCtrl.text.trim().isNotEmpty) {
-                      data['new_password'] = passwordCtrl.text.trim();
+                      body['new_password'] = passwordCtrl.text.trim();
                     }
-                    await apiClient.put('/staff/${member['id']}', data: data);
+                    await apiClient.put('/staff/${member['id']}', data: body);
                   } else {
-                    await apiClient.post('/staff/', data: {
-                      'first_name': firstNameCtrl.text.trim(),
-                      'last_name': lastNameCtrl.text.trim(),
-                      'email': emailCtrl.text.trim(),
-                      'phone': phoneCtrl.text.trim().isEmpty ? null : phoneCtrl.text.trim(),
-                      'password': passwordCtrl.text.trim(),
-                      'all_businesses': allBusinesses,
-                      'business_ids': bizList,
-                    });
+                    body['password'] = passwordCtrl.text.trim();
+                    await apiClient.post('/staff/', data: body);
                   }
-
                   if (ctx.mounted) Navigator.pop(ctx);
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(isEdit ? 'Encargado actualizado' : 'Encargado creado')),
-                    );
-                    _fetchAll();
-                  }
+                  await _fetchAll();
                 } on DioException catch (e) {
-                  final msg = e.response?.data is Map ? e.response?.data['detail']?.toString() : e.message;
+                  final detail = e.response?.data is Map ? e.response?.data['detail']?.toString() : e.message;
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(msg ?? 'Error al guardar'), backgroundColor: Colors.red),
-                    );
-                  }
-                } catch (e) {
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                      SnackBar(content: Text(detail ?? 'Error al guardar'), backgroundColor: Colors.red),
                     );
                   }
                 } finally {
-                  if (ctx.mounted) setModalState(() => isSaving = false);
+                  if (mounted) setModalState(() => isSaving = false);
                 }
               },
             ),
@@ -256,167 +340,89 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
     );
   }
 
-  void _confirmDelete(Map<String, dynamic> member) {
-    showDialog(
+  Future<void> _confirmDelete(Map<String, dynamic> member) async {
+    final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Eliminar encargado', style: TextStyle(color: Colors.red)),
-        content: Text('¿Deseas revocar el acceso de ${member['first_name']} ${member['last_name']} (${member['email']})?'),
+        title: const Text('Eliminar encargado'),
+        content: Text('¿Deseas eliminar a ${member['first_name']} ${member['last_name']}?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              try {
-                await apiClient.delete('/staff/${member['id']}');
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Encargado eliminado')));
-                  _fetchAll();
-                }
-              } catch (e) {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-                  );
-                }
-              }
-            },
+            onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Eliminar'),
           ),
         ],
       ),
     );
+    if (ok == true) {
+      try {
+        await apiClient.delete('/staff/${member['id']}');
+        _fetchAll();
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+        }
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
-
     return Scaffold(
-      appBar: AppBar(title: const Text('Encargados (Solo Consulta)', style: TextStyle(fontWeight: FontWeight.bold))),
+      appBar: AppBar(title: const Text('Encargados y Permisos')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showStaffForm(),
-        icon: const Icon(PhosphorIconsBold.plus, size: 18),
+        icon: const Icon(PhosphorIconsRegular.userPlus),
         label: const Text('Nuevo Encargado'),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _fetchAll,
-              child: _staff.isEmpty
-                  ? ListView(
-                      padding: const EdgeInsets.all(32),
-                      children: [
-                        const SizedBox(height: 60),
-                        Icon(PhosphorIconsRegular.users, size: 60, color: Colors.grey.shade400),
-                        const SizedBox(height: 16),
-                        const Center(
-                          child: Text(
-                            'No hay encargados creados',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Crea cuentas para ayudantes que solo puedan consultar disponibilidad y precios de venta sin ver costos ni ventas.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: muted, fontSize: 13),
-                        ),
-                      ],
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
-                      itemCount: _staff.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      itemBuilder: (_, idx) {
-                        final m = _staff[idx];
-                        final active = m['is_active'] == true;
-                        final hasAll = m['has_all_businesses'] == true;
-                        final bizNames = (m['business_names'] as List?)?.map((e) => e.toString()).toList() ?? [];
-
-                        return Material(
-                          color: isDark ? const Color(0xFF111827) : Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            side: BorderSide(color: isDark ? const Color(0xFF273244) : const Color(0xFFE2E8F0)),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(14),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Flexible(
-                                                child: Text(
-                                                  '${m['first_name']} ${m['last_name']}',
-                                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                                decoration: BoxDecoration(
-                                                  color: (active ? const Color(0xFF059669) : const Color(0xFFB91C1C))
-                                                      .withValues(alpha: 0.12),
-                                                  borderRadius: BorderRadius.circular(20),
-                                                ),
-                                                child: Text(
-                                                  active ? 'Activo' : 'Inactivo',
-                                                  style: TextStyle(
-                                                    fontSize: 10.5,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: active ? const Color(0xFF059669) : const Color(0xFFB91C1C),
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Text(m['email']?.toString() ?? '', style: TextStyle(fontSize: 12.5, color: muted)),
-                                        ],
-                                      ),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 19),
-                                      onPressed: () => _showStaffForm(member: m),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(PhosphorIconsRegular.trash, size: 19, color: Colors.redAccent),
-                                      onPressed: () => _confirmDelete(m),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Row(
-                                  children: [
-                                    const Icon(PhosphorIconsRegular.storefront, size: 14, color: Color(0xFF4F46E5)),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(
-                                        hasAll ? 'Todos los negocios (${bizNames.length})' : bizNames.join(', '),
-                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
+          : _staff.isEmpty
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      'Aún no tienes encargados.\nCrea uno con perfiles de solo consulta, cajero, bodeguero o personalizado.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.grey),
                     ),
-            ),
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _fetchAll,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+                    itemCount: _staff.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (_, idx) {
+                      final s = _staff[idx];
+                      final mods = (s['enabled_modules'] as Map?) ?? {};
+                      final activeCount = mods.values.where((v) => v == true).length;
+                      final hasBiz = s['has_business_access'] == true;
+                      return Card(
+                        child: ListTile(
+                          onTap: () => _showStaffForm(member: s),
+                          leading: CircleAvatar(
+                            backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
+                            child: Icon(PhosphorIconsRegular.userGear, color: Theme.of(context).colorScheme.primary),
+                          ),
+                          title: Text('${s['first_name']} ${s['last_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: Text(
+                            '${s['email']}\n${hasBiz ? '$activeCount módulos habilitados' : 'Solo consulta'} · ${s['has_all_businesses'] == true ? 'Todos los negocios' : '${(s['business_names'] as List?)?.length ?? 0} negocio(s)'}',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          isThreeLine: true,
+                          trailing: IconButton(
+                            icon: const Icon(PhosphorIconsRegular.trash, color: Colors.redAccent),
+                            onPressed: () => _confirmDelete(s),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
     );
   }
 }

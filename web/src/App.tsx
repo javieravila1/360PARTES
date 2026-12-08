@@ -17,38 +17,73 @@ import Suppliers from './pages/purchases/Suppliers';
 import Customers from './pages/sales/Customers';
 import Returns from './pages/sales/Returns';
 import Layout from './components/Layout';
+import AICopilotWidget from './components/AICopilotWidget';
 import { useAuthStore } from './store/authStore';
 
 import Configuration from './pages/settings/Configuration';
+import OwnerSystemHub from './pages/settings/OwnerSystemHub';
 import Maintenance from './pages/Maintenance';
 import Availability from './pages/catalog/Availability';
 import SuperAdmin from './pages/superadmin/SuperAdmin';
 
 import { useState, useEffect } from 'react';
 
-// Aplica branding visual dinámico (colores + título) del dueño/tenant
+// Aplica personalización visual completa del dueño en tiempo real (colores, contraste, tamaño de letra, bordes y modo)
 const TenantThemeSync = () => {
   const user = useAuthStore((state) => state.user);
   useEffect(() => {
-    const branding = user?.tenant_config?.branding;
-    const primary = branding?.primary_color || '#4F46E5';
-    const accent = branding?.accent_color || '#10B981';
-    document.documentElement.style.setProperty('--brand-primary', primary);
-    document.documentElement.style.setProperty('--brand-accent', accent);
-    document.title = branding?.brand_name ? `${branding.brand_name} — Gestión` : '360PARTES';
+    const b = user?.tenant_config?.branding;
+    const root = document.documentElement;
+    root.style.setProperty('--brand-primary', b?.primary_color || '#0F4C81');
+    root.style.setProperty('--brand-accent', b?.accent_color || '#D97706');
+    root.style.setProperty('--erp-bg', b?.background_color || '#F4F5F7');
+    root.style.setProperty('--erp-surface', b?.surface_color || '#FFFFFF');
+    root.style.setProperty('--erp-sidebar', b?.sidebar_color || '#111827');
+    root.style.setProperty('--erp-text', b?.text_color || '#0F172A');
+    root.style.setProperty('--erp-bg-dark', b?.dark_background_color || '#0B0F17');
+    root.style.setProperty('--erp-surface-dark', b?.dark_surface_color || '#131A26');
+    root.style.setProperty('--erp-text-dark', b?.dark_text_color || '#F1F5F9');
+
+    root.setAttribute('data-contrast', b?.contrast_level || 'standard');
+    root.setAttribute('data-font-scale', b?.font_scale || 'md');
+    root.setAttribute('data-radius', b?.border_radius || 'md');
+
+    if (b?.theme_mode === 'dark') {
+      root.classList.add('dark');
+    } else if (b?.theme_mode === 'light') {
+      root.classList.remove('dark');
+    }
+
+    document.title = b?.brand_name ? `${b.brand_name} — Sistema ERP` : '360PARTES';
   }, [user]);
   return null;
+};
+
+// Redirige al primer módulo habilitado dentro del negocio (útil para encargados con permisos personalizados)
+const FirstAllowedBusinessRoute = () => {
+  const hasModule = useAuthStore((s) => s.hasModule);
+  if (hasModule('dashboard')) return <Navigate to="/dashboard" replace />;
+  if (hasModule('pos')) return <Navigate to="/sales" replace />;
+  if (hasModule('inventory')) return <Navigate to="/products" replace />;
+  if (hasModule('purchases_expenses') || hasModule('debts')) return <Navigate to="/purchases" replace />;
+  if (hasModule('customers')) return <Navigate to="/customers" replace />;
+  if (hasModule('suppliers')) return <Navigate to="/suppliers" replace />;
+  if (hasModule('categories')) return <Navigate to="/categories" replace />;
+  if (hasModule('brands')) return <Navigate to="/brands" replace />;
+  return <Navigate to="/availability" replace />;
 };
 
 // Protected Route Wrapper
 const ProtectedRoute = ({
   children,
   adminOnly = false,
+  ownerOnly = false,
   superAdminOnly = false,
   requiredModule,
 }: {
   children: React.ReactNode;
   adminOnly?: boolean;
+  ownerOnly?: boolean;
   superAdminOnly?: boolean;
   requiredModule?: string;
 }) => {
@@ -67,12 +102,15 @@ const ProtectedRoute = ({
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   if (!userLoaded && !user) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center text-slate-500 dark:text-slate-400">
+      <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
         Verificando permisos...
       </div>
     );
   }
   if (superAdminOnly && !user?.is_superadmin) {
+    return <Navigate to={user?.is_staff_only ? '/availability' : '/businesses'} replace />;
+  }
+  if (ownerOnly && user?.is_employee && !user?.is_superadmin) {
     return <Navigate to={user?.is_staff_only ? '/availability' : '/businesses'} replace />;
   }
   if (adminOnly && user?.is_staff_only) {
@@ -81,10 +119,10 @@ const ProtectedRoute = ({
   if (requiredModule && !hasModule(requiredModule)) {
     return (
       <div className="h-full min-h-[50vh] flex flex-col items-center justify-center text-center p-8">
-        <div className="max-w-md bg-white dark:bg-slate-800 p-8 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm">
-          <h2 className="text-xl font-bold text-slate-800 dark:text-white mb-2">Módulo no habilitado</h2>
+        <div className="max-w-md floating-container p-8">
+          <h2 className="text-lg font-semibold mb-2">Módulo no habilitado</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Esta funcionalidad no está habilitada para tu cuenta. Contacta al SuperAdmin si deseas activarla.
+            Esta funcionalidad no está habilitada para tu cuenta. Contacta al administrador si deseas activarla.
           </p>
         </div>
       </div>
@@ -106,7 +144,6 @@ function App() {
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
     if (isServerDown) {
-      // Intentar reconectar cada 5 segundos
       interval = setInterval(async () => {
         try {
           const res = await fetch(`http://${window.location.hostname}:8000/api/v1/health`);
@@ -138,27 +175,34 @@ function App() {
             <SuperAdmin />
           </ProtectedRoute>
         } />
-        
-        {/* Consulta de disponibilidad (Encargados, Administradores y SuperAdmin) */}
+
+        {/* Mi Sistema, Permisos y Apariencia (Dueños y Usuarios) */}
+        <Route path="/my-system" element={
+          <ProtectedRoute>
+            <OwnerSystemHub />
+          </ProtectedRoute>
+        } />
+
+        {/* Consulta de disponibilidad */}
         <Route path="/availability" element={
           <ProtectedRoute requiredModule="availability">
             <Availability />
           </ProtectedRoute>
         } />
 
-        {/* Protected Routes without Layout (Solo Administradores y SuperAdmin) */}
+        {/* Selector de negocios (Dueños, SuperAdmin y Encargados con acceso a módulos internos) */}
         <Route path="/businesses" element={
           <ProtectedRoute adminOnly>
             <BusinessSelect />
           </ProtectedRoute>
         } />
         <Route path="/businesses/new" element={
-          <ProtectedRoute adminOnly>
+          <ProtectedRoute ownerOnly>
             <BusinessCreate />
           </ProtectedRoute>
         } />
-        
-        {/* Protected Routes with Layout (Solo Administradores y SuperAdmin) */}
+
+        {/* Rutas operativas dentro de un negocio */}
         <Route path="/" element={<ProtectedRoute adminOnly><Layout /></ProtectedRoute>}>
           <Route path="dashboard" element={<ProtectedRoute requiredModule="dashboard"><Dashboard /></ProtectedRoute>} />
           <Route path="sales" element={<ProtectedRoute requiredModule="pos"><Sales /></ProtectedRoute>} />
@@ -171,10 +215,11 @@ function App() {
           <Route path="returns" element={<ProtectedRoute requiredModule="returns"><Returns /></ProtectedRoute>} />
           <Route path="suppliers" element={<ProtectedRoute requiredModule="suppliers"><Suppliers /></ProtectedRoute>} />
           <Route path="config" element={<Configuration />} />
-          
-          <Route index element={<Navigate to="/dashboard" replace />} />
+
+          <Route index element={<FirstAllowedBusinessRoute />} />
         </Route>
       </Routes>
+      <AICopilotWidget />
     </BrowserRouter>
   );
 }

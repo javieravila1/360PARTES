@@ -1,4 +1,4 @@
-import copy
+from datetime import datetime, timezone
 from typing import Optional
 import uuid
 
@@ -9,6 +9,7 @@ from app.infrastructure.database.models.user import User, UserRoleGlobal
 from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.business_user import BusinessUser, BusinessRole
 from app.infrastructure.database.models.tenant_config import TenantConfig
+from app.infrastructure.database.models.staff_config import StaffConfig
 
 
 MODULES_CATALOG = [
@@ -24,10 +25,11 @@ MODULES_CATALOG = [
     {"key": "customers", "label": "Clientes", "category": "Gestión", "description": "Directorio y gestión de clientes", "default": True},
     {"key": "suppliers", "label": "Proveedores", "category": "Gestión", "description": "Directorio y gestión de proveedores", "default": True},
     {"key": "returns", "label": "Devoluciones", "category": "Gestión", "description": "Reversión parcial o total de ventas con retorno al stock", "default": True},
-    {"key": "staff", "label": "Encargados (Solo Consulta)", "category": "Equipo", "description": "Creación y gestión de cuentas de ayudantes de solo consulta", "default": True},
+    {"key": "staff", "label": "Encargados y Permisos", "category": "Equipo", "description": "Creación y parametrización de módulos y permisos para encargados", "default": True},
     {"key": "consolidated_report", "label": "Informe General Consolidado", "category": "Reportes", "description": "Reporte consolidado multi-negocio con exportación Excel/PDF", "default": True},
     {"key": "backups", "label": "Copias de Seguridad (.dump)", "category": "Sistema", "description": "Generación y descarga manual de respaldos de base de datos", "default": True},
     {"key": "spare_parts_fields", "label": "Campos de Repuestos (OEM/Modelo)", "category": "Personalización", "description": "Campos especializados de repuestos automotrices/moto", "default": True},
+    {"key": "ai_copilot", "label": "Copiloto IA (Suscripción Mensual)", "category": "Inteligencia Artificial", "description": "Asistente IA flotante con Groq para consultar y operar el sistema en lenguaje natural", "default": False},
 ]
 
 PERMISSIONS_CATALOG = [
@@ -102,14 +104,20 @@ PERMISSIONS_CATALOG = [
     {"resource": "system", "label": "Sistema", "actions": [
         {"key": "backup", "label": "Backup BD"},
     ]},
+    {"resource": "ai_copilot", "label": "Copiloto IA", "actions": [
+        {"key": "view", "label": "Ver asistente"},
+        {"key": "query", "label": "Consultar datos"},
+        {"key": "execute_actions", "label": "Manipular registros"},
+    ]},
 ]
 
 INDUSTRY_PRESETS = [
     {
         "key": "REPUESTOS",
         "label": "Repuestos Automotrices / Motos",
-        "primary_color": "#4F46E5",
-        "accent_color": "#10B981",
+        "primary_color": "#0F4C81",
+        "accent_color": "#D97706",
+        "sidebar_color": "#111827",
         "item_label_singular": "Repuesto",
         "item_label_plural": "Repuestos",
         "business_label_singular": "Negocio",
@@ -119,8 +127,9 @@ INDUSTRY_PRESETS = [
     {
         "key": "GENERAL",
         "label": "Comercio General / Multi-Inventario",
-        "primary_color": "#2563EB",
-        "accent_color": "#10B981",
+        "primary_color": "#1D4ED8",
+        "accent_color": "#059669",
+        "sidebar_color": "#0F172A",
         "item_label_singular": "Producto",
         "item_label_plural": "Productos",
         "business_label_singular": "Sucursal",
@@ -130,8 +139,9 @@ INDUSTRY_PRESETS = [
     {
         "key": "FERRETERIA",
         "label": "Ferretería y Construcción",
-        "primary_color": "#EA580C",
-        "accent_color": "#0EA5E9",
+        "primary_color": "#C2410C",
+        "accent_color": "#0284C7",
+        "sidebar_color": "#1C1917",
         "item_label_singular": "Artículo",
         "item_label_plural": "Artículos",
         "business_label_singular": "Bodega",
@@ -141,8 +151,9 @@ INDUSTRY_PRESETS = [
     {
         "key": "FARMACIA",
         "label": "Droguería / Farmacia",
-        "primary_color": "#059669",
-        "accent_color": "#0284C7",
+        "primary_color": "#047857",
+        "accent_color": "#0369A1",
+        "sidebar_color": "#06281E",
         "item_label_singular": "Medicamento",
         "item_label_plural": "Medicamentos",
         "business_label_singular": "Sede",
@@ -152,8 +163,9 @@ INDUSTRY_PRESETS = [
     {
         "key": "MODA",
         "label": "Ropa, Calzado y Moda",
-        "primary_color": "#9333EA",
-        "accent_color": "#EC4899",
+        "primary_color": "#9D174D",
+        "accent_color": "#D97706",
+        "sidebar_color": "#18181B",
         "item_label_singular": "Prenda",
         "item_label_plural": "Prendas",
         "business_label_singular": "Tienda",
@@ -164,7 +176,8 @@ INDUSTRY_PRESETS = [
         "key": "TECNOLOGIA",
         "label": "Tecnología y Electrónica",
         "primary_color": "#0F766E",
-        "accent_color": "#6366F1",
+        "accent_color": "#2563EB",
+        "sidebar_color": "#0B1320",
         "item_label_singular": "Equipo",
         "item_label_plural": "Equipos",
         "business_label_singular": "Punto",
@@ -173,16 +186,168 @@ INDUSTRY_PRESETS = [
     },
 ]
 
+THEME_PRESETS = [
+    {
+        "key": "industrial_steel",
+        "label": "Acero Industrial (Base)",
+        "primary_color": "#0F4C81",
+        "accent_color": "#D97706",
+        "background_color": "#F4F5F7",
+        "surface_color": "#FFFFFF",
+        "sidebar_color": "#111827",
+        "text_color": "#0F172A",
+        "dark_background_color": "#0B0F17",
+        "dark_surface_color": "#131A26",
+        "dark_text_color": "#F1F5F9",
+    },
+    {
+        "key": "graphite_amber",
+        "label": "Grafito & Ámbar",
+        "primary_color": "#B45309",
+        "accent_color": "#0F766E",
+        "background_color": "#F5F5F4",
+        "surface_color": "#FFFFFF",
+        "sidebar_color": "#1C1917",
+        "text_color": "#1C1917",
+        "dark_background_color": "#0C0A09",
+        "dark_surface_color": "#1C1917",
+        "dark_text_color": "#FAFAF9",
+    },
+    {
+        "key": "emerald_precision",
+        "label": "Esmeralda Precisión",
+        "primary_color": "#047857",
+        "accent_color": "#0284C7",
+        "background_color": "#F3F6F5",
+        "surface_color": "#FFFFFF",
+        "sidebar_color": "#0D241E",
+        "text_color": "#0F172A",
+        "dark_background_color": "#071310",
+        "dark_surface_color": "#0F221D",
+        "dark_text_color": "#ECFDF5",
+    },
+    {
+        "key": "crimson_motors",
+        "label": "Rojo Automotriz",
+        "primary_color": "#B91C1C",
+        "accent_color": "#0F4C81",
+        "background_color": "#F6F6F7",
+        "surface_color": "#FFFFFF",
+        "sidebar_color": "#18181B",
+        "text_color": "#18181B",
+        "dark_background_color": "#09090B",
+        "dark_surface_color": "#18181B",
+        "dark_text_color": "#FAFAFA",
+    },
+    {
+        "key": "cobalt_executive",
+        "label": "Cobalto Ejecutivo",
+        "primary_color": "#1D4ED8",
+        "accent_color": "#0891B2",
+        "background_color": "#F1F5F9",
+        "surface_color": "#FFFFFF",
+        "sidebar_color": "#0F172A",
+        "text_color": "#0F172A",
+        "dark_background_color": "#020617",
+        "dark_surface_color": "#0F172A",
+        "dark_text_color": "#F8FAFC",
+    },
+]
 
-def default_modules() -> dict[str, bool]:
+# Módulos que requieren entrar a un negocio específico (no son solo consulta global)
+IN_BUSINESS_MODULE_KEYS = {
+    "dashboard",
+    "pos",
+    "inventory",
+    "batches",
+    "categories",
+    "brands",
+    "purchases_expenses",
+    "debts",
+    "customers",
+    "suppliers",
+    "returns",
+}
+
+STAFF_ROLE_PRESETS = [
+    {
+        "key": "readonly_availability",
+        "label": "Solo Consulta de Stock",
+        "description": "Únicamente consulta disponibilidad y precios de venta entre negocios.",
+        "enabled_modules": {"availability": True},
+        "permissions_matrix": {},
+    },
+    {
+        "key": "cashier_pos",
+        "label": "Cajero / Punto de Venta",
+        "description": "Vende en POS, consulta disponibilidad y gestiona clientes.",
+        "enabled_modules": {"availability": True, "pos": True, "customers": True, "inventory": True},
+        "permissions_matrix": {
+            "products": {"view": True},
+            "sales": {"view": True, "create": True},
+            "customers": {"view": True, "create": True},
+        },
+    },
+    {
+        "key": "warehouse_inventory",
+        "label": "Bodeguero / Inventario",
+        "description": "Gestiona productos, lotes, entradas de stock, marcas y categorías.",
+        "enabled_modules": {"availability": True, "inventory": True, "batches": True, "categories": True, "brands": True},
+        "permissions_matrix": {
+            "products": {"view": True, "create": True, "edit": True, "adjust_stock": True},
+            "categories": {"view": True, "create": True, "edit": True},
+            "brands": {"view": True, "create": True, "edit": True},
+        },
+    },
+    {
+        "key": "store_manager",
+        "label": "Administrador de Sucursal",
+        "description": "Opera ventas, inventario, clientes, gastos, créditos y dashboard.",
+        "enabled_modules": {
+            "dashboard": True, "pos": True, "inventory": True, "batches": True,
+            "categories": True, "brands": True, "availability": True,
+            "purchases_expenses": True, "debts": True, "customers": True,
+            "suppliers": True, "returns": True,
+        },
+        "permissions_matrix": {
+            "products": {"view": True, "create": True, "edit": True, "adjust_stock": True},
+            "sales": {"view": True, "create": True, "edit_price": True, "return": True},
+            "categories": {"view": True, "create": True, "edit": True},
+            "brands": {"view": True, "create": True, "edit": True},
+            "expenses": {"view": True, "create": True, "edit": True},
+            "debts": {"view": True, "create": True, "edit": True, "pay": True},
+            "customers": {"view": True, "create": True, "edit": True},
+            "suppliers": {"view": True, "create": True, "edit": True},
+            "reports": {"view_dashboard": True},
+        },
+    },
+]
+
+
+def default_modules(include_all: bool = False) -> dict[str, bool]:
+    if include_all:
+        return {m["key"]: True for m in MODULES_CATALOG}
     return {m["key"]: bool(m["default"]) for m in MODULES_CATALOG}
 
 
-def default_permissions() -> dict[str, dict[str, bool]]:
+def default_permissions(all_true: bool = True) -> dict[str, dict[str, bool]]:
     out: dict[str, dict[str, bool]] = {}
     for res in PERMISSIONS_CATALOG:
-        out[res["resource"]] = {a["key"]: True for a in res["actions"]}
+        if all_true:
+            out[res["resource"]] = {a["key"]: True for a in res["actions"]}
+        else:
+            out[res["resource"]] = {a["key"]: False for a in res["actions"]}
     return out
+
+
+def default_staff_modules() -> dict[str, bool]:
+    mods = {m["key"]: False for m in MODULES_CATALOG}
+    mods["availability"] = True
+    return mods
+
+
+def default_staff_permissions() -> dict[str, dict[str, bool]]:
+    return default_permissions(all_true=False)
 
 
 def default_branding() -> dict:
@@ -190,8 +355,19 @@ def default_branding() -> dict:
         "brand_name": "360PARTES",
         "brand_subtitle": "Gestión comercial",
         "logo_url": None,
-        "primary_color": "#4F46E5",
-        "accent_color": "#10B981",
+        "primary_color": "#0F4C81",
+        "accent_color": "#D97706",
+        "background_color": "#F4F5F7",
+        "surface_color": "#FFFFFF",
+        "sidebar_color": "#111827",
+        "text_color": "#0F172A",
+        "dark_background_color": "#0B0F17",
+        "dark_surface_color": "#131A26",
+        "dark_text_color": "#F1F5F9",
+        "contrast_level": "standard",
+        "font_scale": "md",
+        "border_radius": "md",
+        "theme_mode": "system",
         "industry_type": "REPUESTOS",
         "item_label_singular": "Producto",
         "item_label_plural": "Productos",
@@ -200,8 +376,8 @@ def default_branding() -> dict:
     }
 
 
-def merge_modules(raw: Optional[dict]) -> dict[str, bool]:
-    merged = default_modules()
+def merge_modules(raw: Optional[dict], base: Optional[dict] = None) -> dict[str, bool]:
+    merged = dict(base) if base is not None else default_modules()
     if isinstance(raw, dict):
         for k, v in raw.items():
             if k in merged:
@@ -209,8 +385,12 @@ def merge_modules(raw: Optional[dict]) -> dict[str, bool]:
     return merged
 
 
-def merge_permissions(raw: Optional[dict]) -> dict[str, dict[str, bool]]:
-    merged = default_permissions()
+def merge_permissions(raw: Optional[dict], base: Optional[dict] = None) -> dict[str, dict[str, bool]]:
+    merged = (
+        {rk: dict(rv) for rk, rv in base.items()}
+        if base is not None
+        else default_permissions(all_true=True)
+    )
     if isinstance(raw, dict):
         for res_key, actions_map in raw.items():
             if res_key in merged and isinstance(actions_map, dict):
@@ -218,6 +398,87 @@ def merge_permissions(raw: Optional[dict]) -> dict[str, dict[str, bool]]:
                     if act_key in merged[res_key]:
                         merged[res_key][act_key] = bool(allowed)
     return merged
+
+
+def merge_staff_modules(raw: Optional[dict]) -> dict[str, bool]:
+    return merge_modules(raw, base=default_staff_modules())
+
+
+def merge_staff_permissions(raw: Optional[dict]) -> dict[str, dict[str, bool]]:
+    return merge_permissions(raw, base=default_staff_permissions())
+
+
+def intersect_modules(owner_mods: dict[str, bool], staff_mods: dict[str, bool]) -> dict[str, bool]:
+    # Un encargado nunca puede habilitar un módulo que su dueño no tiene habilitado
+    return {
+        k: bool(owner_mods.get(k, False)) and bool(staff_mods.get(k, False))
+        for k in default_modules(include_all=True).keys()
+    }
+
+
+def intersect_permissions(
+    owner_perms: dict[str, dict[str, bool]],
+    staff_perms: dict[str, dict[str, bool]],
+) -> dict[str, dict[str, bool]]:
+    out: dict[str, dict[str, bool]] = {}
+    for res in PERMISSIONS_CATALOG:
+        rk = res["resource"]
+        o_map = owner_perms.get(rk, {})
+        s_map = staff_perms.get(rk, {})
+        out[rk] = {
+            a["key"]: bool(o_map.get(a["key"], False)) and bool(s_map.get(a["key"], False))
+            for a in res["actions"]
+        }
+    return out
+
+
+def has_in_business_modules(enabled_modules: dict[str, bool]) -> bool:
+    return any(bool(enabled_modules.get(k, False)) for k in IN_BUSINESS_MODULE_KEYS)
+
+
+def serialize_ai_subscription(cfg: Optional[TenantConfig], is_superadmin: bool = False) -> dict:
+    if is_superadmin:
+        return {
+            "status": "active",
+            "is_active": True,
+            "expires_at": None,
+            "monthly_limit": None,
+            "used_this_month": 0,
+            "remaining": None,
+        }
+    if not cfg:
+        return {
+            "status": "inactive",
+            "is_active": False,
+            "expires_at": None,
+            "monthly_limit": 500,
+            "used_this_month": 0,
+            "remaining": 0,
+        }
+    now = datetime.now(timezone.utc)
+    status_val = (cfg.ai_subscription_status or "inactive").lower()
+    expires = cfg.ai_subscription_expires_at
+    if expires and expires.tzinfo is None:
+        expires = expires.replace(tzinfo=timezone.utc)
+
+    is_valid_status = status_val in ("active", "trial")
+    not_expired = (expires is None) or (expires >= now)
+    is_active = is_valid_status and not_expired
+    effective_status = "expired" if (is_valid_status and not not_expired) else status_val
+
+    current_month = now.strftime("%Y-%m")
+    used = cfg.ai_messages_used_this_month if cfg.ai_usage_month == current_month else 0
+    limit = cfg.ai_monthly_message_limit
+    remaining = None if (limit is None or limit <= 0) else max(0, int(limit) - int(used))
+
+    return {
+        "status": effective_status,
+        "is_active": is_active,
+        "expires_at": expires.isoformat() if expires else None,
+        "monthly_limit": limit,
+        "used_this_month": int(used),
+        "remaining": remaining,
+    }
 
 
 def serialize_tenant_config(cfg: Optional[TenantConfig]) -> dict:
@@ -228,14 +489,26 @@ def serialize_tenant_config(cfg: Optional[TenantConfig]) -> dict:
             "permissions_matrix": default_permissions(),
             "max_businesses": None,
             "max_staff": None,
+            "ai_subscription": serialize_ai_subscription(None),
         }
     return {
         "branding": {
             "brand_name": cfg.brand_name or "360PARTES",
             "brand_subtitle": cfg.brand_subtitle or "Gestión comercial",
             "logo_url": cfg.logo_url,
-            "primary_color": cfg.primary_color or "#4F46E5",
-            "accent_color": cfg.accent_color or "#10B981",
+            "primary_color": cfg.primary_color or "#0F4C81",
+            "accent_color": cfg.accent_color or "#D97706",
+            "background_color": getattr(cfg, "background_color", None) or "#F4F5F7",
+            "surface_color": getattr(cfg, "surface_color", None) or "#FFFFFF",
+            "sidebar_color": getattr(cfg, "sidebar_color", None) or "#111827",
+            "text_color": getattr(cfg, "text_color", None) or "#0F172A",
+            "dark_background_color": getattr(cfg, "dark_background_color", None) or "#0B0F17",
+            "dark_surface_color": getattr(cfg, "dark_surface_color", None) or "#131A26",
+            "dark_text_color": getattr(cfg, "dark_text_color", None) or "#F1F5F9",
+            "contrast_level": getattr(cfg, "contrast_level", None) or "standard",
+            "font_scale": getattr(cfg, "font_scale", None) or "md",
+            "border_radius": getattr(cfg, "border_radius", None) or "md",
+            "theme_mode": getattr(cfg, "theme_mode", None) or "system",
             "industry_type": cfg.industry_type or "REPUESTOS",
             "item_label_singular": cfg.item_label_singular or "Producto",
             "item_label_plural": cfg.item_label_plural or "Productos",
@@ -246,7 +519,40 @@ def serialize_tenant_config(cfg: Optional[TenantConfig]) -> dict:
         "permissions_matrix": merge_permissions(cfg.permissions_matrix),
         "max_businesses": cfg.max_businesses,
         "max_staff": cfg.max_staff,
+        "ai_subscription": serialize_ai_subscription(cfg),
     }
+
+
+async def is_user_employee(
+    db: AsyncSession,
+    user: User,
+    business_id: Optional[uuid.UUID] = None,
+) -> bool:
+    if user.global_role == UserRoleGlobal.SUPERADMIN:
+        return False
+    if business_id:
+        role = (
+            await db.execute(
+                select(BusinessUser.role).where(
+                    BusinessUser.user_id == user.id,
+                    BusinessUser.business_id == business_id,
+                )
+            )
+        ).scalar_one_or_none()
+        return role == BusinessRole.EMPLOYEE
+
+    roles = (
+        await db.execute(
+            select(BusinessUser.role)
+            .join(Business, Business.id == BusinessUser.business_id)
+            .where(BusinessUser.user_id == user.id, Business.is_active == True)
+        )
+    ).scalars().all()
+    if not roles:
+        roles = (
+            await db.execute(select(BusinessUser.role).where(BusinessUser.user_id == user.id))
+        ).scalars().all()
+    return bool(roles) and all(r == BusinessRole.EMPLOYEE for r in roles)
 
 
 async def resolve_owner_id_for_user(
@@ -273,7 +579,6 @@ async def resolve_owner_id_for_user(
         if owner_id:
             return owner_id
 
-    # Verificar si el propio usuario es OWNER o tiene TenantConfig propio
     own_cfg = (
         await db.execute(select(TenantConfig.owner_id).where(TenantConfig.owner_id == user.id))
     ).scalar_one_or_none()
@@ -291,7 +596,6 @@ async def resolve_owner_id_for_user(
     if own_biz:
         return user.id
 
-    # Si es EMPLOYEE o ADMIN, buscar el OWNER de alguno de sus negocios activos
     user_biz_ids = (
         await db.execute(
             select(BusinessUser.business_id)
@@ -322,10 +626,11 @@ async def get_effective_tenant_config(
     if user.global_role == UserRoleGlobal.SUPERADMIN and business_id is None:
         return {
             "branding": default_branding(),
-            "enabled_modules": default_modules(),
-            "permissions_matrix": default_permissions(),
+            "enabled_modules": default_modules(include_all=True),
+            "permissions_matrix": default_permissions(all_true=True),
             "max_businesses": None,
             "max_staff": None,
+            "ai_subscription": serialize_ai_subscription(None, is_superadmin=True),
         }
 
     owner_id = await resolve_owner_id_for_user(db, user, business_id=business_id)
@@ -335,10 +640,26 @@ async def get_effective_tenant_config(
     cfg = (
         await db.execute(select(TenantConfig).where(TenantConfig.owner_id == owner_id))
     ).scalar_one_or_none()
-    return serialize_tenant_config(cfg)
+    serialized = serialize_tenant_config(cfg)
+
+    # Si el usuario actual es EMPLOYEE, intersectar sus módulos y permisos con los del dueño
+    if await is_user_employee(db, user, business_id=business_id):
+        staff_cfg = (
+            await db.execute(select(StaffConfig).where(StaffConfig.user_id == user.id))
+        ).scalar_one_or_none()
+        staff_mods = merge_staff_modules(staff_cfg.enabled_modules if staff_cfg else None)
+        staff_perms = merge_staff_permissions(staff_cfg.permissions_matrix if staff_cfg else None)
+        serialized["enabled_modules"] = intersect_modules(serialized["enabled_modules"], staff_mods)
+        serialized["permissions_matrix"] = intersect_permissions(serialized["permissions_matrix"], staff_perms)
+
+    return serialized
 
 
 def check_module_enabled(config: dict, module_key: str) -> bool:
+    if module_key == "ai_copilot":
+        return bool(config.get("enabled_modules", {}).get("ai_copilot", False)) and bool(
+            config.get("ai_subscription", {}).get("is_active", False)
+        )
     return bool(config.get("enabled_modules", {}).get(module_key, True))
 
 

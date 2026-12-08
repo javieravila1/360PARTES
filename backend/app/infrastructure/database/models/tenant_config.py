@@ -1,5 +1,6 @@
+from datetime import datetime
 import uuid
-from sqlalchemy import String, ForeignKey, Integer
+from sqlalchemy import String, ForeignKey, Integer, DateTime
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.infrastructure.database.models.base import BaseModel
@@ -15,12 +16,24 @@ class TenantConfig(BaseModel):
         index=True,
     )
 
-    # Personalización visual (White-Label) e industria
+    # Personalización visual (White-Label completo) e industria
     brand_name: Mapped[str] = mapped_column(String, default="360PARTES")
     brand_subtitle: Mapped[str] = mapped_column(String, default="Gestión comercial")
     logo_url: Mapped[str | None] = mapped_column(String, nullable=True)
-    primary_color: Mapped[str] = mapped_column(String, default="#4F46E5")
-    accent_color: Mapped[str] = mapped_column(String, default="#10B981")
+    primary_color: Mapped[str] = mapped_column(String, default="#0F4C81")
+    accent_color: Mapped[str] = mapped_column(String, default="#D97706")
+    background_color: Mapped[str] = mapped_column(String, default="#F4F5F7")
+    surface_color: Mapped[str] = mapped_column(String, default="#FFFFFF")
+    sidebar_color: Mapped[str] = mapped_column(String, default="#111827")
+    text_color: Mapped[str] = mapped_column(String, default="#0F172A")
+    dark_background_color: Mapped[str] = mapped_column(String, default="#0B0F17")
+    dark_surface_color: Mapped[str] = mapped_column(String, default="#131A26")
+    dark_text_color: Mapped[str] = mapped_column(String, default="#F1F5F9")
+    contrast_level: Mapped[str] = mapped_column(String, default="standard")  # soft | standard | high
+    font_scale: Mapped[str] = mapped_column(String, default="md")  # sm | md | lg | xl
+    border_radius: Mapped[str] = mapped_column(String, default="md")  # sharp | md | rounded
+    theme_mode: Mapped[str] = mapped_column(String, default="system")  # system | light | dark
+
     industry_type: Mapped[str] = mapped_column(String, default="REPUESTOS")
     item_label_singular: Mapped[str] = mapped_column(String, default="Producto")
     item_label_plural: Mapped[str] = mapped_column(String, default="Productos")
@@ -36,5 +49,12 @@ class TenantConfig(BaseModel):
     # Límites opcionales de plan (None o 0 = ilimitado)
     max_businesses: Mapped[int | None] = mapped_column(Integer, nullable=True)
     max_staff: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    # Suscripción mensual del Copiloto IA (Groq)
+    ai_subscription_status: Mapped[str] = mapped_column(String, default="inactive")  # inactive | trial | active | expired
+    ai_subscription_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ai_monthly_message_limit: Mapped[int | None] = mapped_column(Integer, default=500, nullable=True)
+    ai_messages_used_this_month: Mapped[int] = mapped_column(Integer, default=0)
+    ai_usage_month: Mapped[str | None] = mapped_column(String, nullable=True)  # YYYY-MM
 
     owner: Mapped["User"] = relationship()

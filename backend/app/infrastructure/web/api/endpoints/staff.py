@@ -9,13 +9,28 @@ from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
 from app.core.security import get_password_hash
-from app.core.permissions import get_effective_tenant_config
+from app.core.permissions import (
+    MODULES_CATALOG,
+    PERMISSIONS_CATALOG,
+    STAFF_ROLE_PRESETS,
+    get_effective_tenant_config,
+    merge_staff_modules,
+    merge_staff_permissions,
+    intersect_modules,
+    intersect_permissions,
+    has_in_business_modules,
+)
 from app.infrastructure.web.api.deps import require_owner_or_admin, require_access
 from app.infrastructure.database.models.user import User, UserRoleGlobal
 from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.business_user import BusinessUser, BusinessRole
+from app.infrastructure.database.models.staff_config import StaffConfig
 
 router = APIRouter()
+
+# Módulos que nunca pueden delegarse a un encargado (exclusivos del dueño)
+OWNER_ONLY_MODULES = {"staff", "backups", "consolidated_report"}
+OWNER_ONLY_RESOURCES = {"businesses", "staff", "system"}
 
 
 class StaffCreate(BaseModel):
@@ -26,6 +41,8 @@ class StaffCreate(BaseModel):
     phone: Optional[str] = None
     all_businesses: bool = True
     business_ids: List[uuid.UUID] = []
+    enabled_modules: Optional[dict[str, bool]] = None
+    permissions_matrix: Optional[dict[str, dict[str, bool]]] = None
 
 
 class StaffUpdate(BaseModel):
@@ -37,6 +54,8 @@ class StaffUpdate(BaseModel):
     new_password: Optional[str] = Field(default=None, min_length=6)
     all_businesses: Optional[bool] = None
     business_ids: Optional[List[uuid.UUID]] = None
+    enabled_modules: Optional[dict[str, bool]] = None
+    permissions_matrix: Optional[dict[str, dict[str, bool]]] = None
 
 
 async def _get_owner_active_businesses(db: AsyncSession, owner: User) -> dict[uuid.UUID, Business]:
@@ -59,8 +78,31 @@ async def _get_owner_active_businesses(db: AsyncSession, owner: User) -> dict[uu
     return {b.id: b for b in businesses}
 
 
-def _serialize_staff(user: User, assigned_ids: set[uuid.UUID], owner_businesses: dict[uuid.UUID, Business]) -> dict:
+def _sanitize_staff_modules(raw_mods: Optional[dict], owner_cfg: dict) -> dict[str, bool]:
+    merged = merge_staff_modules(raw_mods)
+    for k in OWNER_ONLY_MODULES:
+        merged[k] = False
+    return intersect_modules(owner_cfg.get("enabled_modules", {}), merged)
+
+
+def _sanitize_staff_permissions(raw_perms: Optional[dict], owner_cfg: dict) -> dict[str, dict[str, bool]]:
+    merged = merge_staff_permissions(raw_perms)
+    for rk in OWNER_ONLY_RESOURCES:
+        if rk in merged:
+            merged[rk] = {ak: False for ak in merged[rk]}
+    return intersect_permissions(owner_cfg.get("permissions_matrix", {}), merged)
+
+
+def _serialize_staff(
+    user: User,
+    assigned_ids: set[uuid.UUID],
+    owner_businesses: dict[uuid.UUID, Business],
+    staff_cfg: Optional[StaffConfig],
+    owner_cfg: dict,
+) -> dict:
     valid_ids = [bid for bid in owner_businesses.keys() if bid in assigned_ids]
+    eff_mods = _sanitize_staff_modules(staff_cfg.enabled_modules if staff_cfg else None, owner_cfg)
+    eff_perms = _sanitize_staff_permissions(staff_cfg.permissions_matrix if staff_cfg else None, owner_cfg)
     return {
         "id": str(user.id),
         "email": user.email,
@@ -72,7 +114,50 @@ def _serialize_staff(user: User, assigned_ids: set[uuid.UUID], owner_businesses:
         "business_ids": [str(bid) for bid in valid_ids],
         "business_names": [owner_businesses[bid].name for bid in valid_ids],
         "has_all_businesses": len(owner_businesses) > 0 and len(valid_ids) == len(owner_businesses),
+        "enabled_modules": eff_mods,
+        "permissions_matrix": eff_perms,
+        "has_business_access": has_in_business_modules(eff_mods),
         "created_at": user.created_at.isoformat() if user.created_at else None,
+    }
+
+
+@router.get("/schema")
+async def get_staff_permission_schema(
+    current_user: User = Depends(require_owner_or_admin),
+    _perm: User = Depends(require_access("staff", "staff", "view")),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Devuelve los módulos, permisos y perfiles predefinidos que el dueño puede delegar
+    a sus encargados (nunca excediendo los del propio dueño).
+    """
+    owner_cfg = await get_effective_tenant_config(db, current_user)
+    owner_mods = owner_cfg.get("enabled_modules", {})
+    owner_perms = owner_cfg.get("permissions_matrix", {})
+
+    delegable_modules = [
+        m for m in MODULES_CATALOG
+        if m["key"] not in OWNER_ONLY_MODULES and bool(owner_mods.get(m["key"], False))
+    ]
+    delegable_permissions = []
+    for res in PERMISSIONS_CATALOG:
+        if res["resource"] in OWNER_ONLY_RESOURCES:
+            continue
+        allowed_actions = [
+            a for a in res["actions"]
+            if bool(owner_perms.get(res["resource"], {}).get(a["key"], False))
+        ]
+        if allowed_actions:
+            delegable_permissions.append({
+                "resource": res["resource"],
+                "label": res["label"],
+                "actions": allowed_actions,
+            })
+
+    return {
+        "modules": delegable_modules,
+        "permissions": delegable_permissions,
+        "presets": STAFF_ROLE_PRESETS,
     }
 
 
@@ -85,6 +170,8 @@ async def list_staff(
     owner_businesses = await _get_owner_active_businesses(db, current_user)
     if not owner_businesses:
         return []
+
+    owner_cfg = await get_effective_tenant_config(db, current_user)
 
     stmt = (
         select(BusinessUser)
@@ -104,8 +191,16 @@ async def list_staff(
             by_user[bu.user.id] = (bu.user, set())
         by_user[bu.user.id][1].add(bu.business_id)
 
+    staff_ids = list(by_user.keys())
+    cfg_map: dict[uuid.UUID, StaffConfig] = {}
+    if staff_ids:
+        cfgs = (
+            await db.execute(select(StaffConfig).where(StaffConfig.user_id.in_(staff_ids)))
+        ).scalars().all()
+        cfg_map = {c.user_id: c for c in cfgs}
+
     result = [
-        _serialize_staff(user, assigned_ids, owner_businesses)
+        _serialize_staff(user, assigned_ids, owner_businesses, cfg_map.get(user.id), owner_cfg)
         for user, assigned_ids in by_user.values()
     ]
     result.sort(key=lambda s: ((s["first_name"] or "").lower(), (s["last_name"] or "").lower(), (s["email"] or "").lower()))
@@ -123,9 +218,9 @@ async def create_staff(
     if not owner_businesses:
         raise HTTPException(status_code=400, detail="Primero debes tener al menos un negocio activo")
 
+    owner_cfg = await get_effective_tenant_config(db, current_user)
     if current_user.global_role != UserRoleGlobal.SUPERADMIN:
-        cfg = await get_effective_tenant_config(db, current_user)
-        max_staff = cfg.get("max_staff")
+        max_staff = owner_cfg.get("max_staff")
         if max_staff is not None and max_staff > 0:
             existing_emp = (
                 await db.execute(
@@ -181,10 +276,18 @@ async def create_staff(
             )
         )
 
+    staff_cfg = StaffConfig(
+        user_id=new_user.id,
+        owner_id=current_user.id,
+        enabled_modules=_sanitize_staff_modules(payload.enabled_modules, owner_cfg),
+        permissions_matrix=_sanitize_staff_permissions(payload.permissions_matrix, owner_cfg),
+    )
+    db.add(staff_cfg)
+
     await db.commit()
     await db.refresh(new_user)
 
-    return _serialize_staff(new_user, target_biz_ids, owner_businesses)
+    return _serialize_staff(new_user, target_biz_ids, owner_businesses, staff_cfg, owner_cfg)
 
 
 @router.put("/{staff_id}")
@@ -202,7 +305,8 @@ async def update_staff(
     if not owner_businesses:
         raise HTTPException(status_code=403, detail="No tienes negocios activos como propietario")
 
-    # Verificar que el usuario es EMPLOYEE en al menos uno de los negocios del OWNER
+    owner_cfg = await get_effective_tenant_config(db, current_user)
+
     existing_links_stmt = select(BusinessUser).where(
         BusinessUser.user_id == staff_id,
         BusinessUser.business_id.in_(list(owner_businesses.keys())),
@@ -216,7 +320,6 @@ async def update_staff(
     if not staff_user:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
 
-    # Asegurar que no sea OWNER/ADMIN en otro lado
     non_emp_stmt = select(BusinessUser).where(
         BusinessUser.user_id == staff_id,
         BusinessUser.role != BusinessRole.EMPLOYEE,
@@ -254,12 +357,10 @@ async def update_staff(
             if not target_biz_ids.issubset(set(owner_businesses.keys())):
                 raise HTTPException(status_code=403, detail="Uno o más negocios seleccionados no te pertenecen")
 
-        # Eliminar enlaces que ya no están
         for link in existing_links:
             if link.business_id not in target_biz_ids:
                 await db.delete(link)
 
-        # Agregar nuevos enlaces
         for bid in target_biz_ids - assigned_ids:
             db.add(
                 BusinessUser(
@@ -270,10 +371,27 @@ async def update_staff(
             )
         assigned_ids = target_biz_ids
 
+    staff_cfg = (
+        await db.execute(select(StaffConfig).where(StaffConfig.user_id == staff_id))
+    ).scalar_one_or_none()
+    if not staff_cfg:
+        staff_cfg = StaffConfig(
+            user_id=staff_id,
+            owner_id=current_user.id,
+            enabled_modules=_sanitize_staff_modules(None, owner_cfg),
+            permissions_matrix=_sanitize_staff_permissions(None, owner_cfg),
+        )
+        db.add(staff_cfg)
+
+    if payload.enabled_modules is not None:
+        staff_cfg.enabled_modules = _sanitize_staff_modules(payload.enabled_modules, owner_cfg)
+    if payload.permissions_matrix is not None:
+        staff_cfg.permissions_matrix = _sanitize_staff_permissions(payload.permissions_matrix, owner_cfg)
+
     await db.commit()
     await db.refresh(staff_user)
 
-    return _serialize_staff(staff_user, assigned_ids, owner_businesses)
+    return _serialize_staff(staff_user, assigned_ids, owner_businesses, staff_cfg, owner_cfg)
 
 
 @router.delete("/{staff_id}", status_code=status.HTTP_200_OK)
@@ -299,7 +417,6 @@ async def delete_staff(
     if not existing_links:
         raise HTTPException(status_code=404, detail="Encargado no encontrado")
 
-    # Eliminar los enlaces de este OWNER
     await db.execute(
         delete(BusinessUser).where(
             BusinessUser.user_id == staff_id,
@@ -309,11 +426,11 @@ async def delete_staff(
     )
     await db.flush()
 
-    # Si ya no tiene otros negocios asignados, eliminar el usuario para liberar el correo
     remaining = (
         await db.execute(select(BusinessUser).where(BusinessUser.user_id == staff_id))
     ).scalars().all()
     if not remaining:
+        await db.execute(delete(StaffConfig).where(StaffConfig.user_id == staff_id))
         staff_user = await db.get(User, staff_id)
         if staff_user:
             await db.delete(staff_user)

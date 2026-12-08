@@ -146,15 +146,20 @@ class _BusinessSelectScreenState extends ConsumerState<BusinessSelectScreen> {
               icon: const Icon(PhosphorIconsRegular.shieldCheck),
               onPressed: () => context.go('/superadmin'),
             ),
+          IconButton(
+            tooltip: 'Mi Plan, Permisos y Apariencia',
+            icon: const Icon(PhosphorIconsRegular.slidersHorizontal),
+            onPressed: () => context.push('/my-system'),
+          ),
           if (authState.hasModule('availability'))
             IconButton(
               tooltip: 'Disponibilidad global',
               icon: const Icon(PhosphorIconsRegular.magnifyingGlass),
               onPressed: () => context.push('/availability'),
             ),
-          if (authState.hasModule('staff') && authState.hasPermission('staff', 'view'))
+          if (!authState.isEmployee && authState.hasModule('staff') && authState.hasPermission('staff', 'view'))
             IconButton(
-              tooltip: 'Encargados',
+              tooltip: 'Encargados y permisos',
               icon: const Icon(PhosphorIconsRegular.users),
               onPressed: () => context.push('/staff'),
             ),

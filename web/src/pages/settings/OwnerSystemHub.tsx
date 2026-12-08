@@ -1,0 +1,688 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Check,
+  Lock,
+  Palette,
+  ShieldCheck,
+  Sliders,
+  Sparkles,
+  Store,
+  Upload,
+  Users,
+  Layers,
+  Save,
+  RotateCcw,
+} from 'lucide-react';
+import { toast } from 'react-toastify';
+import apiClient from '../../api/client';
+import { useAuthStore, type TenantBranding } from '../../store/authStore';
+
+interface SystemInfoResponse {
+  user: {
+    id: string;
+    email: string;
+    first_name: string;
+    last_name: string;
+    phone?: string | null;
+    is_superadmin: boolean;
+    is_employee: boolean;
+    can_customize_branding: boolean;
+    created_at?: string | null;
+  };
+  usage: {
+    businesses_count: number;
+    max_businesses?: number | null;
+    staff_count: number;
+    max_staff?: number | null;
+    businesses: { id: string; name: string; currency: string }[];
+  };
+  tenant_config: {
+    branding: TenantBranding;
+    enabled_modules: Record<string, boolean>;
+    permissions_matrix: Record<string, Record<string, boolean>>;
+    max_businesses?: number | null;
+    max_staff?: number | null;
+    ai_subscription?: {
+      status: string;
+      is_active: boolean;
+      expires_at?: string | null;
+      monthly_limit?: number | null;
+      used_this_month: number;
+      remaining?: number | null;
+    };
+  };
+  catalogs: {
+    modules: { key: string; label: string; category: string; description: string }[];
+    permissions: { resource: string; label: string; actions: { key: string; label: string }[] }[];
+    industries: { key: string; label: string; item_label_singular: string; item_label_plural: string; business_label_singular: string; business_label_plural: string }[];
+    theme_presets: {
+      key: string;
+      label: string;
+      primary_color: string;
+      accent_color: string;
+      background_color: string;
+      surface_color: string;
+      sidebar_color: string;
+      text_color: string;
+      dark_background_color: string;
+      dark_surface_color: string;
+      dark_text_color: string;
+    }[];
+  };
+}
+
+export default function OwnerSystemHub({ embedded = false }: { embedded?: boolean }) {
+  const navigate = useNavigate();
+  const fetchMe = useAuthStore((s) => s.fetchMe);
+  const [data, setData] = useState<SystemInfoResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [tab, setTab] = useState<'overview' | 'modules' | 'permissions' | 'appearance'>('overview');
+
+  const [branding, setBranding] = useState<TenantBranding | null>(null);
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const res = await apiClient.get<SystemInfoResponse>('/auth/my-system');
+      setData(res.data);
+      setBranding(res.data.tenant_config.branding);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.detail || 'No se pudo cargar la información del sistema');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const handleUploadLogo = async (file: File) => {
+    if (!branding) return;
+    setUploadingLogo(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await apiClient.post('/files/upload-logo', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setBranding({ ...branding, logo_url: res.data.url });
+      toast.success('Logo subido correctamente');
+    } catch (e: any) {
+      toast.error(e?.response?.data?.detail || 'Error al subir el logo');
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  const handleSaveBranding = async () => {
+    if (!branding) return;
+    setSaving(true);
+    try {
+      await apiClient.put('/auth/my-branding', branding);
+      await fetchMe();
+      toast.success('Personalización visual guardada y aplicada');
+      await loadData();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.detail || 'Error al guardar personalización');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const applyThemePreset = (preset: SystemInfoResponse['catalogs']['theme_presets'][number]) => {
+    if (!branding) return;
+    setBranding({
+      ...branding,
+      primary_color: preset.primary_color,
+      accent_color: preset.accent_color,
+      background_color: preset.background_color,
+      surface_color: preset.surface_color,
+      sidebar_color: preset.sidebar_color,
+      text_color: preset.text_color,
+      dark_background_color: preset.dark_background_color,
+      dark_surface_color: preset.dark_surface_color,
+      dark_text_color: preset.dark_text_color,
+    });
+  };
+
+  if (loading) {
+    return (
+      <div className={embedded ? 'py-12 text-center text-sm text-slate-500' : 'min-h-screen flex items-center justify-center text-sm text-slate-500'}>
+        Cargando perfil del sistema...
+      </div>
+    );
+  }
+
+  if (!data || !branding) return null;
+
+  const mods = data.tenant_config.enabled_modules || {};
+  const perms = data.tenant_config.permissions_matrix || {};
+  const aiSub = data.tenant_config.ai_subscription;
+  const activeModulesCount = data.catalogs.modules.filter((m) => Boolean(mods[m.key])).length;
+
+  const groupedModules = data.catalogs.modules.reduce<Record<string, typeof data.catalogs.modules>>((acc, m) => {
+    acc[m.category] = acc[m.category] || [];
+    acc[m.category].push(m);
+    return acc;
+  }, {});
+
+  const content = (
+    <div className="space-y-6">
+      {!embedded && (
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-3">
+            <button onClick={() => navigate('/businesses')} className="btn-secondary px-3 py-2">
+              <ArrowLeft size={16} /> Volver
+            </button>
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight">Mi Sistema, Permisos y Apariencia</h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                Consulta tu plan activo, módulos, permisos asignados y personaliza el entorno visual de tu empresa.
+              </p>
+            </div>
+          </div>
+          <div className="text-right font-mono-num text-xs text-slate-500 dark:text-slate-400">
+            <div>{data.user.email}</div>
+            <div className="uppercase">{data.user.is_superadmin ? 'SUPERADMIN' : data.user.is_employee ? 'ENCARGADO' : 'PROPIETARIO'}</div>
+          </div>
+        </div>
+      )}
+
+      {/* Pestañas */}
+      <div className="flex flex-wrap gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-2">
+        {[
+          { key: 'overview', label: 'Resumen y Plan', icon: Sliders },
+          { key: 'modules', label: `Módulos (${activeModulesCount}/${data.catalogs.modules.length})`, icon: Layers },
+          { key: 'permissions', label: 'Matriz de Permisos', icon: ShieldCheck },
+          ...(data.user.can_customize_branding
+            ? [{ key: 'appearance', label: 'Personalización Visual', icon: Palette }]
+            : []),
+        ].map((t) => {
+          const Icon = t.icon;
+          const active = tab === t.key;
+          return (
+            <button
+              key={t.key}
+              onClick={() => setTab(t.key as any)}
+              className={`flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-md transition ${
+                active
+                  ? 'text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800'
+              }`}
+              style={active ? { backgroundColor: 'var(--brand-primary)' } : undefined}
+            >
+              <Icon size={15} />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: RESUMEN Y PLAN */}
+      {tab === 'overview' && (
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="floating-card p-4">
+              <div className="flex items-center justify-between text-xs uppercase tracking-wider text-slate-500 mb-2">
+                <span>Negocios activos</span>
+                <Store size={15} />
+              </div>
+              <div className="text-2xl font-semibold font-mono-num">
+                {data.usage.businesses_count}
+                <span className="text-sm text-slate-400 font-normal">
+                  {' '}/ {data.usage.max_businesses ? data.usage.max_businesses : '∞'}
+                </span>
+              </div>
+            </div>
+
+            <div className="floating-card p-4">
+              <div className="flex items-center justify-between text-xs uppercase tracking-wider text-slate-500 mb-2">
+                <span>Encargados</span>
+                <Users size={15} />
+              </div>
+              <div className="text-2xl font-semibold font-mono-num">
+                {data.usage.staff_count}
+                <span className="text-sm text-slate-400 font-normal">
+                  {' '}/ {data.usage.max_staff ? data.usage.max_staff : '∞'}
+                </span>
+              </div>
+            </div>
+
+            <div className="floating-card p-4">
+              <div className="flex items-center justify-between text-xs uppercase tracking-wider text-slate-500 mb-2">
+                <span>Módulos habilitados</span>
+                <Layers size={15} />
+              </div>
+              <div className="text-2xl font-semibold font-mono-num">
+                {activeModulesCount}
+                <span className="text-sm text-slate-400 font-normal"> / {data.catalogs.modules.length}</span>
+              </div>
+            </div>
+
+            <div className="floating-card p-4">
+              <div className="flex items-center justify-between text-xs uppercase tracking-wider text-slate-500 mb-2">
+                <span>Copiloto IA (Groq)</span>
+                <Sparkles size={15} className="text-amber-500" />
+              </div>
+              <div className="flex items-center gap-2">
+                <span
+                  className={`erp-badge ${
+                    aiSub?.is_active && mods.ai_copilot
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {aiSub?.is_active && mods.ai_copilot ? 'ACTIVO' : (aiSub?.status || 'INACTIVO').toUpperCase()}
+                </span>
+              </div>
+              {aiSub && (
+                <div className="mt-1.5 text-xs font-mono-num text-slate-500">
+                  {aiSub.monthly_limit
+                    ? `${aiSub.used_this_month} / ${aiSub.monthly_limit} consultas este mes`
+                    : `${aiSub.used_this_month} consultas este mes`}
+                  {aiSub.expires_at && (
+                    <div>Vence: {new Date(aiSub.expires_at).toLocaleDateString('es-CO')}</div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="floating-card p-5 space-y-3">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">Datos de la cuenta</h3>
+              <dl className="grid grid-cols-2 gap-y-2.5 text-sm">
+                <dt className="text-slate-500">Titular</dt>
+                <dd className="font-medium">{data.user.first_name} {data.user.last_name}</dd>
+                <dt className="text-slate-500">Correo</dt>
+                <dd className="font-mono-num text-xs">{data.user.email}</dd>
+                <dt className="text-slate-500">Marca configurada</dt>
+                <dd className="font-medium">{branding.brand_name}</dd>
+                <dt className="text-slate-500">Industria</dt>
+                <dd className="font-mono-num text-xs">{branding.industry_type}</dd>
+                <dt className="text-slate-500">Contraste / Letra</dt>
+                <dd className="font-mono-num text-xs uppercase">{branding.contrast_level || 'standard'} · {branding.font_scale || 'md'}</dd>
+              </dl>
+            </div>
+
+            <div className="floating-card p-5 space-y-3">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+                {branding.business_label_plural || 'Negocios'} asociados ({data.usage.businesses.length})
+              </h3>
+              <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
+                {data.usage.businesses.map((b) => (
+                  <span
+                    key={b.id}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60"
+                  >
+                    <Store size={12} /> {b.name}
+                    <span className="font-mono-num text-[10px] text-slate-400">{b.currency}</span>
+                  </span>
+                ))}
+                {data.usage.businesses.length === 0 && (
+                  <p className="text-xs text-slate-500">Aún no tienes negocios creados.</p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: MIS MÓDULOS */}
+      {tab === 'modules' && (
+        <div className="space-y-5">
+          {Object.entries(groupedModules).map(([cat, list]) => (
+            <div key={cat} className="space-y-2.5">
+              <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-500">{cat}</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {list.map((m) => {
+                  const enabled = m.key === 'ai_copilot'
+                    ? Boolean(mods[m.key]) && Boolean(aiSub?.is_active)
+                    : Boolean(mods[m.key]);
+                  return (
+                    <div
+                      key={m.key}
+                      className={`floating-card p-4 flex items-start justify-between gap-3 ${
+                        enabled ? '' : 'opacity-65'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold truncate">{m.label}</div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">{m.description}</p>
+                      </div>
+                      <span
+                        className={`erp-badge shrink-0 ${
+                          enabled
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        {enabled ? <Check size={11} /> : <Lock size={11} />}
+                        {enabled ? 'Activo' : 'Bloqueado'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* TAB 3: MATRIZ DE PERMISOS */}
+      {tab === 'permissions' && (
+        <div className="table-container overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-left text-xs uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-3 font-semibold">Recurso</th>
+                <th className="px-4 py-3 font-semibold">Acciones habilitadas / restringidas</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
+              {data.catalogs.permissions.map((res) => (
+                <tr key={res.resource} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                  <td className="px-4 py-3 font-medium whitespace-nowrap">{res.label}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex flex-wrap gap-2">
+                      {res.actions.map((act) => {
+                        const ok = Boolean(perms[res.resource]?.[act.key]);
+                        return (
+                          <span
+                            key={act.key}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium border ${
+                              ok
+                                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 line-through'
+                            }`}
+                          >
+                            {ok ? <Check size={12} /> : <Lock size={11} />}
+                            {act.label}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* TAB 4: PERSONALIZACIÓN VISUAL PROFUNDA */}
+      {tab === 'appearance' && data.user.can_customize_branding && (
+        <div className="space-y-6">
+          {/* Paletas rápidas */}
+          <div className="floating-card p-5 space-y-3">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <h3 className="text-sm font-semibold">Paletas de sistema predefinidas</h3>
+                <p className="text-xs text-slate-500">Aplica una base completa de colores en un clic y ajústala a tu gusto.</p>
+              </div>
+              <button
+                onClick={() => applyThemePreset(data.catalogs.theme_presets[0])}
+                className="btn-secondary text-xs px-3 py-1.5"
+              >
+                <RotateCcw size={13} /> Restaurar base
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+              {data.catalogs.theme_presets.map((p) => (
+                <button
+                  key={p.key}
+                  type="button"
+                  onClick={() => applyThemePreset(p)}
+                  className="text-left p-3 rounded-md border border-slate-200 dark:border-slate-700 hover:border-slate-400 transition bg-slate-50/50 dark:bg-slate-900/50"
+                >
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <span className="w-5 h-5 rounded border border-black/10" style={{ backgroundColor: p.primary_color }} />
+                    <span className="w-5 h-5 rounded border border-black/10" style={{ backgroundColor: p.accent_color }} />
+                    <span className="w-5 h-5 rounded border border-black/10" style={{ backgroundColor: p.sidebar_color }} />
+                    <span className="w-5 h-5 rounded border border-black/10" style={{ backgroundColor: p.background_color }} />
+                  </div>
+                  <div className="text-xs font-medium leading-tight">{p.label}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {/* Identidad y Logo */}
+            <div className="floating-card p-5 space-y-4">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">Identidad y Logo</h3>
+              <div className="flex items-center gap-4">
+                <div
+                  className="w-16 h-16 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden text-white font-semibold text-lg shrink-0"
+                  style={{ backgroundColor: branding.primary_color }}
+                >
+                  {branding.logo_url ? (
+                    <img src={branding.logo_url} alt="Logo" className="w-full h-full object-cover" />
+                  ) : (
+                    (branding.brand_name || '360').slice(0, 3).toUpperCase()
+                  )}
+                </div>
+                <div className="flex-1 space-y-2">
+                  <label className="btn-secondary cursor-pointer inline-flex text-xs px-3 py-2">
+                    <Upload size={14} />
+                    {uploadingLogo ? 'Subiendo logo...' : 'Subir archivo de logo'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleUploadLogo(f);
+                      }}
+                    />
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="O pega URL directa del logo..."
+                    value={branding.logo_url || ''}
+                    onChange={(e) => setBranding({ ...branding, logo_url: e.target.value })}
+                    className="input-field text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="label-field">Nombre comercial</label>
+                  <input
+                    value={branding.brand_name}
+                    onChange={(e) => setBranding({ ...branding, brand_name: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="label-field">Subtítulo</label>
+                  <input
+                    value={branding.brand_subtitle}
+                    onChange={(e) => setBranding({ ...branding, brand_subtitle: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="label-field">Ítem (singular)</label>
+                  <input
+                    value={branding.item_label_singular}
+                    onChange={(e) => setBranding({ ...branding, item_label_singular: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="label-field">Ítem (plural)</label>
+                  <input
+                    value={branding.item_label_plural}
+                    onChange={(e) => setBranding({ ...branding, item_label_plural: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="label-field">Negocio (singular)</label>
+                  <input
+                    value={branding.business_label_singular}
+                    onChange={(e) => setBranding({ ...branding, business_label_singular: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="label-field">Negocio (plural)</label>
+                  <input
+                    value={branding.business_label_plural}
+                    onChange={(e) => setBranding({ ...branding, business_label_plural: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Contraste, Tamaño de Letra, Bordes y Modo */}
+            <div className="floating-card p-5 space-y-4">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+                Accesibilidad, Contraste y Tipografía
+              </h3>
+
+              <div>
+                <label className="label-field">Tamaño de letra del sistema</label>
+                <div className="grid grid-cols-4 gap-2">
+                  {[
+                    { k: 'sm', label: 'Compacto' },
+                    { k: 'md', label: 'Normal' },
+                    { k: 'lg', label: 'Grande' },
+                    { k: 'xl', label: 'Extra' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.k}
+                      type="button"
+                      onClick={() => setBranding({ ...branding, font_scale: opt.k })}
+                      className={`py-2 px-2 rounded-md text-xs font-medium border transition ${
+                        (branding.font_scale || 'md') === opt.k
+                          ? 'text-white border-transparent'
+                          : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                      style={(branding.font_scale || 'md') === opt.k ? { backgroundColor: branding.primary_color } : undefined}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="label-field">Contraste de la aplicación</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { k: 'soft', label: 'Suave' },
+                    { k: 'standard', label: 'Estándar' },
+                    { k: 'high', label: 'Alto contraste' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.k}
+                      type="button"
+                      onClick={() => setBranding({ ...branding, contrast_level: opt.k })}
+                      className={`py-2 px-2 rounded-md text-xs font-medium border transition ${
+                        (branding.contrast_level || 'standard') === opt.k
+                          ? 'text-white border-transparent'
+                          : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                      style={(branding.contrast_level || 'standard') === opt.k ? { backgroundColor: branding.primary_color } : undefined}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label-field">Geometría de bordes</label>
+                  <select
+                    value={branding.border_radius || 'md'}
+                    onChange={(e) => setBranding({ ...branding, border_radius: e.target.value })}
+                    className="input-field"
+                  >
+                    <option value="sharp">Recto Industrial (4px)</option>
+                    <option value="md">Precisión (10px)</option>
+                    <option value="rounded">Suave (16px)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="label-field">Modo de color</label>
+                  <select
+                    value={branding.theme_mode || 'system'}
+                    onChange={(e) => setBranding({ ...branding, theme_mode: e.target.value })}
+                    className="input-field"
+                  >
+                    <option value="system">Automático / Manual</option>
+                    <option value="light">Siempre Claro</option>
+                    <option value="dark">Siempre Oscuro</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Paleta completa del sistema */}
+          <div className="floating-card p-5 space-y-4">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+              Colores completos del sistema (Modo Claro y Modo Oscuro)
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {[
+                { key: 'primary_color', label: 'Color Primario' },
+                { key: 'accent_color', label: 'Color Acento' },
+                { key: 'sidebar_color', label: 'Barra Lateral' },
+                { key: 'background_color', label: 'Fondo (Claro)' },
+                { key: 'surface_color', label: 'Tarjetas (Claro)' },
+                { key: 'text_color', label: 'Texto (Claro)' },
+                { key: 'dark_background_color', label: 'Fondo (Oscuro)' },
+                { key: 'dark_surface_color', label: 'Tarjetas (Oscuro)' },
+                { key: 'dark_text_color', label: 'Texto (Oscuro)' },
+              ].map((c) => (
+                <div key={c.key} className="p-2.5 rounded-md border border-slate-200 dark:border-slate-700 space-y-1.5">
+                  <div className="text-[11px] font-medium text-slate-500">{c.label}</div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={(branding as any)[c.key] || '#0F4C81'}
+                      onChange={(e) => setBranding({ ...branding, [c.key]: e.target.value })}
+                      className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent p-0"
+                    />
+                    <input
+                      type="text"
+                      value={(branding as any)[c.key] || ''}
+                      onChange={(e) => setBranding({ ...branding, [c.key]: e.target.value })}
+                      className="input-field py-1 px-2 text-xs font-mono-num"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button onClick={handleSaveBranding} disabled={saving} className="btn-primary px-6">
+                <Save size={16} />
+                {saving ? 'Guardando...' : 'Guardar y aplicar apariencia'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <div className="min-h-screen p-5 sm:p-8">
+      <div className="max-w-6xl mx-auto">{content}</div>
+    </div>
+  );
+}

@@ -119,8 +119,10 @@ class MoreScreen extends ConsumerWidget {
           ],
           _sectionLabel('EQUIPO Y SEGURIDAD', muted),
           _buildCardGroup(isDark: isDark, children: [
-            if (authState.hasModule('staff') && authState.hasPermission('staff', 'view')) ...[
-              _item(context, isDark, icon: PhosphorIconsRegular.users, title: 'Encargados (Solo consulta)', subtitle: 'Crea y gestiona cuentas de ayudantes', onTap: () => open(const StaffManagementScreen())),
+            _item(context, isDark, icon: PhosphorIconsRegular.slidersHorizontal, title: 'Mi Plan, Permisos y Apariencia', subtitle: 'Consulta módulos, permisos y personaliza colores/letra', onTap: () => context.push('/my-system')),
+            _divider(isDark),
+            if (!authState.isEmployee && authState.hasModule('staff') && authState.hasPermission('staff', 'view')) ...[
+              _item(context, isDark, icon: PhosphorIconsRegular.users, title: 'Encargados y Permisos', subtitle: 'Parametriza módulos y acciones por colaborador', onTap: () => open(const StaffManagementScreen())),
               _divider(isDark),
             ],
             _item(context, isDark, icon: PhosphorIconsRegular.storefront, title: 'Cambiar negocio', subtitle: 'Volver al selector de negocios', onTap: () => context.go('/businesses')),

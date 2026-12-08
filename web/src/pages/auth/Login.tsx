@@ -6,7 +6,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { toast } from 'react-toastify';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, ShieldCheck, Layers, Activity } from 'lucide-react';
 
 const loginSchema = z.object({
   email: z.string().email('Correo inválido'),
@@ -21,8 +21,12 @@ export default function Login() {
   const setAuthenticated = useAuthStore((state) => state.setAuthenticated);
   const fetchMe = useAuthStore((state) => state.fetchMe);
 
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginForm>({
-    resolver: zodResolver(loginSchema)
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginForm>({
+    resolver: zodResolver(loginSchema),
   });
 
   const onSubmit = async (data: LoginForm) => {
@@ -32,9 +36,7 @@ export default function Login() {
       formData.append('password', data.password.trim());
 
       await apiClient.post('/auth/login', formData, {
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded'
-        }
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       });
       setAuthenticated(true);
       const me = await fetchMe();
@@ -52,89 +54,151 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen w-full relative flex font-sans">
-      {/* Full screen Background Image */}
-      <div 
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url('/login-bg.jpg')" }}
-      ></div>
-      
-      {/* Dark Overlay over the whole screen */}
-      <div className="absolute inset-0 bg-slate-900/80 backdrop-blur-sm"></div>
-      <div className="absolute inset-0 bg-gradient-to-r from-indigo-900/60 to-slate-900/90 mix-blend-multiply"></div>
+    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#0B0F17]">
+      {/* Panel Técnico Izquierdo */}
+      <div className="hidden lg:flex lg:col-span-7 flex-col justify-between p-14 text-slate-100 relative overflow-hidden border-r border-slate-800/80">
+        {/* Retícula arquitectónica sutil */}
+        <div
+          className="absolute inset-0 opacity-[0.06]"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, #94A3B8 1px, transparent 1px), linear-gradient(to bottom, #94A3B8 1px, transparent 1px)',
+            backgroundSize: '42px 42px',
+          }}
+        />
 
-      {/* Content Container */}
-      <div className="relative z-10 w-full flex flex-col lg:flex-row">
-        
-        {/* Left side (Text) */}
-        <div className="hidden lg:flex w-1/2 flex-col justify-center px-20 text-white">
-          <div className="flex items-center gap-3 mb-10">
-            <div className="w-12 h-12 bg-white/10 backdrop-blur-md border border-white/20 text-white rounded-xl flex items-center justify-center font-bold text-xl shadow-lg">
-              360
-            </div>
-            <span className="font-semibold text-3xl tracking-tight">360<span className="text-indigo-400">PARTES</span></span>
+        <div className="relative z-10 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-md bg-[#0F4C81] border border-white/15 flex items-center justify-center font-mono-num font-semibold text-sm text-white">
+            360
           </div>
-          <h1 className="text-4xl md:text-5xl font-semibold mb-6 tracking-tight leading-tight">
-            Gestión Inteligente <br/>y <span className="text-indigo-400">Eficaz</span>
-          </h1>
-          <p className="text-slate-300 text-lg font-normal leading-relaxed max-w-md">
-            Un panel administrativo sobrio y profesional que centraliza tus ventas, compras e inventario en un solo lugar.
-          </p>
+          <div>
+            <div className="text-lg font-semibold tracking-tight leading-none">
+              360PARTES <span className="text-amber-400 font-mono-num text-xs align-middle ml-1">ERP</span>
+            </div>
+            <div className="text-xs text-slate-400 font-mono-num mt-0.5">MULTI-INVENTARIO · TIEMPO REAL</div>
+          </div>
         </div>
 
-        {/* Right side (Form Card) */}
-        <div className="w-full lg:w-1/2 flex items-center justify-center p-8">
-          <div className="w-full max-w-md bg-white dark:bg-slate-800 p-10 rounded-3xl shadow-2xl shadow-black/40 border border-slate-100/10 dark:border-slate-700/50 backdrop-blur-xl">
-            <div className="text-center mb-8">
-              <h2 className="text-2xl font-semibold text-slate-800 dark:text-white tracking-tight">Iniciar Sesión</h2>
-              <p className="text-slate-500 dark:text-slate-400 mt-2 text-sm font-medium">Ingresa a tu cuenta para continuar</p>
+        <div className="relative z-10 max-w-xl space-y-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded border border-slate-700 bg-slate-900/80 text-xs font-mono-num text-slate-300">
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            PLATAFORMA OPERATIVA MULTI-SUCURSAL
+          </div>
+          <h1 className="text-4xl xl:text-5xl font-semibold tracking-tight leading-[1.12] text-white">
+            Control exacto de inventario, ventas y permisos en cada sede.
+          </h1>
+          <p className="text-slate-400 text-base leading-relaxed">
+            Arquitectura diseñada para operación comercial continua: lotes diferenciados, caja, créditos,
+            auditoría en vivo y copiloto inteligente.
+          </p>
+
+          <div className="grid grid-cols-3 gap-3 pt-4">
+            {[
+              { icon: Layers, title: 'Multi-Inventario', sub: 'Stock y lotes en vivo' },
+              { icon: ShieldCheck, title: 'Control Granular', sub: 'Módulos y permisos' },
+              { icon: Activity, title: 'Auditoría Total', sub: 'Trazabilidad exacta' },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="p-3.5 rounded-lg border border-slate-800 bg-slate-900/70 space-y-1.5"
+                >
+                  <Icon size={17} className="text-amber-400" />
+                  <div className="text-xs font-semibold text-slate-100">{item.title}</div>
+                  <div className="text-[11px] text-slate-400">{item.sub}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="relative z-10 flex items-center justify-between text-xs font-mono-num text-slate-500 border-t border-slate-800/80 pt-5">
+          <span>360PARTES PLATFORM</span>
+          <span>WEB &amp; ANDROID SYNC</span>
+        </div>
+      </div>
+
+      {/* Panel Derecho de Acceso */}
+      <div className="lg:col-span-5 flex items-center justify-center p-6 sm:p-12 bg-[#F4F5F7] dark:bg-[#0F141F]">
+        <div className="w-full max-w-md space-y-7">
+          <div className="lg:hidden flex items-center gap-2.5 mb-4">
+            <div className="w-9 h-9 rounded-md bg-[#0F4C81] text-white flex items-center justify-center font-mono-num font-semibold text-xs">
+              360
+            </div>
+            <span className="font-semibold text-lg tracking-tight text-slate-900 dark:text-white">
+              360PARTES
+            </span>
+          </div>
+
+          <div>
+            <div className="text-xs font-mono-num uppercase tracking-[0.14em] text-slate-500 mb-1.5">
+              Acceso autorizado
+            </div>
+            <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
+              Iniciar sesión
+            </h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Ingresa con tu correo corporativo y contraseña.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div>
+              <label className="label-field">Correo electrónico</label>
+              <input
+                {...register('email')}
+                type="email"
+                autoComplete="email"
+                className="input-field py-2.5"
+                placeholder="usuario@empresa.com"
+              />
+              {errors.email && (
+                <p className="text-rose-600 text-xs mt-1">{errors.email.message}</p>
+              )}
             </div>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-              <div>
-                <input
-                  {...register('email')}
-                  type="email"
-                  className="block w-full rounded-2xl border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 bg-white/50 dark:bg-slate-900/50 dark:text-white p-3.5 text-sm transition-all outline-none"
-                  placeholder="Correo Electrónico"
-                />
-                {errors.email && <p className="text-rose-500 text-xs mt-1.5 font-medium px-2">{errors.email.message}</p>}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="label-field mb-0">Contraseña</label>
+                <Link
+                  to="/forgot-password"
+                  className="text-xs font-medium text-[#0F4C81] dark:text-sky-400 hover:underline"
+                >
+                  ¿Olvidaste tu contraseña?
+                </Link>
               </div>
-
               <div className="relative">
                 <input
                   {...register('password')}
-                  type={showPassword ? "text" : "password"}
-                  className="block w-full rounded-2xl border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 bg-white/50 dark:bg-slate-900/50 dark:text-white p-3.5 pr-12 text-sm transition-all outline-none"
-                  placeholder="Contraseña"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  className="input-field py-2.5 pr-11"
+                  placeholder="••••••••"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
-                {errors.password && <p className="text-rose-500 text-xs mt-1.5 font-medium px-2">{errors.password.message}</p>}
               </div>
+              {errors.password && (
+                <p className="text-rose-600 text-xs mt-1">{errors.password.message}</p>
+              )}
+            </div>
 
-              <div className="flex justify-end">
-                <Link to="/forgot-password" className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors">
-                  ¿Olvidaste tu contraseña?
-                </Link>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full bg-indigo-600 text-white rounded-2xl py-3.5 font-semibold shadow-md hover:bg-indigo-700 hover:shadow-lg hover:-translate-y-0.5 transition-all disabled:opacity-50 mt-4"
-              >
-                {isSubmitting ? 'Iniciando...' : 'Ingresar'}
-              </button>
-            </form>
-          </div>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="btn-primary w-full py-3 mt-2"
+            >
+              <span>{isSubmitting ? 'Verificando acceso...' : 'Ingresar al sistema'}</span>
+              <ArrowRight size={16} />
+            </button>
+          </form>
         </div>
-
       </div>
     </div>
   );
