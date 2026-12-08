@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
+import { useBusinessStore } from '../../store/businessStore';
 import { toast } from 'react-toastify';
 import {
   Search,
@@ -114,13 +115,32 @@ const formatStock = (value: number) => {
   return Number.isInteger(num) ? String(num) : num.toFixed(2);
 };
 
-export default function Availability() {
+export default function Availability({ embedded = false }: { embedded?: boolean } = {}) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, logout } = useAuthStore();
+  const currentBusiness = useBusinessStore((s) => s.currentBusiness);
   const isStaffOnly = Boolean(user?.is_staff_only);
   const branding = user?.tenant_config?.branding;
   const brandName = branding?.brand_name || '360PARTES';
-  const brandPrimary = branding?.primary_color || '#4F46E5';
+  const brandPrimary = branding?.primary_color || '#0F4C81';
+
+  const handleSmartBack = () => {
+    const returnTo = (location.state as any)?.returnTo as string | undefined;
+    if (returnTo) {
+      navigate(returnTo);
+      return;
+    }
+    if (window.history.length > 2) {
+      navigate(-1);
+      return;
+    }
+    if (currentBusiness) {
+      navigate('/');
+      return;
+    }
+    navigate(user?.is_superadmin ? '/superadmin' : '/businesses');
+  };
 
   const [data, setData] = useState<AvailabilityResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -423,22 +443,23 @@ export default function Availability() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-sans transition-colors">
-      {/* Header superior */}
-      <header className="sticky top-0 z-30 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-700">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div className={embedded ? 'space-y-5' : 'min-h-screen transition-colors'}>
+      {/* Header superior (solo en vista independiente, oculto cuando se abre dentro del negocio) */}
+      {!embedded && (
+      <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800" style={{ backgroundColor: darkMode ? 'var(--erp-surface-dark)' : 'var(--erp-surface)' }}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             {!isStaffOnly && (
               <button
-                onClick={() => navigate('/businesses')}
-                className="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 transition"
-                title="Volver a Mis Negocios"
+                onClick={handleSmartBack}
+                className="btn-secondary p-2"
+                title="Volver"
               >
-                <ArrowLeft size={18} />
+                <ArrowLeft size={16} />
               </button>
             )}
             <div
-              className="w-10 h-10 text-white rounded-xl flex items-center justify-center font-black text-base shadow-md overflow-hidden"
+              className="w-9 h-9 text-white rounded-md flex items-center justify-center font-mono-num font-semibold text-xs overflow-hidden shrink-0"
               style={{ backgroundColor: brandPrimary }}
             >
               {branding?.logo_url ? (
@@ -449,25 +470,25 @@ export default function Availability() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="font-bold text-lg tracking-tight text-slate-900 dark:text-white leading-tight">
+                <h1 className="font-semibold text-base tracking-tight leading-tight">
                   Consulta de Disponibilidad
                 </h1>
-                <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/50">
+                <span className="hidden sm:inline-flex erp-badge bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                   {isStaffOnly ? 'Encargado · Solo lectura' : 'Vista Global'}
                 </span>
               </div>
-              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <div className="flex items-center gap-2 text-xs text-slate-500">
                 <span>
                   {user ? `${user.first_name} ${user.last_name}`.trim() || user.email : 'Usuario'}
                 </span>
-                <span>•</span>
+                <span>·</span>
                 {wsConnected ? (
-                  <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-                    <Wifi size={12} /> Sincronizado en tiempo real
+                  <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
+                    <Wifi size={11} /> Tiempo real
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 text-slate-400">
-                    <WifiOff size={12} /> Reconectando...
+                    <WifiOff size={11} /> Reconectando...
                   </span>
                 )}
               </div>
@@ -478,53 +499,54 @@ export default function Availability() {
             <button
               onClick={() => fetchAvailability(true)}
               disabled={refreshing}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold transition"
+              className="btn-secondary text-xs px-3 py-2"
               title="Actualizar stock ahora"
             >
-              <RefreshCw size={15} className={refreshing ? 'animate-spin text-indigo-500' : ''} />
+              <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
               <span className="hidden sm:inline">Actualizar</span>
             </button>
 
             <button
               onClick={() => setDarkMode(!darkMode)}
-              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 transition"
+              className="btn-secondary p-2"
               title="Cambiar tema"
             >
-              {darkMode ? <Sun size={17} /> : <Moon size={17} />}
+              {darkMode ? <Sun size={15} /> : <Moon size={15} />}
             </button>
 
             <button
               onClick={() => setShowPasswordModal(true)}
-              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 transition"
+              className="btn-secondary p-2"
               title="Cambiar mi contraseña"
             >
-              <Key size={17} />
+              <Key size={15} />
             </button>
 
             <button
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/50 text-xs font-bold transition"
+              className="btn-secondary text-xs px-3 py-2 text-rose-600 dark:text-rose-400"
               title="Cerrar sesión"
             >
-              <LogOut size={15} />
+              <LogOut size={14} />
               <span className="hidden sm:inline">Salir</span>
             </button>
           </div>
         </div>
       </header>
+      )}
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <main className={embedded ? 'space-y-5' : 'max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5'}>
         {/* Tarjetas resumen */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-sm flex items-center gap-4">
-            <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400">
-              <Store size={22} />
+          <div className="floating-card p-4 flex items-center gap-3.5">
+            <div className="p-2.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              <Store size={19} />
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500">
                 Negocios consultados
               </p>
-              <p className="text-2xl font-black text-slate-900 dark:text-white">
+              <p className="text-xl font-semibold font-mono-num">
                 {selectedBusinessId === 'ALL'
                   ? `${filteredStats.businessesCount} negocios`
                   : data?.businesses.find((b) => b.id === selectedBusinessId)?.name || '1 negocio'}
@@ -532,18 +554,18 @@ export default function Availability() {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-sm flex items-center gap-4">
-            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
-              <Package size={22} />
+          <div className="floating-card p-4 flex items-center gap-3.5">
+            <div className="p-2.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <Package size={19} />
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500">
                 Productos disponibles
               </p>
-              <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+              <p className="text-xl font-semibold font-mono-num text-emerald-600 dark:text-emerald-400">
                 {filteredStats.inStockCount.toLocaleString('es-CO')}
                 {!onlyInStock && (
-                  <span className="text-xs font-semibold text-slate-400 ml-1.5">
+                  <span className="text-xs font-normal text-slate-400 ml-1.5">
                     / {filteredStats.totalItems.toLocaleString('es-CO')}
                   </span>
                 )}
@@ -551,15 +573,15 @@ export default function Availability() {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-sm flex items-center gap-4">
-            <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
-              <Layers size={22} />
+          <div className="floating-card p-4 flex items-center gap-3.5">
+            <div className="p-2.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              <Layers size={19} />
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500">
                 Unidades en stock
               </p>
-              <p className="text-2xl font-black text-slate-900 dark:text-white">
+              <p className="text-xl font-semibold font-mono-num">
                 {formatStock(filteredStats.totalUnits)}
               </p>
             </div>
@@ -568,32 +590,27 @@ export default function Availability() {
 
         {/* Selector rápido de negocios */}
         {data && data.businesses.length > 0 && (
-          <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-sm">
+          <div className="floating-card p-4">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                <Store size={14} /> Filtrar por negocio
+              <span className="text-[11px] font-mono-num font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <Store size={13} /> Filtrar por negocio
               </span>
-              <span className="text-xs text-slate-400">
-                {data.businesses.length} negocio{data.businesses.length === 1 ? '' : 's'} asignado{data.businesses.length === 1 ? '' : 's'}
+              <span className="text-[11px] font-mono-num text-slate-400">
+                {data.businesses.length} negocio{data.businesses.length === 1 ? '' : 's'}
               </span>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               <button
                 onClick={() => setSelectedBusinessId('ALL')}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition flex items-center gap-2 cursor-pointer border ${
                   selectedBusinessId === 'ALL'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'bg-slate-100 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    ? 'text-white border-transparent'
+                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
+                style={selectedBusinessId === 'ALL' ? { backgroundColor: brandPrimary } : undefined}
               >
                 <span>Todos los negocios</span>
-                <span
-                  className={`px-1.5 py-0.5 rounded-md text-[10px] ${
-                    selectedBusinessId === 'ALL'
-                      ? 'bg-white/20 text-white'
-                      : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400'
-                  }`}
-                >
+                <span className="font-mono-num text-[10.5px] opacity-80">
                   {data.summary.in_stock_products}
                 </span>
               </button>
@@ -604,20 +621,15 @@ export default function Availability() {
                   <button
                     key={biz.id}
                     onClick={() => setSelectedBusinessId(biz.id)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition flex items-center gap-2 cursor-pointer border ${
                       active
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'bg-slate-100 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        ? 'text-white border-transparent'
+                        : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
+                    style={active ? { backgroundColor: brandPrimary } : undefined}
                   >
                     <span>{biz.name}</span>
-                    <span
-                      className={`px-1.5 py-0.5 rounded-md text-[10px] ${
-                        active
-                          ? 'bg-white/20 text-white'
-                          : 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400'
-                      }`}
-                    >
+                    <span className={`font-mono-num text-[10.5px] ${active ? 'text-white/90' : 'text-emerald-600 dark:text-emerald-400'}`}>
                       {biz.in_stock_products}
                     </span>
                   </button>
@@ -628,12 +640,11 @@ export default function Availability() {
         )}
 
         {/* Barra de búsqueda y filtros por categoría / marca / stock / vista */}
-        <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-sm space-y-3">
-          <div className="flex flex-col lg:flex-row gap-3">
-            {/* Buscador */}
+        <div className="floating-card p-4 space-y-3">
+          <div className="flex flex-col lg:flex-row gap-2.5">
             <div className="flex-1 relative">
               <Search
-                size={18}
+                size={16}
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
               />
               <input
@@ -641,28 +652,27 @@ export default function Availability() {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar por nombre del repuesto, SKU, código, referencia o modelo..."
-                className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-slate-800 dark:text-slate-100 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                className="input-field pl-10 pr-9"
               />
               {searchTerm && (
                 <button
                   onClick={() => setSearchTerm('')}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                 >
-                  <X size={16} />
+                  <X size={15} />
                 </button>
               )}
             </div>
 
-            {/* Categoría */}
             <div className="sm:min-w-[200px] relative">
               <FolderTree
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-amber-500 pointer-events-none"
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
               />
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+                className="input-field pl-9 cursor-pointer"
               >
                 <option value="">Todas las categorías ({availableCategories.length})</option>
                 {availableCategories.map((cat) => (
@@ -673,16 +683,15 @@ export default function Availability() {
               </select>
             </div>
 
-            {/* Marca */}
             <div className="sm:min-w-[200px] relative">
               <Tag
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-500 pointer-events-none"
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
               />
               <select
                 value={selectedBrand}
                 onChange={(e) => setSelectedBrand(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+                className="input-field pl-9 cursor-pointer"
               >
                 <option value="">Todas las marcas ({availableBrands.length})</option>
                 {availableBrands.map((brand) => (
@@ -694,17 +703,16 @@ export default function Availability() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-700/70">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200/70 dark:border-slate-800">
             <div className="flex flex-wrap items-center gap-3">
-              {/* Toggle Solo en stock */}
               <label className="inline-flex items-center gap-2 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={onlyInStock}
                   onChange={(e) => setOnlyInStock(e.target.checked)}
-                  className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 dark:border-slate-600"
+                  className="w-4 h-4 rounded border-slate-300 dark:border-slate-600"
                 />
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
                   Mostrar solo productos con stock disponible
                 </span>
               </label>
@@ -712,34 +720,35 @@ export default function Availability() {
               {hasActiveFilters && (
                 <button
                   onClick={clearFilters}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 border border-rose-200/60 dark:border-rose-800/40 transition cursor-pointer"
+                  className="btn-secondary text-xs px-2.5 py-1 text-rose-600 dark:text-rose-400"
                 >
                   <X size={13} /> Limpiar filtros
                 </button>
               )}
             </div>
 
-            {/* Selector de vista */}
-            <div className="inline-flex items-center bg-slate-100 dark:bg-slate-900/60 p-1 rounded-xl border border-slate-200/70 dark:border-slate-700">
+            <div className="inline-flex items-center bg-slate-100 dark:bg-slate-900/70 p-1 rounded-md border border-slate-200/70 dark:border-slate-800">
               <button
                 onClick={() => setViewMode('LIST')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium transition cursor-pointer ${
                   viewMode === 'LIST'
-                    ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm'
+                    ? 'text-white'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-700'
                 }`}
+                style={viewMode === 'LIST' ? { backgroundColor: brandPrimary } : undefined}
               >
-                <List size={14} /> Lista detallada
+                <List size={13} /> Lista detallada
               </button>
               <button
                 onClick={() => setViewMode('GROUPED')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium transition cursor-pointer ${
                   viewMode === 'GROUPED'
-                    ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm'
+                    ? 'text-white'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-700'
                 }`}
+                style={viewMode === 'GROUPED' ? { backgroundColor: brandPrimary } : undefined}
               >
-                <LayoutGrid size={14} /> Comparar por producto
+                <LayoutGrid size={13} /> Comparar por producto
               </button>
             </div>
           </div>
@@ -747,12 +756,12 @@ export default function Availability() {
 
         {/* Contenido principal */}
         {loading ? (
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-16 flex flex-col items-center justify-center gap-3 text-slate-500">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-2xl border border-slate-200 dark:border-slate-700 p-16 flex flex-col items-center justify-center gap-3 text-slate-500">
             <RefreshCw size={28} className="animate-spin text-indigo-500" />
             <p className="text-sm font-medium">Cargando disponibilidad de inventario...</p>
           </div>
         ) : totalRecords === 0 ? (
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-16 text-center space-y-3">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-2xl border border-slate-200 dark:border-slate-700 p-16 text-center space-y-3">
             <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-400">
               <Package size={28} />
             </div>
@@ -765,7 +774,7 @@ export default function Availability() {
             {hasActiveFilters && (
               <button
                 onClick={clearFilters}
-                className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition"
+                className="px-4 py-2 rounded-xl bg-[var(--brand-primary)] text-white text-xs font-bold hover:bg-indigo-700 transition"
               >
                 Restablecer filtros
               </button>
@@ -773,7 +782,7 @@ export default function Availability() {
           </div>
         ) : viewMode === 'LIST' ? (
           /* VISTA TABLA DETALLADA */
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-sm overflow-hidden">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700">
@@ -839,35 +848,35 @@ export default function Availability() {
                           </div>
                         </td>
                         <td className="px-5 py-3.5">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
-                            <Store size={12} className="text-indigo-500" />
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700">
+                            <Store size={12} className="text-slate-400" />
                             {item.business_name}
                           </span>
                         </td>
                         <td className="px-5 py-3.5 text-xs">
                           {item.brand_name ? (
-                            <span className="px-2.5 py-1 rounded-full font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/40">
+                            <span className="erp-badge bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                               {item.brand_name}
                             </span>
                           ) : (
-                            <span className="text-slate-400">-</span>
+                            <span className="text-slate-400">—</span>
                           )}
                         </td>
                         <td className="px-5 py-3.5 text-xs">
                           {item.category_name ? (
-                            <span className="px-2.5 py-1 rounded-full font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border border-amber-200/50 dark:border-amber-800/40">
+                            <span className="erp-badge bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                               {item.category_name}
                             </span>
                           ) : (
-                            <span className="text-slate-400">-</span>
+                            <span className="text-slate-400">—</span>
                           )}
                         </td>
                         <td className="px-5 py-3.5">
-                          <p className="font-black text-sm text-slate-900 dark:text-white">
+                          <p className="font-mono-num font-semibold text-sm text-slate-900 dark:text-white">
                             {formatMoney(item.selling_price, item.business_currency)}
                           </p>
                           {distinctPrices.length > 1 && (
-                            <p className="text-[11px] text-indigo-500 font-semibold">
+                            <p className="text-[11px] font-mono-num text-slate-500">
                               Lotes: {distinctPrices.map((p) => formatMoney(p, item.business_currency)).join(' / ')}
                             </p>
                           )}
@@ -899,7 +908,7 @@ export default function Availability() {
                   <button
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                     disabled={currentPage === 1}
-                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold disabled:opacity-40 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-xs font-bold disabled:opacity-40 cursor-pointer"
                   >
                     Anterior
                   </button>
@@ -909,7 +918,7 @@ export default function Availability() {
                   <button
                     onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                     disabled={currentPage === totalPages}
-                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold disabled:opacity-40 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-xs font-bold disabled:opacity-40 cursor-pointer"
                   >
                     Siguiente
                   </button>
@@ -924,7 +933,7 @@ export default function Availability() {
               {paginatedGroups.map((group) => (
                 <div
                   key={group.key}
-                  className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-sm p-5 flex flex-col justify-between gap-4"
+                  className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-sm p-5 flex flex-col justify-between gap-4"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0">
@@ -998,7 +1007,7 @@ export default function Availability() {
             </div>
 
             {totalPages > 1 && (
-              <div className="flex flex-wrap justify-between items-center gap-3 px-5 py-3.5 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700">
+              <div className="flex flex-wrap justify-between items-center gap-3 px-5 py-3.5 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-2xl border border-slate-200 dark:border-slate-700">
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                   Mostrando {(currentPage - 1) * itemsPerPage + 1} a{' '}
                   {Math.min(currentPage * itemsPerPage, totalRecords)} de {totalRecords} productos agrupados
@@ -1035,7 +1044,7 @@ export default function Availability() {
           onClick={() => setDetailItem(null)}
         >
           <div
-            className="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-5"
+            className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
@@ -1223,7 +1232,7 @@ export default function Availability() {
           onClick={() => setShowPasswordModal(false)}
         >
           <div
-            className="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md p-6"
+            className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
@@ -1283,7 +1292,7 @@ export default function Availability() {
                 <button
                   type="submit"
                   disabled={savingPassword}
-                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-[var(--brand-primary)] hover:brightness-110 text-white text-sm font-bold disabled:opacity-50"
                 >
                   {savingPassword ? 'Guardando...' : 'Actualizar'}
                 </button>

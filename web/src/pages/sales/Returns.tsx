@@ -124,7 +124,7 @@ export default function Returns() {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/50 overflow-hidden">
+      <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/50 overflow-hidden">
         <div className="p-4 border-b border-slate-100 dark:border-slate-700/50 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
@@ -223,7 +223,7 @@ export default function Returns() {
                     <h4 className="font-bold mb-4 text-sm text-slate-600 dark:text-slate-400 uppercase tracking-wider">Productos de la factura</h4>
                     <div className="space-y-3">
                       {sale.details.map((item: any, i: number) => (
-                        <div key={item.id || i} className="flex items-center justify-between bg-white dark:bg-slate-800 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
+                        <div key={item.id || i} className="flex items-center justify-between bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-3 rounded-lg border border-slate-200 dark:border-slate-700">
                           <div className="flex-1">
                             <p className="font-semibold text-slate-800 dark:text-slate-200">{item.product_name}</p>
                             <p className="text-sm text-slate-500">Comprados: {item.quantity} | Precio c/u: ${item.unit_price}</p>
@@ -256,7 +256,7 @@ export default function Returns() {
                           type="text" 
                           value={notes}
                           onChange={(e) => setNotes(e.target.value)}
-                          className="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-orange-500 outline-none mb-4"
+                          className="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] focus:ring-2 focus:ring-orange-500 outline-none mb-4"
                           placeholder="Ej: Producto dañado, cliente cambió de opinión..."
                         />
                         <button 
@@ -279,7 +279,7 @@ export default function Returns() {
       {/* Modal Confirmación de Devolución */}
       {saleToReturn && confirmItems.length > 0 && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 p-6 md:p-8 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-lg transition-colors">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-6 md:p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-lg transition-colors">
             <div className="flex items-center justify-between gap-3 mb-5">
               <div className="flex items-center gap-3">
                 <div className="p-3 bg-orange-100 dark:bg-orange-900/30 text-orange-600 rounded-2xl">

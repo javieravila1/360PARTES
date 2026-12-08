@@ -279,7 +279,7 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
   };
 
   const StatMiniCard = ({ icon: Icon, title, value, textColor, glowColor, subtitle }: any) => (
-    <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm relative overflow-hidden flex flex-col justify-between">
+    <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm relative overflow-hidden flex flex-col justify-between">
       <div className={`absolute -right-4 -top-4 w-16 h-16 rounded-full blur-xl opacity-20 ${glowColor}`}></div>
       <div className="flex items-center justify-between mb-2">
         <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{title}</span>
@@ -296,10 +296,10 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
 
   return (
     <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md flex items-center justify-center z-50 p-2 sm:p-4 overflow-y-auto">
-      <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-3xl shadow-2xl w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden transition-all">
+      <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-2xl w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden transition-all">
         
         {/* Modal Header */}
-        <div className="p-6 pb-4 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="p-6 pb-4 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] border-b border-slate-200 dark:border-slate-700/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center">
@@ -359,7 +359,7 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
                 value={timeFilter}
                 onChange={e => setTimeFilter(e.target.value)}
                 disabled={!!(startDate || endDate)}
-                className="disabled:opacity-50 appearance-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 pl-8 pr-8 py-1.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="disabled:opacity-50 appearance-none bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] border border-slate-200 dark:border-slate-700 pl-8 pr-8 py-1.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer outline-none focus:ring-2 focus:ring-indigo-500/20"
               >
                 <option value="all_time">Todo el tiempo</option>
                 <option value="today">Hoy</option>
@@ -371,7 +371,7 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
             </div>
 
             {/* Custom Range */}
-            <div className="flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1 rounded-xl shadow-xs">
+            <div className="flex items-center gap-1.5 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] border border-slate-200 dark:border-slate-700 px-3 py-1 rounded-xl shadow-xs">
               <Calendar size={13} className="text-indigo-500" />
               <span className="text-[10px] font-bold text-slate-400 uppercase">Desde</span>
               <input
@@ -458,25 +458,25 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
 
               {/* Fila secundaria de resumen */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
                   <span className="text-[10px] font-bold text-slate-400 uppercase">Ganancia Bruta (Margen)</span>
                   <p className="text-lg font-bold text-slate-800 dark:text-white mt-0.5">
                     {formatCurrency(reportData.totals.total_profit)}
                   </p>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
                   <span className="text-[10px] font-bold text-slate-400 uppercase">Margen Potencial Inventario</span>
                   <p className="text-lg font-bold text-cyan-600 dark:text-cyan-400 mt-0.5">
                     +{formatCurrency(reportData.totals.potential_profit)}
                   </p>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
                   <span className="text-[10px] font-bold text-slate-400 uppercase">Unidades en Stock</span>
                   <p className="text-lg font-bold text-slate-800 dark:text-white mt-0.5">
                     {Number(reportData.totals.total_stock || 0).toLocaleString()} unids.
                   </p>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
                   <span className="text-[10px] font-bold text-slate-400 uppercase">Cuentas por Pagar</span>
                   <p className="text-lg font-bold text-rose-600 dark:text-rose-400 mt-0.5">
                     {formatCurrency(reportData.totals.total_payables)}
@@ -485,7 +485,7 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
               </div>
 
               {/* Tabla Detallada por Negocio */}
-              <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+              <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
                 <div className="p-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
                   <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2">
                     <Store size={18} className="text-indigo-500" /> Desglose Detallado por Negocio
@@ -619,7 +619,7 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 px-6 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700/80 flex items-center justify-between text-xs text-slate-500">
+        <div className="p-4 px-6 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] border-t border-slate-200 dark:border-slate-700/80 flex items-center justify-between text-xs text-slate-500">
           <span>* Ganancias después de gastos = Ventas Totales - Gastos Totales</span>
           <button
             onClick={onClose}

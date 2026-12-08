@@ -201,43 +201,48 @@ export default function Products() {
   };
 
   return (
-    <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 dark:text-white">Inventario de Productos</h1>
-        <div className="flex gap-2">
+    <div className="max-w-full space-y-5">
+      <div className="erp-page-header">
+        <div>
+          <h1 className="erp-page-title">Inventario de Productos</h1>
+          <p className="erp-page-subtitle font-mono-num">
+            {filteredProducts.length} registro{filteredProducts.length === 1 ? '' : 's'} en catálogo
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <ExcelActions data={filteredProducts} filename="Productos" />
           <button
-            className="btn-primary"
+            className="btn-primary text-xs sm:text-sm"
             onClick={() => {
               setSelectedProductId('');
               setFormData({ name: '', sku: '', selling_price: 0, cost_price: 0, current_stock: 0, image: '', brand_id: '', category_id: '', extra_business_ids: [] });
               setShowModal(true);
             }}
           >
-            <Plus size={20} className="mr-2" /> Nuevo Producto
+            <Plus size={16} /> Nuevo Producto
           </button>
         </div>
       </div>
 
       {/* Barra de Filtros y Búsqueda */}
-      <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 mb-6 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+      <div className="floating-card p-3.5 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
         <div className="flex-1 relative">
-          <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           <input
             type="text"
             placeholder="Buscar por nombre o SKU..."
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 text-slate-800 dark:text-slate-100 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+            className="input-field pl-10"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="min-w-[170px]">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="min-w-[165px]">
             <select
               value={filterBrandId}
               onChange={e => setFilterBrandId(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 text-slate-700 dark:text-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer"
+              className="input-field cursor-pointer"
             >
               <option value="">Todas las marcas ({brands.length})</option>
               {brands.map(b => (
@@ -246,11 +251,11 @@ export default function Products() {
             </select>
           </div>
 
-          <div className="min-w-[170px]">
+          <div className="min-w-[165px]">
             <select
               value={filterCategoryId}
               onChange={e => setFilterCategoryId(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 text-slate-700 dark:text-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer"
+              className="input-field cursor-pointer"
             >
               <option value="">Todas las categorías ({categories.length})</option>
               {categories.map(c => (
@@ -266,7 +271,7 @@ export default function Products() {
                 setFilterBrandId('');
                 setFilterCategoryId('');
               }}
-              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 border border-rose-200/60 dark:border-rose-800/40 transition-colors cursor-pointer"
+              className="btn-secondary text-xs px-3 py-2 text-rose-600 dark:text-rose-400"
               title="Limpiar filtros"
             >
               <X size={14} /> Limpiar
@@ -275,81 +280,83 @@ export default function Products() {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden transition-colors">
-        <table className="w-full text-left border-collapse">
-          <thead className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700 transition-colors">
+      <div className="table-container overflow-x-auto">
+        <table className="w-full text-left border-collapse min-w-[820px]">
+          <thead className="bg-slate-100/70 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
             <tr>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300">Imagen</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300">SKU</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300">Nombre</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300">Marca</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300">Categoría</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300">Precio Sugerido</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300">Stock</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300 text-right">Acciones</th>
+              <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">Img</th>
+              <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">SKU</th>
+              <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">Nombre</th>
+              <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">Marca</th>
+              <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">Categoría</th>
+              <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">Precio</th>
+              <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">Stock</th>
+              <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider text-right">Acciones</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80">
             {loading ? (
-              <tr><td colSpan={8} className="px-6 py-4 text-center">Cargando...</td></tr>
+              <tr><td colSpan={8} className="px-4 py-8 text-center text-sm text-slate-500">Cargando inventario...</td></tr>
             ) : filteredProducts.length === 0 ? (
-              <tr><td colSpan={8} className="px-6 py-4 text-center text-slate-500">No se encontraron productos con los filtros aplicados</td></tr>
+              <tr><td colSpan={8} className="px-4 py-8 text-center text-sm text-slate-500">No se encontraron productos con los filtros aplicados</td></tr>
             ) : (
               currentItems.map(p => (
-                <tr key={p.id} className="border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-                  <td className="px-6 py-4">
+                <tr key={p.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                  <td className="px-4 py-3">
                     {p.image_url ? (
-                      <img src={p.image_url} alt={p.name} className="w-12 h-12 rounded-lg object-cover border border-slate-200 dark:border-slate-700" />
+                      <img src={p.image_url} alt={p.name} className="w-10 h-10 rounded-md object-cover border border-slate-200 dark:border-slate-700" />
                     ) : (
-                      <div className="w-12 h-12 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-400">
-                        <ImageIcon size={20} />
+                      <div className="w-10 h-10 rounded-md bg-slate-100 dark:bg-slate-800/90 border border-slate-200/70 dark:border-slate-700 flex items-center justify-center text-slate-400">
+                        <ImageIcon size={16} />
                       </div>
                     )}
                   </td>
-                  <td className="px-6 py-4 text-sm text-slate-500 dark:text-slate-400 font-mono">{p.sku || '-'}</td>
-                  <td className="px-6 py-4 font-medium text-slate-800 dark:text-slate-100">{p.name}</td>
-                  <td className="px-6 py-4 text-sm">
+                  <td className="px-4 py-3 text-xs text-slate-500 font-mono-num">{p.sku || '—'}</td>
+                  <td className="px-4 py-3 text-sm font-medium text-slate-900 dark:text-slate-100">{p.name}</td>
+                  <td className="px-4 py-3 text-xs">
                     {p.brand_id && brandsMap.has(p.brand_id) ? (
-                      <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/40">
+                      <span className="erp-badge bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                         {brandsMap.get(p.brand_id)}
                       </span>
                     ) : (
-                      <span className="text-slate-400 text-xs">-</span>
+                      <span className="text-slate-400">—</span>
                     )}
                   </td>
-                  <td className="px-6 py-4 text-sm">
+                  <td className="px-4 py-3 text-xs">
                     {p.category_id && categoriesMap.has(p.category_id) ? (
-                      <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/50 dark:border-amber-800/40">
+                      <span className="erp-badge bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                         {categoriesMap.get(p.category_id)}
                       </span>
                     ) : (
-                      <span className="text-slate-400 text-xs">-</span>
+                      <span className="text-slate-400">—</span>
                     )}
                   </td>
-                  <td className="px-6 py-4 text-slate-800 dark:text-slate-100 font-bold">${Number(p.selling_price).toLocaleString()}</td>
-                  <td className="px-6 py-4">
-                    <span className={`px-2 py-1 rounded-full text-xs font-semibold ${p.current_stock <= p.min_stock ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'}`}>
+                  <td className="px-4 py-3 text-sm font-mono-num font-semibold text-slate-900 dark:text-white">${Number(p.selling_price).toLocaleString()}</td>
+                  <td className="px-4 py-3">
+                    <span className={`erp-badge border ${p.current_stock <= p.min_stock ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25' : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'}`}>
                       {Number(p.current_stock || 0)}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-right flex justify-end gap-2">
-                    <button onClick={async () => {
-                      setSelectedProductId(p.id);
-                      try {
-                        const { data } = await apiClient.get(`/products/${p.id}/history`);
-                        setStockHistory(data);
-                        setShowHistoryModal(true);
-                      } catch (e) {
-                        toast.error('Error al cargar historial');
-                      }
-                    }} className="text-blue-600 hover:text-blue-800 bg-blue-50 dark:bg-blue-900/30 px-2 py-1 rounded text-xs font-bold transition">
-                      Historial
-                    </button>
-                    <button onClick={() => { setSelectedProductId(p.id); setStockToAdd(0); setCostPriceToAdd(p.cost_price); setSellingPriceToAdd(p.selling_price); setShowStockModal(true); }} className="text-emerald-600 hover:text-emerald-800 bg-emerald-50 dark:bg-emerald-900/30 px-2 py-1 rounded text-xs font-bold transition">
-                      + Stock
-                    </button>
-                    <button onClick={() => handleEdit(p)} className="text-blue-600 hover:text-blue-800 ml-2"><Edit size={18} /></button>
-                    <button onClick={() => setDeleteConfirmId(p.id)} className="text-red-600 hover:text-red-800 ml-2"><Trash2 size={18} /></button>
+                  <td className="px-4 py-3 text-right">
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      <button onClick={async () => {
+                        setSelectedProductId(p.id);
+                        try {
+                          const { data } = await apiClient.get(`/products/${p.id}/history`);
+                          setStockHistory(data);
+                          setShowHistoryModal(true);
+                        } catch (e) {
+                          toast.error('Error al cargar historial');
+                        }
+                      }} className="px-2 py-1 rounded text-[11px] font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        Historial
+                      </button>
+                      <button onClick={() => { setSelectedProductId(p.id); setStockToAdd(0); setCostPriceToAdd(p.cost_price); setSellingPriceToAdd(p.selling_price); setShowStockModal(true); }} className="px-2 py-1 rounded text-[11px] font-medium bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 hover:bg-emerald-500/20 transition">
+                        + Stock
+                      </button>
+                      <button onClick={() => handleEdit(p)} className="p-1.5 rounded text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Editar"><Edit size={15} /></button>
+                      <button onClick={() => setDeleteConfirmId(p.id)} className="p-1.5 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-500/10 transition" title="Eliminar"><Trash2 size={15} /></button>
+                    </div>
                   </td>
                 </tr>
               ))
@@ -364,14 +371,14 @@ export default function Products() {
             <button
               onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
               disabled={currentPage === 1}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 dark:text-slate-300 font-medium hover:bg-slate-50 disabled:opacity-50 transition-all shadow-sm"
+              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-slate-600 dark:text-slate-300 dark:text-slate-300 font-medium hover:bg-slate-50 disabled:opacity-50 transition-all shadow-sm"
             >
               Anterior
             </button>
             <button
               onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
               disabled={currentPage === totalPages}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 dark:text-slate-300 font-medium hover:bg-slate-50 disabled:opacity-50 transition-all shadow-sm"
+              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-slate-600 dark:text-slate-300 dark:text-slate-300 font-medium hover:bg-slate-50 disabled:opacity-50 transition-all shadow-sm"
             >
               Siguiente
             </button>
@@ -383,7 +390,7 @@ export default function Products() {
 
       {showModal && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full transition-colors max-w-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full transition-colors max-w-2xl max-h-[90vh] overflow-y-auto">
             <h2 className="text-2xl font-bold mb-6 text-slate-800 dark:text-slate-100 dark:text-white">
               {selectedProductId ? 'Editar Producto' : 'Registrar Nuevo Producto'}
             </h2>
@@ -451,7 +458,7 @@ export default function Products() {
                                   setFormData(prev => ({ ...prev, extra_business_ids: prev.extra_business_ids.filter(id => id !== b.id) }));
                                 }
                               }}
-                              className="rounded text-indigo-600 focus:ring-indigo-500 bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600"
+                              className="rounded text-indigo-600 focus:ring-indigo-500 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] border-slate-300 dark:border-slate-600"
                             />
                             <span className="text-sm text-slate-700 dark:text-slate-200 font-medium">{b.name}</span>
                           </label>
@@ -491,7 +498,7 @@ export default function Products() {
 
               <div className="flex justify-end space-x-3 mt-8 pt-4 border-t border-slate-200">
                 <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 rounded-lg">Cancelar</button>
-                <button type="submit" disabled={uploadingImage} className="px-4 py-2 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 disabled:opacity-50">Guardar Producto</button>
+                <button type="submit" disabled={uploadingImage} className="px-4 py-2 bg-[var(--brand-primary)] text-white font-bold rounded-lg hover:bg-blue-700 disabled:opacity-50">Guardar Producto</button>
               </div>
 
             </form>
@@ -501,7 +508,7 @@ export default function Products() {
 
       {showStockModal && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-sm transition-colors">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-sm transition-colors">
             <h2 className="text-xl font-bold mb-4 text-slate-800 dark:text-slate-100 dark:text-white">Incrementar Stock</h2>
             <div className="mb-4">
               <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 dark:text-slate-300 mb-1.5">Cantidad a Ingresar</label>
@@ -565,7 +572,7 @@ export default function Products() {
       {/* Modal de Historial */}
       {showHistoryModal && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-lg transition-colors">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-lg transition-colors">
             <h2 className="text-xl font-bold mb-4 text-slate-800 dark:text-slate-100 dark:text-white flex items-center">
               Historial de Stock
             </h2>

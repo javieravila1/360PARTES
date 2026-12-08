@@ -6,7 +6,7 @@ import uuid
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import select, func, or_
+from sqlalchemy import select, func, or_, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import compute_diff, serialize_orm_instance
@@ -19,6 +19,7 @@ from app.core.permissions import (
     is_user_employee,
     resolve_owner_id_for_user,
 )
+from app.infrastructure.database.models.ai_memory import AIMemory
 from app.infrastructure.database.models.audit import AuditLog
 from app.infrastructure.database.models.brand import Brand
 from app.infrastructure.database.models.business import Business
@@ -101,6 +102,50 @@ def _resolve_target_business(
     return None
 
 
+async def _build_live_business_brief(db: AsyncSession, businesses: list[Business]) -> str:
+    """Resumen vivo compacto de todos los negocios del dueño para contexto inmediato."""
+    if not businesses:
+        return "Sin negocios activos."
+    biz_ids = [b.id for b in businesses]
+    since_30d = datetime.now(timezone.utc) - timedelta(days=30)
+
+    prod_rows = (
+        await db.execute(
+            select(
+                Product.business_id,
+                func.count(Product.id),
+                func.coalesce(func.sum(Product.current_stock), 0),
+                func.count(Product.id).filter(Product.current_stock <= Product.min_stock),
+            )
+            .where(Product.business_id.in_(biz_ids))
+            .group_by(Product.business_id)
+        )
+    ).all()
+    prod_map = {r[0]: (int(r[1] or 0), float(r[2] or 0), int(r[3] or 0)) for r in prod_rows}
+
+    sales_rows = (
+        await db.execute(
+            select(
+                Sale.business_id,
+                func.count(Sale.id),
+                func.coalesce(func.sum(Sale.total), 0),
+            )
+            .where(Sale.business_id.in_(biz_ids), Sale.created_at >= since_30d)
+            .group_by(Sale.business_id)
+        )
+    ).all()
+    sales_map = {r[0]: (int(r[1] or 0), float(r[2] or 0)) for r in sales_rows}
+
+    lines = []
+    for b in businesses[:25]:
+        p_cnt, u_cnt, low_cnt = prod_map.get(b.id, (0, 0.0, 0))
+        s_cnt, s_rev = sales_map.get(b.id, (0, 0.0))
+        lines.append(
+            f"- {b.name} ({b.currency or 'COP'}): {p_cnt} ítems ({u_cnt:g} unid., {low_cnt} bajo stock) | 30d: {s_cnt} ventas (${s_rev:,.0f})"
+        )
+    return "\n".join(lines)
+
+
 def _build_allowed_tools(config: dict, is_superadmin: bool) -> list[dict]:
     def has_mod(k: str) -> bool:
         return is_superadmin or check_module_enabled(config, k)
@@ -118,7 +163,51 @@ def _build_allowed_tools(config: dict, is_superadmin: bool) -> list[dict]:
             "type": "function",
             "function": {
                 "name": "list_businesses",
-                "description": "Lista los negocios o sucursales accesibles con su conteo de productos y stock total.",
+                "description": "Lista los negocios accesibles con conteo de productos, stock total y moneda.",
+                "parameters": {"type": "object", "properties": {}},
+            },
+        })
+
+        tools.append({
+            "type": "function",
+            "function": {
+                "name": "compare_businesses_performance",
+                "description": "Compara el rendimiento de TODOS los negocios del dueño lado a lado (ventas, ingresos, gastos, balance neto, valor del inventario y alertas de stock) en los últimos N días.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "days": {"type": "integer", "description": "Ventana de días (ej. 7, 30, 90). Por defecto 30."},
+                    },
+                },
+            },
+        })
+
+        tools.append({
+            "type": "function",
+            "function": {
+                "name": "save_business_memory",
+                "description": "Guarda un hecho, regla de negocio, margen objetivo, proveedor preferido o preferencia que el dueño mencionó para recordarlo en futuras conversaciones.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "fact": {"type": "string", "description": "Hecho o regla concreta a recordar (claro y conciso)."},
+                        "category": {
+                            "type": "string",
+                            "enum": ["pricing_rule", "supplier_note", "preference", "goal", "business_context"],
+                            "description": "Categoría del aprendizaje.",
+                        },
+                        "business": {"type": "string", "description": "Nombre del negocio al que aplica (opcional; omitir si es global)."},
+                    },
+                    "required": ["fact"],
+                },
+            },
+        })
+
+        tools.append({
+            "type": "function",
+            "function": {
+                "name": "list_business_memories",
+                "description": "Lista todos los hechos y reglas de negocio que el Copiloto ha aprendido para este dueño.",
                 "parameters": {"type": "object", "properties": {}},
             },
         })
@@ -128,14 +217,14 @@ def _build_allowed_tools(config: dict, is_superadmin: bool) -> list[dict]:
                 "type": "function",
                 "function": {
                     "name": "search_inventory",
-                    "description": "Busca productos en el inventario por nombre, SKU, código de barras, marca o categoría. Puede filtrar por negocio o consultar todos.",
+                    "description": "Busca productos en el inventario por nombre, SKU, código de barras, marca o categoría.",
                     "parameters": {
                         "type": "object",
                         "properties": {
-                            "query": {"type": "string", "description": "Texto a buscar (nombre, SKU, marca o categoría). Vacío para listar los primeros productos."},
-                            "business": {"type": "string", "description": "Nombre o ID del negocio (opcional; si se omite usa el negocio activo o todos)."},
-                            "only_in_stock": {"type": "boolean", "description": "Si es true, solo devuelve productos con stock > 0."},
-                            "limit": {"type": "integer", "description": "Cantidad máxima de resultados (1-25)."},
+                            "query": {"type": "string", "description": "Texto a buscar (nombre, SKU, marca o categoría)."},
+                            "business": {"type": "string", "description": "Nombre o ID del negocio (opcional)."},
+                            "only_in_stock": {"type": "boolean", "description": "Solo productos con stock > 0."},
+                            "limit": {"type": "integer", "description": "Cantidad máxima (1-25)."},
                         },
                     },
                 },
@@ -144,13 +233,41 @@ def _build_allowed_tools(config: dict, is_superadmin: bool) -> list[dict]:
                 "type": "function",
                 "function": {
                     "name": "get_low_stock_alerts",
-                    "description": "Obtiene productos agotados o con stock bajo (menor o igual al stock mínimo o umbral dado).",
+                    "description": "Obtiene productos agotados o con stock bajo (<= min_stock o umbral dado).",
                     "parameters": {
                         "type": "object",
                         "properties": {
                             "business": {"type": "string", "description": "Nombre o ID del negocio (opcional)."},
-                            "threshold": {"type": "number", "description": "Umbral máximo de stock opcional (por defecto usa min_stock del producto)."},
+                            "threshold": {"type": "number", "description": "Umbral máximo de stock opcional."},
                             "limit": {"type": "integer", "description": "Máximo de resultados (1-25)."},
+                        },
+                    },
+                },
+            })
+            tools.append({
+                "type": "function",
+                "function": {
+                    "name": "find_stock_transfer_opportunities",
+                    "description": "Analiza TODOS los negocios para detectar productos agotados o con stock bajo en una sede que tienen excedente disponible en otra sede del mismo dueño, sugiriendo traslados internos.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "query": {"type": "string", "description": "Filtro opcional por nombre/SKU de producto."},
+                            "limit": {"type": "integer", "description": "Máximo de oportunidades a devolver (1-20)."},
+                        },
+                    },
+                },
+            })
+            tools.append({
+                "type": "function",
+                "function": {
+                    "name": "analyze_inventory_health",
+                    "description": "Evalúa la salud financiera del inventario: valorización a costo y venta, margen potencial e inventario estancado (productos con stock sin ninguna venta en los últimos N días).",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "business": {"type": "string", "description": "Nombre o ID del negocio (opcional)."},
+                            "days": {"type": "integer", "description": "Días sin ventas para considerar producto estancado (por defecto 30)."},
                         },
                     },
                 },
@@ -161,12 +278,12 @@ def _build_allowed_tools(config: dict, is_superadmin: bool) -> list[dict]:
                 "type": "function",
                 "function": {
                     "name": "get_sales_summary",
-                    "description": "Obtiene resumen de ventas (total vendido, cantidad de ventas, ticket promedio y productos más vendidos) en los últimos N días.",
+                    "description": "Obtiene resumen de ventas (total vendido, cantidad, ticket promedio y top productos) en los últimos N días.",
                     "parameters": {
                         "type": "object",
                         "properties": {
                             "business": {"type": "string", "description": "Nombre o ID del negocio (opcional)."},
-                            "days": {"type": "integer", "description": "Número de días hacia atrás (1 = hoy, 7 = última semana, 30 = último mes)."},
+                            "days": {"type": "integer", "description": "Días hacia atrás (1, 7, 30, etc.)."},
                         },
                     },
                 },
@@ -177,12 +294,12 @@ def _build_allowed_tools(config: dict, is_superadmin: bool) -> list[dict]:
                 "type": "function",
                 "function": {
                     "name": "get_debts_and_expenses_summary",
-                    "description": "Resume cuentas por cobrar, cuentas por pagar y gastos recientes del negocio.",
+                    "description": "Resume cuentas por cobrar, cuentas por pagar y gastos recientes.",
                     "parameters": {
                         "type": "object",
                         "properties": {
                             "business": {"type": "string", "description": "Nombre o ID del negocio (opcional)."},
-                            "days": {"type": "integer", "description": "Días para filtrar gastos recientes (por defecto 30)."},
+                            "days": {"type": "integer", "description": "Días para filtrar gastos (por defecto 30)."},
                         },
                     },
                 },
@@ -193,13 +310,13 @@ def _build_allowed_tools(config: dict, is_superadmin: bool) -> list[dict]:
                 "type": "function",
                 "function": {
                     "name": "search_contacts",
-                    "description": "Busca clientes o proveedores por nombre, teléfono o documento.",
+                    "description": "Busca clientes o proveedores por nombre o teléfono.",
                     "parameters": {
                         "type": "object",
                         "properties": {
-                            "contact_type": {"type": "string", "enum": ["customer", "supplier"], "description": "Tipo de contacto a buscar."},
-                            "query": {"type": "string", "description": "Texto a buscar."},
-                            "business": {"type": "string", "description": "Nombre o ID del negocio (opcional)."},
+                            "contact_type": {"type": "string", "enum": ["customer", "supplier"]},
+                            "query": {"type": "string"},
+                            "business": {"type": "string"},
                         },
                         "required": ["contact_type"],
                     },
@@ -212,18 +329,18 @@ def _build_allowed_tools(config: dict, is_superadmin: bool) -> list[dict]:
                 "type": "function",
                 "function": {
                     "name": "create_product",
-                    "description": "Crea un nuevo producto en un negocio con su precio de venta, costo opcional y stock inicial.",
+                    "description": "Crea un producto nuevo en un negocio con precio de venta, costo y stock inicial.",
                     "parameters": {
                         "type": "object",
                         "properties": {
-                            "business": {"type": "string", "description": "Nombre o ID del negocio."},
-                            "name": {"type": "string", "description": "Nombre del producto."},
-                            "selling_price": {"type": "number", "description": "Precio de venta."},
-                            "cost_price": {"type": "number", "description": "Precio de costo (por defecto 0)."},
-                            "current_stock": {"type": "number", "description": "Stock inicial (por defecto 0)."},
-                            "min_stock": {"type": "number", "description": "Stock mínimo para alertas (por defecto 5)."},
-                            "sku": {"type": "string", "description": "Código SKU opcional."},
-                            "description": {"type": "string", "description": "Descripción opcional."},
+                            "business": {"type": "string"},
+                            "name": {"type": "string"},
+                            "selling_price": {"type": "number"},
+                            "cost_price": {"type": "number"},
+                            "current_stock": {"type": "number"},
+                            "min_stock": {"type": "number"},
+                            "sku": {"type": "string"},
+                            "description": {"type": "string"},
                         },
                         "required": ["name", "selling_price"],
                     },
@@ -239,7 +356,7 @@ def _build_allowed_tools(config: dict, is_superadmin: bool) -> list[dict]:
                     "parameters": {
                         "type": "object",
                         "properties": {
-                            "product_id": {"type": "string", "description": "UUID exacto del producto obtenido de search_inventory."},
+                            "product_id": {"type": "string"},
                             "name": {"type": "string"},
                             "selling_price": {"type": "number"},
                             "cost_price": {"type": "number"},
@@ -256,13 +373,13 @@ def _build_allowed_tools(config: dict, is_superadmin: bool) -> list[dict]:
                 "type": "function",
                 "function": {
                     "name": "adjust_product_stock",
-                    "description": "Suma o resta unidades al stock de un producto existente y sincroniza sus lotes automáticamente.",
+                    "description": "Suma o resta unidades al stock de un producto existente y sincroniza lotes automáticamente.",
                     "parameters": {
                         "type": "object",
                         "properties": {
-                            "product_id": {"type": "string", "description": "UUID exacto del producto."},
-                            "delta": {"type": "number", "description": "Cantidad a sumar (positivo) o restar (negativo)."},
-                            "reason": {"type": "string", "description": "Motivo del ajuste de inventario."},
+                            "product_id": {"type": "string"},
+                            "delta": {"type": "number"},
+                            "reason": {"type": "string"},
                         },
                         "required": ["product_id", "delta"],
                     },
@@ -279,8 +396,8 @@ def _build_allowed_tools(config: dict, is_superadmin: bool) -> list[dict]:
                         "type": "object",
                         "properties": {
                             "kind": {"type": "string", "enum": ["brand", "category"]},
-                            "name": {"type": "string", "description": "Nombre de la marca o categoría."},
-                            "business": {"type": "string", "description": "Nombre o ID del negocio."},
+                            "name": {"type": "string"},
+                            "business": {"type": "string"},
                         },
                         "required": ["kind", "name"],
                     },
@@ -296,11 +413,11 @@ def _build_allowed_tools(config: dict, is_superadmin: bool) -> list[dict]:
                     "parameters": {
                         "type": "object",
                         "properties": {
-                            "business": {"type": "string", "description": "Nombre o ID del negocio."},
-                            "description": {"type": "string", "description": "Concepto o descripción del gasto."},
-                            "amount": {"type": "number", "description": "Valor monetario del gasto (> 0)."},
-                            "category": {"type": "string", "description": "Categoría (ej. Arriendo, Servicios, Nómina, Varios)."},
-                            "payment_method": {"type": "string", "description": "Método de pago (EFECTIVO, TRANSFERENCIA, TARJETA)."},
+                            "business": {"type": "string"},
+                            "description": {"type": "string"},
+                            "amount": {"type": "number"},
+                            "category": {"type": "string"},
+                            "payment_method": {"type": "string"},
                         },
                         "required": ["description", "amount"],
                     },
@@ -316,8 +433,8 @@ def _build_allowed_tools(config: dict, is_superadmin: bool) -> list[dict]:
                     "parameters": {
                         "type": "object",
                         "properties": {
-                            "business": {"type": "string", "description": "Nombre o ID del negocio."},
-                            "name": {"type": "string", "description": "Nombre completo del cliente."},
+                            "business": {"type": "string"},
+                            "name": {"type": "string"},
                             "phone": {"type": "string"},
                             "email": {"type": "string"},
                             "document_number": {"type": "string"},
@@ -364,6 +481,7 @@ async def _execute_tool(
     args: dict[str, Any],
     db: AsyncSession,
     user: User,
+    owner_id: uuid.UUID,
     businesses: list[Business],
     default_biz_id: Optional[uuid.UUID],
     hide_costs: bool,
@@ -388,6 +506,191 @@ async def _execute_tool(
                 "total_stock": float(st[1] or 0) if st else 0.0,
             })
         return {"businesses": out}, f"Consultó {len(out)} negocio(s)"
+
+    if tool_name == "compare_businesses_performance":
+        days = max(1, min(365, int(args.get("days") or 30)))
+        since = datetime.now(timezone.utc) - timedelta(days=days)
+        ranking = []
+        for b in businesses:
+            s_row = (
+                await db.execute(
+                    select(func.count(Sale.id), func.coalesce(func.sum(Sale.total), 0))
+                    .where(Sale.business_id == b.id, Sale.created_at >= since)
+                )
+            ).first()
+            e_row = (
+                await db.execute(
+                    select(func.coalesce(func.sum(Expense.amount), 0))
+                    .where(Expense.business_id == b.id, Expense.created_at >= since)
+                )
+            ).scalar() or 0
+            p_row = (
+                await db.execute(
+                    select(
+                        func.count(Product.id),
+                        func.coalesce(func.sum(Product.current_stock * Product.selling_price), 0),
+                        func.count(Product.id).filter(Product.current_stock <= Product.min_stock),
+                    ).where(Product.business_id == b.id)
+                )
+            ).first()
+            rev = float(s_row[1] or 0) if s_row else 0.0
+            exp = float(e_row or 0)
+            ranking.append({
+                "business_name": b.name,
+                "currency": b.currency or "COP",
+                "sales_count": int(s_row[0] or 0) if s_row else 0,
+                "revenue": round(rev, 2),
+                "expenses": round(exp, 2),
+                "net_flow": round(rev - exp, 2),
+                "products_count": int(p_row[0] or 0) if p_row else 0,
+                "inventory_retail_value": round(float(p_row[1] or 0), 2) if p_row else 0.0,
+                "low_stock_alerts": int(p_row[2] or 0) if p_row else 0,
+            })
+        ranking.sort(key=lambda x: x["revenue"], reverse=True)
+        return {"days": days, "businesses_ranking": ranking}, f"Comparó {len(ranking)} negocios ({days}d)"
+
+    if tool_name == "find_stock_transfer_opportunities":
+        q = (args.get("query") or "").strip().lower()
+        limit = max(1, min(20, int(args.get("limit") or 12)))
+        prods = (
+            await db.execute(select(Product).where(Product.business_id.in_(allowed_biz_ids)))
+        ).scalars().all()
+
+        by_key: dict[str, list[Product]] = {}
+        for p in prods:
+            norm = (p.name or "").strip().lower()
+            if q and q not in norm and q not in (p.sku or "").lower():
+                continue
+            by_key.setdefault(norm, []).append(p)
+
+        opportunities = []
+        for norm_name, group in by_key.items():
+            if len(group) < 2:
+                continue
+            needy = [p for p in group if float(p.current_stock or 0) <= float(p.min_stock or 2)]
+            donors = [p for p in group if float(p.current_stock or 0) > max(float(p.min_stock or 2) + 2, 4)]
+            if not needy or not donors:
+                continue
+            donors.sort(key=lambda x: float(x.current_stock or 0), reverse=True)
+            best_donor = donors[0]
+            for target in needy:
+                if target.business_id == best_donor.business_id:
+                    continue
+                surplus = max(1, int(float(best_donor.current_stock or 0) - max(float(best_donor.min_stock or 2), 2)))
+                suggested = min(surplus, max(2, int(float(target.min_stock or 5) - float(target.current_stock or 0) + 2)))
+                opportunities.append({
+                    "product_name": target.name,
+                    "from_business": biz_map[best_donor.business_id].name,
+                    "from_stock": float(best_donor.current_stock or 0),
+                    "to_business": biz_map[target.business_id].name,
+                    "to_stock": float(target.current_stock or 0),
+                    "suggested_transfer_qty": suggested,
+                })
+        opportunities.sort(key=lambda x: (x["to_stock"], -x["from_stock"]))
+        return {
+            "total_opportunities": len(opportunities),
+            "opportunities": opportunities[:limit],
+        }, f"Detectó {len(opportunities)} oportunidades de traslado"
+
+    if tool_name == "analyze_inventory_health":
+        days = max(7, min(365, int(args.get("days") or 30)))
+        since = datetime.now(timezone.utc) - timedelta(days=days)
+        target_biz = _resolve_target_business(businesses, args.get("business"), default_biz_id if args.get("business") else None)
+        biz_ids = [target_biz.id] if target_biz else allowed_biz_ids
+
+        prods = (
+            await db.execute(select(Product).where(Product.business_id.in_(biz_ids)))
+        ).scalars().all()
+
+        sold_ids = set(
+            (
+                await db.execute(
+                    select(SaleDetail.product_id)
+                    .join(Sale, Sale.id == SaleDetail.sale_id)
+                    .where(Sale.business_id.in_(biz_ids), Sale.created_at >= since)
+                    .distinct()
+                )
+            ).scalars().all()
+        )
+
+        total_cost_val = 0.0
+        total_retail_val = 0.0
+        dead_stock = []
+        for p in prods:
+            st = float(p.current_stock or 0)
+            cp = float(p.cost_price or 0)
+            sp = float(p.selling_price or 0)
+            total_cost_val += st * cp
+            total_retail_val += st * sp
+            if st > 0 and p.id not in sold_ids:
+                dead_stock.append({
+                    "business": biz_map[p.business_id].name if p.business_id in biz_map else "",
+                    "name": p.name,
+                    "stock": st,
+                    "tied_up_retail_value": round(st * sp, 2),
+                })
+
+        dead_stock.sort(key=lambda x: x["tied_up_retail_value"], reverse=True)
+        result = {
+            "scope": target_biz.name if target_biz else "Todos los negocios",
+            "days_analyzed": days,
+            "total_products": len(prods),
+            "inventory_retail_value": round(total_retail_val, 2),
+            "dead_stock_count": len(dead_stock),
+            "top_dead_stock": dead_stock[:10],
+        }
+        if not hide_costs:
+            result["inventory_cost_value"] = round(total_cost_val, 2)
+            result["potential_gross_profit"] = round(total_retail_val - total_cost_val, 2)
+            result["avg_margin_pct"] = round(((total_retail_val - total_cost_val) / total_retail_val) * 100, 1) if total_retail_val > 0 else 0.0
+        return result, f"Analizó salud de inventario ({len(dead_stock)} sin rotación)"
+
+    if tool_name == "save_business_memory":
+        fact = (args.get("fact") or "").strip()
+        if not fact:
+            return {"error": "El hecho a recordar no puede estar vacío"}, "Memoria vacía"
+        cat = (args.get("category") or "business_context").strip()
+        target_biz = _resolve_target_business(businesses, args.get("business"), None) if args.get("business") else None
+        # Evitar duplicados exactos
+        existing = (
+            await db.execute(
+                select(AIMemory).where(
+                    AIMemory.owner_id == owner_id,
+                    func.lower(AIMemory.fact) == fact.lower(),
+                )
+            )
+        ).scalar_one_or_none()
+        if existing:
+            return {"status": "already_saved", "id": str(existing.id), "fact": existing.fact}, "Ya estaba en memoria"
+        mem = AIMemory(
+            owner_id=owner_id,
+            business_id=target_biz.id if target_biz else None,
+            category=cat,
+            fact=fact,
+            source="auto_learned",
+        )
+        db.add(mem)
+        await db.commit()
+        return {"status": "saved", "id": str(mem.id), "fact": fact, "category": cat}, f"Aprendió y guardó en memoria ({cat})"
+
+    if tool_name == "list_business_memories":
+        mems = (
+            await db.execute(
+                select(AIMemory).where(AIMemory.owner_id == owner_id).order_by(AIMemory.created_at.desc()).limit(30)
+            )
+        ).scalars().all()
+        return {
+            "count": len(mems),
+            "memories": [
+                {
+                    "id": str(m.id),
+                    "category": m.category,
+                    "business": biz_map[m.business_id].name if m.business_id in biz_map else "Global",
+                    "fact": m.fact,
+                }
+                for m in mems
+            ],
+        }, f"Consultó memoria ({len(mems)} recuerdos)"
 
     if tool_name == "search_inventory":
         q = (args.get("query") or "").strip()
@@ -471,13 +774,8 @@ async def _execute_tool(
 
         summary_row = (
             await db.execute(
-                select(
-                    func.count(Sale.id),
-                    func.coalesce(func.sum(Sale.total), 0),
-                ).where(
-                    Sale.business_id.in_(biz_ids),
-                    Sale.created_at >= since,
-                )
+                select(func.count(Sale.id), func.coalesce(func.sum(Sale.total), 0))
+                .where(Sale.business_id.in_(biz_ids), Sale.created_at >= since)
             )
         ).first()
         sales_count = int(summary_row[0] or 0) if summary_row else 0
@@ -495,7 +793,7 @@ async def _execute_tool(
                 .where(Sale.business_id.in_(biz_ids), Sale.created_at >= since)
                 .group_by(Product.name)
                 .order_by(func.sum(SaleDetail.subtotal).desc())
-                .limit(5)
+                .limit(6)
             )
         ).all()
 
@@ -569,7 +867,7 @@ async def _execute_tool(
     if tool_name == "create_product":
         biz = _resolve_target_business(businesses, args.get("business"), default_biz_id)
         if not biz:
-            return {"error": "Indica exactamente en qué negocio deseas crear el producto."}, "Faltó especificar negocio"
+            return {"error": "Indica en qué negocio deseas crear el producto."}, "Faltó especificar negocio"
         name = (args.get("name") or "").strip()
         if not name:
             return {"error": "El nombre del producto es obligatorio."}, "Nombre faltante"
@@ -645,7 +943,6 @@ async def _execute_tool(
         new_stock = max(0.0, prev_stock + delta)
         prod.current_stock = new_stock
 
-        # Mantener lotes sincronizados para evitar bloqueos en POS
         batches = (
             await db.execute(
                 select(ProductBatch)
@@ -761,6 +1058,43 @@ async def _execute_tool(
     return {"error": f"Herramienta desconocida: {tool_name}"}, tool_name
 
 
+@router.get("/memories")
+async def list_memories(
+    current_user: User = Depends(get_current_user),
+    _access: User = Depends(require_access("ai_copilot", "ai_copilot", "view")),
+    db: AsyncSession = Depends(get_db),
+):
+    owner_id = (await resolve_owner_id_for_user(db, current_user)) or current_user.id
+    rows = (
+        await db.execute(
+            select(AIMemory).where(AIMemory.owner_id == owner_id).order_by(AIMemory.created_at.desc()).limit(50)
+        )
+    ).scalars().all()
+    return [
+        {
+            "id": str(m.id),
+            "category": m.category,
+            "fact": m.fact,
+            "business_id": str(m.business_id) if m.business_id else None,
+            "created_at": m.created_at.isoformat() if m.created_at else None,
+        }
+        for m in rows
+    ]
+
+
+@router.delete("/memories/{memory_id}")
+async def delete_memory(
+    memory_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    _access: User = Depends(require_access("ai_copilot", "ai_copilot", "view")),
+    db: AsyncSession = Depends(get_db),
+):
+    owner_id = (await resolve_owner_id_for_user(db, current_user)) or current_user.id
+    await db.execute(delete(AIMemory).where(AIMemory.id == memory_id, AIMemory.owner_id == owner_id))
+    await db.commit()
+    return {"status": "ok"}
+
+
 @router.get("/status")
 async def get_ai_copilot_status(
     current_user: User = Depends(get_current_user),
@@ -775,12 +1109,18 @@ async def get_ai_copilot_status(
     can_query = is_superadmin or check_permission_allowed(config, "ai_copilot", "query")
     can_exec = is_superadmin or check_permission_allowed(config, "ai_copilot", "execute_actions")
 
+    owner_id = (await resolve_owner_id_for_user(db, current_user)) or current_user.id
+    memories_count = (
+        await db.execute(select(func.count(AIMemory.id)).where(AIMemory.owner_id == owner_id))
+    ).scalar() or 0
+
     visible = bool(is_superadmin or (module_on and can_view and ai_sub.get("is_active", False)))
     return {
         "visible": visible,
         "provider_configured": bool(api_key),
         "model": model,
         "module_enabled": module_on,
+        "memories_count": int(memories_count),
         "permissions": {
             "view": can_view,
             "query": can_query,
@@ -804,15 +1144,13 @@ async def chat_with_copilot(
     if not is_superadmin and not check_permission_allowed(config, "ai_copilot", "query"):
         raise HTTPException(status_code=403, detail="Tu cuenta no tiene permiso para consultar datos con el Copiloto IA")
 
-    # Verificar cupo mensual del dueño
+    owner_id = (await resolve_owner_id_for_user(db, current_user)) or current_user.id
     owner_cfg_row: Optional[TenantConfig] = None
     now_month = datetime.now(timezone.utc).strftime("%Y-%m")
     if not is_superadmin:
-        owner_id = await resolve_owner_id_for_user(db, current_user)
-        if owner_id:
-            owner_cfg_row = (
-                await db.execute(select(TenantConfig).where(TenantConfig.owner_id == owner_id))
-            ).scalar_one_or_none()
+        owner_cfg_row = (
+            await db.execute(select(TenantConfig).where(TenantConfig.owner_id == owner_id))
+        ).scalar_one_or_none()
         if owner_cfg_row:
             if owner_cfg_row.ai_usage_month != now_month:
                 owner_cfg_row.ai_usage_month = now_month
@@ -827,13 +1165,12 @@ async def chat_with_copilot(
     api_key, model = await _get_groq_runtime_config(db)
     if not api_key:
         return {
-            "reply": "El Copiloto IA aún no tiene configurada la API Key de Groq. Pídele al SuperAdmin que la ingrese en Panel SuperAdmin → Copiloto IA (Groq) o en el archivo .env del servidor.",
+            "reply": "El Copiloto IA aún no tiene configurada la API Key de Groq. Pídele al SuperAdmin que la ingrese en Panel SuperAdmin → Copiloto IA (Groq).",
             "actions_executed": [],
             "needs_api_key": True,
             "usage": config.get("ai_subscription", {}),
         }
 
-    # Resolver negocio activo por defecto si viene en body o header
     raw_biz = payload.business_id or request.headers.get("X-Business-ID") or request.headers.get("x-business-id")
     default_biz_id: Optional[uuid.UUID] = None
     if raw_biz:
@@ -848,18 +1185,32 @@ async def chat_with_copilot(
     tools = _build_allowed_tools(config, is_superadmin)
     brand_name = config.get("branding", {}).get("brand_name") or "360PARTES"
 
-    biz_names_str = ", ".join(b.name for b in businesses[:20]) or "Ninguno"
+    # Inyectar fotografía viva de TODOS los negocios + memoria persistente aprendida
+    live_brief = await _build_live_business_brief(db, businesses)
+    memories = (
+        await db.execute(
+            select(AIMemory).where(AIMemory.owner_id == owner_id).order_by(AIMemory.created_at.desc()).limit(25)
+        )
+    ).scalars().all()
+    memories_block = (
+        "\n".join(f"- [{m.category.upper()}] {m.fact}" for m in memories)
+        if memories
+        else "Aún no hay reglas guardadas; aprende automáticamente cuando el dueño comparta criterios, márgenes, proveedores o preferencias."
+    )
+
     system_prompt = (
-        f"Eres el Copiloto IA oficial integrado en {brand_name}. "
-        f"Usuario actual: {current_user.first_name} {current_user.last_name} ({'SuperAdmin' if is_superadmin else 'Usuario'}). "
-        f"Negocio activo seleccionado: {active_biz.name if active_biz else 'Vista global (sin negocio fijo)'}. "
-        f"Negocios accesibles ({len(businesses)}): {biz_names_str}. "
-        "REGLAS ESTRICTAS:\n"
-        "1. Responde siempre en español claro, directo y profesional.\n"
-        "2. Usa SIEMPRE las herramientas disponibles para consultar datos reales de la base de datos antes de responder cifras, precios, stock o ventas. Nunca inventes números ni productos.\n"
-        "3. Si el usuario pide modificar, crear o ajustar registros y tienes la herramienta habilitada, primero busca el registro si necesitas su UUID, ejecuta la acción y confirma exactamente qué cambió.\n"
-        "4. Si el usuario pide algo para lo cual no tienes herramienta habilitada (por permisos o módulos), indícale amablemente que su plan o permisos no incluyen esa acción.\n"
-        "5. Formatea precios en pesos/moneda con separadores de miles legibles y usa listas cortas y claras."
+        f"Eres el Director Operativo IA (Copiloto) integrado en {brand_name}.\n"
+        f"Usuario: {current_user.first_name} {current_user.last_name} ({'SuperAdmin' if is_superadmin else 'Propietario/Equipo'}).\n"
+        f"Sede actualmente abierta: {active_biz.name if active_biz else 'Vista Global Multi-Negocio'}.\n\n"
+        f"ESTADO EN VIVO DE LOS NEGOCIOS ({len(businesses)} sedes):\n{live_brief}\n\n"
+        f"MEMORIA PERSISTENTE APRENDIDA DE ESTE DUEÑO:\n{memories_block}\n\n"
+        "ESTILO Y COMPORTAMIENTO ESTRICTO (ANTI-RESPUESTAS GENÉRICAS):\n"
+        "1. CERO relleno robótico: NO digas '¡Claro!', 'Con mucho gusto', 'Como asistente de IA', ni 'Espero haberte ayudado'. Ve directo al dato y al diagnóstico.\n"
+        "2. Piensa como un Director de Operaciones multi-sede: relaciona los datos entre negocios (detecta sedes líderes, alertas críticas, inventario estancado y traslados internos posibles).\n"
+        "3. Usa siempre las herramientas reales antes de afirmar cifras exactas, precios o stock. Nunca inventes números.\n"
+        "4. APRENDIZAJE CONTINUO: cuando el dueño mencione una regla de negocio, margen objetivo, proveedor clave, preferencia de reporte o meta (ej. 'recuerda que...', 'mi margen mínimo es...', 'prefiero...'), llama automáticamente a `save_business_memory` y confírmalo brevemente.\n"
+        "5. Cuando ejecutes una modificación (crear producto, cambiar precio, ajustar stock, registrar gasto), indica con precisión qué valor había antes y cuál quedó después.\n"
+        "6. Cierra con 1 recomendación concreta o siguiente acción útil basada en los datos reales (solo cuando aporte valor real, nunca repetitiva)."
     )
 
     llm_messages: list[dict[str, Any]] = [{"role": "system", "content": system_prompt}]
@@ -870,12 +1221,12 @@ async def chat_with_copilot(
     final_reply = ""
 
     async with httpx.AsyncClient(timeout=45.0) as client:
-        for _turn in range(5):
+        for _turn in range(6):
             req_body: dict[str, Any] = {
                 "model": model,
                 "messages": llm_messages,
-                "temperature": 0.2,
-                "max_tokens": 1024,
+                "temperature": 0.25,
+                "max_tokens": 1200,
             }
             if tools:
                 req_body["tools"] = tools
@@ -905,7 +1256,7 @@ async def chat_with_copilot(
             tool_calls = msg.get("tool_calls") or []
 
             if not tool_calls:
-                final_reply = (msg.get("content") or "").strip() or "Listo, operación completada."
+                final_reply = (msg.get("content") or "").strip() or "Operación completada."
                 break
 
             llm_messages.append({
@@ -929,7 +1280,7 @@ async def chat_with_copilot(
                     summary = f"Bloqueado ({t_name})"
                 else:
                     tool_result, summary = await _execute_tool(
-                        t_name, parsed_args, db, current_user, businesses, default_biz_id, hide_costs
+                        t_name, parsed_args, db, current_user, owner_id, businesses, default_biz_id, hide_costs
                     )
                 actions_executed.append({"tool": t_name, "summary": summary})
                 llm_messages.append({
@@ -939,18 +1290,21 @@ async def chat_with_copilot(
                     "content": json.dumps(tool_result, ensure_ascii=False, default=str),
                 })
         else:
-            final_reply = "Ejecuté las acciones solicitadas. ¿Deseas que revise algún detalle adicional?"
+            final_reply = "Ejecuté las consultas y acciones solicitadas."
 
-    # Incrementar contador mensual
     if owner_cfg_row is not None:
         owner_cfg_row.ai_usage_month = now_month
         owner_cfg_row.ai_messages_used_this_month = int(owner_cfg_row.ai_messages_used_this_month or 0) + 1
         await db.commit()
 
     refreshed_cfg = await get_effective_tenant_config(db, current_user)
+    new_mem_count = (
+        await db.execute(select(func.count(AIMemory.id)).where(AIMemory.owner_id == owner_id))
+    ).scalar() or 0
     return {
         "reply": final_reply,
         "actions_executed": actions_executed,
         "needs_api_key": False,
+        "memories_count": int(new_mem_count),
         "usage": refreshed_cfg.get("ai_subscription", {}),
     }

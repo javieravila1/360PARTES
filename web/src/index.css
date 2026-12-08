@@ -184,6 +184,142 @@ html[data-radius="rounded"] {
     border-radius: var(--erp-radius-sm);
     @apply inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium font-mono-num uppercase tracking-wide;
   }
+
+  /* Encabezados de página consistentes en todo el ERP */
+  .erp-page-header {
+    @apply flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200/80 dark:border-slate-800;
+  }
+
+  .erp-page-title {
+    @apply text-xl sm:text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100;
+  }
+
+  .erp-page-subtitle {
+    @apply text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5;
+  }
+}
+
+/* ============================================================
+   ALERTAS / NOTIFICACIONES ERP PERSONALIZADAS (React-Toastify)
+   Reemplaza las alertas blancas genéricas por notificaciones
+   arquitectónicas de precisión adaptadas a claro/oscuro.
+   ============================================================ */
+.Toastify__toast-container {
+  width: 360px !important;
+  max-width: calc(100vw - 1.5rem) !important;
+  padding: 0 !important;
+}
+
+.Toastify__toast {
+  background-color: var(--erp-surface) !important;
+  color: var(--erp-text) !important;
+  border: 1px solid var(--erp-border-light) !important;
+  border-left-width: 3px !important;
+  border-radius: var(--erp-radius) !important;
+  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+  font-family: 'Instrument Sans', sans-serif !important;
+  font-size: 0.86rem !important;
+  font-weight: 500 !important;
+  min-height: 52px !important;
+  padding: 12px 14px !important;
+  margin-bottom: 10px !important;
+}
+
+html.dark .Toastify__toast {
+  background-color: #161F2E !important;
+  color: var(--erp-text-dark) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.55) !important;
+}
+
+.Toastify__toast--success {
+  border-left-color: #10B981 !important;
+}
+.Toastify__toast--error {
+  border-left-color: #EF4444 !important;
+}
+.Toastify__toast--warning {
+  border-left-color: #F59E0B !important;
+}
+.Toastify__toast--info {
+  border-left-color: var(--brand-primary) !important;
+}
+
+.Toastify__toast-icon {
+  width: 18px !important;
+  margin-inline-end: 10px !important;
+}
+.Toastify__toast--success .Toastify__toast-icon svg {
+  fill: #10B981 !important;
+}
+.Toastify__toast--error .Toastify__toast-icon svg {
+  fill: #EF4444 !important;
+}
+.Toastify__toast--warning .Toastify__toast-icon svg {
+  fill: #F59E0B !important;
+}
+.Toastify__toast--info .Toastify__toast-icon svg {
+  fill: var(--brand-primary) !important;
+}
+
+.Toastify__progress-bar--wrp {
+  height: 2px !important;
+}
+.Toastify__progress-bar--success {
+  background: #10B981 !important;
+}
+.Toastify__progress-bar--error {
+  background: #EF4444 !important;
+}
+.Toastify__progress-bar--warning {
+  background: #F59E0B !important;
+}
+.Toastify__progress-bar--info {
+  background: var(--brand-primary) !important;
+}
+
+.Toastify__close-button {
+  color: #64748B !important;
+  opacity: 0.7 !important;
+  align-self: center !important;
+}
+html.dark .Toastify__close-button {
+  color: #94A3B8 !important;
+}
+.Toastify__close-button:hover {
+  opacity: 1 !important;
+}
+
+/* ============================================================
+   ARMONIZACIÓN GLOBAL INDUSTRIAL ERP EN TODAS LAS VISTAS
+   Garantiza que TODAS las pantallas (incluyendo modales y vistas
+   secundarias) respeten los colores, radios y superficies del dueño.
+   ============================================================ */
+.bg-indigo-600,
+.bg-blue-600 {
+  background-color: var(--brand-primary) !important;
+}
+.hover\:bg-indigo-700:hover,
+.hover\:bg-blue-700:hover {
+  background-color: color-mix(in srgb, var(--brand-primary) 88%, black) !important;
+}
+.rounded-3xl {
+  border-radius: var(--erp-radius-lg) !important;
+}
+.rounded-2xl {
+  border-radius: var(--erp-radius) !important;
+}
+html.dark .dark\:bg-slate-800 {
+  background-color: var(--erp-surface-dark) !important;
+}
+html.dark .dark\:bg-slate-900 {
+  background-color: var(--erp-bg-dark) !important;
+}
+html:not(.dark) .bg-white {
+  background-color: var(--erp-surface);
+}
+html:not(.dark) .bg-slate-50 {
+  background-color: var(--erp-bg);
 }
 
 /* Animación sutil del muñequito flotante Copiloto IA */

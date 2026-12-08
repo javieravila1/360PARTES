@@ -93,48 +93,51 @@ export default function Dashboard() {
 
   return (
     <div className="font-sans">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4 px-2">
+      <div className="erp-page-header">
         <div>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full text-xs font-bold flex items-center shadow-sm">
-              <Activity size={14} className="mr-1.5" /> Sistema En Línea
+          <div className="flex items-center gap-2 mb-1">
+            <span className="erp-badge bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+              <Activity size={11} /> EN LÍNEA
+            </span>
+            <span className="text-[11px] font-mono-num uppercase tracking-wider text-slate-400">
+              PANEL OPERATIVO
             </span>
           </div>
-          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-slate-900 dark:text-white mb-1">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
             {currentBusiness?.name || 'Tu Negocio'}
           </h1>
-          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-            Resumen General y Métricas Principales
+          <p className="erp-page-subtitle">
+            Resumen general, márgenes y métricas de desempeño
           </p>
         </div>
-        
-        <div className="flex flex-wrap items-center gap-3">
+
+        <div className="flex flex-wrap items-center gap-2.5">
           {/* Selector de Rango de Fechas (Desde - Hasta) */}
-          <div className="flex items-center gap-1.5 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/50 p-1.5 px-3 rounded-2xl shadow-sm">
-            <Calendar size={15} className="text-indigo-500 mr-1 flex-shrink-0" />
-            
+          <div className="flex items-center gap-1.5 floating-card px-3 py-1.5">
+            <Calendar size={14} className="text-slate-400 mr-1 flex-shrink-0" />
+
             <div className="flex items-center gap-1">
-              <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Desde</span>
+              <span className="text-[10px] font-mono-num uppercase tracking-wider text-slate-400">Desde</span>
               <input
                 id="dashboard-start-date"
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="bg-transparent border-none outline-none text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer focus:ring-0 p-1 dark:[color-scheme:dark]"
+                className="bg-transparent border-none outline-none text-xs font-mono-num font-medium text-slate-700 dark:text-slate-200 cursor-pointer focus:ring-0 p-1 dark:[color-scheme:dark]"
               />
             </div>
 
-            <span className="text-slate-300 dark:text-slate-600 font-bold px-0.5">-</span>
+            <span className="text-slate-300 dark:text-slate-600 px-0.5">—</span>
 
             <div className="flex items-center gap-1">
-              <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Hasta</span>
+              <span className="text-[10px] font-mono-num uppercase tracking-wider text-slate-400">Hasta</span>
               <input
                 id="dashboard-end-date"
                 type="date"
                 value={endDate}
                 min={startDate || undefined}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="bg-transparent border-none outline-none text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer focus:ring-0 p-1 dark:[color-scheme:dark]"
+                className="bg-transparent border-none outline-none text-xs font-mono-num font-medium text-slate-700 dark:text-slate-200 cursor-pointer focus:ring-0 p-1 dark:[color-scheme:dark]"
               />
             </div>
 
@@ -143,7 +146,7 @@ export default function Dashboard() {
                 id="dashboard-date-clear"
                 onClick={() => { setStartDate(''); setEndDate(''); }}
                 title="Limpiar rango de fechas"
-                className="ml-1 p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+                className="ml-1 p-1 rounded text-slate-400 hover:text-rose-600 transition-colors"
               >
                 <X size={14} />
               </button>
@@ -152,12 +155,12 @@ export default function Dashboard() {
 
           {/* Selector de periodo rápido */}
           <div className="relative">
-            <Clock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-500 pointer-events-none" />
-            <select 
-              value={timeFilter} 
+            <Clock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <select
+              value={timeFilter}
               onChange={(e) => setTimeFilter(e.target.value)}
               disabled={!!(startDate || endDate)}
-              className="disabled:opacity-40 appearance-none bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/50 pl-11 pr-10 py-2.5 rounded-2xl shadow-sm outline-none text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer hover:border-slate-300 dark:hover:border-slate-600 transition-all focus:ring-2 focus:ring-indigo-500/20"
+              className="input-field disabled:opacity-40 appearance-none pl-9 pr-8 py-2 text-xs font-medium cursor-pointer"
             >
               <option value="today">Hoy</option>
               <option value="this_week">Esta semana</option>

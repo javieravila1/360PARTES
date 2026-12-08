@@ -380,44 +380,61 @@ export default function Sales() {
   };
 
   return (
-    <div className="flex flex-col h-full font-sans text-slate-800 dark:text-slate-100">
-      <div className="flex mb-6 bg-white dark:bg-slate-800 p-1.5 rounded-2xl w-fit shadow-sm border border-slate-200 dark:border-slate-700">
-        <button
-          onClick={() => setActiveTab('POS')}
-          className={`flex items-center px-5 py-2.5 rounded-xl font-bold text-sm transition ${activeTab === 'POS' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}
-        >
-          <ShoppingCart size={18} className="mr-2" /> Punto de Venta
-        </button>
-        <button
-          onClick={() => setActiveTab('HISTORY')}
-          className={`flex items-center px-5 py-2.5 rounded-xl font-bold text-sm transition ${activeTab === 'HISTORY' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}
-        >
-          <History size={18} className="mr-2" /> Historial de Ventas
-        </button>
+    <div className="flex flex-col h-full">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div className="inline-flex p-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/70">
+          <button
+            onClick={() => setActiveTab('POS')}
+            className={`flex items-center px-4 py-2 rounded-md font-medium text-xs sm:text-sm transition ${
+              activeTab === 'POS'
+                ? 'text-white shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+            style={activeTab === 'POS' ? { backgroundColor: 'var(--brand-primary)' } : undefined}
+          >
+            <ShoppingCart size={16} className="mr-2" /> Punto de Venta
+          </button>
+          <button
+            onClick={() => setActiveTab('HISTORY')}
+            className={`flex items-center px-4 py-2 rounded-md font-medium text-xs sm:text-sm transition ${
+              activeTab === 'HISTORY'
+                ? 'text-white shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+            style={activeTab === 'HISTORY' ? { backgroundColor: 'var(--brand-primary)' } : undefined}
+          >
+            <History size={16} className="mr-2" /> Historial de Ventas
+          </button>
+        </div>
+        <div className="hidden sm:flex items-center gap-3 text-[11px] font-mono-num text-slate-500">
+          <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Stock normal</span>
+          <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500" /> Stock bajo</span>
+          <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-500" /> Agotado</span>
+        </div>
       </div>
 
       {activeTab === 'POS' ? (
-        <div className="flex flex-col md:flex-row h-full gap-6">
+        <div className="flex flex-col lg:flex-row h-full gap-5 min-h-0">
           {/* Catálogo y Búsqueda */}
-          <div className="flex-1 flex flex-col bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors">
-            <div className="p-4 border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-3">
+          <div className="flex-1 flex flex-col floating-container overflow-hidden min-h-0">
+            <div className="p-4 border-b border-slate-200/80 dark:border-slate-800 space-y-2.5">
               <div className="relative">
-                <Search className="absolute left-3 top-3 text-slate-400" size={20} />
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
                 <input
                   type="text"
-                  placeholder="Buscar por nombre, SKU o escanear código..."
+                  placeholder="Buscar por nombre, SKU o escanear código de barras..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 dark:border-slate-600 focus:ring-2 focus:ring-blue-500 outline-none bg-white dark:bg-slate-700 dark:text-white transition-colors"
+                  className="input-field pl-10 py-2.5"
                   autoFocus
                 />
               </div>
-              <div className="flex gap-2">
-                <select value={filterBrandId} onChange={e => setFilterBrandId(e.target.value)} className="flex-1 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 dark:text-white px-3 py-2 text-sm outline-none">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <select value={filterBrandId} onChange={e => setFilterBrandId(e.target.value)} className="input-field py-2">
                   <option value="">Todas las marcas</option>
                   {brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
                 </select>
-                <select value={filterCategoryId} onChange={e => setFilterCategoryId(e.target.value)} className="flex-1 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 dark:text-white px-3 py-2 text-sm outline-none">
+                <select value={filterCategoryId} onChange={e => setFilterCategoryId(e.target.value)} className="input-field py-2">
                   <option value="">Todas las categorías</option>
                   {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
@@ -425,36 +442,48 @@ export default function Sales() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-4">
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                 {filteredProducts.map(p => {
-                  let cardClasses = 'bg-emerald-500 hover:bg-emerald-600 text-white';
-                  let textSecondary = 'text-emerald-100';
-
-                  if (p.current_stock === 0) {
-                    cardClasses = 'bg-rose-500 hover:bg-rose-600 text-white';
-                    textSecondary = 'text-rose-100';
-                  } else if (p.current_stock <= 5) {
-                    cardClasses = 'bg-amber-500 hover:bg-amber-600 text-white';
-                    textSecondary = 'text-amber-100';
-                  }
+                  const isOut = p.current_stock === 0;
+                  const isLow = p.current_stock > 0 && p.current_stock <= 5;
+                  const railColor = isOut ? '#EF4444' : isLow ? '#F59E0B' : '#10B981';
+                  const stockBadgeCls = isOut
+                    ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25'
+                    : isLow
+                      ? 'bg-amber-500/12 text-amber-700 dark:text-amber-400 border-amber-500/25'
+                      : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border-emerald-500/25';
 
                   return (
                     <div
                       key={p.id}
                       onClick={() => addToCart(p)}
-                      className={`rounded-xl p-4 cursor-pointer hover:shadow-lg transition flex flex-col justify-between ${cardClasses}`}
+                      className={`floating-card relative overflow-hidden p-3.5 pl-4 cursor-pointer flex flex-col justify-between min-h-[104px] transition ${
+                        isOut ? 'opacity-65' : 'hover:border-slate-400 dark:hover:border-slate-500'
+                      }`}
                     >
+                      <span
+                        className="absolute left-0 top-0 bottom-0 w-[3px]"
+                        style={{ backgroundColor: railColor }}
+                      />
                       <div>
-                        <p className={`text-xs mb-1 ${textSecondary}`}>{p.sku || 'Sin código'}</p>
-                        <h3 className="font-semibold text-white leading-tight">{p.name}</h3>
-                      </div>
-                      <div className="mt-4 flex justify-between items-end">
-                        <div className="flex flex-col">
-                          <span className={`text-[10px] uppercase font-bold ${textSecondary}`}>Precio Sugerido</span>
-                          <span className="font-black text-white">${p.selling_price.toLocaleString()}</span>
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <span className="text-[11px] font-mono-num text-slate-400 truncate">
+                            {p.sku || 'SIN CÓDIGO'}
+                          </span>
+                          <span className={`erp-badge border ${stockBadgeCls}`}>
+                            {isOut ? 'AGOTADO' : `${p.current_stock} UN`}
+                          </span>
                         </div>
-                        <span className="text-xs font-bold text-white">
-                          Stock: {p.current_stock}
+                        <h3 className="font-semibold text-sm leading-snug text-slate-900 dark:text-slate-100 line-clamp-2">
+                          {p.name}
+                        </h3>
+                      </div>
+                      <div className="mt-3 pt-2 border-t border-slate-200/60 dark:border-slate-800/80 flex items-baseline justify-between">
+                        <span className="text-[10px] uppercase tracking-wider text-slate-400 font-medium">
+                          Precio
+                        </span>
+                        <span className="font-mono-num font-semibold text-base text-slate-900 dark:text-white">
+                          ${p.selling_price.toLocaleString()}
                         </span>
                       </div>
                     </div>
@@ -465,9 +494,12 @@ export default function Sales() {
           </div>
 
           {/* Carrito POS */}
-          <div className="w-full md:w-96 flex flex-col bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors">
-            <div className="p-4 border-b border-slate-100 dark:border-slate-700 bg-slate-900 dark:bg-slate-950 text-white flex items-center justify-between">
-              <h2 className="font-bold flex items-center"><ShoppingCart className="mr-2" size={20} /> Resumen de Venta</h2>
+          <div className="w-full lg:w-96 flex flex-col floating-container overflow-hidden shrink-0">
+            <div
+              className="px-4 py-3.5 text-white flex items-center justify-between border-b border-white/10"
+              style={{ backgroundColor: 'var(--erp-sidebar)' }}
+            >
+              <h2 className="font-semibold text-sm flex items-center gap-2"><ShoppingCart size={17} /> Resumen de Venta</h2>
               <span className="bg-slate-700 px-2 py-1 rounded-lg text-xs">{cart.length} items</span>
             </div>
 
@@ -520,7 +552,7 @@ export default function Sales() {
             </div>
 
             {/* Checkout Area */}
-            <div className="p-6 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700">
+            <div className="p-6 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] border-t border-slate-200 dark:border-slate-700">
               <div className="space-y-3 mb-4">
                 <div>
                   <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center mb-1"><User size={14} className="mr-1" /> Cliente</label>
@@ -564,7 +596,7 @@ export default function Sales() {
               <button
                 onClick={onCobrarClick}
                 disabled={cart.length === 0 || isSubmitting}
-                className="w-full bg-blue-600 text-white font-bold py-4 rounded-xl shadow-md hover:bg-blue-700 active:scale-[0.98] transition disabled:opacity-50 disabled:active:scale-100"
+                className="w-full bg-[var(--brand-primary)] text-white font-bold py-4 rounded-xl shadow-md hover:bg-blue-700 active:scale-[0.98] transition disabled:opacity-50 disabled:active:scale-100"
               >
                 {isSubmitting ? 'Procesando...' : 'COBRAR'}
               </button>
@@ -573,7 +605,7 @@ export default function Sales() {
         </div>
       ) : (
         /* Historial de Ventas Premium */
-        <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700">
+        <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
           <div className="mb-6 flex justify-between items-end">
             <div>
               <h2 className="text-2xl font-bold flex items-center text-slate-800 dark:text-white mb-2">
@@ -594,7 +626,7 @@ export default function Sales() {
               <p>No se encontraron ventas</p>
             </div>
           ) : (
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col">
+            <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col">
               
               <div className="p-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 flex flex-wrap gap-3 items-end">
                 <div>
@@ -692,14 +724,14 @@ export default function Sales() {
                     <button
                       onClick={() => setHistoryPage(prev => Math.max(prev - 1, 1))}
                       disabled={historyPage === 1}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-50 disabled:opacity-50 transition-all shadow-sm"
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-50 disabled:opacity-50 transition-all shadow-sm"
                     >
                       Anterior
                     </button>
                     <button
                       onClick={() => setHistoryPage(prev => Math.min(prev + 1, historyTotalPages))}
                       disabled={historyPage === historyTotalPages}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-50 disabled:opacity-50 transition-all shadow-sm"
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-50 disabled:opacity-50 transition-all shadow-sm"
                     >
                       Siguiente
                     </button>
@@ -716,7 +748,7 @@ export default function Sales() {
       {/* Modal Seleccionar Lote */}
       {batchModalProduct && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-md transition-colors">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-6 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-md transition-colors">
             <h2 className="text-xl font-bold mb-4 text-slate-800 dark:text-slate-100 flex items-center">
               Seleccionar Lote
             </h2>
@@ -763,7 +795,7 @@ export default function Sales() {
       {/* Modal de Advertencia / Confirmación de Venta */}
       {showConfirmSaleModal && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 p-6 md:p-8 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-lg transition-colors">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-6 md:p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-lg transition-colors">
             <div className="flex items-center gap-3 mb-5">
               <div className="p-3 bg-amber-100 dark:bg-amber-900/30 text-amber-600 rounded-2xl">
                 <AlertTriangle size={26} />
@@ -827,7 +859,7 @@ export default function Sales() {
                 type="button"
                 onClick={handleCheckout}
                 disabled={isSubmitting}
-                className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md transition flex items-center gap-2 disabled:opacity-50"
+                className="px-6 py-2.5 bg-[var(--brand-primary)] hover:brightness-110 text-white font-bold rounded-xl shadow-md transition flex items-center gap-2 disabled:opacity-50"
               >
                 {isSubmitting ? (
                   <>Procesando...</>
@@ -846,7 +878,7 @@ export default function Sales() {
       {/* Modal Confirmación de Eliminación de Venta */}
       {saleToDelete && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 p-6 md:p-8 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-lg transition-colors">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-6 md:p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-lg transition-colors">
             <div className="flex items-center gap-3 mb-5">
               <div className="p-3 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-2xl">
                 <AlertTriangle size={26} />

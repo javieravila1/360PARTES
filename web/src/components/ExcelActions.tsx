@@ -62,7 +62,7 @@ export function ExcelActions({ data, filename, onImport }: ExcelActionsProps) {
       </button>
       
       {onImport && (
-        <label className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm cursor-pointer">
+        <label className="flex items-center gap-2 bg-[var(--brand-primary)] hover:brightness-110 text-white px-3 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm cursor-pointer">
           <Upload size={18} />
           Importar
           <input

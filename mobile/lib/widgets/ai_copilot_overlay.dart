@@ -25,7 +25,7 @@ class _AICopilotOverlayState extends ConsumerState<AICopilotOverlay>
     {
       'role': 'assistant',
       'content':
-          'Hola, soy tu Copiloto IA. Puedo consultar stock, ventas, créditos y ejecutar cambios según tus permisos. ¿En qué te ayudo?',
+          'Listo. Tengo visibilidad en vivo de tus negocios, inventario y ventas. Pídeme comparativas entre sedes, sugerencias de traslado, ajustes o dime reglas de tu operación para recordarlas.',
       'actions': <Map<String, dynamic>>[],
     }
   ];
@@ -220,10 +220,10 @@ class _CopilotChatSheetState extends ConsumerState<_CopilotChatSheet> {
   Map<String, dynamic>? _usage;
 
   static const _quickPrompts = [
-    '¿Qué productos tienen stock bajo?',
-    'Resumen de ventas de los últimos 7 días',
-    'Ver deudas pendientes y gastos',
-    'Lista mis negocios y su stock',
+    'Compara el rendimiento de todos mis negocios este mes',
+    '¿Qué faltantes puedo cubrir trasladando stock desde otra sede?',
+    'Detecta inventario estancado sin ventas en 30 días',
+    'Recuerda que mi margen mínimo objetivo es 25%',
   ];
 
   @override

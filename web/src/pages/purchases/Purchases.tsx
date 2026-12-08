@@ -214,40 +214,55 @@ export default function Purchases() {
   const finishedDebts = debts.filter(d => d.status === 'PAID');
 
   return (
-    <div className="flex flex-col h-full gap-6 font-sans text-slate-800 dark:text-slate-100">
-
-      <div className="flex justify-between items-center">
-        <div className="flex gap-4">
-          <button onClick={() => setActiveTab('GASTOS')} className={`px-6 py-3 rounded-xl font-bold flex items-center transition-colors ${activeTab === 'GASTOS' ? 'bg-blue-600 text-white shadow-md' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}><Receipt className="mr-2" size={20} /> Gastos Generales</button>
-          <button onClick={() => setActiveTab('COMPRAS')} className={`px-6 py-3 rounded-xl font-bold flex items-center transition-colors ${activeTab === 'COMPRAS' ? 'bg-blue-600 text-white shadow-md' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}><PackagePlus className="mr-2" size={20} /> Gastos a Proveedores</button>
+    <div className="flex flex-col h-full gap-5">
+      <div className="flex flex-wrap justify-between items-center gap-3 pb-4 border-b border-slate-200/80 dark:border-slate-800">
+        <div className="inline-flex p-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/70">
+          <button
+            onClick={() => setActiveTab('GASTOS')}
+            className={`px-4 py-2 rounded-md text-xs sm:text-sm font-medium flex items-center gap-2 transition ${
+              activeTab === 'GASTOS' ? 'text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+            style={activeTab === 'GASTOS' ? { backgroundColor: 'var(--brand-primary)' } : undefined}
+          >
+            <Receipt size={16} /> Gastos Generales
+          </button>
+          <button
+            onClick={() => setActiveTab('COMPRAS')}
+            className={`px-4 py-2 rounded-md text-xs sm:text-sm font-medium flex items-center gap-2 transition ${
+              activeTab === 'COMPRAS' ? 'text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+            style={activeTab === 'COMPRAS' ? { backgroundColor: 'var(--brand-primary)' } : undefined}
+          >
+            <PackagePlus size={16} /> Gastos a Proveedores
+          </button>
         </div>
         <ExcelActions data={activeTab === 'GASTOS' ? expenses : debts} filename={activeTab === 'GASTOS' ? 'Gastos' : 'Proveedores'} />
       </div>
 
       {activeTab === 'GASTOS' && (
-        <div className="flex flex-col md:flex-row gap-6">
-          <div className="md:w-1/3 bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
-            <h2 className="text-xl font-bold mb-4 text-slate-800 dark:text-white">Registrar Gasto</h2>
-            <form onSubmit={onExpenseSubmit} className="space-y-4">
+        <div className="flex flex-col lg:flex-row gap-5">
+          <div className="lg:w-1/3 floating-card p-5">
+            <h2 className="text-base font-semibold mb-4">Registrar Gasto</h2>
+            <form onSubmit={onExpenseSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-sm font-semibold mb-1 text-slate-700 dark:text-slate-200 dark:text-slate-300">Fecha</label>
-                <input type="date" value={expenseForm.expense_date} onChange={e => setExpenseForm({ ...expenseForm, expense_date: e.target.value })} className="w-full border dark:border-slate-600 bg-transparent rounded-xl p-3 dark:text-white outline-none focus:border-blue-500" required />
+                <label className="label-field">Fecha</label>
+                <input type="date" value={expenseForm.expense_date} onChange={e => setExpenseForm({ ...expenseForm, expense_date: e.target.value })} className="input-field font-mono-num" required />
               </div>
               <div>
-                <label className="block text-sm font-semibold mb-1 text-slate-700 dark:text-slate-200 dark:text-slate-300">Monto</label>
+                <label className="label-field">Monto</label>
                 <input
                   type="number"
                   step="any"
                   value={expenseForm.amount}
                   onChange={e => setExpenseForm({ ...expenseForm, amount: e.target.value })}
-                  className="w-full border dark:border-slate-600 bg-transparent rounded-xl p-3 dark:text-white outline-none focus:border-blue-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                  placeholder="Ej. 1500.50"
+                  className="input-field font-mono-num [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  placeholder="Ej. 150000"
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold mb-1 text-slate-700 dark:text-slate-200 dark:text-slate-300">Categoría</label>
-                <select value={expenseForm.category} onChange={e => setExpenseForm({ ...expenseForm, category: e.target.value })} className="w-full border dark:border-slate-600 bg-transparent rounded-xl p-3 dark:text-white outline-none focus:border-blue-500">
+                <label className="label-field">Categoría</label>
+                <select value={expenseForm.category} onChange={e => setExpenseForm({ ...expenseForm, category: e.target.value })} className="input-field">
                   <option value="SERVICIOS">Servicios (Luz, Agua, Internet)</option>
                   <option value="NOMINA">Nómina / Empleados</option>
                   <option value="ARRIENDO">Arriendo</option>
@@ -255,14 +270,14 @@ export default function Purchases() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-semibold mb-1 text-slate-700 dark:text-slate-200 dark:text-slate-300">Descripción</label>
-                <input type="text" value={expenseForm.description} onChange={e => setExpenseForm({ ...expenseForm, description: e.target.value })} className="w-full border dark:border-slate-600 bg-transparent rounded-xl p-3 dark:text-white outline-none focus:border-blue-500" required />
+                <label className="label-field">Descripción</label>
+                <input type="text" value={expenseForm.description} onChange={e => setExpenseForm({ ...expenseForm, description: e.target.value })} className="input-field" required />
               </div>
-              <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-md mt-4 transition">Guardar Gasto</button>
+              <button type="submit" className="w-full bg-[var(--brand-primary)] hover:brightness-110 text-white font-bold py-3.5 rounded-xl shadow-md mt-4 transition">Guardar Gasto</button>
             </form>
           </div>
 
-          <div className="flex-1 bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 p-6 overflow-hidden">
+          <div className="flex-1 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 p-6 overflow-hidden">
             <h2 className="text-xl font-bold mb-4 text-slate-800 dark:text-white">Historial de Gastos</h2>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -337,7 +352,7 @@ export default function Purchases() {
 
       {activeTab === 'COMPRAS' && (
         <div className="flex flex-col gap-6">
-          <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-6 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700">
             <h2 className="text-xl font-bold mb-6 text-slate-800 dark:text-white flex items-center">
               <DollarSign className="mr-2 text-indigo-500" /> Registrar Gasto/Crédito con Proveedor
             </h2>
@@ -366,14 +381,14 @@ export default function Purchases() {
                 <input type="text" value={debtForm.concept} onChange={e => setDebtForm({ ...debtForm, concept: e.target.value })} className="w-full border dark:border-slate-600 bg-slate-50 dark:bg-slate-700 rounded-xl p-3 text-sm dark:text-white outline-none" required />
               </div>
               <div className="md:col-span-5">
-                <button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow-md transition">Crear Registro</button>
+                <button type="submit" className="w-full bg-[var(--brand-primary)] hover:brightness-110 text-white font-bold py-3 rounded-xl shadow-md transition">Crear Registro</button>
               </div>
             </form>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Deudas Pendientes */}
-            <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col h-[600px]">
+            <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-6 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col h-[600px]">
               <h3 className="text-lg font-bold mb-4 flex items-center text-amber-600"><AlertCircle className="mr-2" /> Créditos Pendientes</h3>
               <div className="flex-1 overflow-y-auto pr-2 space-y-4">
                 {pendingDebts.length === 0 ? (
@@ -446,7 +461,7 @@ export default function Purchases() {
             </div>
 
             {/* Deudas Finalizadas */}
-            <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col h-[600px]">
+            <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-6 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col h-[600px]">
               <h3 className="text-lg font-bold mb-4 flex items-center text-emerald-600"><CheckCircle2 className="mr-2" /> Créditos Finalizados</h3>
               <div className="flex-1 overflow-y-auto pr-2 space-y-3">
                 {finishedDebts.length === 0 ? (
@@ -511,7 +526,7 @@ export default function Purchases() {
       {/* Modal para Abonar */}
       {paymentModal.isOpen && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-sm transition-colors">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-sm transition-colors">
             <h2 className="text-xl font-bold mb-1 text-slate-800 dark:text-white">Abonar a Crédito</h2>
             <p className="text-xs font-semibold text-slate-500 mb-6">{paymentModal.debt?.contact_name}</p>
 
@@ -557,7 +572,7 @@ export default function Purchases() {
       {/* Modal de Detalles de Abonos */}
       {detailsModal.isOpen && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-md transition-colors">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-md transition-colors">
             <h2 className="text-xl font-bold mb-1 text-slate-800 dark:text-white">Detalle de Abonos</h2>
             <p className="text-xs font-semibold text-slate-500 mb-6">{detailsModal.debt?.contact_name} - {detailsModal.debt?.concept}</p>
 
@@ -594,7 +609,7 @@ export default function Purchases() {
       {/* Modal Confirmación de Gasto */}
       {showConfirmExpenseModal && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-md transition-colors">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-md transition-colors">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-3 bg-amber-100 dark:bg-amber-900/30 text-amber-600 rounded-xl">
                 <AlertTriangle size={24} />
@@ -624,7 +639,7 @@ export default function Purchases() {
             </div>
             <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
               <button type="button" onClick={() => setShowConfirmExpenseModal(false)} className="px-4 py-2 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 rounded-xl font-bold">Cancelar</button>
-              <button type="button" onClick={executeCreateExpense} className="px-5 py-2.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 shadow-md">Confirmar y Guardar</button>
+              <button type="button" onClick={executeCreateExpense} className="px-5 py-2.5 bg-[var(--brand-primary)] text-white font-bold rounded-xl hover:bg-blue-700 shadow-md">Confirmar y Guardar</button>
             </div>
           </div>
         </div>
@@ -633,7 +648,7 @@ export default function Purchases() {
       {/* Modal Editar Gasto */}
       {editingExpense && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-md transition-colors">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-md transition-colors">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-xl font-bold text-slate-800 dark:text-white">Editar Gasto</h2>
               <button onClick={() => setEditingExpense(null)} className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400"><X size={20} /></button>
@@ -669,7 +684,7 @@ export default function Purchases() {
               </div>
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
                 <button type="button" onClick={() => setEditingExpense(null)} className="px-4 py-2 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 rounded-xl font-bold">Cancelar</button>
-                <button type="submit" className="px-5 py-2.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 shadow-md">Guardar Cambios</button>
+                <button type="submit" className="px-5 py-2.5 bg-[var(--brand-primary)] text-white font-bold rounded-xl hover:bg-blue-700 shadow-md">Guardar Cambios</button>
               </div>
             </form>
           </div>
@@ -679,7 +694,7 @@ export default function Purchases() {
       {/* Modal Eliminar Gasto */}
       {deletingExpense && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-sm transition-colors text-center">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-sm transition-colors text-center">
             <div className="mx-auto w-12 h-12 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-2xl flex items-center justify-center mb-4">
               <Trash2 size={24} />
             </div>
@@ -698,7 +713,7 @@ export default function Purchases() {
       {/* Modal Editar Crédito */}
       {editingDebt && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-md transition-colors">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-md transition-colors">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-xl font-bold text-slate-800 dark:text-white">Editar Crédito a Proveedor</h2>
               <button onClick={() => setEditingDebt(null)} className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400"><X size={20} /></button>
@@ -732,7 +747,7 @@ export default function Purchases() {
               </div>
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
                 <button type="button" onClick={() => setEditingDebt(null)} className="px-4 py-2 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 rounded-xl font-bold">Cancelar</button>
-                <button type="submit" className="px-5 py-2.5 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 shadow-md">Guardar Cambios</button>
+                <button type="submit" className="px-5 py-2.5 bg-[var(--brand-primary)] text-white font-bold rounded-xl hover:bg-indigo-700 shadow-md">Guardar Cambios</button>
               </div>
             </form>
           </div>
@@ -742,7 +757,7 @@ export default function Purchases() {
       {/* Modal Eliminar Crédito */}
       {deletingDebt && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-sm transition-colors text-center">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-sm transition-colors text-center">
             <div className="mx-auto w-12 h-12 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-2xl flex items-center justify-center mb-4">
               <Trash2 size={24} />
             </div>

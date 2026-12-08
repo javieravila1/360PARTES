@@ -15,7 +15,7 @@ export default function Maintenance({ isServerDown = false }: { isServerDown?: b
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white dark:bg-slate-800 rounded-3xl p-10 text-center shadow-xl border border-slate-100 dark:border-slate-700">
+      <div className="max-w-md w-full bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-xl p-10 text-center shadow-xl border border-slate-100 dark:border-slate-700">
         <div
           className="w-24 h-24 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center mx-auto mb-6 cursor-pointer"
           onClick={handleSecretClick}

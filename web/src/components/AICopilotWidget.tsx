@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Send, X, Trash2, Sparkles, Wrench, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Send, X, Trash2, Sparkles, Wrench, AlertCircle, CheckCircle2, Brain } from 'lucide-react';
 import apiClient from '../api/client';
 import { useAuthStore } from '../store/authStore';
 import { useBusinessStore } from '../store/businessStore';
@@ -11,35 +11,34 @@ interface ChatItem {
   needsApiKey?: boolean;
 }
 
+interface MemoryItem {
+  id: string;
+  category: string;
+  fact: string;
+}
+
 const MascotAvatar = ({ size = 40, primary }: { size?: number; primary: string }) => (
   <svg width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-    {/* Antena */}
     <line x1="32" y1="8" x2="32" y2="16" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
     <circle cx="32" cy="7" r="4" fill="#F59E0B" />
-    {/* Cabeza tipo copiloto técnico */}
     <rect x="11" y="16" width="42" height="32" rx="11" fill={primary} stroke="#FFFFFF" strokeWidth="2.5" />
-    {/* Visor oscuro */}
     <rect x="17" y="23" width="30" height="15" rx="6" fill="#0F172A" />
-    {/* Ojos luminosos */}
     <circle cx="25.5" cy="30.5" r="3.2" fill="#38BDF8" />
     <circle cx="38.5" cy="30.5" r="3.2" fill="#38BDF8" />
     <circle cx="26.5" cy="29.5" r="1" fill="#FFFFFF" />
     <circle cx="39.5" cy="29.5" r="1" fill="#FFFFFF" />
-    {/* Sonrisa LED */}
     <path d="M27 42.5C29 44.5 35 44.5 37 42.5" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" />
-    {/* Orejas/auriculares */}
     <rect x="6" y="25" width="5" height="12" rx="2.5" fill="#F59E0B" />
     <rect x="53" y="25" width="5" height="12" rx="2.5" fill="#F59E0B" />
-    {/* Base cuello */}
     <rect x="22" y="49" width="20" height="7" rx="3.5" fill="#1E293B" stroke="#FFFFFF" strokeWidth="1.5" />
   </svg>
 );
 
 const QUICK_PROMPTS = [
-  '¿Qué productos tienen stock bajo?',
-  'Resumen de ventas de los últimos 7 días',
-  'Muéstrame deudas pendientes y gastos del mes',
-  'Lista mis negocios y cuánto inventario tienen',
+  'Compara el rendimiento de todos mis negocios este mes',
+  '¿Qué faltantes puedo cubrir trasladando stock desde otra sede?',
+  'Detecta inventario estancado sin ventas en 30 días',
+  'Recuerda que mi margen mínimo objetivo es 25%',
 ];
 
 export default function AICopilotWidget() {
@@ -50,6 +49,9 @@ export default function AICopilotWidget() {
   const currentBusiness = useBusinessStore((s) => s.currentBusiness);
 
   const [open, setOpen] = useState(false);
+  const [showMemories, setShowMemories] = useState(false);
+  const [memories, setMemories] = useState<MemoryItem[]>([]);
+  const [memoriesCount, setMemoriesCount] = useState(0);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [usage, setUsage] = useState(user?.tenant_config?.ai_subscription);
@@ -57,7 +59,7 @@ export default function AICopilotWidget() {
     {
       role: 'assistant',
       content:
-        'Hola, soy tu Copiloto IA. Puedo consultar stock, ventas, créditos y ejecutar cambios según tus permisos. ¿En qué te ayudo hoy?',
+        'Listo. Tengo visibilidad en vivo de tus negocios, inventario, ventas y créditos. Pídeme comparativas entre sedes, detección de traslados, ajustes o dime reglas de tu operación para recordarlas.',
     },
   ]);
 
@@ -66,6 +68,22 @@ export default function AICopilotWidget() {
   useEffect(() => {
     setUsage(user?.tenant_config?.ai_subscription);
   }, [user]);
+
+  const loadMemories = async () => {
+    try {
+      const { data } = await apiClient.get<MemoryItem[]>('/ai/memories');
+      setMemories(data);
+      setMemoriesCount(data.length);
+    } catch {
+      // silencioso
+    }
+  };
+
+  useEffect(() => {
+    if (open && canUseCopilot()) {
+      loadMemories();
+    }
+  }, [open]);
 
   useEffect(() => {
     if (open && scrollRef.current) {
@@ -80,10 +98,21 @@ export default function AICopilotWidget() {
   const primaryColor = user.tenant_config?.branding?.primary_color || '#0F4C81';
   const canExecute = user.is_superadmin || hasPermission('ai_copilot', 'execute_actions');
 
+  const handleDeleteMemory = async (id: string) => {
+    try {
+      await apiClient.delete(`/ai/memories/${id}`);
+      setMemories((prev) => prev.filter((m) => m.id !== id));
+      setMemoriesCount((c) => Math.max(0, c - 1));
+    } catch {
+      // ignorar
+    }
+  };
+
   const sendMessage = async (textOverride?: string) => {
     const text = (textOverride ?? input).trim();
     if (!text || loading) return;
 
+    setShowMemories(false);
     const nextMessages: ChatItem[] = [...messages, { role: 'user', content: text }];
     setMessages(nextMessages);
     setInput('');
@@ -103,25 +132,39 @@ export default function AICopilotWidget() {
         ...prev,
         {
           role: 'assistant',
-          content: data.reply || 'Listo.',
+          content: data.reply || 'Operación completada.',
           actions: data.actions_executed || [],
           needsApiKey: Boolean(data.needs_api_key),
         },
       ]);
 
-      if (data.usage) {
-        setUsage(data.usage);
-      }
+      if (data.usage) setUsage(data.usage);
+      if (typeof data.memories_count === 'number') setMemoriesCount(data.memories_count);
 
-      if (data.actions_executed?.some((a: any) => !['list_businesses', 'search_inventory', 'get_low_stock_alerts', 'get_sales_summary', 'get_debts_and_expenses_summary', 'search_contacts'].includes(a.tool))) {
+      const didMutate = (data.actions_executed || []).some(
+        (a: any) =>
+          ![
+            'list_businesses',
+            'compare_businesses_performance',
+            'find_stock_transfer_opportunities',
+            'analyze_inventory_health',
+            'search_inventory',
+            'get_low_stock_alerts',
+            'get_sales_summary',
+            'get_debts_and_expenses_summary',
+            'search_contacts',
+            'list_business_memories',
+          ].includes(a.tool)
+      );
+      if (didMutate) {
         window.dispatchEvent(new Event('db_updated'));
+      }
+      if ((data.actions_executed || []).some((a: any) => a.tool === 'save_business_memory')) {
+        loadMemories();
       }
     } catch (err: any) {
       const errMsg = err?.response?.data?.detail || 'No pude completar tu solicitud en este momento.';
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: `Error: ${errMsg}` },
-      ]);
+      setMessages((prev) => [...prev, { role: 'assistant', content: `Error: ${errMsg}` }]);
     } finally {
       setLoading(false);
     }
@@ -131,7 +174,7 @@ export default function AICopilotWidget() {
     <div className="fixed bottom-5 right-5 z-[70] flex flex-col items-end">
       {open && (
         <div
-          className="mb-3 w-[380px] max-w-[calc(100vw-2rem)] h-[540px] max-h-[calc(100vh-7rem)] flex flex-col overflow-hidden shadow-2xl"
+          className="mb-3 w-[400px] max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-7rem)] flex flex-col overflow-hidden shadow-2xl"
           style={{
             backgroundColor: 'var(--erp-surface)',
             border: '1px solid var(--erp-border-light)',
@@ -149,24 +192,37 @@ export default function AICopilotWidget() {
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-semibold text-sm tracking-tight truncate">Copiloto IA</span>
+                  <span className="font-semibold text-sm tracking-tight truncate">Copiloto Operativo</span>
                   <span className="text-[10px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30">
                     GROQ
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-300 truncate">
-                  {currentBusiness ? `Contexto: ${currentBusiness.name}` : 'Vista global multi-negocio'}
+                  {currentBusiness ? `Sede: ${currentBusiness.name}` : 'Análisis Multi-Sede'}
                   {canExecute ? ' · Lectura + Acciones' : ' · Solo consulta'}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-1">
               <button
+                onClick={() => {
+                  const next = !showMemories;
+                  setShowMemories(next);
+                  if (next) loadMemories();
+                }}
+                className={`px-2 py-1 rounded-md text-[11px] font-mono-num flex items-center gap-1 transition ${
+                  showMemories ? 'bg-amber-500 text-slate-950 font-semibold' : 'text-slate-300 hover:bg-white/10'
+                }`}
+                title="Memoria aprendida de tus negocios"
+              >
+                <Brain size={13} /> {memoriesCount}
+              </button>
+              <button
                 onClick={() =>
                   setMessages([
                     {
                       role: 'assistant',
-                      content: 'Conversación reiniciada. ¿Qué deseas consultar o gestionar?',
+                      content: 'Sesión reiniciada. Sigo recordando tus reglas de negocio. ¿Qué analizamos?',
                     },
                   ])
                 }
@@ -185,10 +241,9 @@ export default function AICopilotWidget() {
             </div>
           </div>
 
-          {/* Barra de suscripción/consumo */}
           {!user.is_superadmin && usage && (
             <div className="px-4 py-1.5 bg-slate-100 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between text-[11px] font-mono-num text-slate-600 dark:text-slate-300">
-              <span>Suscripción: {usage.status?.toUpperCase()}</span>
+              <span>Plan IA: {usage.status?.toUpperCase()}</span>
               <span>
                 {usage.monthly_limit
                   ? `${usage.used_this_month} / ${usage.monthly_limit} consultas`
@@ -197,77 +252,123 @@ export default function AICopilotWidget() {
             </div>
           )}
 
-          {/* Historial de mensajes */}
-          <div
-            ref={scrollRef}
-            className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/70 dark:bg-slate-900/90"
-          >
-            {messages.map((m, idx) => (
-              <div
-                key={idx}
-                className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
-              >
-                {m.actions && m.actions.length > 0 && (
-                  <div className="mb-1.5 flex flex-wrap gap-1 max-w-[92%]">
-                    {m.actions.map((a, i) => (
-                      <span
-                        key={i}
-                        className="inline-flex items-center gap-1 text-[10.5px] font-mono-num px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25"
-                      >
-                        <Wrench size={10} />
-                        {a.summary}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                <div
-                  className={`max-w-[90%] px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
-                    m.role === 'user'
-                      ? 'text-white'
-                      : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700'
-                  }`}
-                  style={{
-                    backgroundColor: m.role === 'user' ? primaryColor : undefined,
-                    borderRadius: 'var(--erp-radius)',
-                  }}
+          {/* Panel de Memoria Aprendida */}
+          {showMemories ? (
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/80 dark:bg-slate-900/95">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    Memoria aprendida ({memories.length})
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Reglas, márgenes y hábitos que el copiloto recuerda entre sesiones.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowMemories(false)}
+                  className="text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline"
                 >
-                  {m.needsApiKey && (
-                    <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 text-xs font-semibold mb-1">
-                      <AlertCircle size={14} /> API Key de Groq pendiente
+                  Volver al chat
+                </button>
+              </div>
+              {memories.length === 0 ? (
+                <div className="p-4 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 text-center">
+                  Aún no hay reglas guardadas. Dile al copiloto algo como:
+                  <br />
+                  <em>&ldquo;Recuerda que en Duramax buscamos mínimo 30% de margen.&rdquo;</em>
+                </div>
+              ) : (
+                memories.map((m) => (
+                  <div
+                    key={m.id}
+                    className="p-3 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-mono-num uppercase text-amber-600 dark:text-amber-400">
+                        {m.category}
+                      </span>
+                      <p className="text-xs text-slate-700 dark:text-slate-200 mt-0.5 leading-snug">{m.fact}</p>
+                    </div>
+                    <button
+                      onClick={() => handleDeleteMemory(m.id)}
+                      className="text-slate-400 hover:text-rose-500 p-1 shrink-0"
+                      title="Olvidar"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          ) : (
+            <div
+              ref={scrollRef}
+              className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/70 dark:bg-slate-900/90"
+            >
+              {messages.map((m, idx) => (
+                <div key={idx} className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
+                  {m.actions && m.actions.length > 0 && (
+                    <div className="mb-1.5 flex flex-wrap gap-1 max-w-[92%]">
+                      {m.actions.map((a, i) => (
+                        <span
+                          key={i}
+                          className="inline-flex items-center gap-1 text-[10.5px] font-mono-num px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25"
+                        >
+                          <Wrench size={10} />
+                          {a.summary}
+                        </span>
+                      ))}
                     </div>
                   )}
-                  {m.content}
-                </div>
-              </div>
-            ))}
 
-            {loading && (
-              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono-num px-1">
-                <Sparkles size={13} className="animate-spin text-amber-500" />
-                Analizando sistema y ejecutando herramientas...
-              </div>
-            )}
-
-            {messages.length <= 1 && !loading && (
-              <div className="pt-1 space-y-1.5">
-                <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
-                  Sugerencias rápidas
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {QUICK_PROMPTS.map((q) => (
-                    <button
-                      key={q}
-                      onClick={() => sendMessage(q)}
-                      className="text-left text-xs px-2.5 py-1.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-400 transition"
-                    >
-                      {q}
-                    </button>
-                  ))}
+                  <div
+                    className={`max-w-[90%] px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
+                      m.role === 'user'
+                        ? 'text-white'
+                        : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700'
+                    }`}
+                    style={{
+                      backgroundColor: m.role === 'user' ? primaryColor : undefined,
+                      borderRadius: 'var(--erp-radius)',
+                    }}
+                  >
+                    {m.needsApiKey && (
+                      <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 text-xs font-semibold mb-1">
+                        <AlertCircle size={14} /> API Key de Groq pendiente
+                      </div>
+                    )}
+                    {m.content}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              ))}
+
+              {loading && (
+                <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono-num px-1">
+                  <Sparkles size={13} className="animate-spin text-amber-500" />
+                  Analizando sedes y ejecutando herramientas...
+                </div>
+              )}
+
+              {messages.length <= 1 && !loading && (
+                <div className="pt-1 space-y-1.5">
+                  <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
+                    Consultas estratégicas
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUICK_PROMPTS.map((q) => (
+                      <button
+                        key={q}
+                        onClick={() => sendMessage(q)}
+                        className="text-left text-xs px-2.5 py-1.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-400 transition"
+                      >
+                        {q}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Input */}
           <form
@@ -281,7 +382,11 @@ export default function AICopilotWidget() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={canExecute ? 'Consulta o pide una acción (ej. suma 5 al stock)...' : 'Pregunta sobre tu inventario o ventas...'}
+              placeholder={
+                canExecute
+                  ? 'Analiza sedes, pide traslados o ejecuta un cambio...'
+                  : 'Pregunta sobre tus negocios o inventario...'
+              }
               className="flex-1 input-field text-sm py-2"
               disabled={loading}
             />
@@ -306,7 +411,7 @@ export default function AICopilotWidget() {
           border: `2px solid ${primaryColor}`,
           borderRadius: '999px',
         }}
-        title="Abrir Copiloto IA (Groq)"
+        title="Abrir Copiloto Operativo IA"
       >
         <div className="relative">
           <MascotAvatar size={40} primary={primaryColor} />

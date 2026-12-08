@@ -39,12 +39,14 @@ const ROUTE_TITLES: Record<string, string> = {
   '/sales': 'Punto de Venta y Facturación',
   '/products': 'Inventario y Catálogo',
   '/inventory': 'Inventario y Catálogo',
+  '/global-stock': 'Disponibilidad Global Multi-Sede',
   '/categories': 'Categorías',
   '/brands': 'Marcas',
   '/purchases': 'Compras, Caja y Gastos',
   '/customers': 'Directorio de Clientes',
   '/suppliers': 'Directorio de Proveedores',
   '/returns': 'Devoluciones',
+  '/my-plan': 'Mi Plan, Permisos y Apariencia',
   '/config': 'Configuración y Sistema',
 };
 
@@ -132,7 +134,8 @@ export default function Layout() {
   const handleBusinessSwitch = (business: Business) => {
     setCurrentBusiness(business);
     setDropdownOpen(false);
-    toast.info(`Cambiado a ${business.name}`);
+    window.dispatchEvent(new Event('db_updated'));
+    toast.info(`Negocio activo: ${business.name}`);
   };
 
   if (!currentBusiness) return null;
@@ -194,7 +197,7 @@ export default function Layout() {
             </div>
           )}
           {hasModule('inventory') && <NavItem to="/products" icon={Package} label={itemPlural} />}
-          {hasModule('availability') && <NavItem to="/availability" icon={Search} label="Disponibilidad Global" />}
+          {hasModule('availability') && <NavItem to="/global-stock" icon={Search} label="Disponibilidad Global" />}
           {hasModule('categories') && <NavItem to="/categories" icon={FolderTree} label="Categorías" />}
           {hasModule('brands') && <NavItem to="/brands" icon={Tag} label="Marcas" />}
         </div>
@@ -255,7 +258,7 @@ export default function Layout() {
         <nav className="flex-1 overflow-y-auto py-4 overflow-x-hidden">{renderNavLinks()}</nav>
 
         <div className="p-2.5 border-t border-white/10 space-y-1 shrink-0">
-          <NavItem to="/my-system" icon={Sliders} label="Mi Plan y Apariencia" />
+          <NavItem to="/my-plan" icon={Sliders} label="Mi Plan y Apariencia" />
           <NavItem to="/config" icon={Settings} label="Configuración" />
         </div>
       </aside>
@@ -275,7 +278,7 @@ export default function Layout() {
             </div>
             <nav className="flex-1 overflow-y-auto py-4">{renderNavLinks()}</nav>
             <div className="p-2.5 border-t border-white/10 space-y-1">
-              <NavItem to="/my-system" icon={Sliders} label="Mi Plan y Apariencia" />
+              <NavItem to="/my-plan" icon={Sliders} label="Mi Plan y Apariencia" />
               <NavItem to="/config" icon={Settings} label="Configuración" />
             </div>
           </div>

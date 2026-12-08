@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useBusinessStore } from '../../store/businessStore';
 import {
   ArrowLeft,
   Check,
@@ -75,7 +76,27 @@ interface SystemInfoResponse {
 
 export default function OwnerSystemHub({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const currentBusiness = useBusinessStore((s) => s.currentBusiness);
   const fetchMe = useAuthStore((s) => s.fetchMe);
+  const authUser = useAuthStore((s) => s.user);
+
+  const handleSmartBack = () => {
+    const returnTo = (location.state as any)?.returnTo as string | undefined;
+    if (returnTo) {
+      navigate(returnTo);
+      return;
+    }
+    if (window.history.length > 2) {
+      navigate(-1);
+      return;
+    }
+    if (currentBusiness) {
+      navigate('/');
+      return;
+    }
+    navigate(authUser?.is_superadmin ? '/superadmin' : '/businesses');
+  };
   const [data, setData] = useState<SystemInfoResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -176,7 +197,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
       {!embedded && (
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-3">
-            <button onClick={() => navigate('/businesses')} className="btn-secondary px-3 py-2">
+            <button onClick={handleSmartBack} className="btn-secondary px-3 py-2">
               <ArrowLeft size={16} /> Volver
             </button>
             <div>

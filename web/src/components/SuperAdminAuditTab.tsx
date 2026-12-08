@@ -185,7 +185,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
     <div className="space-y-4">
       {/* Estadísticas de auditoría */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-3">
+        <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
             <Activity size={20} />
           </div>
@@ -194,7 +194,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
             <p className="text-xl font-black">{stats.total_logs.toLocaleString('es-CO')}</p>
           </div>
         </div>
-        <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-3">
+        <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400">
             <LogIn size={20} />
           </div>
@@ -203,7 +203,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
             <p className="text-xl font-black text-sky-600 dark:text-sky-400">{stats.logins_today}</p>
           </div>
         </div>
-        <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-3">
+        <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
             <Edit3 size={20} />
           </div>
@@ -212,7 +212,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
             <p className="text-xl font-black text-amber-600 dark:text-amber-400">{stats.updates_today}</p>
           </div>
         </div>
-        <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-3">
+        <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400">
             <Trash2 size={20} />
           </div>
@@ -224,7 +224,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
       </div>
 
       {/* Filtros avanzados */}
-      <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+      <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
           <select
             value={ownerId}
@@ -347,7 +347,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
               setPage(0);
               fetchLogs();
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--brand-primary)] hover:brightness-110 text-white text-xs font-bold cursor-pointer"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Consultar
           </button>
@@ -361,7 +361,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
       </div>
 
       {/* Tabla de auditoría */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+      <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
         {loading ? (
           <div className="p-14 text-center text-sm text-slate-400">Cargando registros de auditoría...</div>
         ) : items.length === 0 ? (
@@ -475,7 +475,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
           onClick={() => setSelectedLog(null)}
         >
           <div
-            className="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
+            className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-start justify-between gap-4">

@@ -6,7 +6,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { toast } from 'react-toastify';
-import { Eye, EyeOff, ArrowRight, ShieldCheck, Layers, Activity } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight } from 'lucide-react';
 
 const loginSchema = z.object({
   email: z.string().email('Correo inválido'),
@@ -54,75 +54,90 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#0B0F17]">
-      {/* Panel Técnico Izquierdo */}
-      <div className="hidden lg:flex lg:col-span-7 flex-col justify-between p-14 text-slate-100 relative overflow-hidden border-r border-slate-800/80">
-        {/* Retícula arquitectónica sutil */}
+    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#090D14]">
+      {/* Panel Editorial Izquierdo — Sobrio, técnico, cero tarjetas genéricas */}
+      <div className="hidden lg:flex lg:col-span-7 flex-col justify-between p-14 xl:p-20 text-slate-100 relative overflow-hidden border-r border-slate-800/70">
+        {/* Retícula técnica ultra sutil */}
         <div
-          className="absolute inset-0 opacity-[0.06]"
+          className="absolute inset-0 opacity-[0.045]"
           style={{
             backgroundImage:
               'linear-gradient(to right, #94A3B8 1px, transparent 1px), linear-gradient(to bottom, #94A3B8 1px, transparent 1px)',
-            backgroundSize: '42px 42px',
+            backgroundSize: '48px 48px',
           }}
         />
+        {/* Haz de luz arquitectónico muy discreto */}
+        <div
+          className="absolute -bottom-40 -left-24 w-[520px] h-[520px] rounded-full opacity-[0.09] blur-3xl pointer-events-none"
+          style={{ backgroundColor: '#0F4C81' }}
+        />
 
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-md bg-[#0F4C81] border border-white/15 flex items-center justify-center font-mono-num font-semibold text-sm text-white">
+        {/* Marca superior */}
+        <div className="relative z-10 flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-md bg-[#0F4C81] border border-white/15 flex items-center justify-center font-mono-num font-semibold text-sm text-white tracking-tight">
             360
           </div>
           <div>
-            <div className="text-lg font-semibold tracking-tight leading-none">
-              360PARTES <span className="text-amber-400 font-mono-num text-xs align-middle ml-1">ERP</span>
+            <div className="text-base font-semibold tracking-tight text-white leading-none">
+              360PARTES
             </div>
-            <div className="text-xs text-slate-400 font-mono-num mt-0.5">MULTI-INVENTARIO · TIEMPO REAL</div>
+            <div className="text-[11px] text-slate-400 font-mono-num tracking-[0.14em] uppercase mt-1">
+              Sistema de Gestión Comercial
+            </div>
           </div>
         </div>
 
-        <div className="relative z-10 max-w-xl space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded border border-slate-700 bg-slate-900/80 text-xs font-mono-num text-slate-300">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            PLATAFORMA OPERATIVA MULTI-SUCURSAL
+        {/* Composición tipográfica principal */}
+        <div className="relative z-10 max-w-lg space-y-7">
+          <div className="flex items-center gap-3">
+            <span className="h-[2px] w-8 bg-amber-500" />
+            <span className="text-[11px] font-mono-num uppercase tracking-[0.2em] text-slate-400">
+              Operación Multi-Sucursal
+            </span>
           </div>
-          <h1 className="text-4xl xl:text-5xl font-semibold tracking-tight leading-[1.12] text-white">
-            Control exacto de inventario, ventas y permisos en cada sede.
+
+          <h1 className="text-4xl xl:text-[2.85rem] font-semibold tracking-[-0.03em] leading-[1.1] text-white">
+            Control preciso de tus inventarios, ventas y equipos.
           </h1>
-          <p className="text-slate-400 text-base leading-relaxed">
-            Arquitectura diseñada para operación comercial continua: lotes diferenciados, caja, créditos,
-            auditoría en vivo y copiloto inteligente.
+
+          <p className="text-[15px] text-slate-400 leading-[1.68] font-normal max-w-md">
+            Centraliza múltiples sedes en una plataforma única: trazabilidad por lotes,
+            facturación inmediata, permisos por colaborador y auditoría completa en tiempo real.
           </p>
 
-          <div className="grid grid-cols-3 gap-3 pt-4">
-            {[
-              { icon: Layers, title: 'Multi-Inventario', sub: 'Stock y lotes en vivo' },
-              { icon: ShieldCheck, title: 'Control Granular', sub: 'Módulos y permisos' },
-              { icon: Activity, title: 'Auditoría Total', sub: 'Trazabilidad exacta' },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.title}
-                  className="p-3.5 rounded-lg border border-slate-800 bg-slate-900/70 space-y-1.5"
-                >
-                  <Icon size={17} className="text-amber-400" />
-                  <div className="text-xs font-semibold text-slate-100">{item.title}</div>
-                  <div className="text-[11px] text-slate-400">{item.sub}</div>
-                </div>
-              );
-            })}
+          <div className="pt-4 border-t border-slate-800/80 grid grid-cols-3 gap-6">
+            <div>
+              <div className="text-xs font-mono-num text-amber-400 mb-1">01</div>
+              <div className="text-sm font-medium text-slate-200">Multi-Inventario</div>
+              <div className="text-xs text-slate-500 mt-0.5">Stock y lotes en vivo</div>
+            </div>
+            <div>
+              <div className="text-xs font-mono-num text-amber-400 mb-1">02</div>
+              <div className="text-sm font-medium text-slate-200">Roles a medida</div>
+              <div className="text-xs text-slate-500 mt-0.5">Permisos por acción</div>
+            </div>
+            <div>
+              <div className="text-xs font-mono-num text-amber-400 mb-1">03</div>
+              <div className="text-sm font-medium text-slate-200">Auditoría total</div>
+              <div className="text-xs text-slate-500 mt-0.5">Historial antes/después</div>
+            </div>
           </div>
         </div>
 
-        <div className="relative z-10 flex items-center justify-between text-xs font-mono-num text-slate-500 border-t border-slate-800/80 pt-5">
-          <span>360PARTES PLATFORM</span>
-          <span>WEB &amp; ANDROID SYNC</span>
+        {/* Pie técnico minimalista */}
+        <div className="relative z-10 flex items-center justify-between text-[11px] font-mono-num tracking-[0.12em] text-slate-500 border-t border-slate-800/70 pt-5 uppercase">
+          <span>360PARTES · ERP</span>
+          <span className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            Web &amp; Android Sincronizados
+          </span>
         </div>
       </div>
 
       {/* Panel Derecho de Acceso */}
-      <div className="lg:col-span-5 flex items-center justify-center p-6 sm:p-12 bg-[#F4F5F7] dark:bg-[#0F141F]">
-        <div className="w-full max-w-md space-y-7">
-          <div className="lg:hidden flex items-center gap-2.5 mb-4">
+      <div className="lg:col-span-5 flex items-center justify-center p-6 sm:p-12 bg-[#F4F5F7] dark:bg-[#0D121B]">
+        <div className="w-full max-w-[390px] space-y-7">
+          <div className="lg:hidden flex items-center gap-2.5 mb-2">
             <div className="w-9 h-9 rounded-md bg-[#0F4C81] text-white flex items-center justify-center font-mono-num font-semibold text-xs">
               360
             </div>
@@ -131,15 +146,15 @@ export default function Login() {
             </span>
           </div>
 
-          <div>
-            <div className="text-xs font-mono-num uppercase tracking-[0.14em] text-slate-500 mb-1.5">
-              Acceso autorizado
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-mono-num uppercase tracking-[0.18em] text-slate-500">
+              Acceso al sistema
             </div>
             <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
               Iniciar sesión
             </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Ingresa con tu correo corporativo y contraseña.
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Ingresa tus credenciales para continuar.
             </p>
           </div>
 
@@ -154,7 +169,7 @@ export default function Login() {
                 placeholder="usuario@empresa.com"
               />
               {errors.email && (
-                <p className="text-rose-600 text-xs mt-1">{errors.email.message}</p>
+                <p className="text-rose-500 text-xs mt-1">{errors.email.message}</p>
               )}
             </div>
 
@@ -179,23 +194,23 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
                 >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </div>
               {errors.password && (
-                <p className="text-rose-600 text-xs mt-1">{errors.password.message}</p>
+                <p className="text-rose-500 text-xs mt-1">{errors.password.message}</p>
               )}
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="btn-primary w-full py-3 mt-2"
+              className="btn-primary w-full py-2.5 mt-2"
             >
-              <span>{isSubmitting ? 'Verificando acceso...' : 'Ingresar al sistema'}</span>
-              <ArrowRight size={16} />
+              <span>{isSubmitting ? 'Verificando acceso...' : 'Ingresar'}</span>
+              <ArrowRight size={15} />
             </button>
           </form>
         </div>

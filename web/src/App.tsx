@@ -163,7 +163,7 @@ function App() {
   return (
     <BrowserRouter>
       <TenantThemeSync />
-      <ToastContainer position="top-right" autoClose={3000} />
+      <ToastContainer position="top-right" autoClose={3200} newestOnTop closeOnClick pauseOnFocusLoss={false} />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -202,7 +202,7 @@ function App() {
           </ProtectedRoute>
         } />
 
-        {/* Rutas operativas dentro de un negocio */}
+        {/* Rutas operativas dentro de un negocio (conservan sidebar y negocio activo) */}
         <Route path="/" element={<ProtectedRoute adminOnly><Layout /></ProtectedRoute>}>
           <Route path="dashboard" element={<ProtectedRoute requiredModule="dashboard"><Dashboard /></ProtectedRoute>} />
           <Route path="sales" element={<ProtectedRoute requiredModule="pos"><Sales /></ProtectedRoute>} />
@@ -211,9 +211,11 @@ function App() {
           <Route path="categories" element={<ProtectedRoute requiredModule="categories"><Categories /></ProtectedRoute>} />
           <Route path="products" element={<ProtectedRoute requiredModule="inventory"><Products /></ProtectedRoute>} />
           <Route path="inventory" element={<ProtectedRoute requiredModule="inventory"><Products /></ProtectedRoute>} />
+          <Route path="global-stock" element={<ProtectedRoute requiredModule="availability"><Availability embedded /></ProtectedRoute>} />
           <Route path="customers" element={<ProtectedRoute requiredModule="customers"><Customers /></ProtectedRoute>} />
           <Route path="returns" element={<ProtectedRoute requiredModule="returns"><Returns /></ProtectedRoute>} />
           <Route path="suppliers" element={<ProtectedRoute requiredModule="suppliers"><Suppliers /></ProtectedRoute>} />
+          <Route path="my-plan" element={<OwnerSystemHub embedded />} />
           <Route path="config" element={<Configuration />} />
 
           <Route index element={<FirstAllowedBusinessRoute />} />

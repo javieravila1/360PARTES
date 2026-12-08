@@ -601,172 +601,153 @@ export default function SuperAdmin() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-sans transition-colors">
-      {/* Header SuperAdmin */}
-      <header className="sticky top-0 z-30 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-700">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div className="min-h-screen transition-colors">
+      {/* Header SuperAdmin — Industrial Precision */}
+      <header
+        className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800"
+        style={{ backgroundColor: darkMode ? 'var(--erp-surface-dark)' : 'var(--erp-surface)' }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-fuchsia-600 text-white flex items-center justify-center shadow-lg">
-              <Shield size={22} />
+            <div
+              className="w-10 h-10 rounded-md text-white flex items-center justify-center shrink-0"
+              style={{ backgroundColor: 'var(--brand-primary)' }}
+            >
+              <Shield size={19} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="font-black text-lg tracking-tight text-slate-900 dark:text-white">
+                <h1 className="font-semibold text-base tracking-tight">
                   Control Global · SuperAdmin
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-violet-100 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border border-violet-200/70 dark:border-violet-800/60">
-                  Acceso Total SaaS
+                <span className="erp-badge bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                  Multi-Tenant
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {user?.email} · Administra dueños, negocios, personalización visual, módulos y matriz de permisos
+              <p className="text-xs text-slate-500 font-mono-num">
+                {user?.email}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={() => navigate('/availability')}
-              className="px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/50 text-xs font-bold hover:bg-emerald-600 hover:text-white transition cursor-pointer"
+              onClick={() => navigate('/availability', { state: { returnTo: '/superadmin' } })}
+              className="btn-secondary text-xs px-3 py-2"
             >
               Disponibilidad Global
             </button>
             <button
-              onClick={() => navigate('/businesses')}
-              className="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-400 border border-indigo-200/70 dark:border-indigo-800/50 text-xs font-bold hover:bg-indigo-600 hover:text-white transition cursor-pointer"
+              onClick={() => navigate('/businesses', { state: { returnTo: '/superadmin' } })}
+              className="btn-secondary text-xs px-3 py-2"
             >
               Vista Mis Negocios
             </button>
-            <button
-              onClick={fetchAll}
-              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 transition cursor-pointer"
-              title="Actualizar"
-            >
-              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+            <button onClick={fetchAll} className="btn-secondary p-2" title="Actualizar">
+              <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
             </button>
-            <button
-              onClick={() => setDarkMode(!darkMode)}
-              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 transition cursor-pointer"
-              title="Cambiar tema"
-            >
-              {darkMode ? <Sun size={16} /> : <Moon size={16} />}
+            <button onClick={() => setDarkMode(!darkMode)} className="btn-secondary p-2" title="Cambiar tema">
+              {darkMode ? <Sun size={15} /> : <Moon size={15} />}
             </button>
             <button
               onClick={() => logout().then(() => navigate('/login', { replace: true }))}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/50 text-xs font-bold hover:bg-rose-600 hover:text-white transition cursor-pointer"
+              className="btn-secondary text-xs px-3 py-2 text-rose-600 dark:text-rose-400"
             >
-              <LogOut size={15} /> Salir
+              <LogOut size={14} /> Salir
             </button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
         {/* KPIs Globales */}
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-          <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider">Dueños</span>
-              <Users size={16} className="text-indigo-500" />
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+          <div className="floating-card p-4">
+            <div className="flex items-center justify-between text-slate-500 mb-2">
+              <span className="text-[11px] font-mono-num uppercase tracking-wider">Dueños</span>
+              <Users size={15} />
             </div>
-            <p className="text-2xl font-black text-slate-900 dark:text-white">{overview?.total_owners ?? 0}</p>
-            <p className="text-[11px] text-emerald-600 font-semibold">{overview?.active_owners ?? 0} activos</p>
+            <p className="text-2xl font-semibold font-mono-num">{overview?.total_owners ?? 0}</p>
+            <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">{overview?.active_owners ?? 0} activos</p>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider">Negocios</span>
-              <Store size={16} className="text-blue-500" />
+          <div className="floating-card p-4">
+            <div className="flex items-center justify-between text-slate-500 mb-2">
+              <span className="text-[11px] font-mono-num uppercase tracking-wider">Negocios</span>
+              <Store size={15} />
             </div>
-            <p className="text-2xl font-black text-slate-900 dark:text-white">{overview?.total_businesses ?? 0}</p>
-            <p className="text-[11px] text-slate-400">Activos en plataforma</p>
+            <p className="text-2xl font-semibold font-mono-num">{overview?.total_businesses ?? 0}</p>
+            <p className="text-[11px] text-slate-500">Activos en plataforma</p>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider">Encargados</span>
-              <Shield size={16} className="text-emerald-500" />
+          <div className="floating-card p-4">
+            <div className="flex items-center justify-between text-slate-500 mb-2">
+              <span className="text-[11px] font-mono-num uppercase tracking-wider">Encargados</span>
+              <Shield size={15} />
             </div>
-            <p className="text-2xl font-black text-slate-900 dark:text-white">{overview?.total_staff ?? 0}</p>
-            <p className="text-[11px] text-slate-400">Solo consulta</p>
+            <p className="text-2xl font-semibold font-mono-num">{overview?.total_staff ?? 0}</p>
+            <p className="text-[11px] text-slate-500">Permisos parametrizados</p>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider">Productos</span>
-              <Package size={16} className="text-amber-500" />
+          <div className="floating-card p-4">
+            <div className="flex items-center justify-between text-slate-500 mb-2">
+              <span className="text-[11px] font-mono-num uppercase tracking-wider">Productos</span>
+              <Package size={15} />
             </div>
-            <p className="text-2xl font-black text-slate-900 dark:text-white">
+            <p className="text-2xl font-semibold font-mono-num">
               {(overview?.total_products ?? 0).toLocaleString('es-CO')}
             </p>
-            <p className="text-[11px] text-slate-400">Multi-inventario global</p>
+            <p className="text-[11px] text-slate-500">Multi-inventario global</p>
           </div>
 
-          <div className="col-span-2 lg:col-span-1 bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider">Ventas Globales</span>
-              <DollarSign size={16} className="text-violet-500" />
+          <div className="col-span-2 lg:col-span-1 floating-card p-4">
+            <div className="flex items-center justify-between text-slate-500 mb-2">
+              <span className="text-[11px] font-mono-num uppercase tracking-wider">Ventas Globales</span>
+              <DollarSign size={15} />
             </div>
-            <p className="text-xl font-black text-emerald-600 dark:text-emerald-400 truncate">
+            <p className="text-xl font-semibold font-mono-num text-emerald-600 dark:text-emerald-400 truncate">
               ${Number(overview?.total_sales ?? 0).toLocaleString('es-CO', { maximumFractionDigits: 0 })}
             </p>
-            <p className="text-[11px] text-slate-400">Histórico acumulado</p>
+            <p className="text-[11px] text-slate-500">Histórico acumulado</p>
           </div>
         </div>
 
         {/* Barra de pestañas + buscador + botón crear dueño */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setActiveTab('OWNERS')}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer ${
-                activeTab === 'OWNERS'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              <Users size={16} /> Dueños ({owners.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('BUSINESSES')}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer ${
-                activeTab === 'BUSINESSES'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              <Building2 size={16} /> Todos los Negocios ({allBusinesses.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('AUDIT')}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer ${
-                activeTab === 'AUDIT'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              <Activity size={16} /> Auditoría
-            </button>
-            <button
-              onClick={() => setActiveTab('AI')}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer ${
-                activeTab === 'AI'
-                  ? 'bg-amber-600 text-white shadow-sm'
-                  : 'bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              <Sparkles size={16} /> Copiloto IA (Groq)
-            </button>
+        <div className="floating-card p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { k: 'OWNERS', label: `Dueños (${owners.length})`, icon: Users },
+              { k: 'BUSINESSES', label: `Negocios (${allBusinesses.length})`, icon: Building2 },
+              { k: 'AUDIT', label: 'Auditoría', icon: Activity },
+              { k: 'AI', label: 'Copiloto IA (Groq)', icon: Sparkles },
+            ].map((t) => {
+              const Icon = t.icon;
+              const active = activeTab === t.k;
+              return (
+                <button
+                  key={t.k}
+                  onClick={() => setActiveTab(t.k as any)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs sm:text-sm font-medium transition cursor-pointer ${
+                    active
+                      ? 'text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                  style={active ? { backgroundColor: 'var(--brand-primary)' } : undefined}
+                >
+                  <Icon size={15} /> {t.label}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 flex-1 md:justify-end">
-            <div className="relative flex-1 md:max-w-xs">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <div className="flex flex-wrap items-center gap-2 flex-1 lg:justify-end">
+            <div className="relative flex-1 lg:max-w-xs">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={activeTab === 'OWNERS' ? 'Buscar dueño o marca...' : 'Buscar negocio o dueño...'}
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/60 text-sm outline-none focus:border-indigo-500"
+                className="input-field pl-9 py-2"
               />
             </div>
 
@@ -774,7 +755,7 @@ export default function SuperAdmin() {
               <select
                 value={filterOwnerId}
                 onChange={(e) => setFilterOwnerId(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/60 text-sm outline-none"
+                className="input-field w-auto py-2"
               >
                 <option value="">Todos los dueños</option>
                 {owners.map((o) => (
@@ -785,11 +766,8 @@ export default function SuperAdmin() {
               </select>
             )}
 
-            <button
-              onClick={openCreateOwner}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:opacity-95 text-white text-sm font-bold shadow-md transition cursor-pointer"
-            >
-              <Plus size={18} /> Registrar Nuevo Dueño
+            <button onClick={openCreateOwner} className="btn-primary text-xs sm:text-sm py-2">
+              <Plus size={16} /> Registrar Dueño
             </button>
           </div>
         </div>
@@ -881,7 +859,7 @@ export default function SuperAdmin() {
             </div>
           </div>
         ) : loading ? (
-          <div className="bg-white dark:bg-slate-800 rounded-2xl p-16 text-center text-slate-400 border border-slate-200 dark:border-slate-700">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-2xl p-16 text-center text-slate-400 border border-slate-200 dark:border-slate-700">
             Cargando información de plataforma...
           </div>
         ) : activeTab === 'OWNERS' ? (
@@ -895,7 +873,7 @@ export default function SuperAdmin() {
               return (
                 <div
                   key={owner.id}
-                  className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 flex flex-col justify-between gap-4"
+                  className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 flex flex-col justify-between gap-4"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3.5 min-w-0">
@@ -938,7 +916,7 @@ export default function SuperAdmin() {
 
                     <button
                       onClick={() => openEditOwner(owner, 'ACCOUNT')}
-                      className="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-indigo-600 hover:text-white transition cursor-pointer flex-shrink-0"
+                      className="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-[var(--brand-primary)] hover:text-white transition cursor-pointer flex-shrink-0"
                       title="Configurar dueño"
                     >
                       <Settings2 size={17} />
@@ -996,7 +974,7 @@ export default function SuperAdmin() {
                           <button
                             key={b.id}
                             onClick={() => enterBusiness(b)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700/70 hover:bg-indigo-600 hover:text-white text-xs font-semibold transition cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700/70 hover:bg-[var(--brand-primary)] hover:text-white text-xs font-semibold transition cursor-pointer"
                             title="Entrar a administrar este negocio como SuperAdmin"
                           >
                             <Store size={11} />
@@ -1035,7 +1013,7 @@ export default function SuperAdmin() {
           </div>
         ) : (
           /* CONTENIDO TAB TODOS LOS NEGOCIOS */
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700">
@@ -1073,7 +1051,7 @@ export default function SuperAdmin() {
                       <td className="px-5 py-3.5 text-right">
                         <button
                           onClick={() => enterBusiness(b)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--brand-primary)] hover:brightness-110 text-white text-xs font-bold transition cursor-pointer"
                         >
                           Administrar <ArrowUpRight size={14} />
                         </button>
@@ -1094,7 +1072,7 @@ export default function SuperAdmin() {
           onClick={() => setShowOwnerModal(false)}
         >
           <div
-            className="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden"
+            className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header Modal */}
@@ -1134,8 +1112,8 @@ export default function SuperAdmin() {
                     onClick={() => setModalTab(t.id as any)}
                     className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                       active
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                        ? 'bg-[var(--brand-primary)] text-white shadow-sm'
+                        : 'bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
                     }`}
                   >
                     <Icon size={14} /> {t.label}
@@ -1241,7 +1219,7 @@ export default function SuperAdmin() {
                             value={ownerForm.initial_business_name}
                             onChange={(e) => setOwnerForm({ ...ownerForm, initial_business_name: e.target.value })}
                             placeholder="Ej. Sede Principal"
-                            className="w-full rounded-xl border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800 p-2.5 text-sm outline-none"
+                            className="w-full rounded-xl border border-indigo-200 dark:border-indigo-700 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-2.5 text-sm outline-none"
                           />
                         </div>
                         <div>
@@ -1249,7 +1227,7 @@ export default function SuperAdmin() {
                           <input
                             value={ownerForm.initial_business_currency}
                             onChange={(e) => setOwnerForm({ ...ownerForm, initial_business_currency: e.target.value })}
-                            className="w-full rounded-xl border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800 p-2.5 text-sm outline-none"
+                            className="w-full rounded-xl border border-indigo-200 dark:border-indigo-700 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-2.5 text-sm outline-none"
                           />
                         </div>
                       </div>
@@ -1650,7 +1628,7 @@ export default function SuperAdmin() {
                           </p>
                         </div>
                         {ownerForm.ai_subscription.expires_at && (
-                          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] border border-slate-200 dark:border-slate-700">
                             Vence: {new Date(ownerForm.ai_subscription.expires_at).toLocaleDateString('es-CO')}
                           </span>
                         )}
@@ -1699,7 +1677,7 @@ export default function SuperAdmin() {
                                 className={`flex-1 py-2 rounded-lg text-xs font-bold border transition ${
                                   ownerForm.ai_subscription.months_to_add === m
                                     ? 'bg-amber-600 text-white border-amber-600'
-                                    : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600'
+                                    : 'bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] border-slate-300 dark:border-slate-600'
                                 }`}
                               >
                                 +{m}m
@@ -1912,7 +1890,7 @@ export default function SuperAdmin() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md disabled:opacity-50 cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-[var(--brand-primary)] hover:brightness-110 text-white text-xs font-bold shadow-md disabled:opacity-50 cursor-pointer"
                   >
                     {saving ? 'Guardando...' : editingOwner ? 'Guardar Configuración' : 'Registrar Dueño'}
                   </button>
@@ -1930,7 +1908,7 @@ export default function SuperAdmin() {
           onClick={() => setBizTargetOwner(null)}
         >
           <div
-            className="bg-white dark:bg-slate-800 rounded-3xl p-6 w-full max-w-md border border-slate-200 dark:border-slate-700 shadow-2xl"
+            className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-xl p-6 w-full max-w-md border border-slate-200 dark:border-slate-700 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-lg font-bold mb-1">Nuevo Negocio para {bizTargetOwner.first_name}</h3>
@@ -1965,7 +1943,7 @@ export default function SuperAdmin() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold"
+                  className="px-5 py-2 rounded-xl bg-[var(--brand-primary)] text-white text-xs font-bold"
                 >
                   {saving ? 'Creando...' : 'Crear Negocio'}
                 </button>

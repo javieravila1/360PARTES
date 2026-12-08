@@ -22,6 +22,7 @@ import app.infrastructure.database.models.debt
 import app.infrastructure.database.models.tenant_config
 import app.infrastructure.database.models.staff_config
 import app.infrastructure.database.models.system_setting
+import app.infrastructure.database.models.ai_memory
 
 from contextlib import asynccontextmanager
 from sqlalchemy import text

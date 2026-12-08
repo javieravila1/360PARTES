@@ -60,7 +60,7 @@ export default function ResetPassword() {
         style={{ backgroundImage: "url('/login-bg.jpg')" }}
       ></div>
       <div className="absolute inset-0 bg-slate-900/80 backdrop-blur-sm"></div>
-      <div className="absolute inset-0 bg-gradient-to-r from-indigo-900/60 to-slate-900/90 mix-blend-multiply"></div>
+      <div className="absolute inset-0 bg-[#090D14]/90"></div>
 
       <div className="relative z-10 w-full flex flex-col lg:flex-row">
         <div className="hidden lg:flex w-1/2 flex-col justify-center px-20 text-white">
@@ -79,7 +79,7 @@ export default function ResetPassword() {
         </div>
 
         <div className="w-full lg:w-1/2 flex items-center justify-center p-8">
-          <div className="w-full max-w-md bg-white dark:bg-slate-800 p-10 rounded-3xl shadow-2xl shadow-black/40 border border-slate-100/10 dark:border-slate-700/50 backdrop-blur-xl">
+          <div className="w-full max-w-md bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-10 rounded-xl shadow-2xl shadow-black/40 border border-slate-100/10 dark:border-slate-700/50 backdrop-blur-xl">
             <div className="text-center mb-8">
               <h2 className="text-2xl font-semibold text-slate-800 dark:text-white tracking-tight">Cambiar Contraseña</h2>
               <p className="text-slate-500 dark:text-slate-400 mt-2 text-sm font-medium">Ingresa el PIN recibido en tu correo</p>
@@ -150,7 +150,7 @@ export default function ResetPassword() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full bg-indigo-600 text-white rounded-2xl py-3.5 font-semibold shadow-md hover:bg-indigo-700 hover:shadow-lg hover:-translate-y-0.5 transition-all disabled:opacity-50 mt-4"
+                className="w-full bg-[var(--brand-primary)] text-white rounded-2xl py-3.5 font-semibold shadow-md hover:bg-indigo-700 hover:shadow-lg hover:-translate-y-0.5 transition-all disabled:opacity-50 mt-4"
               >
                 {isSubmitting ? 'Cambiando...' : 'Cambiar Contraseña'}
               </button>

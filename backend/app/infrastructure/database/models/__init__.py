@@ -18,6 +18,7 @@ from app.infrastructure.database.models.audit import AuditLog
 from app.infrastructure.database.models.tenant_config import TenantConfig
 from app.infrastructure.database.models.staff_config import StaffConfig
 from app.infrastructure.database.models.system_setting import SystemSetting
+from app.infrastructure.database.models.ai_memory import AIMemory
 
 __all__ = [
     "Base", "BaseModel", "User", "UserRoleGlobal",
@@ -26,5 +27,5 @@ __all__ = [
     "InventoryMovement", "ProductBatch", "Customer", "Supplier",
     "Sale", "SaleDetail", "Purchase", "PurchaseDetail",
     "AccountPayable", "Payment", "Debt", "DebtPayment", "Expense",
-    "CashSession", "AuditLog", "TenantConfig", "StaffConfig", "SystemSetting"
+    "CashSession", "AuditLog", "TenantConfig", "StaffConfig", "SystemSetting", "AIMemory"
 ]
