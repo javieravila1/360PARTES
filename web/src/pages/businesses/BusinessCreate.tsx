@@ -7,6 +7,7 @@ import apiClient from '../../api/client';
 import { toast } from 'react-toastify';
 import { ArrowLeft } from 'lucide-react';
 import { useBusinessStore } from '../../store/businessStore';
+import { SearchableSelect } from '../../components/SearchableSelect';
 
 const schema = z.object({
   name: z.string().min(2, 'Obligatorio'),
@@ -23,12 +24,13 @@ export default function BusinessCreate() {
   const setCurrentBusiness = useBusinessStore((state) => state.setCurrentBusiness);
   const [loading, setLoading] = useState(false);
 
-  const { register, handleSubmit, formState: { errors } } = useForm<FormValues>({
+  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       currency: 'COP'
     }
   });
+  const currencyValue = watch('currency');
 
   const onSubmit = async (data: FormValues) => {
     setLoading(true);
@@ -125,14 +127,20 @@ export default function BusinessCreate() {
               </div>
 
               <div>
-                <select
-                  {...register('currency')}
-                  className="block w-full rounded-2xl border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 bg-white/50 dark:bg-slate-900/50 dark:text-white p-3.5 text-sm transition-all outline-none"
-                >
-                  <option value="COP">Pesos Colombianos (COP)</option>
-                  <option value="USD">Dólares (USD)</option>
-                  <option value="MXN">Pesos Mexicanos (MXN)</option>
-                </select>
+                <SearchableSelect
+                  value={currencyValue}
+                  onChange={(v) => setValue('currency', v)}
+                  allowClear={false}
+                  searchPlaceholder="Buscar moneda..."
+                  options={[
+                    { value: 'COP', label: 'Pesos Colombianos (COP)' },
+                    { value: 'USD', label: 'Dólares (USD)' },
+                    { value: 'MXN', label: 'Pesos Mexicanos (MXN)' },
+                    { value: 'PEN', label: 'Soles Peruanos (PEN)' },
+                    { value: 'CLP', label: 'Pesos Chilenos (CLP)' },
+                    { value: 'EUR', label: 'Euros (EUR)' },
+                  ]}
+                />
               </div>
 
               <button

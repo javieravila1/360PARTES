@@ -1,10 +1,19 @@
 
 import { useState, useEffect } from 'react';
 import apiClient from '../../api/client';
-import { PackagePlus, Receipt, AlertCircle, CheckCircle2, DollarSign, Calendar, List, Pencil, Trash2, AlertTriangle, X } from 'lucide-react';
+import { PackagePlus, Receipt, AlertCircle, CheckCircle2, DollarSign, Calendar, List, Pencil, Trash2, AlertTriangle } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useBusinessStore } from '../../store/businessStore';
 import { ExcelActions } from '../../components/ExcelActions';
+import { SideDrawer } from '../../components/SideDrawer';
+import { SearchableSelect } from '../../components/SearchableSelect';
+
+const EXPENSE_CATEGORY_OPTIONS = [
+  { value: 'SERVICIOS', label: 'Servicios (Luz, Agua, Internet)' },
+  { value: 'NOMINA', label: 'Nómina / Empleados' },
+  { value: 'ARRIENDO', label: 'Arriendo' },
+  { value: 'OTROS', label: 'Otros Gastos' },
+];
 
 export default function Purchases() {
   const { currentBusiness } = useBusinessStore();
@@ -262,12 +271,13 @@ export default function Purchases() {
               </div>
               <div>
                 <label className="label-field">Categoría</label>
-                <select value={expenseForm.category} onChange={e => setExpenseForm({ ...expenseForm, category: e.target.value })} className="input-field">
-                  <option value="SERVICIOS">Servicios (Luz, Agua, Internet)</option>
-                  <option value="NOMINA">Nómina / Empleados</option>
-                  <option value="ARRIENDO">Arriendo</option>
-                  <option value="OTROS">Otros Gastos</option>
-                </select>
+                <SearchableSelect
+                  value={expenseForm.category}
+                  onChange={v => setExpenseForm({ ...expenseForm, category: v })}
+                  options={EXPENSE_CATEGORY_OPTIONS}
+                  allowClear={false}
+                  searchPlaceholder="Buscar categoría..."
+                />
               </div>
               <div>
                 <label className="label-field">Descripción</label>
@@ -358,11 +368,15 @@ export default function Purchases() {
             </h2>
             <form onSubmit={handleCreateDebt} className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
               <div>
-                <label className="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Proveedor</label>
-                <select value={debtForm.supplier_id} onChange={e => setDebtForm({ ...debtForm, supplier_id: e.target.value })} className="w-full border dark:border-slate-600 bg-slate-50 dark:bg-slate-700 rounded-xl p-3 text-sm dark:text-white outline-none">
-                  <option value="">Seleccione...</option>
-                  {suppliers.map(s => <option key={s.id} value={s.id}>{s.company_name}</option>)}
-                </select>
+                <label className="label-field">Proveedor</label>
+                <SearchableSelect
+                  value={debtForm.supplier_id}
+                  onChange={v => setDebtForm({ ...debtForm, supplier_id: v })}
+                  options={suppliers.map(s => ({ value: s.id, label: s.company_name, sublabel: s.document_id || s.phone }))}
+                  placeholder="Seleccione proveedor..."
+                  searchPlaceholder="Buscar proveedor..."
+                  allowClear={false}
+                />
               </div>
               <div>
                 <label className="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Monto Total</label>
@@ -523,255 +537,274 @@ export default function Purchases() {
         </div>
       )}
 
-      {/* Modal para Abonar */}
-      {paymentModal.isOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-sm transition-colors">
-            <h2 className="text-xl font-bold mb-1 text-slate-800 dark:text-white">Abonar a Crédito</h2>
-            <p className="text-xs font-semibold text-slate-500 mb-6">{paymentModal.debt?.contact_name}</p>
-
-            <div className="bg-slate-50 dark:bg-slate-900 p-4 rounded-xl mb-6">
-              <div className="flex justify-between text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                <span>Resta por pagar:</span>
-                <span className="font-black text-rose-500">${paymentModal.debt?.balance.toLocaleString()}</span>
-              </div>
-            </div>
-
-            <form onSubmit={handleAddPayment} className="space-y-4">
-              <div>
-                <label className="block text-sm font-semibold mb-1 text-slate-700 dark:text-slate-200 dark:text-slate-300">Fecha del Abono</label>
-                <input
-                  type="date"
-                  value={paymentModal.date}
-                  onChange={e => setPaymentModal({ ...paymentModal, date: e.target.value })}
-                  className="w-full border dark:border-slate-600 bg-white dark:bg-slate-700 rounded-xl p-3 font-bold dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold mb-1 text-slate-700 dark:text-slate-200 dark:text-slate-300">Cantidad a abonar</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={!paymentModal.amount ? '' : Number(paymentModal.amount).toLocaleString('es-CO')}
-                  onChange={e => { const val = e.target.value.replace(/\D/g, ''); setPaymentModal({ ...paymentModal, amount: val }); }}
-                  className="w-full border dark:border-slate-600 bg-white dark:bg-slate-700 rounded-xl p-3 text-lg font-bold text-center dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
-                  placeholder="0"
-                  required
-                />
-              </div>
-              <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-200 dark:border-slate-700">
-                <button type="button" onClick={() => setPaymentModal({ isOpen: false, debt: null, amount: '', date: '' })} className="px-4 py-2 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 rounded-lg font-bold">Cancelar</button>
-                <button type="submit" className="px-4 py-2 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-700 shadow-md">Abonar</button>
-              </div>
-            </form>
+      {/* Drawer para Abonar */}
+      <SideDrawer
+        open={paymentModal.isOpen}
+        onClose={() => setPaymentModal({ isOpen: false, debt: null, amount: '', date: '' })}
+        title="Abonar a Crédito"
+        subtitle={paymentModal.debt?.contact_name}
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <button type="button" onClick={() => setPaymentModal({ isOpen: false, debt: null, amount: '', date: '' })} className="btn-secondary">Cancelar</button>
+            <button type="submit" form="debt-payment-form" className="px-4 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition cursor-pointer">Registrar Abono</button>
           </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200/70 dark:border-slate-800 flex justify-between items-center text-sm">
+            <span className="text-slate-500">Resta por pagar</span>
+            <span className="font-mono-num font-bold text-rose-500 text-base">${paymentModal.debt?.balance.toLocaleString()}</span>
+          </div>
+
+          <form id="debt-payment-form" onSubmit={handleAddPayment} className="space-y-4">
+            <div>
+              <label className="label-field">Fecha del Abono</label>
+              <input
+                type="date"
+                value={paymentModal.date}
+                onChange={e => setPaymentModal({ ...paymentModal, date: e.target.value })}
+                className="input-field font-mono-num"
+                required
+              />
+            </div>
+            <div>
+              <label className="label-field">Cantidad a abonar ($)</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={!paymentModal.amount ? '' : Number(paymentModal.amount).toLocaleString('es-CO')}
+                onChange={e => { const val = e.target.value.replace(/\D/g, ''); setPaymentModal({ ...paymentModal, amount: val }); }}
+                className="input-field text-lg font-mono-num font-bold text-center py-3"
+                placeholder="0"
+                required
+              />
+            </div>
+          </form>
         </div>
-      )}
+      </SideDrawer>
 
-      {/* Modal de Detalles de Abonos */}
-      {detailsModal.isOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-md transition-colors">
-            <h2 className="text-xl font-bold mb-1 text-slate-800 dark:text-white">Detalle de Abonos</h2>
-            <p className="text-xs font-semibold text-slate-500 mb-6">{detailsModal.debt?.contact_name} - {detailsModal.debt?.concept}</p>
-
-            <div className="max-h-80 overflow-y-auto pr-2 space-y-3">
-              {!detailsModal.debt?.payments || detailsModal.debt.payments.length === 0 ? (
-                <p className="text-center text-slate-400 text-sm py-8">Aún no se han registrado abonos</p>
-              ) : (
-                detailsModal.debt.payments.map((p: any, i: number) => (
-                  <div key={i} className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-700/50 rounded-xl border border-slate-100 dark:border-slate-600">
-                    <div className="flex items-center gap-3">
-                      <div className="bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 p-2 rounded-lg">
-                        <CheckCircle2 size={18} />
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold text-slate-800 dark:text-white">Abono {i + 1}</p>
-                        <p className="text-xs text-slate-500">{p.payment_date}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-lg font-black text-emerald-600">${p.amount.toLocaleString()}</p>
-                    </div>
+      {/* Drawer de Detalles de Abonos */}
+      <SideDrawer
+        open={detailsModal.isOpen}
+        onClose={() => setDetailsModal({ isOpen: false, debt: null })}
+        title="Detalle de Abonos"
+        subtitle={detailsModal.debt ? `${detailsModal.debt.contact_name} · ${detailsModal.debt.concept}` : undefined}
+        size="md"
+        footer={
+          <div className="flex justify-end">
+            <button onClick={() => setDetailsModal({ isOpen: false, debt: null })} className="btn-secondary">Cerrar</button>
+          </div>
+        }
+      >
+        <div className="space-y-2.5">
+          {!detailsModal.debt?.payments || detailsModal.debt.payments.length === 0 ? (
+            <p className="text-center text-slate-400 text-sm py-10">Aún no se han registrado abonos</p>
+          ) : (
+            detailsModal.debt.payments.map((p: any, i: number) => (
+              <div key={i} className="flex justify-between items-center p-3.5 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200/70 dark:border-slate-800">
+                <div className="flex items-center gap-3">
+                  <div className="bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 p-2 rounded-lg">
+                    <CheckCircle2 size={17} />
                   </div>
-                ))
-              )}
-            </div>
-
-            <div className="flex justify-end mt-6 pt-4 border-t border-slate-200 dark:border-slate-700">
-              <button onClick={() => setDetailsModal({ isOpen: false, debt: null })} className="px-6 py-2 bg-slate-800 dark:bg-slate-600 text-white font-bold rounded-xl hover:bg-slate-700 transition">Cerrar</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Confirmación de Gasto */}
-      {showConfirmExpenseModal && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-md transition-colors">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="p-3 bg-amber-100 dark:bg-amber-900/30 text-amber-600 rounded-xl">
-                <AlertTriangle size={24} />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-slate-800 dark:text-white">Confirmar Registro de Gasto</h2>
-                <p className="text-xs text-slate-500">Verifica los datos antes de registrar el gasto</p>
-              </div>
-            </div>
-            <div className="bg-slate-50 dark:bg-slate-900 p-4 rounded-2xl mb-6 space-y-2.5 border border-slate-100 dark:border-slate-700 text-sm">
-              <div className="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-800">
-                <span className="text-slate-500 font-medium">Monto del Gasto:</span>
-                <span className="font-black text-rose-500 text-lg">${Number(expenseForm.amount).toLocaleString()}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Categoría:</span>
-                <span className="font-bold text-slate-700 dark:text-slate-200">{expenseForm.category}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Descripción:</span>
-                <span className="font-medium text-slate-700 dark:text-slate-200 text-right max-w-[200px] truncate">{expenseForm.description}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Fecha:</span>
-                <span className="font-medium text-slate-700 dark:text-slate-200">{expenseForm.expense_date}</span>
-              </div>
-            </div>
-            <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-              <button type="button" onClick={() => setShowConfirmExpenseModal(false)} className="px-4 py-2 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 rounded-xl font-bold">Cancelar</button>
-              <button type="button" onClick={executeCreateExpense} className="px-5 py-2.5 bg-[var(--brand-primary)] text-white font-bold rounded-xl hover:bg-blue-700 shadow-md">Confirmar y Guardar</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Editar Gasto */}
-      {editingExpense && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-md transition-colors">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-slate-800 dark:text-white">Editar Gasto</h2>
-              <button onClick={() => setEditingExpense(null)} className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400"><X size={20} /></button>
-            </div>
-            <form onSubmit={handleUpdateExpense} className="space-y-4">
-              <div>
-                <label className="block text-sm font-semibold mb-1 text-slate-700 dark:text-slate-300">Fecha</label>
-                <input type="date" value={editingExpense.expense_date} onChange={e => setEditingExpense({ ...editingExpense, expense_date: e.target.value })} className="w-full border dark:border-slate-600 bg-transparent rounded-xl p-3 dark:text-white outline-none focus:border-blue-500" required />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold mb-1 text-slate-700 dark:text-slate-300">Monto</label>
-                <input
-                  type="number"
-                  step="any"
-                  value={editingExpense.amount}
-                  onChange={e => setEditingExpense({ ...editingExpense, amount: e.target.value })}
-                  className="w-full border dark:border-slate-600 bg-transparent rounded-xl p-3 dark:text-white outline-none focus:border-blue-500"
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold mb-1 text-slate-700 dark:text-slate-300">Categoría</label>
-                <select value={editingExpense.category} onChange={e => setEditingExpense({ ...editingExpense, category: e.target.value })} className="w-full border dark:border-slate-600 bg-transparent rounded-xl p-3 dark:text-white outline-none focus:border-blue-500">
-                  <option value="SERVICIOS">Servicios (Luz, Agua, Internet)</option>
-                  <option value="NOMINA">Nómina / Empleados</option>
-                  <option value="ARRIENDO">Arriendo</option>
-                  <option value="OTROS">Otros Gastos</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold mb-1 text-slate-700 dark:text-slate-300">Descripción</label>
-                <input type="text" value={editingExpense.description} onChange={e => setEditingExpense({ ...editingExpense, description: e.target.value })} className="w-full border dark:border-slate-600 bg-transparent rounded-xl p-3 dark:text-white outline-none focus:border-blue-500" required />
-              </div>
-              <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-                <button type="button" onClick={() => setEditingExpense(null)} className="px-4 py-2 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 rounded-xl font-bold">Cancelar</button>
-                <button type="submit" className="px-5 py-2.5 bg-[var(--brand-primary)] text-white font-bold rounded-xl hover:bg-blue-700 shadow-md">Guardar Cambios</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Eliminar Gasto */}
-      {deletingExpense && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-sm transition-colors text-center">
-            <div className="mx-auto w-12 h-12 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-2xl flex items-center justify-center mb-4">
-              <Trash2 size={24} />
-            </div>
-            <h2 className="text-xl font-bold text-slate-800 dark:text-white mb-2">¿Eliminar Gasto?</h2>
-            <p className="text-sm text-slate-500 mb-6">
-              Se eliminará el gasto de <strong className="text-slate-700 dark:text-slate-300">{deletingExpense.description}</strong> por valor de <strong className="text-rose-500">${Number(deletingExpense.amount).toLocaleString()}</strong>.
-            </p>
-            <div className="flex justify-center gap-3">
-              <button type="button" onClick={() => setDeletingExpense(null)} className="px-4 py-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 rounded-xl font-bold">Cancelar</button>
-              <button type="button" onClick={handleDeleteExpense} className="px-5 py-2.5 bg-rose-600 text-white font-bold rounded-xl hover:bg-rose-700 shadow-md">Sí, Eliminar</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Editar Crédito */}
-      {editingDebt && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-md transition-colors">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-slate-800 dark:text-white">Editar Crédito a Proveedor</h2>
-              <button onClick={() => setEditingDebt(null)} className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400"><X size={20} /></button>
-            </div>
-            <form onSubmit={handleUpdateDebt} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Proveedor / Contacto</label>
-                <input type="text" value={editingDebt.contact_name} onChange={e => setEditingDebt({ ...editingDebt, contact_name: e.target.value })} className="w-full border dark:border-slate-600 bg-slate-50 dark:bg-slate-700 rounded-xl p-3 text-sm dark:text-white outline-none" required />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Concepto</label>
-                <input type="text" value={editingDebt.concept} onChange={e => setEditingDebt({ ...editingDebt, concept: e.target.value })} className="w-full border dark:border-slate-600 bg-slate-50 dark:bg-slate-700 rounded-xl p-3 text-sm dark:text-white outline-none" required />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Monto Total</label>
-                <input type="number" step="any" value={editingDebt.total_amount} onChange={e => setEditingDebt({ ...editingDebt, total_amount: e.target.value })} className="w-full border dark:border-slate-600 bg-slate-50 dark:bg-slate-700 rounded-xl p-3 text-sm dark:text-white outline-none" required />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Fecha de Crédito</label>
-                  <input type="date" value={editingDebt.credit_date} onChange={e => setEditingDebt({ ...editingDebt, credit_date: e.target.value })} className="w-full border dark:border-slate-600 bg-slate-50 dark:bg-slate-700 rounded-xl p-3 text-sm dark:text-white outline-none" />
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800 dark:text-white">Abono #{i + 1}</p>
+                    <p className="text-xs font-mono-num text-slate-500">{p.payment_date}</p>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Fecha Límite</label>
-                  <input type="date" value={editingDebt.due_date} onChange={e => setEditingDebt({ ...editingDebt, due_date: e.target.value })} className="w-full border dark:border-slate-600 bg-slate-50 dark:bg-slate-700 rounded-xl p-3 text-sm dark:text-white outline-none" />
-                </div>
+                <p className="text-base font-mono-num font-bold text-emerald-600 dark:text-emerald-400">${p.amount.toLocaleString()}</p>
+              </div>
+            ))
+          )}
+        </div>
+      </SideDrawer>
+
+      {/* Drawer Confirmación de Gasto */}
+      <SideDrawer
+        open={showConfirmExpenseModal}
+        onClose={() => setShowConfirmExpenseModal(false)}
+        title="Confirmar Registro de Gasto"
+        subtitle="Verifica los datos antes de contabilizar este egreso"
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <button type="button" onClick={() => setShowConfirmExpenseModal(false)} className="btn-secondary">Cancelar</button>
+            <button type="button" onClick={executeCreateExpense} className="btn-primary">Confirmar y Guardar</button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25">
+            <AlertTriangle size={18} className="text-amber-500 shrink-0 mt-0.5" />
+            <p className="text-xs text-slate-600 dark:text-slate-300">Este gasto impactará el balance neto y los gastos totales del negocio.</p>
+          </div>
+          <div className="bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl space-y-2.5 border border-slate-200/70 dark:border-slate-800 text-sm">
+            <div className="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-800">
+              <span className="text-slate-500">Monto del Gasto</span>
+              <span className="font-mono-num font-bold text-rose-500 text-lg">${Number(expenseForm.amount).toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Categoría</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-100">{expenseForm.category}</span>
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="text-slate-500 shrink-0">Descripción</span>
+              <span className="font-medium text-slate-700 dark:text-slate-200 text-right">{expenseForm.description}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Fecha</span>
+              <span className="font-mono-num text-slate-700 dark:text-slate-200">{expenseForm.expense_date}</span>
+            </div>
+          </div>
+        </div>
+      </SideDrawer>
+
+      {/* Drawer Editar Gasto */}
+      <SideDrawer
+        open={!!editingExpense}
+        onClose={() => setEditingExpense(null)}
+        title="Editar Gasto"
+        subtitle="Modifica la fecha, categoría, descripción o monto del gasto"
+        size="md"
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <button type="button" onClick={() => setEditingExpense(null)} className="btn-secondary">Cancelar</button>
+            <button type="submit" form="edit-expense-form" className="btn-primary">Guardar Cambios</button>
+          </div>
+        }
+      >
+        {editingExpense && (
+          <form id="edit-expense-form" onSubmit={handleUpdateExpense} className="space-y-4">
+            <div>
+              <label className="label-field">Fecha</label>
+              <input type="date" value={editingExpense.expense_date} onChange={e => setEditingExpense({ ...editingExpense, expense_date: e.target.value })} className="input-field font-mono-num" required />
+            </div>
+            <div>
+              <label className="label-field">Monto</label>
+              <input
+                type="number"
+                step="any"
+                value={editingExpense.amount}
+                onChange={e => setEditingExpense({ ...editingExpense, amount: e.target.value })}
+                className="input-field font-mono-num"
+                required
+              />
+            </div>
+            <div>
+              <label className="label-field">Categoría</label>
+              <SearchableSelect
+                value={editingExpense.category}
+                onChange={v => setEditingExpense({ ...editingExpense, category: v })}
+                options={EXPENSE_CATEGORY_OPTIONS}
+                allowClear={false}
+                searchPlaceholder="Buscar categoría..."
+              />
+            </div>
+            <div>
+              <label className="label-field">Descripción</label>
+              <input type="text" value={editingExpense.description} onChange={e => setEditingExpense({ ...editingExpense, description: e.target.value })} className="input-field" required />
+            </div>
+          </form>
+        )}
+      </SideDrawer>
+
+      {/* Drawer Eliminar Gasto */}
+      <SideDrawer
+        open={!!deletingExpense}
+        onClose={() => setDeletingExpense(null)}
+        title="Eliminar Gasto"
+        subtitle="Confirmación de eliminación permanente"
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <button type="button" onClick={() => setDeletingExpense(null)} className="btn-secondary">Cancelar</button>
+            <button type="button" onClick={handleDeleteExpense} className="px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium transition cursor-pointer">Sí, Eliminar</button>
+          </div>
+        }
+      >
+        {deletingExpense && (
+          <div className="flex items-start gap-3 p-4 rounded-xl bg-rose-500/10 border border-rose-500/25">
+            <div className="w-10 h-10 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <Trash2 size={20} />
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Se eliminará el gasto <strong className="text-slate-900 dark:text-white">{deletingExpense.description}</strong> por valor de <strong className="font-mono-num text-rose-500">${Number(deletingExpense.amount).toLocaleString()}</strong>.
+            </p>
+          </div>
+        )}
+      </SideDrawer>
+
+      {/* Drawer Editar Crédito */}
+      <SideDrawer
+        open={!!editingDebt}
+        onClose={() => setEditingDebt(null)}
+        title="Editar Crédito a Proveedor"
+        subtitle="Actualiza proveedor, concepto, monto o fechas de vencimiento"
+        size="md"
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <button type="button" onClick={() => setEditingDebt(null)} className="btn-secondary">Cancelar</button>
+            <button type="submit" form="edit-debt-form" className="btn-primary">Guardar Cambios</button>
+          </div>
+        }
+      >
+        {editingDebt && (
+          <form id="edit-debt-form" onSubmit={handleUpdateDebt} className="space-y-4">
+            <div>
+              <label className="label-field">Proveedor / Contacto</label>
+              <input type="text" value={editingDebt.contact_name} onChange={e => setEditingDebt({ ...editingDebt, contact_name: e.target.value })} className="input-field" required />
+            </div>
+            <div>
+              <label className="label-field">Concepto</label>
+              <input type="text" value={editingDebt.concept} onChange={e => setEditingDebt({ ...editingDebt, concept: e.target.value })} className="input-field" required />
+            </div>
+            <div>
+              <label className="label-field">Monto Total</label>
+              <input type="number" step="any" value={editingDebt.total_amount} onChange={e => setEditingDebt({ ...editingDebt, total_amount: e.target.value })} className="input-field font-mono-num" required />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label-field">Fecha de Crédito</label>
+                <input type="date" value={editingDebt.credit_date} onChange={e => setEditingDebt({ ...editingDebt, credit_date: e.target.value })} className="input-field font-mono-num" />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Notas (Opcional)</label>
-                <textarea value={editingDebt.notes} onChange={e => setEditingDebt({ ...editingDebt, notes: e.target.value })} rows={2} className="w-full border dark:border-slate-600 bg-slate-50 dark:bg-slate-700 rounded-xl p-3 text-sm dark:text-white outline-none" />
+                <label className="label-field">Fecha Límite</label>
+                <input type="date" value={editingDebt.due_date} onChange={e => setEditingDebt({ ...editingDebt, due_date: e.target.value })} className="input-field font-mono-num" />
               </div>
-              <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-                <button type="button" onClick={() => setEditingDebt(null)} className="px-4 py-2 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 rounded-xl font-bold">Cancelar</button>
-                <button type="submit" className="px-5 py-2.5 bg-[var(--brand-primary)] text-white font-bold rounded-xl hover:bg-indigo-700 shadow-md">Guardar Cambios</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            </div>
+            <div>
+              <label className="label-field">Notas (Opcional)</label>
+              <textarea value={editingDebt.notes} onChange={e => setEditingDebt({ ...editingDebt, notes: e.target.value })} rows={3} className="input-field" />
+            </div>
+          </form>
+        )}
+      </SideDrawer>
 
-      {/* Modal Eliminar Crédito */}
-      {deletingDebt && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-sm transition-colors text-center">
-            <div className="mx-auto w-12 h-12 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-2xl flex items-center justify-center mb-4">
-              <Trash2 size={24} />
-            </div>
-            <h2 className="text-xl font-bold text-slate-800 dark:text-white mb-2">¿Eliminar Crédito?</h2>
-            <p className="text-sm text-slate-500 mb-6">
-              Se eliminará el crédito de <strong className="text-slate-700 dark:text-slate-300">{deletingDebt.contact_name}</strong> por valor de <strong className="text-rose-500">${Number(deletingDebt.total_amount).toLocaleString()}</strong> y sus abonos asociados.
-            </p>
-            <div className="flex justify-center gap-3">
-              <button type="button" onClick={() => setDeletingDebt(null)} className="px-4 py-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 rounded-xl font-bold">Cancelar</button>
-              <button type="button" onClick={handleDeleteDebt} className="px-5 py-2.5 bg-rose-600 text-white font-bold rounded-xl hover:bg-rose-700 shadow-md">Sí, Eliminar</button>
-            </div>
+      {/* Drawer Eliminar Crédito */}
+      <SideDrawer
+        open={!!deletingDebt}
+        onClose={() => setDeletingDebt(null)}
+        title="Eliminar Crédito"
+        subtitle="Confirmación de eliminación permanente"
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <button type="button" onClick={() => setDeletingDebt(null)} className="btn-secondary">Cancelar</button>
+            <button type="button" onClick={handleDeleteDebt} className="px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium transition cursor-pointer">Sí, Eliminar</button>
           </div>
-        </div>
-      )}
+        }
+      >
+        {deletingDebt && (
+          <div className="flex items-start gap-3 p-4 rounded-xl bg-rose-500/10 border border-rose-500/25">
+            <div className="w-10 h-10 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <Trash2 size={20} />
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Se eliminará el crédito de <strong className="text-slate-900 dark:text-white">{deletingDebt.contact_name}</strong> por valor de <strong className="font-mono-num text-rose-500">${Number(deletingDebt.total_amount).toLocaleString()}</strong> y sus abonos asociados.
+            </p>
+          </div>
+        )}
+      </SideDrawer>
     </div>
   );
 }

@@ -4,6 +4,8 @@ import apiClient from '../../api/client';
 import { useAuthStore, type TenantBranding, type AISubscription } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
 import SuperAdminAuditTab from '../../components/SuperAdminAuditTab';
+import { SideDrawer } from '../../components/SideDrawer';
+import { SearchableSelect } from '../../components/SearchableSelect';
 import { toast } from 'react-toastify';
 import {
   Shield,
@@ -20,11 +22,11 @@ import {
   LogOut,
   Sun,
   Moon,
-  X,
   CheckCircle2,
   Ban,
   ArrowUpRight,
   Upload,
+  Trash2,
   Eye,
   EyeOff,
   Building2,
@@ -752,18 +754,20 @@ export default function SuperAdmin() {
             </div>
 
             {activeTab === 'BUSINESSES' && (
-              <select
-                value={filterOwnerId}
-                onChange={(e) => setFilterOwnerId(e.target.value)}
-                className="input-field w-auto py-2"
-              >
-                <option value="">Todos los dueños</option>
-                {owners.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.first_name} {o.last_name} ({o.email})
-                  </option>
-                ))}
-              </select>
+              <div className="min-w-[240px]">
+                <SearchableSelect
+                  value={filterOwnerId}
+                  onChange={setFilterOwnerId}
+                  placeholder="Todos los dueños"
+                  emptyLabel="Todos los dueños"
+                  searchPlaceholder="Buscar dueño..."
+                  options={owners.map((o) => ({
+                    value: o.id,
+                    label: `${o.first_name} ${o.last_name}`,
+                    sublabel: o.email,
+                  }))}
+                />
+              </div>
             )}
 
             <button onClick={openCreateOwner} className="btn-primary text-xs sm:text-sm py-2">
@@ -821,17 +825,16 @@ export default function SuperAdmin() {
 
               <div>
                 <label className="label-field">Modelo Groq</label>
-                <select
+                <SearchableSelect
                   value={groqModelInput}
-                  onChange={(e) => setGroqModelInput(e.target.value)}
-                  className="input-field font-mono-num"
-                >
-                  {(aiSettings?.available_models || ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant']).map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setGroqModelInput}
+                  allowClear={false}
+                  searchPlaceholder="Buscar modelo..."
+                  options={(aiSettings?.available_models || ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant']).map((m) => ({
+                    value: m,
+                    label: m,
+                  }))}
+                />
               </div>
 
               <button
@@ -1065,66 +1068,75 @@ export default function SuperAdmin() {
         )}
       </main>
 
-      {/* MODAL CREAR / CONFIGURAR DUEÑO (4 PESTAÑAS) */}
-      {showOwnerModal && (
-        <div
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-3 sm:p-5"
-          onClick={() => setShowOwnerModal(false)}
-        >
-          <div
-            className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header Modal */}
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-black text-slate-900 dark:text-white">
-                  {editingOwner
-                    ? `Configurar Dueño: ${editingOwner.first_name} ${editingOwner.last_name}`
-                    : 'Registrar Nuevo Dueño (Tenant)'}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Personaliza la identidad visual, habilita/bloquea módulos y define la matriz granular de permisos
-                </p>
-              </div>
+      {/* DRAWER CREAR / CONFIGURAR DUEÑO (4 PESTAÑAS) */}
+      <SideDrawer
+        open={showOwnerModal}
+        onClose={() => setShowOwnerModal(false)}
+        title={
+          editingOwner
+            ? `Configurar Dueño: ${editingOwner.first_name} ${editingOwner.last_name}`
+            : 'Registrar Nuevo Dueño (Tenant)'
+        }
+        subtitle="Personaliza la identidad visual, habilita/bloquea módulos y define la matriz granular de permisos"
+        size="2xl"
+        footer={
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs text-slate-500 font-mono-num">
+              Módulos activos: <strong className="text-slate-800 dark:text-slate-200">{countActiveModules(ownerForm.enabled_modules)}</strong> · Permisos:{' '}
+              <strong className="text-slate-800 dark:text-slate-200">
+                {countActivePerms(ownerForm.permissions_matrix).active}/
+                {countActivePerms(ownerForm.permissions_matrix).total}
+              </strong>
+            </span>
+            <div className="flex items-center gap-2.5">
               <button
+                type="button"
                 onClick={() => setShowOwnerModal(false)}
-                className="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-500 hover:text-slate-800 dark:text-slate-300"
+                className="btn-secondary"
               >
-                <X size={18} />
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                form="superadmin-owner-form"
+                disabled={saving}
+                className="btn-primary disabled:opacity-50"
+              >
+                {saving ? 'Guardando...' : editingOwner ? 'Guardar Configuración' : 'Registrar Dueño'}
               </button>
             </div>
+          </div>
+        }
+      >
+        <div className="space-y-5">
+          {/* Tabs del Drawer */}
+          <div className="pb-3 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap gap-2">
+            {[
+              { id: 'ACCOUNT', label: '1. Cuenta y Límites', icon: Users },
+              { id: 'BRANDING', label: '2. Personalización Visual', icon: Palette },
+              { id: 'MODULES', label: '3. Matriz de Módulos', icon: Grid3X3 },
+              { id: 'PERMISSIONS', label: '4. Matriz de Permisos', icon: KeyRound },
+            ].map((t) => {
+              const Icon = t.icon;
+              const active = modalTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setModalTab(t.id as any)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${
+                    active
+                      ? 'bg-[var(--brand-primary)] text-white shadow-sm'
+                      : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <Icon size={14} /> {t.label}
+                </button>
+              );
+            })}
+          </div>
 
-            {/* Tabs del Modal */}
-            <div className="px-6 pt-3 pb-2 border-b border-slate-100 dark:border-slate-700/70 flex flex-wrap gap-2 bg-slate-50/70 dark:bg-slate-900/40">
-              {[
-                { id: 'ACCOUNT', label: '1. Cuenta y Límites', icon: Users },
-                { id: 'BRANDING', label: '2. Personalización Visual', icon: Palette },
-                { id: 'MODULES', label: '3. Matriz de Módulos', icon: Grid3X3 },
-                { id: 'PERMISSIONS', label: '4. Matriz de Permisos', icon: KeyRound },
-              ].map((t) => {
-                const Icon = t.icon;
-                const active = modalTab === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setModalTab(t.id as any)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                      active
-                        ? 'bg-[var(--brand-primary)] text-white shadow-sm'
-                        : 'bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
-                    }`}
-                  >
-                    <Icon size={14} /> {t.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Cuerpo scrollable */}
-            <form onSubmit={handleSaveOwner} className="flex-1 flex flex-col overflow-hidden">
-              <div className="flex-1 overflow-y-auto p-6 space-y-5">
+          <form id="superadmin-owner-form" onSubmit={handleSaveOwner} className="space-y-5">
                 {/* TAB 1: CUENTA Y LIMITES */}
                 {modalTab === 'ACCOUNT' && (
                   <div className="space-y-4">
@@ -1356,24 +1368,36 @@ export default function SuperAdmin() {
                     </div>
 
                     {/* Logo upload o URL */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-                      <div className="sm:col-span-2">
-                        <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
-                          URL del Logo (opcional)
-                        </label>
+                    <div className="space-y-2">
+                      <label className="label-field mb-0">
+                        Logo de la plataforma (opcional)
+                      </label>
+                      <div className="flex flex-wrap items-center gap-2">
                         <input
                           value={ownerForm.branding.logo_url || ''}
                           onChange={(e) =>
                             setOwnerForm({ ...ownerForm, branding: { ...ownerForm.branding, logo_url: e.target.value } })
                           }
                           placeholder="https://... o sube una imagen"
-                          className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2.5 text-sm outline-none"
+                          className="input-field flex-1 min-w-[200px] font-mono-num text-xs"
                         />
+                        <label className="btn-secondary text-xs cursor-pointer">
+                          <Upload size={14} /> {uploadingLogo ? 'Subiendo...' : 'Subir Logo'}
+                          <input type="file" accept="image/*" onChange={handleUploadLogo} className="hidden" />
+                        </label>
+                        {ownerForm.branding.logo_url && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOwnerForm({ ...ownerForm, branding: { ...ownerForm.branding, logo_url: '' } });
+                              toast.info('Logo retirado. Guarda para aplicar cambios.');
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/25 hover:bg-rose-500/20 transition cursor-pointer"
+                          >
+                            <Trash2 size={14} /> Eliminar foto
+                          </button>
+                        )}
                       </div>
-                      <label className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-xs font-bold cursor-pointer transition">
-                        <Upload size={15} /> {uploadingLogo ? 'Subiendo...' : 'Subir Logo'}
-                        <input type="file" accept="image/*" onChange={handleUploadLogo} className="hidden" />
-                      </label>
                     </div>
 
                     {/* Colores */}
@@ -1484,73 +1508,81 @@ export default function SuperAdmin() {
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Contraste</label>
-                          <select
+                          <label className="label-field">Contraste</label>
+                          <SearchableSelect
                             value={ownerForm.branding.contrast_level || 'standard'}
-                            onChange={(e) =>
+                            onChange={(v) =>
                               setOwnerForm({
                                 ...ownerForm,
-                                branding: { ...ownerForm.branding, contrast_level: e.target.value },
+                                branding: { ...ownerForm.branding, contrast_level: v },
                               })
                             }
-                            className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2 text-xs"
-                          >
-                            <option value="soft">Suave</option>
-                            <option value="standard">Estándar</option>
-                            <option value="high">Alto contraste</option>
-                          </select>
+                            allowClear={false}
+                            searchPlaceholder="Buscar..."
+                            options={[
+                              { value: 'soft', label: 'Suave' },
+                              { value: 'standard', label: 'Estándar' },
+                              { value: 'high', label: 'Alto contraste' },
+                            ]}
+                          />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Tamaño letra</label>
-                          <select
+                          <label className="label-field">Tamaño letra</label>
+                          <SearchableSelect
                             value={ownerForm.branding.font_scale || 'md'}
-                            onChange={(e) =>
+                            onChange={(v) =>
                               setOwnerForm({
                                 ...ownerForm,
-                                branding: { ...ownerForm.branding, font_scale: e.target.value },
+                                branding: { ...ownerForm.branding, font_scale: v },
                               })
                             }
-                            className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2 text-xs"
-                          >
-                            <option value="sm">Compacto</option>
-                            <option value="md">Normal</option>
-                            <option value="lg">Grande</option>
-                            <option value="xl">Extra grande</option>
-                          </select>
+                            allowClear={false}
+                            searchPlaceholder="Buscar..."
+                            options={[
+                              { value: 'sm', label: 'Compacto' },
+                              { value: 'md', label: 'Normal' },
+                              { value: 'lg', label: 'Grande' },
+                              { value: 'xl', label: 'Extra grande' },
+                            ]}
+                          />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Bordes</label>
-                          <select
+                          <label className="label-field">Bordes</label>
+                          <SearchableSelect
                             value={ownerForm.branding.border_radius || 'md'}
-                            onChange={(e) =>
+                            onChange={(v) =>
                               setOwnerForm({
                                 ...ownerForm,
-                                branding: { ...ownerForm.branding, border_radius: e.target.value },
+                                branding: { ...ownerForm.branding, border_radius: v },
                               })
                             }
-                            className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2 text-xs"
-                          >
-                            <option value="sharp">Rectos</option>
-                            <option value="md">Precisión</option>
-                            <option value="rounded">Suaves</option>
-                          </select>
+                            allowClear={false}
+                            searchPlaceholder="Buscar..."
+                            options={[
+                              { value: 'sharp', label: 'Rectos' },
+                              { value: 'md', label: 'Precisión' },
+                              { value: 'rounded', label: 'Suaves' },
+                            ]}
+                          />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Modo color</label>
-                          <select
+                          <label className="label-field">Modo color</label>
+                          <SearchableSelect
                             value={ownerForm.branding.theme_mode || 'system'}
-                            onChange={(e) =>
+                            onChange={(v) =>
                               setOwnerForm({
                                 ...ownerForm,
-                                branding: { ...ownerForm.branding, theme_mode: e.target.value },
+                                branding: { ...ownerForm.branding, theme_mode: v },
                               })
                             }
-                            className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2 text-xs"
-                          >
-                            <option value="system">Sistema / Manual</option>
-                            <option value="light">Claro</option>
-                            <option value="dark">Oscuro</option>
-                          </select>
+                            allowClear={false}
+                            searchPlaceholder="Buscar..."
+                            options={[
+                              { value: 'system', label: 'Sistema / Manual' },
+                              { value: 'light', label: 'Claro' },
+                              { value: 'dark', label: 'Oscuro' },
+                            ]}
+                          />
                         </div>
                       </div>
                     </div>
@@ -1635,26 +1667,28 @@ export default function SuperAdmin() {
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Estado suscripción</label>
-                          <select
+                          <label className="label-field">Estado suscripción</label>
+                          <SearchableSelect
                             value={ownerForm.ai_subscription.status}
-                            onChange={(e) =>
+                            onChange={(v) =>
                               setOwnerForm({
                                 ...ownerForm,
                                 enabled_modules: {
                                   ...ownerForm.enabled_modules,
-                                  ai_copilot: e.target.value === 'active' || e.target.value === 'trial' ? true : ownerForm.enabled_modules.ai_copilot,
+                                  ai_copilot: v === 'active' || v === 'trial' ? true : ownerForm.enabled_modules.ai_copilot,
                                 },
-                                ai_subscription: { ...ownerForm.ai_subscription, status: e.target.value },
+                                ai_subscription: { ...ownerForm.ai_subscription, status: v },
                               })
                             }
-                            className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2 text-xs"
-                          >
-                            <option value="inactive">Inactiva</option>
-                            <option value="trial">Prueba (Trial)</option>
-                            <option value="active">Activa (Mensual)</option>
-                            <option value="expired">Vencida</option>
-                          </select>
+                            allowClear={false}
+                            searchPlaceholder="Buscar estado..."
+                            options={[
+                              { value: 'inactive', label: 'Inactiva' },
+                              { value: 'trial', label: 'Prueba (Trial)' },
+                              { value: 'active', label: 'Activa (Mensual)' },
+                              { value: 'expired', label: 'Vencida' },
+                            ]}
+                          />
                         </div>
                         <div>
                           <label className="block text-[11px] font-bold text-slate-500 mb-1">Extender vigencia</label>
@@ -1868,90 +1902,67 @@ export default function SuperAdmin() {
                     </div>
                   </div>
                 )}
-              </div>
-
-              {/* Footer Modal */}
-              <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 flex items-center justify-between gap-3">
-                <span className="text-xs text-slate-500">
-                  Módulos activos: <strong>{countActiveModules(ownerForm.enabled_modules)}</strong> · Permisos:{' '}
-                  <strong>
-                    {countActivePerms(ownerForm.permissions_matrix).active}/
-                    {countActivePerms(ownerForm.permissions_matrix).total}
-                  </strong>
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowOwnerModal(false)}
-                    className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="px-5 py-2.5 rounded-xl bg-[var(--brand-primary)] hover:brightness-110 text-white text-xs font-bold shadow-md disabled:opacity-50 cursor-pointer"
-                  >
-                    {saving ? 'Guardando...' : editingOwner ? 'Guardar Configuración' : 'Registrar Dueño'}
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
+          </form>
         </div>
-      )}
+      </SideDrawer>
 
-      {/* Modal crear negocio para un dueño */}
-      {bizTargetOwner && (
-        <div
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-          onClick={() => setBizTargetOwner(null)}
-        >
-          <div
-            className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-xl p-6 w-full max-w-md border border-slate-200 dark:border-slate-700 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-lg font-bold mb-1">Nuevo Negocio para {bizTargetOwner.first_name}</h3>
-            <p className="text-xs text-slate-500 mb-4">{bizTargetOwner.email}</p>
-            <form onSubmit={handleCreateBizForOwner} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold mb-1">Nombre del negocio</label>
-                <input
-                  required
-                  value={newBizForm.name}
-                  onChange={(e) => setNewBizForm({ ...newBizForm, name: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2.5 text-sm outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold mb-1">Moneda</label>
-                <input
-                  required
-                  value={newBizForm.currency}
-                  onChange={(e) => setNewBizForm({ ...newBizForm, currency: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2.5 text-sm outline-none"
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setBizTargetOwner(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-500"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-[var(--brand-primary)] text-white text-xs font-bold"
-                >
-                  {saving ? 'Creando...' : 'Crear Negocio'}
-                </button>
-              </div>
-            </form>
+      {/* Drawer crear negocio para un dueño */}
+      <SideDrawer
+        open={!!bizTargetOwner}
+        onClose={() => setBizTargetOwner(null)}
+        title={bizTargetOwner ? `Nuevo Negocio para ${bizTargetOwner.first_name}` : 'Nuevo Negocio'}
+        subtitle={bizTargetOwner?.email}
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => setBizTargetOwner(null)}
+              className="btn-secondary"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="superadmin-new-biz-form"
+              disabled={saving}
+              className="btn-primary disabled:opacity-50"
+            >
+              {saving ? 'Creando...' : 'Crear Negocio'}
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <form id="superadmin-new-biz-form" onSubmit={handleCreateBizForOwner} className="space-y-4">
+          <div>
+            <label className="label-field">Nombre del negocio</label>
+            <input
+              required
+              value={newBizForm.name}
+              onChange={(e) => setNewBizForm({ ...newBizForm, name: e.target.value })}
+              className="input-field"
+              placeholder="Ej. Sede Norte"
+            />
+          </div>
+          <div>
+            <label className="label-field">Moneda</label>
+            <SearchableSelect
+              value={newBizForm.currency}
+              onChange={(v) => setNewBizForm({ ...newBizForm, currency: v })}
+              allowClear={false}
+              searchPlaceholder="Buscar moneda..."
+              options={[
+                { value: 'COP', label: 'COP — Pesos Colombianos' },
+                { value: 'USD', label: 'USD — Dólares' },
+                { value: 'MXN', label: 'MXN — Pesos Mexicanos' },
+                { value: 'PEN', label: 'PEN — Soles Peruanos' },
+                { value: 'CLP', label: 'CLP — Pesos Chilenos' },
+                { value: 'EUR', label: 'EUR — Euros' },
+              ]}
+            />
+          </div>
+        </form>
+      </SideDrawer>
     </div>
   );
 }

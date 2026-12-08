@@ -1,10 +1,12 @@
 
 import { useState, useEffect } from 'react';
 import apiClient from '../../api/client';
-import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, Banknote, Landmark, User, Calendar, History, Receipt, Printer, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, Banknote, Landmark, User, Calendar, History, Receipt, Printer, AlertTriangle, CheckCircle2, Tag, FolderTree } from 'lucide-react';
 import { useBusinessStore } from '../../store/businessStore';
 import { toast } from 'react-toastify';
 import { ExcelActions } from '../../components/ExcelActions';
+import { SideDrawer } from '../../components/SideDrawer';
+import { SearchableSelect } from '../../components/SearchableSelect';
 
 interface ProductBatch {
   id: string;
@@ -430,14 +432,24 @@ export default function Sales() {
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <select value={filterBrandId} onChange={e => setFilterBrandId(e.target.value)} className="input-field py-2">
-                  <option value="">Todas las marcas</option>
-                  {brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-                </select>
-                <select value={filterCategoryId} onChange={e => setFilterCategoryId(e.target.value)} className="input-field py-2">
-                  <option value="">Todas las categorías</option>
-                  {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+                <SearchableSelect
+                  value={filterBrandId}
+                  onChange={setFilterBrandId}
+                  options={brands.map(b => ({ value: b.id, label: b.name }))}
+                  placeholder={`Todas las marcas (${brands.length})`}
+                  emptyLabel={`Todas las marcas (${brands.length})`}
+                  searchPlaceholder="Buscar marca..."
+                  icon={<Tag size={14} />}
+                />
+                <SearchableSelect
+                  value={filterCategoryId}
+                  onChange={setFilterCategoryId}
+                  options={categories.map(c => ({ value: c.id, label: c.name }))}
+                  placeholder={`Todas las categorías (${categories.length})`}
+                  emptyLabel={`Todas las categorías (${categories.length})`}
+                  searchPlaceholder="Buscar categoría..."
+                  icon={<FolderTree size={14} />}
+                />
               </div>
             </div>
 
@@ -555,11 +567,16 @@ export default function Sales() {
             <div className="p-6 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] border-t border-slate-200 dark:border-slate-700">
               <div className="space-y-3 mb-4">
                 <div>
-                  <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center mb-1"><User size={14} className="mr-1" /> Cliente</label>
-                  <select value={selectedCustomerId} onChange={e => setSelectedCustomerId(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 dark:text-white px-3 py-2 text-sm outline-none">
-                    <option value="">Consumidor Final</option>
-                    {customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
+                  <label className="label-field flex items-center gap-1"><User size={13} /> Cliente</label>
+                  <SearchableSelect
+                    value={selectedCustomerId}
+                    onChange={setSelectedCustomerId}
+                    options={customers.map(c => ({ value: c.id, label: c.name, sublabel: c.phone || c.email }))}
+                    placeholder="Consumidor Final"
+                    emptyLabel="Consumidor Final"
+                    searchPlaceholder="Buscar cliente..."
+                    icon={<User size={14} />}
+                  />
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center mb-1"><Calendar size={14} className="mr-1" /> Fecha Venta</label>
@@ -629,24 +646,26 @@ export default function Sales() {
             <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col">
               
               <div className="p-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 flex flex-wrap gap-3 items-end">
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">Filtrar por fecha</label>
-                  <select 
-                    value={historyDateFilter} 
-                    onChange={e => { setHistoryDateFilter(e.target.value); setHistoryPage(1); }}
-                    className="input-field py-2 text-sm"
-                  >
-                    <option value="today">Hoy</option>
-                    <option value="yesterday">Ayer</option>
-                    <option value="this_week">Esta semana</option>
-                    <option value="last_15_days">Últimos 15 días</option>
-                    <option value="this_month">Este mes</option>
-                    <option value="this_quarter">Este trimestre</option>
-                    <option value="this_semester">Este semestre</option>
-                    <option value="this_year">Este año</option>
-                    <option value="all">Todas las ventas</option>
-                    <option value="custom">Rango personalizado...</option>
-                  </select>
+                <div className="min-w-[210px]">
+                  <label className="label-field">Filtrar por fecha</label>
+                  <SearchableSelect
+                    value={historyDateFilter}
+                    onChange={v => { setHistoryDateFilter(v); setHistoryPage(1); }}
+                    allowClear={false}
+                    searchPlaceholder="Buscar período..."
+                    options={[
+                      { value: 'today', label: 'Hoy' },
+                      { value: 'yesterday', label: 'Ayer' },
+                      { value: 'this_week', label: 'Esta semana' },
+                      { value: 'last_15_days', label: 'Últimos 15 días' },
+                      { value: 'this_month', label: 'Este mes' },
+                      { value: 'this_quarter', label: 'Este trimestre' },
+                      { value: 'this_semester', label: 'Este semestre' },
+                      { value: 'this_year', label: 'Este año' },
+                      { value: 'all', label: 'Todas las ventas' },
+                      { value: 'custom', label: 'Rango personalizado...' },
+                    ]}
+                  />
                 </div>
                 {historyDateFilter === 'custom' && (
                   <>
@@ -745,222 +764,208 @@ export default function Sales() {
         </div>
       )}
 
-      {/* Modal Seleccionar Lote */}
-      {batchModalProduct && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-6 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-md transition-colors">
-            <h2 className="text-xl font-bold mb-4 text-slate-800 dark:text-slate-100 flex items-center">
-              Seleccionar Lote
-            </h2>
-            <p className="text-sm text-slate-500 mb-4">El producto <b>{batchModalProduct.name}</b> tiene varios lotes de inventario disponibles con precios distintos. Selecciona de cuál lote vas a vender:</p>
-            
-            <div className="space-y-3 max-h-80 overflow-y-auto">
+      {/* Drawer Seleccionar Lote */}
+      <SideDrawer
+        open={!!batchModalProduct}
+        onClose={() => setBatchModalProduct(null)}
+        title="Seleccionar Lote"
+        subtitle={batchModalProduct ? `Elige el lote de inventario para ${batchModalProduct.name}` : undefined}
+        size="md"
+        footer={
+          <div className="flex justify-end">
+            <button onClick={() => setBatchModalProduct(null)} className="btn-secondary">
+              Cancelar
+            </button>
+          </div>
+        }
+      >
+        {batchModalProduct && (
+          <div className="space-y-4">
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              El producto <span className="font-semibold text-slate-800 dark:text-slate-100">{batchModalProduct.name}</span> cuenta con múltiples lotes disponibles a distintos precios. Selecciona de cuál deseas facturar:
+            </p>
+            <div className="space-y-2.5">
               {(batchModalProduct.batches || []).filter(b => b.current_stock > 0).map(batch => (
-                <button 
+                <button
                   key={batch.id}
                   onClick={() => addToCart(batchModalProduct, batch)}
-                  className="w-full flex justify-between items-center bg-slate-50 dark:bg-slate-700 p-4 rounded-xl border border-slate-200 dark:border-slate-600 hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 text-left transition-all group"
+                  className="w-full flex justify-between items-center bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 text-left transition group cursor-pointer"
                 >
                   <div>
-                    <div className="text-xs text-slate-400 font-bold mb-1">ID: {batch.id.substring(0,8)}</div>
-                    <div className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    <div className="text-[11px] font-mono-num text-slate-400 mb-1">LOTE {batch.id.substring(0, 8).toUpperCase()}</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400 font-mono-num">
                       Costo: ${Number(batch.cost_price).toLocaleString()}
                     </div>
-                    <div className="text-lg font-black text-emerald-600 dark:text-emerald-400">
-                      Precio: ${Number(batch.selling_price).toLocaleString()}
+                    <div className="text-lg font-mono-num font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                      ${Number(batch.selling_price).toLocaleString()}
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className="bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300 px-3 py-1 rounded-full text-xs font-bold block mb-2">
-                      {batch.current_stock} un. Disp.
+                    <span className="erp-badge bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 mb-2">
+                      {batch.current_stock} UN disp.
                     </span>
-                    <span className="text-indigo-500 font-bold text-xs opacity-0 group-hover:opacity-100 transition-opacity">Vender &rarr;</span>
+                    <span className="block text-xs font-medium text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white transition">
+                      Seleccionar →
+                    </span>
                   </div>
                 </button>
               ))}
             </div>
+          </div>
+        )}
+      </SideDrawer>
 
-            <div className="flex justify-end mt-6 pt-4 border-t border-slate-200 dark:border-slate-700">
-              <button 
-                onClick={() => setBatchModalProduct(null)} 
-                className="px-4 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg font-bold"
-              >
-                Cancelar
-              </button>
+      {/* Drawer de Confirmación de Venta */}
+      <SideDrawer
+        open={showConfirmSaleModal}
+        onClose={() => !isSubmitting && setShowConfirmSaleModal(false)}
+        title="Confirmación de Venta"
+        subtitle="Verifica el cliente, método de pago y detalle de ítems antes de emitir"
+        size="md"
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => setShowConfirmSaleModal(false)}
+              disabled={isSubmitting}
+              className="btn-secondary disabled:opacity-50"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleCheckout}
+              disabled={isSubmitting}
+              className="btn-primary disabled:opacity-50"
+            >
+              {isSubmitting ? 'Procesando...' : <><CheckCircle2 size={16} /> Confirmar y Crear Venta</>}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-5">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 space-y-2.5 text-sm">
+            <div className="flex justify-between items-center pb-2.5 border-b border-slate-200 dark:border-slate-800">
+              <span className="text-xs font-mono-num uppercase tracking-wider text-slate-500">Total a Cobrar</span>
+              <span className="text-2xl font-mono-num font-bold text-emerald-600 dark:text-emerald-400">${total.toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Cliente</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-100">
+                {customers.find(c => c.id === selectedCustomerId)?.name || 'Consumidor Final'}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Método de Pago</span>
+              <span className="erp-badge bg-slate-200/70 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+                {paymentMethod}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Fecha de Venta</span>
+              <span className="font-mono-num text-slate-800 dark:text-slate-100">{saleDate}</span>
             </div>
           </div>
-        </div>
-      )}
 
-      {/* Modal de Advertencia / Confirmación de Venta */}
-      {showConfirmSaleModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-6 md:p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-lg transition-colors">
-            <div className="flex items-center gap-3 mb-5">
-              <div className="p-3 bg-amber-100 dark:bg-amber-900/30 text-amber-600 rounded-2xl">
-                <AlertTriangle size={26} />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-slate-800 dark:text-white">Confirmación de Venta</h2>
-                <p className="text-xs text-slate-500">Por favor revisa y confirma los datos antes de procesar el cobro</p>
-              </div>
-            </div>
-
-            <div className="bg-slate-50 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-100 dark:border-slate-700/60 mb-5 space-y-2.5 text-sm">
-              <div className="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-700">
-                <span className="text-slate-500 font-medium">Total a Cobrar:</span>
-                <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">${total.toLocaleString()}</span>
-              </div>
-              <div className="flex justify-between pt-1">
-                <span className="text-slate-500">Cliente:</span>
-                <span className="font-bold text-slate-700 dark:text-slate-200">
-                  {customers.find(c => c.id === selectedCustomerId)?.name || 'Consumidor Final'}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Método de Pago:</span>
-                <span className="font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-2.5 py-0.5 rounded-lg text-xs">
-                  {paymentMethod}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Fecha de Venta:</span>
-                <span className="font-medium text-slate-700 dark:text-slate-200">{saleDate}</span>
-              </div>
-            </div>
-
-            <div className="mb-6">
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                Resumen de Productos ({cart.reduce((a, b) => a + b.cart_quantity, 0)} {cart.reduce((a, b) => a + b.cart_quantity, 0) === 1 ? 'unidad' : 'unidades'})
-              </p>
-              <div className="max-h-48 overflow-y-auto pr-1 space-y-2">
-                {cart.map((item) => (
-                  <div key={item.cart_key} className="flex justify-between items-center bg-slate-50 dark:bg-slate-700/40 p-2.5 rounded-xl text-xs">
-                    <div className="flex-1 min-w-0 pr-2">
-                      <p className="font-bold text-slate-800 dark:text-white truncate">{item.name}</p>
-                      <p className="text-slate-500 text-[11px]">{item.cart_quantity} x ${item.selling_price.toLocaleString()}</p>
-                    </div>
-                    <span className="font-bold text-slate-800 dark:text-slate-200">${(item.cart_quantity * item.selling_price).toLocaleString()}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-              <button
-                type="button"
-                onClick={() => setShowConfirmSaleModal(false)}
-                disabled={isSubmitting}
-                className="px-5 py-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700 rounded-xl font-bold transition disabled:opacity-50"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleCheckout}
-                disabled={isSubmitting}
-                className="px-6 py-2.5 bg-[var(--brand-primary)] hover:brightness-110 text-white font-bold rounded-xl shadow-md transition flex items-center gap-2 disabled:opacity-50"
-              >
-                {isSubmitting ? (
-                  <>Procesando...</>
-                ) : (
-                  <>
-                    <CheckCircle2 size={18} />
-                    Confirmar y Crear Venta
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Confirmación de Eliminación de Venta */}
-      {saleToDelete && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-6 md:p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-lg transition-colors">
-            <div className="flex items-center gap-3 mb-5">
-              <div className="p-3 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-2xl">
-                <AlertTriangle size={26} />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-slate-800 dark:text-white">Eliminar Venta</h2>
-                <p className="text-xs text-rose-500 font-semibold">¿Seguro que deseas anular y eliminar esta venta?</p>
-              </div>
-            </div>
-
-            <p className="text-sm text-slate-600 dark:text-slate-300 mb-4">
-              Esta venta se eliminará del registro y <span className="font-bold text-emerald-600 dark:text-emerald-400">el stock de todos los repuestos vendidos será restaurado automáticamente</span> al inventario.
+          <div>
+            <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500 mb-2">
+              Resumen de Productos ({cart.reduce((a, b) => a + b.cart_quantity, 0)} {cart.reduce((a, b) => a + b.cart_quantity, 0) === 1 ? 'unidad' : 'unidades'})
             </p>
+            <div className="space-y-2">
+              {cart.map((item) => (
+                <div key={item.cart_key} className="flex justify-between items-center bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 px-3.5 py-2.5 rounded-lg text-xs">
+                  <div className="flex-1 min-w-0 pr-2">
+                    <p className="font-semibold text-slate-800 dark:text-white truncate">{item.name}</p>
+                    <p className="text-slate-500 font-mono-num text-[11px]">{item.cart_quantity} × ${item.selling_price.toLocaleString()}</p>
+                  </div>
+                  <span className="font-mono-num font-semibold text-slate-900 dark:text-white">${(item.cart_quantity * item.selling_price).toLocaleString()}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </SideDrawer>
 
-            <div className="bg-slate-50 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-100 dark:border-slate-700/60 mb-5 space-y-2.5 text-sm">
-              <div className="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-700">
-                <span className="text-slate-500 font-medium">Factura / Venta:</span>
-                <span className="font-bold text-slate-800 dark:text-white">
+      {/* Drawer Confirmación de Eliminación de Venta */}
+      <SideDrawer
+        open={!!saleToDelete}
+        onClose={() => !isDeletingSale && setSaleToDelete(null)}
+        title="Anular y Eliminar Venta"
+        subtitle="El stock de todos los artículos vendidos será restaurado automáticamente"
+        size="md"
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => setSaleToDelete(null)}
+              disabled={isDeletingSale}
+              className="btn-secondary disabled:opacity-50"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmDeleteSale}
+              disabled={isDeletingSale}
+              className="px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium transition disabled:opacity-50 cursor-pointer"
+            >
+              {isDeletingSale ? 'Eliminando...' : 'Sí, Eliminar Venta'}
+            </button>
+          </div>
+        }
+      >
+        {saleToDelete && (
+          <div className="space-y-4">
+            <div className="flex items-start gap-3 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25">
+              <AlertTriangle size={18} className="text-rose-500 shrink-0 mt-0.5" />
+              <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                Esta venta será eliminada del historial y <span className="font-semibold text-emerald-600 dark:text-emerald-400">las unidades vendidas regresarán al inventario</span> de inmediato.
+              </p>
+            </div>
+
+            <div className="bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200/70 dark:border-slate-800 space-y-2 text-sm">
+              <div className="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-800">
+                <span className="text-slate-500">Factura / Venta</span>
+                <span className="font-mono-num font-semibold text-slate-900 dark:text-white">
                   #{saleToDelete.invoice_number || saleToDelete.id.substring(0, 8).toUpperCase()}
                 </span>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-500 font-medium">Fecha:</span>
-                <span className="font-medium text-slate-700 dark:text-slate-300">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Fecha</span>
+                <span className="font-mono-num text-slate-700 dark:text-slate-300">
                   {formatSaleDate(saleToDelete.sale_date || saleToDelete.created_at)}
                 </span>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-500 font-medium">Método de Pago:</span>
-                <span className="font-bold text-slate-700 dark:text-slate-300">
-                  {saleToDelete.payment_method}
-                </span>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Método de Pago</span>
+                <span className="font-semibold text-slate-700 dark:text-slate-300">{saleToDelete.payment_method}</span>
               </div>
-              <div className="flex justify-between items-center pt-2 border-t border-slate-200 dark:border-slate-700">
-                <span className="text-slate-500 font-medium">Total de la Venta:</span>
-                <span className="font-black text-rose-500 text-lg">
+              <div className="flex justify-between items-center pt-2 border-t border-slate-200 dark:border-slate-800">
+                <span className="text-slate-500">Total de la Venta</span>
+                <span className="font-mono-num font-bold text-rose-500 text-lg">
                   ${Number(saleToDelete.total).toLocaleString()}
                 </span>
               </div>
             </div>
 
             {saleToDelete.details && saleToDelete.details.length > 0 && (
-              <div className="mb-6">
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                  Repuestos que regresarán al stock ({saleToDelete.details.reduce((acc: number, d: any) => acc + (Number(d.quantity) || 0), 0)} unidades):
+              <div>
+                <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500 mb-2">
+                  Repuestos a restaurar ({saleToDelete.details.reduce((acc: number, d: any) => acc + (Number(d.quantity) || 0), 0)} un.)
                 </p>
-                <div className="max-h-36 overflow-y-auto pr-1 space-y-1.5">
+                <div className="space-y-1.5">
                   {saleToDelete.details.map((d: any, idx: number) => (
-                    <div key={idx} className="flex justify-between items-center bg-slate-50 dark:bg-slate-700/40 px-3 py-2 rounded-xl text-xs">
-                      <span className="font-medium text-slate-800 dark:text-slate-200 truncate pr-2">
-                        {d.product_name}
-                      </span>
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
-                        +{d.quantity} un.
-                      </span>
+                    <div key={idx} className="flex justify-between items-center bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 px-3 py-2 rounded-lg text-xs">
+                      <span className="font-medium text-slate-800 dark:text-slate-200 truncate pr-2">{d.product_name}</span>
+                      <span className="font-mono-num font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">+{d.quantity} un.</span>
                     </div>
                   ))}
                 </div>
               </div>
             )}
-
-            <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-              <button
-                type="button"
-                onClick={() => setSaleToDelete(null)}
-                disabled={isDeletingSale}
-                className="px-5 py-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700 rounded-xl font-bold transition disabled:opacity-50"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDeleteSale}
-                disabled={isDeletingSale}
-                className="px-6 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl shadow-md transition flex items-center gap-2 disabled:opacity-50"
-              >
-                {isDeletingSale ? 'Eliminando...' : 'Sí, Eliminar Venta'}
-              </button>
-            </div>
           </div>
-        </div>
-      )}
+        )}
+      </SideDrawer>
 
     </div>
   );

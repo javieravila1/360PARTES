@@ -4,6 +4,8 @@ import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
 import { toast } from 'react-toastify';
+import { SideDrawer } from '../../components/SideDrawer';
+import { SearchableSelect } from '../../components/SearchableSelect';
 import {
   Search,
   Store,
@@ -664,42 +666,28 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
               )}
             </div>
 
-            <div className="sm:min-w-[200px] relative">
-              <FolderTree
-                size={14}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
-              />
-              <select
+            <div className="sm:min-w-[220px]">
+              <SearchableSelect
                 value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="input-field pl-9 cursor-pointer"
-              >
-                <option value="">Todas las categorías ({availableCategories.length})</option>
-                {availableCategories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedCategory}
+                options={availableCategories.map((cat) => ({ value: cat, label: cat }))}
+                placeholder={`Todas las categorías (${availableCategories.length})`}
+                emptyLabel={`Todas las categorías (${availableCategories.length})`}
+                searchPlaceholder="Buscar categoría..."
+                icon={<FolderTree size={14} />}
+              />
             </div>
 
-            <div className="sm:min-w-[200px] relative">
-              <Tag
-                size={14}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
-              />
-              <select
+            <div className="sm:min-w-[220px]">
+              <SearchableSelect
                 value={selectedBrand}
-                onChange={(e) => setSelectedBrand(e.target.value)}
-                className="input-field pl-9 cursor-pointer"
-              >
-                <option value="">Todas las marcas ({availableBrands.length})</option>
-                {availableBrands.map((brand) => (
-                  <option key={brand} value={brand}>
-                    {brand}
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedBrand}
+                options={availableBrands.map((brand) => ({ value: brand, label: brand }))}
+                placeholder={`Todas las marcas (${availableBrands.length})`}
+                emptyLabel={`Todas las marcas (${availableBrands.length})`}
+                searchPlaceholder="Buscar marca..."
+                icon={<Tag size={14} />}
+              />
             </div>
           </div>
 
@@ -1037,63 +1025,72 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
         )}
       </main>
 
-      {/* Modal de detalle del producto (Solo lectura, sin costos) */}
-      {detailItem && (
-        <div
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-          onClick={() => setDetailItem(null)}
-        >
-          <div
-            className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-start gap-3.5">
-                {detailItem.image ? (
-                  <img
-                    src={detailItem.image}
-                    alt={detailItem.name}
-                    className="w-16 h-16 rounded-2xl object-cover border border-slate-200 dark:border-slate-700 flex-shrink-0"
-                  />
-                ) : (
-                  <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-400 flex-shrink-0">
-                    <Package size={26} />
-                  </div>
-                )}
-                <div>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 mb-1">
-                    <Store size={12} /> {detailItem.business_name}
-                  </span>
-                  <h2 className="text-lg font-bold text-slate-900 dark:text-white leading-snug">
-                    {detailItem.name}
-                  </h2>
+      {/* Drawer de detalle del producto (Solo lectura, sin costos) */}
+      <SideDrawer
+        open={!!detailItem}
+        onClose={() => setDetailItem(null)}
+        title={detailItem?.name || 'Detalle del producto'}
+        subtitle={detailItem ? `${detailItem.business_name} · Consulta en tiempo real` : undefined}
+        size="md"
+        footer={
+          <div className="flex justify-end">
+            <button onClick={() => setDetailItem(null)} className="btn-secondary">
+              Cerrar
+            </button>
+          </div>
+        }
+      >
+        {detailItem && (
+          <div className="space-y-5">
+            <div className="flex items-start gap-3.5">
+              {detailItem.image ? (
+                <img
+                  src={detailItem.image}
+                  alt={detailItem.name}
+                  className="w-20 h-20 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                />
+              ) : (
+                <div className="w-20 h-20 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 flex items-center justify-center text-slate-400 shrink-0">
+                  <Package size={28} />
                 </div>
+              )}
+              <div className="min-w-0">
+                <span
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold mb-1.5 border"
+                  style={{
+                    color: brandPrimary,
+                    backgroundColor: 'color-mix(in srgb, var(--brand-primary) 12%, transparent)',
+                    borderColor: 'color-mix(in srgb, var(--brand-primary) 28%, transparent)',
+                  }}
+                >
+                  <Store size={12} /> {detailItem.business_name}
+                </span>
+                <p className="text-base font-semibold text-slate-900 dark:text-white leading-snug">
+                  {detailItem.name}
+                </p>
+                {detailItem.sku && (
+                  <p className="text-xs font-mono-num text-slate-400 mt-1">SKU: {detailItem.sku}</p>
+                )}
               </div>
-              <button
-                onClick={() => setDetailItem(null)}
-                className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
-              >
-                <X size={18} />
-              </button>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700">
-                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Precio de Venta</p>
-                <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800">
+                <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500">Precio de Venta</p>
+                <p className="text-2xl font-mono-num font-bold text-slate-900 dark:text-white mt-1">
                   {formatMoney(detailItem.selling_price, detailItem.business_currency)}
                 </p>
                 {detailItem.wholesale_price ? (
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-xs font-mono-num text-slate-500 mt-1">
                     Mayorista: {formatMoney(detailItem.wholesale_price, detailItem.business_currency)}
                   </p>
                 ) : null}
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700">
-                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Stock Disponible</p>
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800">
+                <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500">Stock Disponible</p>
                 <p
-                  className={`text-2xl font-black mt-1 ${
+                  className={`text-2xl font-mono-num font-bold mt-1 ${
                     detailItem.current_stock <= 0
                       ? 'text-rose-600 dark:text-rose-400'
                       : detailItem.current_stock <= 5
@@ -1102,71 +1099,71 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
                   }`}
                 >
                   {formatStock(detailItem.current_stock)}{' '}
-                  <span className="text-sm font-bold">{detailItem.unit_measure || 'UN'}</span>
+                  <span className="text-sm font-semibold">{detailItem.unit_measure || 'UN'}</span>
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-700/30">
-                <span className="text-slate-400 block">Categoría</span>
-                <span className="font-bold text-slate-800 dark:text-slate-100">
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800">
+                <span className="text-slate-400 block mb-0.5">Categoría</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-100">
                   {detailItem.category_name || 'Sin categoría'}
                 </span>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-700/30">
-                <span className="text-slate-400 block">Marca</span>
-                <span className="font-bold text-slate-800 dark:text-slate-100">
+              <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800">
+                <span className="text-slate-400 block mb-0.5">Marca</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-100">
                   {detailItem.brand_name || 'Sin marca'}
                 </span>
               </div>
               {detailItem.sku && (
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-700/30">
-                  <span className="text-slate-400 flex items-center gap-1">
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800">
+                  <span className="text-slate-400 flex items-center gap-1 mb-0.5">
                     <Hash size={11} /> SKU / Código
                   </span>
-                  <span className="font-bold font-mono text-slate-800 dark:text-slate-100">{detailItem.sku}</span>
+                  <span className="font-semibold font-mono-num text-slate-800 dark:text-slate-100">{detailItem.sku}</span>
                 </div>
               )}
               {detailItem.location && (
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-700/30">
-                  <span className="text-slate-400 flex items-center gap-1">
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800">
+                  <span className="text-slate-400 flex items-center gap-1 mb-0.5">
                     <MapPin size={11} /> Ubicación
                   </span>
-                  <span className="font-bold text-slate-800 dark:text-slate-100">{detailItem.location}</span>
+                  <span className="font-semibold text-slate-800 dark:text-slate-100">{detailItem.location}</span>
                 </div>
               )}
               {detailItem.part_model && (
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-700/30">
-                  <span className="text-slate-400 block">Modelo compatible</span>
-                  <span className="font-bold text-slate-800 dark:text-slate-100">{detailItem.part_model}</span>
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800">
+                  <span className="text-slate-400 block mb-0.5">Modelo compatible</span>
+                  <span className="font-semibold text-slate-800 dark:text-slate-100">{detailItem.part_model}</span>
                 </div>
               )}
               {detailItem.manufacturer_ref && (
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-700/30">
-                  <span className="text-slate-400 block">Referencia</span>
-                  <span className="font-bold text-slate-800 dark:text-slate-100">{detailItem.manufacturer_ref}</span>
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800">
+                  <span className="text-slate-400 block mb-0.5">Referencia</span>
+                  <span className="font-semibold text-slate-800 dark:text-slate-100">{detailItem.manufacturer_ref}</span>
                 </div>
               )}
             </div>
 
             {detailItem.batches.length > 1 && (
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                <h4 className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500 mb-2">
                   Disponibilidad por lotes ({detailItem.batches.length})
                 </h4>
                 <div className="space-y-1.5">
                   {detailItem.batches.map((b, idx) => (
                     <div
                       key={b.id}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700 text-xs"
+                      className="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 text-xs"
                     >
-                      <span className="font-semibold text-slate-600 dark:text-slate-300">Lote #{idx + 1}</span>
+                      <span className="font-medium text-slate-600 dark:text-slate-300">Lote #{idx + 1}</span>
                       <div className="flex items-center gap-3">
-                        <span className="font-black text-slate-900 dark:text-white">
+                        <span className="font-mono-num font-bold text-slate-900 dark:text-white">
                           {formatMoney(b.selling_price, detailItem.business_currency)}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
+                        <span className="erp-badge bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
                           {formatStock(b.current_stock)} disp.
                         </span>
                       </div>
@@ -1178,25 +1175,25 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
 
             {sameProductInOtherBusinesses.length > 0 && (
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                <h4 className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500 mb-2">
                   Este repuesto en otros negocios ({sameProductInOtherBusinesses.length})
                 </h4>
-                <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                <div className="space-y-1.5">
                   {sameProductInOtherBusinesses.map((other) => (
                     <div
                       key={other.id}
                       onClick={() => setDetailItem(other)}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900/50 hover:bg-indigo-50 dark:hover:bg-slate-700/50 border border-slate-100 dark:border-slate-700 text-xs cursor-pointer transition"
+                      className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-900/50 hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200/70 dark:border-slate-800 text-xs cursor-pointer transition"
                     >
-                      <span className="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                        <Store size={13} className="text-indigo-500" />
+                      <span className="font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                        <Store size={13} style={{ color: brandPrimary }} />
                         {other.business_name}
                       </span>
                       <div className="flex items-center gap-3">
-                        <span className="font-black text-slate-900 dark:text-white">
+                        <span className="font-mono-num font-bold text-slate-900 dark:text-white">
                           {formatMoney(other.selling_price, other.business_currency)}
                         </span>
-                        <span className={`px-2 py-0.5 rounded-full font-bold ${getStockBadge(other.current_stock)}`}>
+                        <span className={`px-2 py-0.5 rounded-md font-mono-num font-semibold ${getStockBadge(other.current_stock)}`}>
                           {formatStock(other.current_stock)} {other.unit_measure || 'UN'}
                         </span>
                       </div>
@@ -1207,100 +1204,65 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
             )}
 
             {detailItem.notes && (
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-700/30 text-xs">
+              <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800 text-xs">
                 <span className="text-slate-400 block mb-1">Notas</span>
                 <p className="text-slate-700 dark:text-slate-200">{detailItem.notes}</p>
               </div>
             )}
-
-            <div className="flex justify-end pt-2">
-              <button
-                onClick={() => setDetailItem(null)}
-                className="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
-              >
-                Cerrar
-              </button>
-            </div>
           </div>
-        </div>
-      )}
+        )}
+      </SideDrawer>
 
-      {/* Modal de cambio de contraseña */}
-      {showPasswordModal && (
-        <div
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-          onClick={() => setShowPasswordModal(false)}
-        >
-          <div
-            className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Key size={18} className="text-indigo-500" /> Cambiar Contraseña
-              </h2>
-              <button
-                onClick={() => setShowPasswordModal(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <form onSubmit={handleChangePassword} className="space-y-4">
-              <div className="relative">
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Contraseña actual
-                </label>
-                <input
-                  type={showPasswords ? 'text' : 'password'}
-                  required
-                  value={passwordForm.current}
-                  onChange={(e) => setPasswordForm({ ...passwordForm, current: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 dark:text-white p-3 pr-10 text-sm outline-none focus:border-indigo-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPasswords(!showPasswords)}
-                  className="absolute right-3 top-8 text-slate-400"
-                >
-                  {showPasswords ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-
-              <div className="relative">
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Nueva contraseña
-                </label>
-                <input
-                  type={showPasswords ? 'text' : 'password'}
-                  required
-                  minLength={6}
-                  value={passwordForm.next}
-                  onChange={(e) => setPasswordForm({ ...passwordForm, next: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 dark:text-white p-3 pr-10 text-sm outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowPasswordModal(false)}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingPassword}
-                  className="px-5 py-2 rounded-xl bg-[var(--brand-primary)] hover:brightness-110 text-white text-sm font-bold disabled:opacity-50"
-                >
-                  {savingPassword ? 'Guardando...' : 'Actualizar'}
-                </button>
-              </div>
-            </form>
+      {/* Drawer de cambio de contraseña */}
+      <SideDrawer
+        open={showPasswordModal}
+        onClose={() => setShowPasswordModal(false)}
+        title="Cambiar Contraseña"
+        subtitle="Actualiza tus credenciales de acceso de forma segura"
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <button type="button" onClick={() => setShowPasswordModal(false)} className="btn-secondary">
+              Cancelar
+            </button>
+            <button type="submit" form="availability-password-form" disabled={savingPassword} className="btn-primary disabled:opacity-50">
+              {savingPassword ? 'Guardando...' : 'Actualizar'}
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <form id="availability-password-form" onSubmit={handleChangePassword} className="space-y-4">
+          <div className="relative">
+            <label className="label-field">Contraseña actual</label>
+            <input
+              type={showPasswords ? 'text' : 'password'}
+              required
+              value={passwordForm.current}
+              onChange={(e) => setPasswordForm({ ...passwordForm, current: e.target.value })}
+              className="input-field pr-10"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPasswords(!showPasswords)}
+              className="absolute right-3 top-8 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            >
+              {showPasswords ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
+
+          <div>
+            <label className="label-field">Nueva contraseña</label>
+            <input
+              type={showPasswords ? 'text' : 'password'}
+              required
+              minLength={6}
+              value={passwordForm.next}
+              onChange={(e) => setPasswordForm({ ...passwordForm, next: e.target.value })}
+              className="input-field"
+            />
+          </div>
+        </form>
+      </SideDrawer>
     </div>
   );
 }

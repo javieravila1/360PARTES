@@ -37,6 +37,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
   bool _trackInventory = true;
   final List<String> _extraBusinessIds = [];
+  String? _imageUrl;
+  bool _imageModified = false;
 
   @override
   void initState() {
@@ -51,6 +53,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       _selectedCategoryId = p['category_id']?.toString();
       _selectedBrandId = p['brand_id']?.toString();
       _trackInventory = p['track_inventory'] ?? true;
+      final existingImg = (p['image'] ?? p['image_url'])?.toString().trim();
+      if (existingImg != null && existingImg.isNotEmpty) {
+        _imageUrl = existingImg;
+      }
       
       // We don't have the category and brand names easily here, 
       // but they will be fetched in build and we can look them up or just say 'Seleccionado'.
@@ -91,7 +97,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
     setState(() => _isLoading = true);
     try {
-      final payload = {
+      final Map<String, dynamic> payload = {
         "name": _nameController.text.trim(),
         "sku": _skuController.text.trim(),
         "cost_price": cost,
@@ -101,6 +107,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         "brand_id": _selectedBrandId,
         "track_inventory": _trackInventory,
       };
+      if (_imageModified) {
+        payload["image"] = _imageUrl;
+      }
 
       if (widget.product == null) {
         payload["extra_business_ids"] = _extraBusinessIds;
@@ -135,42 +144,75 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   void _showSelectionSheet(String title, AsyncValue<List<dynamic>> providerValue, Function(String id, String name) onSelected) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (context) {
-        return Container(
-          padding: const EdgeInsets.all(16),
-          height: 400,
-          child: Column(
-            children: [
-              Text('Seleccionar $title', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 16),
-              Expanded(
-                child: providerValue.when(
-                  loading: () => const Center(child: CircularProgressIndicator()),
-                  error: (err, stack) => Center(child: Text('Error: $err')),
-                  data: (items) {
-                    if (items.isEmpty) {
-                      return Center(child: Text('No hay $title registrados. Crea uno desde la web por ahora.'));
-                    }
-                    return ListView.builder(
-                      itemCount: items.length,
-                      itemBuilder: (context, index) {
-                        final item = items[index];
-                        return ListTile(
-                          title: Text(item['name']),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () {
-                            onSelected(item['id'].toString(), item['name']);
-                            Navigator.pop(context);
-                          },
-                        );
-                      },
-                    );
-                  },
+        String searchQuery = '';
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                height: 460,
+                child: Column(
+                  children: [
+                    Text('Seleccionar $title', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 12),
+                    TextField(
+                      autofocus: false,
+                      decoration: InputDecoration(
+                        hintText: 'Buscar $title...',
+                        prefixIcon: const Icon(Icons.search, size: 20),
+                        suffixIcon: searchQuery.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.close, size: 18),
+                                onPressed: () => setModalState(() => searchQuery = ''),
+                              )
+                            : null,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      ),
+                      onChanged: (v) => setModalState(() => searchQuery = v.trim().toLowerCase()),
+                    ),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: providerValue.when(
+                        loading: () => const Center(child: CircularProgressIndicator()),
+                        error: (err, stack) => Center(child: Text('Error: $err')),
+                        data: (items) {
+                          if (items.isEmpty) {
+                            return Center(child: Text('No hay $title registrados.'));
+                          }
+                          final filtered = searchQuery.isEmpty
+                              ? items
+                              : items.where((it) => (it['name'] ?? '').toString().toLowerCase().contains(searchQuery)).toList();
+                          if (filtered.isEmpty) {
+                            return const Center(child: Text('Sin coincidencias'));
+                          }
+                          return ListView.builder(
+                            itemCount: filtered.length,
+                            itemBuilder: (context, index) {
+                              final item = filtered[index];
+                              return ListTile(
+                                title: Text(item['name']),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () {
+                                  onSelected(item['id'].toString(), item['name']);
+                                  Navigator.pop(context);
+                                },
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -202,6 +244,54 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                       title: 'Información Básica',
                       icon: PhosphorIconsRegular.info,
                       children: [
+                        if (_imageUrl != null && _imageUrl!.isNotEmpty) ...[
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.grey.withValues(alpha: 0.25)),
+                            ),
+                            child: Row(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.network(
+                                    _imageUrl!,
+                                    width: 58,
+                                    height: 58,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => const SizedBox(
+                                      width: 58,
+                                      height: 58,
+                                      child: Icon(Icons.broken_image_outlined),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                const Expanded(
+                                  child: Text(
+                                    'Foto actual del producto',
+                                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  onPressed: () {
+                                    setState(() {
+                                      _imageUrl = null;
+                                      _imageModified = true;
+                                    });
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('Foto retirada. Guarda el producto para confirmar.')),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.delete_outline, size: 16, color: Colors.redAccent),
+                                  label: const Text('Eliminar foto', style: TextStyle(color: Colors.redAccent, fontSize: 12)),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         AppField(
                           label: 'Nombre del producto',
                           controller: _nameController,

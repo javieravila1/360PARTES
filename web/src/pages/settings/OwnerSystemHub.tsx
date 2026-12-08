@@ -15,10 +15,12 @@ import {
   Layers,
   Save,
   RotateCcw,
+  Trash2,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
 import { useAuthStore, type TenantBranding } from '../../store/authStore';
+import { SearchableSelect } from '../../components/SearchableSelect';
 
 interface SystemInfoResponse {
   user: {
@@ -489,19 +491,30 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   )}
                 </div>
                 <div className="flex-1 space-y-2">
-                  <label className="btn-secondary cursor-pointer inline-flex text-xs px-3 py-2">
-                    <Upload size={14} />
-                    {uploadingLogo ? 'Subiendo logo...' : 'Subir archivo de logo'}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) handleUploadLogo(f);
-                      }}
-                    />
-                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="btn-secondary cursor-pointer inline-flex text-xs px-3 py-2">
+                      <Upload size={14} />
+                      {uploadingLogo ? 'Subiendo logo...' : 'Subir archivo de logo'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) handleUploadLogo(f);
+                        }}
+                      />
+                    </label>
+                    {branding.logo_url && (
+                      <button
+                        type="button"
+                        onClick={() => setBranding({ ...branding, logo_url: '' })}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium border border-rose-500/35 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition"
+                      >
+                        <Trash2 size={13} /> Eliminar foto
+                      </button>
+                    )}
+                  </div>
                   <input
                     type="text"
                     placeholder="O pega URL directa del logo..."
@@ -621,30 +634,34 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="label-field">Geometría de bordes</label>
-                  <select
+                  <SearchableSelect
                     value={branding.border_radius || 'md'}
-                    onChange={(e) => setBranding({ ...branding, border_radius: e.target.value })}
-                    className="input-field"
-                  >
-                    <option value="sharp">Recto Industrial (4px)</option>
-                    <option value="md">Precisión (10px)</option>
-                    <option value="rounded">Suave (16px)</option>
-                  </select>
+                    onChange={(v) => setBranding({ ...branding, border_radius: v })}
+                    allowClear={false}
+                    searchPlaceholder="Buscar estilo..."
+                    options={[
+                      { value: 'sharp', label: 'Recto Industrial (4px)' },
+                      { value: 'md', label: 'Precisión (10px)' },
+                      { value: 'rounded', label: 'Suave (16px)' },
+                    ]}
+                  />
                 </div>
                 <div>
                   <label className="label-field">Modo de color</label>
-                  <select
+                  <SearchableSelect
                     value={branding.theme_mode || 'system'}
-                    onChange={(e) => setBranding({ ...branding, theme_mode: e.target.value })}
-                    className="input-field"
-                  >
-                    <option value="system">Automático / Manual</option>
-                    <option value="light">Siempre Claro</option>
-                    <option value="dark">Siempre Oscuro</option>
-                  </select>
+                    onChange={(v) => setBranding({ ...branding, theme_mode: v })}
+                    allowClear={false}
+                    searchPlaceholder="Buscar modo..."
+                    options={[
+                      { value: 'system', label: 'Automático / Manual' },
+                      { value: 'light', label: 'Siempre Claro' },
+                      { value: 'dark', label: 'Siempre Oscuro' },
+                    ]}
+                  />
                 </div>
               </div>
             </div>

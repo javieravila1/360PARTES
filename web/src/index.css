@@ -332,6 +332,31 @@ html:not(.dark) .bg-slate-50 {
   animation: copilot-float 3.4s ease-in-out infinite;
 }
 
+/* Animaciones para SideDrawer derecho de altura completa */
+@keyframes drawer-slide-in {
+  from {
+    transform: translateX(100%);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes backdrop-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-drawer-in {
+  animation: drawer-slide-in 210ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-fade-in {
+  animation: backdrop-fade-in 160ms ease-out;
+}
+
 /* Scrollbar técnica y discreta */
 ::-webkit-scrollbar {
   width: 6px;

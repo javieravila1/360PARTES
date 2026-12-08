@@ -4,6 +4,7 @@ import { useBusinessStore } from '../../store/businessStore';
 import { Search, Undo2, ChevronDown, ChevronUp, AlertTriangle, Calendar, CheckCircle2, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { ExcelActions } from '../../components/ExcelActions';
+import { SideDrawer } from '../../components/SideDrawer';
 
 export default function Returns() {
   const currentBusiness = useBusinessStore((state) => state.currentBusiness);
@@ -276,95 +277,83 @@ export default function Returns() {
         )}
       </div>
 
-      {/* Modal Confirmación de Devolución */}
-      {saleToReturn && confirmItems.length > 0 && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-6 md:p-8 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 w-full max-w-lg transition-colors">
-            <div className="flex items-center justify-between gap-3 mb-5">
-              <div className="flex items-center gap-3">
-                <div className="p-3 bg-orange-100 dark:bg-orange-900/30 text-orange-600 rounded-2xl">
-                  <AlertTriangle size={26} />
-                </div>
-                <div>
-                  <h2 className="text-xl font-bold text-slate-800 dark:text-white">Confirmar Devolución</h2>
-                  <p className="text-xs text-slate-500">Esta acción restaurará el stock de los productos seleccionados</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => { setSaleToReturn(null); setConfirmItems([]); }}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition p-1"
-              >
-                <X size={20} />
-              </button>
+      {/* Drawer Confirmación de Devolución */}
+      <SideDrawer
+        open={!!(saleToReturn && confirmItems.length > 0)}
+        onClose={() => { if (!isSubmitting) { setSaleToReturn(null); setConfirmItems([]); } }}
+        title="Confirmar Devolución"
+        subtitle="Esta acción restaurará el stock de los artículos seleccionados"
+        size="md"
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => { setSaleToReturn(null); setConfirmItems([]); }}
+              disabled={isSubmitting}
+              className="btn-secondary disabled:opacity-50"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={executeReturn}
+              disabled={isSubmitting}
+              className="px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-sm font-medium transition flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+            >
+              {isSubmitting ? 'Procesando...' : <><CheckCircle2 size={16} /> Confirmar Devolución</>}
+            </button>
+          </div>
+        }
+      >
+        {saleToReturn && confirmItems.length > 0 && (
+          <div className="space-y-4">
+            <div className="flex items-start gap-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25">
+              <AlertTriangle size={18} className="text-amber-500 shrink-0 mt-0.5" />
+              <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                Se reembolsarán los productos indicados y sus unidades reingresarán automáticamente al inventario.
+              </p>
             </div>
 
-            <div className="bg-slate-50 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-100 dark:border-slate-700/60 mb-5 space-y-2 text-sm">
-              <div className="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-700">
-                <span className="text-slate-500 font-medium">Factura / Venta:</span>
-                <span className="font-bold text-slate-800 dark:text-white">
+            <div className="bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200/70 dark:border-slate-800 space-y-2 text-sm">
+              <div className="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-800">
+                <span className="text-slate-500">Factura / Venta</span>
+                <span className="font-mono-num font-semibold text-slate-900 dark:text-white">
                   #{saleToReturn.invoice_number || saleToReturn.id.substring(0, 8).toUpperCase()}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Total a Reembolsar:</span>
-                <span className="font-black text-rose-500 text-lg">
+                <span className="text-slate-500">Total a Reembolsar</span>
+                <span className="font-mono-num font-bold text-rose-500 text-lg">
                   ${confirmItems.reduce((acc, item) => acc + (item.quantity * item.unit_price), 0).toLocaleString()}
                 </span>
               </div>
               {notes && (
                 <div className="flex justify-between pt-1">
-                  <span className="text-slate-500">Motivo:</span>
-                  <span className="font-medium text-slate-700 dark:text-slate-300 italic max-w-[200px] truncate">{notes}</span>
+                  <span className="text-slate-500">Motivo</span>
+                  <span className="font-medium text-slate-700 dark:text-slate-300 italic max-w-[220px] truncate">{notes}</span>
                 </div>
               )}
             </div>
 
-            <div className="mb-6">
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+            <div>
+              <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500 mb-2">
                 Repuestos a devolver ({confirmItems.reduce((a, b) => a + b.quantity, 0)} unidades)
               </p>
-              <div className="max-h-48 overflow-y-auto pr-1 space-y-2">
+              <div className="space-y-2">
                 {confirmItems.map((item) => (
-                  <div key={item.id} className="flex justify-between items-center bg-slate-50 dark:bg-slate-700/40 p-2.5 rounded-xl text-xs">
+                  <div key={item.id} className="flex justify-between items-center bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 px-3 py-2.5 rounded-lg text-xs">
                     <div className="flex-1 min-w-0 pr-2">
-                      <p className="font-bold text-slate-800 dark:text-white truncate">{item.name}</p>
-                      <p className="text-slate-500">{item.quantity} un. x ${Number(item.unit_price).toLocaleString()}</p>
+                      <p className="font-semibold text-slate-800 dark:text-white truncate">{item.name}</p>
+                      <p className="text-slate-500 font-mono-num">{item.quantity} un. × ${Number(item.unit_price).toLocaleString()}</p>
                     </div>
-                    <span className="font-bold text-rose-500">${(item.quantity * item.unit_price).toLocaleString()}</span>
+                    <span className="font-mono-num font-semibold text-rose-500">${(item.quantity * item.unit_price).toLocaleString()}</span>
                   </div>
                 ))}
               </div>
             </div>
-
-            <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-              <button
-                type="button"
-                onClick={() => { setSaleToReturn(null); setConfirmItems([]); }}
-                disabled={isSubmitting}
-                className="px-5 py-2.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700 rounded-xl font-bold transition disabled:opacity-50"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={executeReturn}
-                disabled={isSubmitting}
-                className="px-6 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl shadow-md transition flex items-center gap-2 disabled:opacity-50"
-              >
-                {isSubmitting ? (
-                  <>Procesando...</>
-                ) : (
-                  <>
-                    <CheckCircle2 size={18} />
-                    Confirmar Devolución
-                  </>
-                )}
-              </button>
-            </div>
           </div>
-        </div>
-      )}
+        )}
+      </SideDrawer>
     </div>
   );
 }

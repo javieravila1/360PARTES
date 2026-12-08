@@ -4,6 +4,7 @@ import { useBusinessStore } from '../../store/businessStore';
 import { Plus, Edit, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { ExcelActions } from '../../components/ExcelActions';
+import { SideDrawer } from '../../components/SideDrawer';
 
 interface Brand {
   id: string;
@@ -184,84 +185,94 @@ export default function Brands() {
 
       </div>
 
-      {/* Modal Básico */}
-      {showModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50">
-          <div className="floating-container p-8 w-full max-w-md">
-            <h2 className="text-xl font-bold mb-4">{editingId ? 'Editar Marca' : 'Nueva Marca'}</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block label-field dark:text-slate-200">Nombre</label>
-                <input 
-                  required
-                  value={formData.name}
-                  onChange={(e) => setFormData({...formData, name: e.target.value})}
-                  className="mt-1 block w-full rounded-lg input-field" 
-                />
-              </div>
-              <div>
-                <label className="block label-field dark:text-slate-200">Descripción</label>
-                <textarea 
-                  value={formData.description}
-                  onChange={(e) => setFormData({...formData, description: e.target.value})}
-                  className="mt-1 block w-full rounded-lg input-field" 
-                />
-              </div>
-              {!editingId && (
-                <div className="mt-4">
-                  <label className="block label-field dark:text-slate-200 mb-2">Añadir a negocios</label>
-                  <div className="space-y-2 max-h-32 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">
-                  {allBusinesses.map(b => (
-                    <label key={b.id} className="flex items-center space-x-2">
-                      <input 
-                        type="checkbox" 
-                        checked={selectedBusinesses.includes(b.id)}
-                        onChange={(e) => {
-                          if (e.target.checked) setSelectedBusinesses([...selectedBusinesses, b.id]);
-                          else setSelectedBusinesses(selectedBusinesses.filter(id => id !== b.id));
-                        }}
-                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 bg-white dark:bg-slate-700"
-                      />
-                      <span className="text-sm text-slate-700 dark:text-slate-300">{b.name}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-              )}
-              <div className="flex justify-end space-x-3 mt-6">
-                <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 rounded-lg">Cancelar</button>
-                <button type="submit" className="px-4 py-2 bg-[var(--brand-primary)] text-white rounded-lg hover:bg-blue-700">Guardar</button>
-              </div>
-            </form>
+      {/* Drawer Crear / Editar Marca */}
+      <SideDrawer
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        title={editingId ? 'Editar Marca' : 'Nueva Marca'}
+        subtitle={editingId ? 'Actualiza el nombre o descripción de la marca' : 'Registra una marca en uno o varios negocios'}
+        size="md"
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">Cancelar</button>
+            <button type="submit" form="brand-form" className="btn-primary">Guardar</button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <form id="brand-form" onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="label-field">Nombre</label>
+            <input
+              required
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              className="input-field"
+              placeholder="Ej. HONDA, AKT, YAMAHA"
+            />
+          </div>
+          <div>
+            <label className="label-field">Descripción</label>
+            <textarea
+              rows={3}
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              className="input-field"
+              placeholder="Descripción opcional"
+            />
+          </div>
+          {!editingId && (
+            <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800">
+              <label className="label-field mb-2">Añadir a negocios</label>
+              <div className="space-y-1.5 max-h-56 overflow-y-auto p-2.5 bg-slate-50 dark:bg-slate-900/60 rounded-lg border border-slate-200 dark:border-slate-800">
+                {allBusinesses.map(b => (
+                  <label key={b.id} className="flex items-center gap-2.5 px-2 py-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={selectedBusinesses.includes(b.id)}
+                      onChange={(e) => {
+                        if (e.target.checked) setSelectedBusinesses([...selectedBusinesses, b.id]);
+                        else setSelectedBusinesses(selectedBusinesses.filter(id => id !== b.id));
+                      }}
+                      className="rounded border-slate-300 dark:border-slate-600"
+                    />
+                    <span className="text-sm text-slate-700 dark:text-slate-200">{b.name}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+        </form>
+      </SideDrawer>
 
-      {deleteConfirmId && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="floating-container p-8 w-full max-w-sm text-center">
-            <div className="w-16 h-16 rounded-full bg-rose-100 dark:bg-rose-900/30 flex items-center justify-center mx-auto mb-5 border-4 border-white dark:border-slate-800 shadow-sm">
-              <Trash2 size={28} className="text-rose-600 dark:text-rose-400" />
-            </div>
-            <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 mb-2">¿Eliminar marca?</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mb-8">Esta acción es permanente y no se puede deshacer.</p>
-            <div className="flex gap-3 justify-center w-full">
-              <button
-                onClick={() => setDeleteConfirmId(null)}
-                className="flex-1 px-4 py-2.5 text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-xl font-semibold transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={() => handleDelete(deleteConfirmId)}
-                className="flex-1 px-4 py-2.5 bg-rose-600 text-white rounded-xl font-semibold hover:bg-rose-700 transition-all shadow-sm hover:shadow"
-              >
-                Eliminar
-              </button>
-            </div>
+      {/* Drawer Confirmar Eliminación */}
+      <SideDrawer
+        open={!!deleteConfirmId}
+        onClose={() => setDeleteConfirmId(null)}
+        title="Eliminar marca"
+        subtitle="Confirmación de acción permanente"
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <button onClick={() => setDeleteConfirmId(null)} className="btn-secondary">Cancelar</button>
+            <button
+              onClick={() => deleteConfirmId && handleDelete(deleteConfirmId)}
+              className="px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium transition cursor-pointer"
+            >
+              Eliminar
+            </button>
+          </div>
+        }
+      >
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-rose-500/10 border border-rose-500/25">
+          <div className="w-10 h-10 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+            <Trash2 size={20} />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">¿Eliminar marca?</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">Esta acción es permanente y no se puede deshacer.</p>
           </div>
         </div>
-      )}
+      </SideDrawer>
     </div>
   );
 }

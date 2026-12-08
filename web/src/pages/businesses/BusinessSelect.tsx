@@ -19,6 +19,8 @@ import { toast } from 'react-toastify';
 import { useAuthStore } from '../../store/authStore';
 import ConsolidatedReportModal from '../../components/ConsolidatedReportModal';
 import StaffManagementSection from '../../components/StaffManagementSection';
+import { SideDrawer } from '../../components/SideDrawer';
+import { SearchableSelect } from '../../components/SearchableSelect';
 
 interface Business {
   id: string;
@@ -242,64 +244,87 @@ export default function BusinessSelect() {
         </div>
       </div>
 
-      {showEditModal && editingBusiness && (
-        <div className="fixed inset-0 bg-slate-950/60 flex items-center justify-center z-50 p-4">
-          <div className="floating-container p-6 w-full max-w-md">
-            <h2 className="text-lg font-semibold mb-4">Editar {bizSingular}</h2>
-            <form onSubmit={handleEdit} className="space-y-4">
-              <div>
-                <label className="label-field">Nombre</label>
-                <input
-                  required
-                  value={editingBusiness.name}
-                  onChange={(e) => setEditingBusiness({ ...editingBusiness, name: e.target.value })}
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="label-field">Moneda</label>
-                <input
-                  required
-                  value={editingBusiness.currency}
-                  onChange={(e) => setEditingBusiness({ ...editingBusiness, currency: e.target.value })}
-                  className="input-field font-mono-num"
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setShowEditModal(false)} className="btn-secondary">
-                  Cancelar
-                </button>
-                <button type="submit" className="btn-primary">
-                  Guardar
-                </button>
-              </div>
-            </form>
+      <SideDrawer
+        open={showEditModal && !!editingBusiness}
+        onClose={() => setShowEditModal(false)}
+        title={`Editar ${bizSingular}`}
+        subtitle="Actualiza el nombre y la moneda operativa de la sede"
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <button type="button" onClick={() => setShowEditModal(false)} className="btn-secondary">
+              Cancelar
+            </button>
+            <button type="submit" form="edit-business-form" className="btn-primary">
+              Guardar
+            </button>
           </div>
-        </div>
-      )}
-
-      {showDeleteModal && deletingBusiness && (
-        <div className="fixed inset-0 bg-slate-950/60 flex items-center justify-center z-50 p-4">
-          <div className="floating-container p-6 w-full max-w-sm space-y-4">
-            <h2 className="text-lg font-semibold">Eliminar {bizSingular}</h2>
-            <p className="text-sm text-slate-500">
-              ¿Estás seguro de eliminar <strong>{deletingBusiness.name}</strong>? Esta acción no se puede deshacer.
-            </p>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setShowDeleteModal(false)} className="btn-secondary">
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleDelete}
-                className="px-4 py-2 rounded-md bg-rose-600 text-white text-sm font-medium hover:bg-rose-700"
-              >
-                Eliminar
-              </button>
+        }
+      >
+        {editingBusiness && (
+          <form id="edit-business-form" onSubmit={handleEdit} className="space-y-4">
+            <div>
+              <label className="label-field">Nombre</label>
+              <input
+                required
+                value={editingBusiness.name}
+                onChange={(e) => setEditingBusiness({ ...editingBusiness, name: e.target.value })}
+                className="input-field"
+              />
             </div>
+            <div>
+              <label className="label-field">Moneda</label>
+              <SearchableSelect
+                value={editingBusiness.currency}
+                onChange={(v) => setEditingBusiness({ ...editingBusiness, currency: v })}
+                allowClear={false}
+                searchPlaceholder="Buscar moneda..."
+                options={[
+                  { value: 'COP', label: 'COP — Pesos Colombianos' },
+                  { value: 'USD', label: 'USD — Dólares Estadounidenses' },
+                  { value: 'MXN', label: 'MXN — Pesos Mexicanos' },
+                  { value: 'PEN', label: 'PEN — Soles Peruanos' },
+                  { value: 'CLP', label: 'CLP — Pesos Chilenos' },
+                  { value: 'EUR', label: 'EUR — Euros' },
+                ]}
+              />
+            </div>
+          </form>
+        )}
+      </SideDrawer>
+
+      <SideDrawer
+        open={showDeleteModal && !!deletingBusiness}
+        onClose={() => setShowDeleteModal(false)}
+        title={`Eliminar ${bizSingular}`}
+        subtitle="Confirmación de eliminación permanente"
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <button type="button" onClick={() => setShowDeleteModal(false)} className="btn-secondary">
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="px-4 py-2 rounded-md bg-rose-600 text-white text-sm font-medium hover:bg-rose-700 cursor-pointer"
+            >
+              Eliminar
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        {deletingBusiness && (
+          <div className="flex items-start gap-3 p-4 rounded-xl bg-rose-500/10 border border-rose-500/25">
+            <div className="w-10 h-10 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <Trash2 size={20} />
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              ¿Estás seguro de eliminar <strong className="text-slate-900 dark:text-white">{deletingBusiness.name}</strong>? Esta acción es irreversible y eliminará todos sus registros asociados.
+            </p>
+          </div>
+        )}
+      </SideDrawer>
 
       <ConsolidatedReportModal
         isOpen={showReportModal}
@@ -310,16 +335,15 @@ export default function BusinessSelect() {
         }}
       />
 
-      {showStaffModal && (
-        <div
-          className="fixed inset-0 bg-slate-950/60 flex items-center justify-center z-50 p-4"
-          onClick={() => setShowStaffModal(false)}
-        >
-          <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <StaffManagementSection onClose={() => setShowStaffModal(false)} />
-          </div>
-        </div>
-      )}
+      <SideDrawer
+        open={showStaffModal}
+        onClose={() => setShowStaffModal(false)}
+        title="Gestión de Encargados"
+        subtitle="Crea, edita y parametriza los módulos y permisos de tus ayudantes"
+        size="xl"
+      >
+        <StaffManagementSection onClose={() => setShowStaffModal(false)} />
+      </SideDrawer>
     </div>
   );
 }

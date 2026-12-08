@@ -4,6 +4,7 @@ import { useBusinessStore } from '../../store/businessStore';
 import { Plus, Edit, Trash2, Users } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { ExcelActions } from '../../components/ExcelActions';
+import { SideDrawer } from '../../components/SideDrawer';
 
 interface Customer {
   id: string;
@@ -180,88 +181,94 @@ export default function Customers() {
         )}
       </div>
 
-      {showModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="floating-container p-8 w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-bold mb-6">{editingId ? 'Editar Cliente' : 'Nuevo Cliente'}</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block label-field dark:text-slate-200">Nombre Completo</label>
-                <input required value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="mt-1 block w-full rounded-lg input-field" />
-              </div>
-              <div>
-                <label className="block label-field dark:text-slate-200">Documento / RUT</label>
-                <input value={formData.document_id} onChange={e => setFormData({...formData, document_id: e.target.value})} className="mt-1 block w-full rounded-lg input-field" />
-              </div>
-              <div>
-                <label className="block label-field dark:text-slate-200">Teléfono</label>
-                <input value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} className="mt-1 block w-full rounded-lg input-field" />
-              </div>
-              <div>
-                <label className="block label-field dark:text-slate-200">Correo Electrónico</label>
-                <input type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="mt-1 block w-full rounded-lg input-field" />
-              </div>
+      {/* Drawer Crear / Editar Cliente */}
+      <SideDrawer
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        title={editingId ? 'Editar Cliente' : 'Nuevo Cliente'}
+        subtitle={editingId ? 'Actualiza los datos de contacto del cliente' : 'Registra un cliente para facturación'}
+        size="md"
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">Cancelar</button>
+            <button type="submit" form="customer-form" className="btn-primary">Guardar</button>
+          </div>
+        }
+      >
+        <form id="customer-form" onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="label-field">Nombre Completo</label>
+            <input required value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} className="input-field" />
+          </div>
+          <div>
+            <label className="label-field">Documento / RUT</label>
+            <input value={formData.document_id} onChange={e => setFormData({ ...formData, document_id: e.target.value })} className="input-field font-mono-num" />
+          </div>
+          <div>
+            <label className="label-field">Teléfono</label>
+            <input value={formData.phone} onChange={e => setFormData({ ...formData, phone: e.target.value })} className="input-field font-mono-num" />
+          </div>
+          <div>
+            <label className="label-field">Correo Electrónico</label>
+            <input type="email" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} className="input-field" />
+          </div>
 
-              {/* Selección multi-negocio solo al crear */}
-              {!editingId && allBusinesses.length > 1 && (
-                <div>
-                  <label className="block label-field dark:text-slate-200 mb-2">Añadir también a estos negocios</label>
-                  <div className="border border-slate-200 dark:border-slate-700 rounded-xl divide-y divide-slate-100 dark:divide-slate-700/50 max-h-44 overflow-y-auto">
-                    {allBusinesses.map(b => (
-                      <label key={b.id} className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-700/50 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={selectedBusinessIds.includes(b.id)}
-                          onChange={() => toggleBusiness(b.id)}
-                          disabled={b.id === currentBusiness?.id}
-                          className="w-4 h-4 accent-blue-600"
-                        />
-                        <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                          {b.name}
-                          {b.id === currentBusiness?.id && (
-                            <span className="ml-2 text-xs text-blue-600 font-semibold">(actual)</span>
-                          )}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => setShowModal(false)} className="flex-1 px-4 py-2.5 text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-xl font-semibold transition-colors">Cancelar</button>
-                <button type="submit" className="flex-1 px-4 py-2.5 bg-[var(--brand-primary)] text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors">Guardar</button>
+          {!editingId && allBusinesses.length > 1 && (
+            <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800">
+              <label className="label-field mb-2">Añadir también a estos negocios</label>
+              <div className="border border-slate-200 dark:border-slate-800 rounded-lg divide-y divide-slate-100 dark:divide-slate-800 max-h-56 overflow-y-auto bg-slate-50 dark:bg-slate-900/60">
+                {allBusinesses.map(b => (
+                  <label key={b.id} className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={selectedBusinessIds.includes(b.id)}
+                      onChange={() => toggleBusiness(b.id)}
+                      disabled={b.id === currentBusiness?.id}
+                      className="w-4 h-4 rounded border-slate-300 dark:border-slate-600"
+                    />
+                    <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                      {b.name}
+                      {b.id === currentBusiness?.id && (
+                        <span className="ml-2 text-xs text-slate-400 font-normal">(actual)</span>
+                      )}
+                    </span>
+                  </label>
+                ))}
               </div>
-            </form>
+            </div>
+          )}
+        </form>
+      </SideDrawer>
+
+      {/* Drawer Confirmar Eliminación */}
+      <SideDrawer
+        open={!!deleteConfirmId}
+        onClose={() => setDeleteConfirmId(null)}
+        title="Eliminar cliente"
+        subtitle="Confirmación de acción permanente"
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <button onClick={() => setDeleteConfirmId(null)} className="btn-secondary">Cancelar</button>
+            <button
+              onClick={() => deleteConfirmId && handleDelete(deleteConfirmId)}
+              className="px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium transition cursor-pointer"
+            >
+              Eliminar
+            </button>
+          </div>
+        }
+      >
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-rose-500/10 border border-rose-500/25">
+          <div className="w-10 h-10 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+            <Trash2 size={20} />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">¿Eliminar cliente?</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">Esta acción es permanente y no se puede deshacer.</p>
           </div>
         </div>
-      )}
-
-      {deleteConfirmId && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="floating-container p-8 w-full max-w-sm text-center">
-            <div className="w-16 h-16 rounded-full bg-rose-100 dark:bg-rose-900/30 flex items-center justify-center mx-auto mb-5 border-4 border-white dark:border-slate-800 shadow-sm">
-              <Trash2 size={28} className="text-rose-600 dark:text-rose-400" />
-            </div>
-            <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 mb-2">¿Eliminar cliente?</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mb-8">Esta acción es permanente y no se puede deshacer.</p>
-            <div className="flex gap-3 justify-center w-full">
-              <button
-                onClick={() => setDeleteConfirmId(null)}
-                className="flex-1 px-4 py-2.5 text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-xl font-semibold transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={() => handleDelete(deleteConfirmId)}
-                className="flex-1 px-4 py-2.5 bg-rose-600 text-white rounded-xl font-semibold hover:bg-rose-700 transition-all shadow-sm hover:shadow"
-              >
-                Eliminar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      </SideDrawer>
     </div>
   );
 }

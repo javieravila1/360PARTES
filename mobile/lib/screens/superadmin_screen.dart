@@ -1355,7 +1355,22 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 12),
-              AppField(label: 'URL de logo (opcional)', controller: _logoUrlCtrl),
+              AppField(
+                label: 'URL de logo (opcional)',
+                controller: _logoUrlCtrl,
+                onChanged: (_) => setState(() {}),
+              ),
+              if (_logoUrlCtrl.text.trim().isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => setState(() => _logoUrlCtrl.clear()),
+                    icon: const Icon(Icons.delete_outline, size: 16, color: Colors.redAccent),
+                    label: const Text('Eliminar foto', style: TextStyle(color: Colors.redAccent, fontSize: 12)),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               Row(
                 children: [

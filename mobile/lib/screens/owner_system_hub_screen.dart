@@ -374,6 +374,34 @@ class _OwnerSystemHubScreenState extends ConsumerState<OwnerSystemHubScreen>
                           AppField(label: 'Subtítulo', controller: _brandSubCtrl),
                           const SizedBox(height: 12),
                           AppField(label: 'URL del Logo (opcional)', controller: _logoUrlCtrl),
+                          if (_logoUrlCtrl.text.trim().isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.network(
+                                    _logoUrlCtrl.text.trim(),
+                                    width: 44,
+                                    height: 44,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported_outlined, size: 28),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                TextButton.icon(
+                                  onPressed: () {
+                                    setState(() => _logoUrlCtrl.clear());
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('Logo retirado. Guarda para aplicar cambios.')),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.delete_outline, size: 16, color: Colors.redAccent),
+                                  label: const Text('Eliminar foto', style: TextStyle(color: Colors.redAccent, fontSize: 12)),
+                                ),
+                              ],
+                            ),
+                          ],
                           const SizedBox(height: 16),
                           const Text('Tamaño de letra', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                           const SizedBox(height: 6),

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import apiClient from '../api/client';
 import { toast } from 'react-toastify';
+import { SideDrawer } from './SideDrawer';
+import { SearchableSelect } from './SearchableSelect';
 import {
   Activity,
   Search,
@@ -14,7 +16,6 @@ import {
   Globe,
   Store,
   User,
-  X,
   RotateCcw,
   FileJson,
 } from 'lucide-react';
@@ -226,81 +227,81 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
       {/* Filtros avanzados */}
       <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-          <select
+          <SearchableSelect
             value={ownerId}
-            onChange={(e) => {
-              setOwnerId(e.target.value);
+            onChange={(val) => {
+              setOwnerId(val);
               setBusinessId('');
               setPage(0);
             }}
-            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/60 text-xs font-semibold outline-none"
-          >
-            <option value="">Todos los dueños</option>
-            {owners.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.first_name} {o.last_name} ({o.email})
-              </option>
-            ))}
-          </select>
+            placeholder="Todos los dueños"
+            emptyLabel="Todos los dueños"
+            searchPlaceholder="Buscar dueño..."
+            options={owners.map((o) => ({
+              value: o.id,
+              label: `${o.first_name} ${o.last_name}`,
+              sublabel: o.email,
+            }))}
+          />
 
-          <select
+          <SearchableSelect
             value={businessId}
-            onChange={(e) => {
-              setBusinessId(e.target.value);
+            onChange={(val) => {
+              setBusinessId(val);
               setPage(0);
             }}
-            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/60 text-xs font-semibold outline-none"
-          >
-            <option value="">Todos los negocios</option>
-            {filteredBusinesses.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
+            placeholder="Todos los negocios"
+            emptyLabel="Todos los negocios"
+            searchPlaceholder="Buscar negocio..."
+            options={filteredBusinesses.map((b) => ({ value: b.id, label: b.name }))}
+          />
 
-          <select
+          <SearchableSelect
             value={action}
-            onChange={(e) => {
-              setAction(e.target.value);
+            onChange={(val) => {
+              setAction(val);
               setPage(0);
             }}
-            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/60 text-xs font-semibold outline-none"
-          >
-            <option value="">Todas las acciones</option>
-            <option value="LOGIN">Inicios de sesión (LOGIN)</option>
-            <option value="CREATE">Creaciones (CREATE)</option>
-            <option value="UPDATE">Modificaciones (UPDATE)</option>
-            <option value="ADJUST_STOCK">Ajustes de stock (+ Stock)</option>
-            <option value="DELETE">Eliminaciones (DELETE)</option>
-            <option value="RETURN">Devoluciones (RETURN)</option>
-            <option value="PAYMENT">Abonos a créditos (PAYMENT)</option>
-            <option value="CHANGE_PASSWORD">Cambio de contraseña</option>
-            <option value="BACKUP">Backups de BD</option>
-          </select>
+            placeholder="Todas las acciones"
+            emptyLabel="Todas las acciones"
+            searchPlaceholder="Buscar acción..."
+            options={[
+              { value: 'LOGIN', label: 'Inicios de sesión (LOGIN)' },
+              { value: 'CREATE', label: 'Creaciones (CREATE)' },
+              { value: 'UPDATE', label: 'Modificaciones (UPDATE)' },
+              { value: 'ADJUST_STOCK', label: 'Ajustes de stock (+ Stock)' },
+              { value: 'DELETE', label: 'Eliminaciones (DELETE)' },
+              { value: 'RETURN', label: 'Devoluciones (RETURN)' },
+              { value: 'PAYMENT', label: 'Abonos a créditos (PAYMENT)' },
+              { value: 'CHANGE_PASSWORD', label: 'Cambio de contraseña' },
+              { value: 'BACKUP', label: 'Backups de BD' },
+            ]}
+          />
 
-          <select
+          <SearchableSelect
             value={entity}
-            onChange={(e) => {
-              setEntity(e.target.value);
+            onChange={(val) => {
+              setEntity(val);
               setPage(0);
             }}
-            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/60 text-xs font-semibold outline-none"
-          >
-            <option value="">Todas las entidades</option>
-            <option value="Auth">Sesión / Cuenta (Auth)</option>
-            <option value="Product">Productos</option>
-            <option value="Sale">Ventas</option>
-            <option value="Expense">Gastos</option>
-            <option value="Debt">Créditos / Deudas</option>
-            <option value="Business">Negocios</option>
-            <option value="Category">Categorías</option>
-            <option value="Brand">Marcas</option>
-            <option value="Customer">Clientes</option>
-            <option value="Supplier">Proveedores</option>
-            <option value="Staff">Encargados</option>
-            <option value="Owner">Dueños / Permisos</option>
-          </select>
+            placeholder="Todas las entidades"
+            emptyLabel="Todas las entidades"
+            searchPlaceholder="Buscar entidad..."
+            options={[
+              { value: 'Auth', label: 'Sesión / Cuenta (Auth)' },
+              { value: 'Product', label: 'Productos' },
+              { value: 'Sale', label: 'Ventas' },
+              { value: 'Expense', label: 'Gastos' },
+              { value: 'Debt', label: 'Créditos / Deudas' },
+              { value: 'Business', label: 'Negocios' },
+              { value: 'Category', label: 'Categorías' },
+              { value: 'Brand', label: 'Marcas' },
+              { value: 'Customer', label: 'Clientes' },
+              { value: 'Supplier', label: 'Proveedores' },
+              { value: 'Staff', label: 'Encargados' },
+              { value: 'Owner', label: 'Dueños / Permisos' },
+            ]}
+          />
 
           <div className="flex gap-1.5">
             <input
@@ -468,148 +469,124 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
         )}
       </div>
 
-      {/* MODAL INSPECTOR DE AUDITORIA (ANTES VS DESPUES) */}
-      {selectedLog && (
-        <div
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-          onClick={() => setSelectedLog(null)}
-        >
-          <div
-            className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-start justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                      (ACTION_STYLES[selectedLog.action] || { cls: 'bg-slate-100 text-slate-700' }).cls
-                    }`}
-                  >
-                    {(ACTION_STYLES[selectedLog.action] || { label: selectedLog.action }).label}
-                  </span>
-                  <span className="text-xs font-bold text-slate-400">
-                    {selectedLog.entity} · ID: {selectedLog.entity_id}
-                  </span>
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">{selectedLog.summary}</h3>
-              </div>
-              <button
-                onClick={() => setSelectedLog(null)}
-                className="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-500"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-6 space-y-5">
-              {/* Metadatos */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700">
-                  <span className="text-slate-400 flex items-center gap-1 mb-1">
-                    <User size={12} /> Usuario
-                  </span>
-                  <p className="font-bold">{selectedLog.user_name}</p>
-                  <p className="text-slate-400 truncate">{selectedLog.user_email || '—'}</p>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700">
-                  <span className="text-slate-400 flex items-center gap-1 mb-1">
-                    <Store size={12} /> Negocio
-                  </span>
-                  <p className="font-bold">{selectedLog.business_name || 'Global / Sin negocio'}</p>
-                  <p className="text-slate-400 font-mono text-[11px]">{selectedLog.method} {selectedLog.path}</p>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700">
-                  <span className="text-slate-400 flex items-center gap-1 mb-1">
-                    <Clock size={12} /> Fecha y Hora
-                  </span>
-                  <p className="font-bold font-mono">{formatDateTime(selectedLog.created_at)}</p>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700">
-                  <span className="text-slate-400 flex items-center gap-1 mb-1">
-                    <Globe size={12} /> Origen (IP / Dispositivo)
-                  </span>
-                  <p className="font-bold font-mono">{selectedLog.ip_address || '—'}</p>
-                  <p className="text-[10px] text-slate-400 truncate" title={selectedLog.user_agent || ''}>
-                    {selectedLog.user_agent || '—'}
-                  </p>
-                </div>
-              </div>
-
-              {/* Tabla de Cambios Exactos (Diff Antes -> Después) */}
-              {Object.keys(selectedLog.changes || {}).length > 0 && (
-                <div>
-                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
-                    <ArrowRight size={14} className="text-amber-500" /> Campos modificados (Antes vs Después)
-                  </h4>
-                  <div className="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700">
-                        <tr>
-                          <th className="px-4 py-2.5 font-bold">Campo</th>
-                          <th className="px-4 py-2.5 font-bold text-rose-600 dark:text-rose-400">Valor ANTES</th>
-                          <th className="px-4 py-2.5 font-bold text-emerald-600 dark:text-emerald-400">Valor DESPUÉS</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {Object.entries(selectedLog.changes).map(([field, diff]) => (
-                          <tr key={field} className="border-b border-slate-100 dark:border-slate-700/70 last:border-0">
-                            <td className="px-4 py-2.5 font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                              {FIELD_LABELS[field] || field}
-                            </td>
-                            <td className="px-4 py-2.5 bg-rose-50/60 dark:bg-rose-950/20 text-rose-700 dark:text-rose-300 font-mono whitespace-pre-wrap break-all">
-                              {formatVal(diff.before)}
-                            </td>
-                            <td className="px-4 py-2.5 bg-emerald-50/60 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300 font-mono whitespace-pre-wrap break-all">
-                              {formatVal(diff.after)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-
-              {/* Snapshots completos: Cómo se veía ANTES y cómo quedó DESPUÉS */}
-              {(selectedLog.before || selectedLog.after) && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {selectedLog.before && (
-                    <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/30 dark:bg-rose-950/20 overflow-hidden">
-                      <div className="px-4 py-2.5 bg-rose-100/70 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300 text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
-                        <FileJson size={14} /> Cómo se veía el registro ANTES
-                      </div>
-                      <pre className="p-4 text-[11px] font-mono overflow-x-auto max-h-72 text-slate-700 dark:text-slate-200">
-                        {JSON.stringify(selectedLog.before, null, 2)}
-                      </pre>
-                    </div>
-                  )}
-
-                  {selectedLog.after && (
-                    <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/30 dark:bg-emerald-950/20 overflow-hidden">
-                      <div className="px-4 py-2.5 bg-emerald-100/70 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
-                        <PlusCircle size={14} /> Cómo quedó el registro DESPUÉS
-                      </div>
-                      <pre className="p-4 text-[11px] font-mono overflow-x-auto max-h-72 text-slate-700 dark:text-slate-200">
-                        {JSON.stringify(selectedLog.after, null, 2)}
-                      </pre>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="px-6 py-3.5 border-t border-slate-200 dark:border-slate-700 flex justify-end">
-              <button
-                onClick={() => setSelectedLog(null)}
-                className="px-5 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold cursor-pointer"
-              >
-                Cerrar
-              </button>
-            </div>
+      {/* DRAWER INSPECTOR DE AUDITORIA (ANTES VS DESPUES) */}
+      <SideDrawer
+        open={!!selectedLog}
+        onClose={() => setSelectedLog(null)}
+        title={selectedLog?.summary || 'Inspector de Auditoría'}
+        subtitle={
+          selectedLog
+            ? `${(ACTION_STYLES[selectedLog.action] || { label: selectedLog.action }).label} · ${selectedLog.entity} · ID: ${selectedLog.entity_id}`
+            : undefined
+        }
+        size="xl"
+        footer={
+          <div className="flex justify-end">
+            <button onClick={() => setSelectedLog(null)} className="btn-secondary">
+              Cerrar
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        {selectedLog && (
+          <div className="space-y-5">
+            {/* Metadatos */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800">
+                <span className="text-slate-400 flex items-center gap-1 mb-1">
+                  <User size={12} /> Usuario
+                </span>
+                <p className="font-semibold">{selectedLog.user_name}</p>
+                <p className="text-slate-400 truncate">{selectedLog.user_email || '—'}</p>
+              </div>
+              <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800">
+                <span className="text-slate-400 flex items-center gap-1 mb-1">
+                  <Store size={12} /> Negocio
+                </span>
+                <p className="font-semibold">{selectedLog.business_name || 'Global / Sin negocio'}</p>
+                <p className="text-slate-400 font-mono-num text-[11px]">{selectedLog.method} {selectedLog.path}</p>
+              </div>
+              <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800">
+                <span className="text-slate-400 flex items-center gap-1 mb-1">
+                  <Clock size={12} /> Fecha y Hora
+                </span>
+                <p className="font-semibold font-mono-num">{formatDateTime(selectedLog.created_at)}</p>
+              </div>
+              <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800">
+                <span className="text-slate-400 flex items-center gap-1 mb-1">
+                  <Globe size={12} /> Origen (IP / Dispositivo)
+                </span>
+                <p className="font-semibold font-mono-num">{selectedLog.ip_address || '—'}</p>
+                <p className="text-[10px] text-slate-400 truncate" title={selectedLog.user_agent || ''}>
+                  {selectedLog.user_agent || '—'}
+                </p>
+              </div>
+            </div>
+
+            {/* Tabla de Cambios Exactos (Diff Antes -> Después) */}
+            {Object.keys(selectedLog.changes || {}).length > 0 && (
+              <div>
+                <h4 className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
+                  <ArrowRight size={14} className="text-amber-500" /> Campos modificados (Antes vs Después)
+                </h4>
+                <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800">
+                      <tr>
+                        <th className="px-4 py-2.5 font-semibold">Campo</th>
+                        <th className="px-4 py-2.5 font-semibold text-rose-600 dark:text-rose-400">Valor ANTES</th>
+                        <th className="px-4 py-2.5 font-semibold text-emerald-600 dark:text-emerald-400">Valor DESPUÉS</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(selectedLog.changes).map(([field, diff]) => (
+                        <tr key={field} className="border-b border-slate-100 dark:border-slate-800 last:border-0">
+                          <td className="px-4 py-2.5 font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                            {FIELD_LABELS[field] || field}
+                          </td>
+                          <td className="px-4 py-2.5 bg-rose-50/60 dark:bg-rose-950/20 text-rose-700 dark:text-rose-300 font-mono-num whitespace-pre-wrap break-all">
+                            {formatVal(diff.before)}
+                          </td>
+                          <td className="px-4 py-2.5 bg-emerald-50/60 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300 font-mono-num whitespace-pre-wrap break-all">
+                            {formatVal(diff.after)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Snapshots completos */}
+            {(selectedLog.before || selectedLog.after) && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {selectedLog.before && (
+                  <div className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/30 dark:bg-rose-950/20 overflow-hidden">
+                    <div className="px-4 py-2.5 bg-rose-100/70 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300 text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
+                      <FileJson size={14} /> Cómo se veía el registro ANTES
+                    </div>
+                    <pre className="p-4 text-[11px] font-mono-num overflow-x-auto max-h-80 text-slate-700 dark:text-slate-200">
+                      {JSON.stringify(selectedLog.before, null, 2)}
+                    </pre>
+                  </div>
+                )}
+
+                {selectedLog.after && (
+                  <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/30 dark:bg-emerald-950/20 overflow-hidden">
+                    <div className="px-4 py-2.5 bg-emerald-100/70 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
+                      <PlusCircle size={14} /> Cómo quedó el registro DESPUÉS
+                    </div>
+                    <pre className="p-4 text-[11px] font-mono-num overflow-x-auto max-h-80 text-slate-700 dark:text-slate-200">
+                      {JSON.stringify(selectedLog.after, null, 2)}
+                    </pre>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </SideDrawer>
     </div>
   );
 }
