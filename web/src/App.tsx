@@ -50,8 +50,21 @@ const TenantThemeSync = () => {
 
     if (b?.theme_mode === 'dark') {
       root.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
     } else if (b?.theme_mode === 'light') {
       root.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+    } else {
+      const saved = localStorage.getItem('theme');
+      const prefersDark =
+        typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
     }
 
     document.title = b?.brand_name ? `${b.brand_name} — Sistema ERP` : '360PARTES';

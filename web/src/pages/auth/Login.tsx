@@ -1,12 +1,12 @@
 import { useForm } from 'react-hook-form';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, Link } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { toast } from 'react-toastify';
-import { Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, Sun, Moon } from 'lucide-react';
 
 const loginSchema = z.object({
   email: z.string().email('Correo inválido'),
@@ -17,9 +17,28 @@ type LoginForm = z.infer<typeof loginSchema>;
 
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => {
+    const saved = localStorage.getItem('theme');
+    if (saved === 'dark') return true;
+    if (saved === 'light') return false;
+    return (
+      document.documentElement.classList.contains('dark') ||
+      (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+    );
+  });
   const navigate = useNavigate();
   const setAuthenticated = useAuthStore((state) => state.setAuthenticated);
   const fetchMe = useAuthStore((state) => state.fetchMe);
+
+  useEffect(() => {
+    if (darkMode) {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+    }
+  }, [darkMode]);
 
   const {
     register,
@@ -135,7 +154,15 @@ export default function Login() {
       </div>
 
       {/* Panel Derecho de Acceso */}
-      <div className="lg:col-span-5 flex items-center justify-center p-6 sm:p-12 bg-[#F4F5F7] dark:bg-[#0D121B]">
+      <div className="lg:col-span-5 relative flex items-center justify-center p-6 sm:p-12 bg-[#F4F5F7] dark:bg-[#0D121B] transition-colors">
+        <button
+          type="button"
+          onClick={() => setDarkMode((v) => !v)}
+          title={darkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+          className="absolute top-5 right-5 p-2 rounded-md border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+        >
+          {darkMode ? <Sun size={16} /> : <Moon size={16} />}
+        </button>
         <div className="w-full max-w-[390px] space-y-7">
           <div className="lg:hidden flex items-center gap-2.5 mb-2">
             <div className="w-9 h-9 rounded-md bg-[#0F4C81] text-white flex items-center justify-center font-mono-num font-semibold text-xs">
