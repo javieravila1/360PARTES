@@ -133,8 +133,11 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
       const res = await apiClient.post('/files/upload-logo', fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      setBranding({ ...branding, logo_url: res.data.url });
-      toast.success('Logo subido correctamente');
+      const nextUrl = res.data.url;
+      setBranding({ ...branding, logo_url: nextUrl });
+      await apiClient.put('/auth/my-branding', { logo_url: nextUrl });
+      await fetchMe();
+      toast.success('Logo subido y aplicado');
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'Error al subir el logo');
     } finally {
@@ -142,11 +145,29 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
     }
   };
 
+  const handleRemoveLogo = async () => {
+    if (!branding) return;
+    setSaving(true);
+    try {
+      await apiClient.put('/auth/my-branding', { logo_url: null });
+      setBranding({ ...branding, logo_url: '' });
+      await fetchMe();
+      toast.success('Logo eliminado correctamente');
+    } catch (e: any) {
+      toast.error(e?.response?.data?.detail || 'Error al eliminar el logo');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleSaveBranding = async () => {
     if (!branding) return;
     setSaving(true);
     try {
-      await apiClient.put('/auth/my-branding', branding);
+      await apiClient.put('/auth/my-branding', {
+        ...branding,
+        logo_url: branding.logo_url?.trim() ? branding.logo_url.trim() : null,
+      });
       await fetchMe();
       toast.success('Personalización visual guardada y aplicada');
       await loadData();
@@ -508,8 +529,9 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                     {branding.logo_url && (
                       <button
                         type="button"
-                        onClick={() => setBranding({ ...branding, logo_url: '' })}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium border border-rose-500/35 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition"
+                        disabled={saving}
+                        onClick={handleRemoveLogo}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium border border-rose-500/35 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 size={13} /> Eliminar foto
                       </button>

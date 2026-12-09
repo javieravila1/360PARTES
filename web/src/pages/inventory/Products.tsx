@@ -145,9 +145,20 @@ export default function Products() {
     }
   };
 
-  const handleRemoveImage = () => {
-    setFormData(prev => ({ ...prev, image: '' }));
-    toast.info('Foto retirada. Guarda los cambios para confirmar.');
+  const handleRemoveImage = async () => {
+    if (selectedProductId) {
+      try {
+        await apiClient.put(`/products/${selectedProductId}`, { image: null });
+        setFormData(prev => ({ ...prev, image: '' }));
+        setProducts(prev => prev.map(p => p.id === selectedProductId ? { ...p, image: undefined, image_url: undefined } : p));
+        toast.success('Foto eliminada correctamente');
+      } catch (error) {
+        toast.error('Error al eliminar la foto');
+      }
+    } else {
+      setFormData(prev => ({ ...prev, image: '' }));
+      toast.info('Foto retirada');
+    }
   };
 
   const handleDelete = async (id: string) => {
