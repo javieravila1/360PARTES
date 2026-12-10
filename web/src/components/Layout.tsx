@@ -26,6 +26,9 @@ import {
   PanelLeftOpen,
   Menu,
   X,
+  BarChart3,
+  Layers,
+  Briefcase,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
@@ -51,7 +54,14 @@ const ROUTE_TITLES: Record<string, string> = {
   '/config': 'Configuración y Sistema',
 };
 
-type SectionKey = 'operation' | 'inventory' | 'management';
+type SectionKey = 'operation' | 'inventory' | 'management' | 'system';
+
+const DEFAULT_SECTIONS: Record<SectionKey, boolean> = {
+  operation: true,
+  inventory: true,
+  management: false,
+  system: false,
+};
 
 export default function Layout() {
   const navigate = useNavigate();
@@ -78,19 +88,19 @@ export default function Layout() {
 
   const [openSections, setOpenSections] = useState<Record<SectionKey, boolean>>(() => {
     try {
-      const saved = localStorage.getItem('erp_sidebar_sections');
-      if (saved) return { operation: true, inventory: true, management: true, ...JSON.parse(saved) };
+      const saved = localStorage.getItem('erp_sidebar_sections_v2');
+      if (saved) return { ...DEFAULT_SECTIONS, ...JSON.parse(saved) };
     } catch {
       // fallback
     }
-    return { operation: true, inventory: true, management: true };
+    return { ...DEFAULT_SECTIONS };
   });
 
   const toggleSection = (key: SectionKey) => {
     setOpenSections((prev) => {
       const next = { ...prev, [key]: !prev[key] };
       try {
-        localStorage.setItem('erp_sidebar_sections', JSON.stringify(next));
+        localStorage.setItem('erp_sidebar_sections_v2', JSON.stringify(next));
       } catch {
         // ignore
       }
@@ -98,28 +108,42 @@ export default function Layout() {
     });
   };
 
-  // Auto-desplegar la sección de la ruta activa
-  useEffect(() => {
-    const p = location.pathname;
-    if (p.startsWith('/dashboard') || p.startsWith('/sales')) {
-      setOpenSections((prev) => (prev.operation ? prev : { ...prev, operation: true }));
-    } else if (
-      p.startsWith('/products') ||
-      p.startsWith('/inventory') ||
-      p.startsWith('/global-stock') ||
-      p.startsWith('/categories') ||
-      p.startsWith('/brands')
+  const getActiveSection = (pathname: string): SectionKey | null => {
+    if (pathname.startsWith('/dashboard') || pathname.startsWith('/sales')) return 'operation';
+    if (
+      pathname.startsWith('/products') ||
+      pathname.startsWith('/inventory') ||
+      pathname.startsWith('/global-stock') ||
+      pathname.startsWith('/categories') ||
+      pathname.startsWith('/brands')
     ) {
-      setOpenSections((prev) => (prev.inventory ? prev : { ...prev, inventory: true }));
-    } else if (
-      p.startsWith('/purchases') ||
-      p.startsWith('/customers') ||
-      p.startsWith('/suppliers') ||
-      p.startsWith('/returns')
-    ) {
-      setOpenSections((prev) => (prev.management ? prev : { ...prev, management: true }));
+      return 'inventory';
     }
-  }, [location.pathname]);
+    if (
+      pathname.startsWith('/purchases') ||
+      pathname.startsWith('/customers') ||
+      pathname.startsWith('/suppliers') ||
+      pathname.startsWith('/returns')
+    ) {
+      return 'management';
+    }
+    if (
+      pathname.startsWith('/superadmin') ||
+      pathname.startsWith('/my-plan') ||
+      pathname.startsWith('/config')
+    ) {
+      return 'system';
+    }
+    return null;
+  };
+
+  const activeSection = getActiveSection(location.pathname);
+
+  // Auto-desplegar la sección correspondiente a la ruta activa
+  useEffect(() => {
+    if (!activeSection) return;
+    setOpenSections((prev) => (prev[activeSection] ? prev : { ...prev, [activeSection]: true }));
+  }, [activeSection]);
 
   const [darkMode, setDarkMode] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -198,28 +222,85 @@ export default function Layout() {
     b.name.toLowerCase().includes(bizSearch.trim().toLowerCase())
   );
 
-  const NavItem = ({ to, icon: Icon, label }: { to: string; icon: any; label: string }) => {
-    const isActive = location.pathname.startsWith(to);
+  const userFullName =
+    `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.email || 'Usuario';
+  const userInitials = (() => {
+    const f = user?.first_name?.trim()?.[0] || '';
+    const l = user?.last_name?.trim()?.[0] || '';
+    if (f || l) return `${f}${l}`.toUpperCase();
+    return (user?.email?.substring(0, 2) || 'US').toUpperCase();
+  })();
+  const userRoleLabel = user?.is_superadmin
+    ? 'SuperAdmin'
+    : user?.is_employee || user?.is_staff_only
+      ? 'Encargado'
+      : 'Propietario';
+
+  const NavItem = ({
+    to,
+    icon: Icon,
+    label,
+    expanded,
+  }: {
+    to: string;
+    icon: any;
+    label: string;
+    expanded: boolean;
+  }) => {
+    const isActive =
+      to === '/products'
+        ? location.pathname.startsWith('/products') || location.pathname.startsWith('/inventory')
+        : location.pathname.startsWith(to);
+
+    if (!expanded) {
+      return (
+        <Link
+          to={to}
+          title={label}
+          className={`w-10 h-10 mx-auto rounded-xl flex items-center justify-center transition-all duration-150 ${
+            isActive
+              ? 'text-white shadow-md'
+              : 'text-slate-400 hover:text-white hover:bg-white/[0.06]'
+          }`}
+          style={
+            isActive
+              ? {
+                  backgroundColor: primaryColor,
+                  boxShadow: `0 6px 16px -4px ${primaryColor}80`,
+                }
+              : undefined
+          }
+        >
+          <Icon size={17} strokeWidth={isActive ? 2.1 : 1.8} />
+        </Link>
+      );
+    }
+
     return (
       <Link
         to={to}
-        title={!sidebarOpen ? label : ''}
-        className={`relative flex items-center mx-2.5 my-0.5 rounded-md transition-colors text-[13.5px] font-medium ${
-          sidebarOpen ? 'px-3 py-2 gap-3' : 'justify-center py-2.5 px-0'
-        } ${
+        className={`group flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all duration-150 ${
           isActive
-            ? 'bg-white/12 text-white'
-            : 'text-slate-300/80 hover:bg-white/6 hover:text-white'
+            ? 'text-white font-semibold'
+            : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.05] font-normal'
         }`}
+        style={
+          isActive
+            ? {
+                backgroundColor: primaryColor,
+                boxShadow: `0 6px 16px -4px ${primaryColor}85`,
+              }
+            : undefined
+        }
       >
-        {isActive && (
-          <span
-            className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r"
-            style={{ backgroundColor: primaryColor }}
-          />
-        )}
-        <Icon size={17} className={isActive ? 'text-white shrink-0' : 'text-slate-400 shrink-0'} />
-        {sidebarOpen && <span className="truncate">{label}</span>}
+        <Icon
+          size={15}
+          strokeWidth={isActive ? 2.1 : 1.8}
+          className={`shrink-0 transition-colors ${
+            isActive ? 'text-white' : 'text-slate-500 group-hover:text-slate-200'
+          }`}
+        />
+        <span className="truncate">{label}</span>
       </Link>
     );
   };
@@ -227,44 +308,85 @@ export default function Layout() {
   const NavSection = ({
     sectionKey,
     title,
+    icon: Icon,
     children,
     visible,
-    count,
+    expanded,
   }: {
     sectionKey: SectionKey;
     title: string;
+    icon: any;
     children: React.ReactNode;
     visible: boolean;
-    count: number;
+    expanded: boolean;
   }) => {
     if (!visible) return null;
     const isOpen = openSections[sectionKey];
+    const hasActiveChild = activeSection === sectionKey;
+
+    if (!expanded) {
+      return (
+        <div className="py-1.5 space-y-1.5 border-b border-white/[0.07] last:border-b-0">
+          {children}
+        </div>
+      );
+    }
+
     return (
-      <div className="mb-3">
-        {sidebarOpen ? (
-          <button
-            type="button"
-            onClick={() => toggleSection(sectionKey)}
-            className="w-full px-4 py-1.5 mb-0.5 flex items-center justify-between text-[10.5px] font-mono-num uppercase tracking-[0.14em] text-slate-400 hover:text-slate-200 transition-colors cursor-pointer group"
-          >
-            <span className="flex items-center gap-1.5">
-              {isOpen ? (
-                <ChevronDown size={13} className="text-slate-500 group-hover:text-slate-200 transition-transform" />
-              ) : (
-                <ChevronRight size={13} className="text-slate-500 group-hover:text-slate-200 transition-transform" />
-              )}
+      <div className="mb-1">
+        <button
+          type="button"
+          onClick={() => toggleSection(sectionKey)}
+          className={`group w-full px-3 py-2.5 rounded-xl flex items-center justify-between transition-all duration-150 cursor-pointer ${
+            hasActiveChild && !isOpen
+              ? 'bg-white/[0.06] text-white'
+              : 'text-slate-200 hover:bg-white/[0.05] hover:text-white'
+          }`}
+        >
+          <span className="flex items-center gap-3 min-w-0">
+            <Icon
+              size={18}
+              strokeWidth={1.8}
+              className={`shrink-0 transition-colors ${
+                isOpen || hasActiveChild
+                  ? 'text-slate-200'
+                  : 'text-slate-400 group-hover:text-slate-200'
+              }`}
+            />
+            <span
+              className={`text-[13.5px] truncate tracking-[-0.005em] ${
+                isOpen || hasActiveChild ? 'font-semibold text-white' : 'font-medium text-slate-200/90'
+              }`}
+            >
               {title}
             </span>
-            {!isOpen && (
-              <span className="text-[10px] px-1.5 py-0.2 rounded bg-white/10 text-slate-300">
-                {count}
-              </span>
+          </span>
+          <span className="flex items-center gap-1.5 shrink-0">
+            {hasActiveChild && !isOpen && (
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: primaryColor }}
+              />
             )}
-          </button>
-        ) : (
-          <div className="mx-3 my-2 border-t border-white/10" />
+            {isOpen ? (
+              <ChevronDown
+                size={15}
+                className="text-slate-400 group-hover:text-slate-200 transition-transform"
+              />
+            ) : (
+              <ChevronRight
+                size={15}
+                className="text-slate-500 group-hover:text-slate-300 transition-transform"
+              />
+            )}
+          </span>
+        </button>
+
+        {isOpen && (
+          <div className="ml-[21px] pl-3.5 border-l border-white/[0.11] space-y-1 mt-1 mb-2">
+            {children}
+          </div>
         )}
-        {(isOpen || !sidebarOpen) && <div className="space-y-0.5">{children}</div>}
       </div>
     );
   };
@@ -281,53 +403,132 @@ export default function Layout() {
     (hasModule('suppliers') ? 1 : 0) +
     (hasModule('returns') ? 1 : 0);
 
-  const renderNavLinks = () => (
-    <>
-      {user?.is_superadmin && (
-        <div className="mb-3 pb-3 border-b border-white/10">
-          <NavItem to="/superadmin" icon={Shield} label="Panel SuperAdmin" />
-        </div>
-      )}
-
-      <NavSection sectionKey="operation" title="Operación" visible={opCount > 0} count={opCount}>
-        {hasModule('dashboard') && <NavItem to="/dashboard" icon={LayoutDashboard} label="Dashboard" />}
-        {hasModule('pos') && <NavItem to="/sales" icon={ShoppingCart} label="Punto de Venta" />}
-      </NavSection>
-
-      <NavSection sectionKey="inventory" title="Inventario" visible={invCount > 0} count={invCount}>
-        {hasModule('inventory') && <NavItem to="/products" icon={Package} label={itemPlural} />}
-        {hasModule('availability') && <NavItem to="/global-stock" icon={Search} label="Disponibilidad Global" />}
-        {hasModule('categories') && <NavItem to="/categories" icon={FolderTree} label="Categorías" />}
-        {hasModule('brands') && <NavItem to="/brands" icon={Tag} label="Marcas" />}
-      </NavSection>
-
-      <NavSection sectionKey="management" title="Administración" visible={mgmtCount > 0} count={mgmtCount}>
-        {(hasModule('purchases_expenses') || hasModule('debts')) && (
-          <NavItem to="/purchases" icon={Truck} label="Compras y Gastos" />
+  const renderNavLinks = (expanded: boolean) => (
+    <div className={expanded ? 'px-2.5 space-y-0.5' : 'px-2 space-y-1'}>
+      <NavSection
+        sectionKey="operation"
+        title="Operación"
+        icon={BarChart3}
+        visible={opCount > 0}
+        expanded={expanded}
+      >
+        {hasModule('dashboard') && (
+          <NavItem to="/dashboard" icon={LayoutDashboard} label="Dashboard" expanded={expanded} />
         )}
-        {hasModule('customers') && <NavItem to="/customers" icon={Users} label="Clientes" />}
-        {hasModule('suppliers') && <NavItem to="/suppliers" icon={Store} label="Proveedores" />}
-        {hasModule('returns') && <NavItem to="/returns" icon={Undo2} label="Devoluciones" />}
+        {hasModule('pos') && (
+          <NavItem to="/sales" icon={ShoppingCart} label="Punto de Venta" expanded={expanded} />
+        )}
       </NavSection>
-    </>
+
+      <NavSection
+        sectionKey="inventory"
+        title="Inventario"
+        icon={Layers}
+        visible={invCount > 0}
+        expanded={expanded}
+      >
+        {hasModule('inventory') && (
+          <NavItem to="/products" icon={Package} label={itemPlural} expanded={expanded} />
+        )}
+        {hasModule('availability') && (
+          <NavItem to="/global-stock" icon={Search} label="Disponibilidad Global" expanded={expanded} />
+        )}
+        {hasModule('categories') && (
+          <NavItem to="/categories" icon={FolderTree} label="Categorías" expanded={expanded} />
+        )}
+        {hasModule('brands') && (
+          <NavItem to="/brands" icon={Tag} label="Marcas" expanded={expanded} />
+        )}
+      </NavSection>
+
+      <NavSection
+        sectionKey="management"
+        title="Administración"
+        icon={Briefcase}
+        visible={mgmtCount > 0}
+        expanded={expanded}
+      >
+        {(hasModule('purchases_expenses') || hasModule('debts')) && (
+          <NavItem to="/purchases" icon={Truck} label="Compras y Gastos" expanded={expanded} />
+        )}
+        {hasModule('customers') && (
+          <NavItem to="/customers" icon={Users} label="Clientes" expanded={expanded} />
+        )}
+        {hasModule('suppliers') && (
+          <NavItem to="/suppliers" icon={Store} label="Proveedores" expanded={expanded} />
+        )}
+        {hasModule('returns') && (
+          <NavItem to="/returns" icon={Undo2} label="Devoluciones" expanded={expanded} />
+        )}
+      </NavSection>
+
+      <NavSection
+        sectionKey="system"
+        title="Sistema"
+        icon={Settings}
+        visible={true}
+        expanded={expanded}
+      >
+        {user?.is_superadmin && (
+          <NavItem to="/superadmin" icon={Shield} label="Panel SuperAdmin" expanded={expanded} />
+        )}
+        <NavItem to="/my-plan" icon={Sliders} label="Mi Plan y Apariencia" expanded={expanded} />
+        <NavItem to="/config" icon={Settings} label="Configuración" expanded={expanded} />
+      </NavSection>
+    </div>
+  );
+
+  const renderUserCard = (expanded: boolean) => (
+    <div className="p-3 border-t border-white/[0.07] shrink-0">
+      <Link
+        to="/my-plan"
+        title={!expanded ? `${userFullName} (${userRoleLabel})` : undefined}
+        className={`flex items-center rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] transition-all duration-150 ${
+          expanded ? 'gap-3 p-2.5' : 'justify-center p-1.5'
+        }`}
+      >
+        <div
+          className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0 border"
+          style={{
+            backgroundColor: `${primaryColor}38`,
+            borderColor: `${primaryColor}70`,
+          }}
+        >
+          {userInitials}
+        </div>
+        {expanded && (
+          <div className="min-w-0 flex-1">
+            <div className="text-[13px] font-semibold text-white truncate leading-tight">
+              {userFullName}
+            </div>
+            <div className="text-[11px] text-slate-400 truncate leading-tight mt-0.5">
+              {userRoleLabel} · {brandName}
+            </div>
+          </div>
+        )}
+      </Link>
+    </div>
   );
 
   return (
     <div className="flex h-screen overflow-hidden">
-      {/* Sidebar Desktop — Riel arquitectónico con secciones desplegables */}
+      {/* Sidebar Desktop — Estilo acordeón jerárquico con iconos y guía vertical */}
       <aside
-        className={`${sidebarOpen ? 'w-64' : 'w-[72px]'} hidden md:flex flex-col h-full shrink-0 border-r border-white/10 transition-all duration-200`}
+        className={`${sidebarOpen ? 'w-[264px]' : 'w-[74px]'} hidden md:flex flex-col h-full shrink-0 border-r border-white/[0.08] transition-all duration-200 select-none`}
         style={{ backgroundColor: 'var(--erp-sidebar)' }}
       >
         <div
-          className={`h-16 flex items-center border-b border-white/10 shrink-0 ${
-            sidebarOpen ? 'px-4 justify-between' : 'justify-center'
+          className={`h-[72px] flex items-center border-b border-white/[0.07] shrink-0 ${
+            sidebarOpen ? 'px-4 justify-between' : 'justify-center px-2'
           }`}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
             <div
-              className="w-9 h-9 rounded-md text-white flex items-center justify-center font-mono-num font-semibold text-xs shrink-0 overflow-hidden border border-white/15"
-              style={{ backgroundColor: primaryColor }}
+              className="w-10 h-10 rounded-xl text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden border border-white/15"
+              style={{
+                backgroundColor: primaryColor,
+                boxShadow: `0 6px 18px -4px ${primaryColor}75`,
+              }}
             >
               {branding?.logo_url ? (
                 <img src={branding.logo_url} alt={brandName} className="w-full h-full object-cover" />
@@ -337,43 +538,68 @@ export default function Layout() {
             </div>
             {sidebarOpen && (
               <div className="min-w-0">
-                <div className="font-semibold text-sm text-white truncate tracking-tight leading-tight">
+                <div className="font-bold text-[15px] text-white truncate tracking-tight leading-tight">
                   {brandName}
                 </div>
-                <div className="text-[11px] text-slate-400 truncate leading-tight">{brandSub}</div>
+                <div className="text-[11.5px] text-slate-400 truncate leading-snug mt-0.5">
+                  {brandSub}
+                </div>
               </div>
             )}
           </div>
         </div>
 
-        <nav className="flex-1 overflow-y-auto py-3 overflow-x-hidden">{renderNavLinks()}</nav>
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden py-3 sidebar-scroll">
+          {renderNavLinks(sidebarOpen)}
+        </nav>
 
-        <div className="p-2.5 border-t border-white/10 space-y-1 shrink-0">
-          <NavItem to="/my-plan" icon={Sliders} label="Mi Plan y Apariencia" />
-          <NavItem to="/config" icon={Settings} label="Configuración" />
-        </div>
+        {renderUserCard(sidebarOpen)}
       </aside>
 
       {/* Drawer Móvil */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
           <div
-            className="w-72 h-full flex flex-col border-r border-white/10 shadow-2xl"
+            className="w-[276px] h-full flex flex-col border-r border-white/[0.08] shadow-2xl select-none"
             style={{ backgroundColor: 'var(--erp-sidebar)' }}
           >
-            <div className="h-16 px-4 flex items-center justify-between border-b border-white/10">
-              <span className="font-semibold text-white text-sm truncate">{brandName}</span>
-              <button onClick={() => setMobileMenuOpen(false)} className="text-slate-400 hover:text-white p-1">
-                <X size={20} />
+            <div className="h-[72px] px-4 flex items-center justify-between border-b border-white/[0.07] shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className="w-10 h-10 rounded-xl text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden border border-white/15"
+                  style={{
+                    backgroundColor: primaryColor,
+                    boxShadow: `0 6px 18px -4px ${primaryColor}75`,
+                  }}
+                >
+                  {branding?.logo_url ? (
+                    <img src={branding.logo_url} alt={brandName} className="w-full h-full object-cover" />
+                  ) : (
+                    brandName.substring(0, 3).toUpperCase()
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="font-bold text-[15px] text-white truncate tracking-tight leading-tight">
+                    {brandName}
+                  </div>
+                  <div className="text-[11.5px] text-slate-400 truncate leading-snug mt-0.5">
+                    {brandSub}
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/[0.06] transition"
+              >
+                <X size={19} />
               </button>
             </div>
-            <nav className="flex-1 overflow-y-auto py-4">{renderNavLinks()}</nav>
-            <div className="p-2.5 border-t border-white/10 space-y-1">
-              <NavItem to="/my-plan" icon={Sliders} label="Mi Plan y Apariencia" />
-              <NavItem to="/config" icon={Settings} label="Configuración" />
-            </div>
+            <nav className="flex-1 overflow-y-auto overflow-x-hidden py-3 sidebar-scroll">
+              {renderNavLinks(true)}
+            </nav>
+            {renderUserCard(true)}
           </div>
-          <div className="flex-1 bg-black/50 backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)} />
+          <div className="flex-1 bg-black/55 backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)} />
         </div>
       )}
 
