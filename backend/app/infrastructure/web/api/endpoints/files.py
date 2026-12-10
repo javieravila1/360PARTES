@@ -16,7 +16,24 @@ from app.infrastructure.services.storage_service import StorageService
 router = APIRouter()
 storage_service = StorageService()
 
-MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
+
+ALLOWED_IMAGE_MIMES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+
+
+def _detect_safe_image_mime(content: bytes) -> str | None:
+    """Valida los magic bytes reales del archivo para bloquear SVG/HTML/scripts disfrazados."""
+    if len(content) < 12:
+        return None
+    if content[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if content[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "image/webp"
+    if content[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    return None
 
 
 def _infer_public_base(request: Request) -> str:
@@ -40,13 +57,16 @@ async def upload_file(
     try:
         content = await file.read()
         if len(content) > MAX_UPLOAD_BYTES:
-            raise HTTPException(status_code=413, detail="El archivo supera el tamaño máximo permitido (10 MB)")
+            raise HTTPException(status_code=413, detail="El archivo supera el tamaño máximo permitido (5 MB)")
+        detected_mime = _detect_safe_image_mime(content)
+        if not detected_mime:
+            raise HTTPException(status_code=400, detail="Formato de imagen no válido. Solo se permiten JPG, PNG, WebP o GIF reales.")
         await file.seek(0)
         file_url = await run_in_threadpool(
             storage_service.upload_file,
             file.file,
             file.filename or "image.png",
-            file.content_type,
+            detected_mime,
             _infer_public_base(request),
             "item",
         )
@@ -72,12 +92,15 @@ async def upload_brand_logo(
         content = await file.read()
         if len(content) > 5 * 1024 * 1024:
             raise HTTPException(status_code=413, detail="El logo supera el tamaño máximo permitido (5 MB)")
+        detected_mime = _detect_safe_image_mime(content)
+        if not detected_mime:
+            raise HTTPException(status_code=400, detail="Logo inválido. Solo se permiten imágenes reales JPG, PNG, WebP o GIF.")
         await file.seek(0)
         file_url = await run_in_threadpool(
             storage_service.upload_file,
             file.file,
             file.filename or "logo.png",
-            file.content_type,
+            detected_mime,
             _infer_public_base(request),
             "logo",
         )
@@ -99,11 +122,14 @@ async def serve_media(filename: str):
     if not file_path:
         raise HTTPException(status_code=404, detail="Archivo no encontrado")
     media_type = mimetypes.guess_type(str(file_path))[0] or "application/octet-stream"
+    if media_type not in ALLOWED_IMAGE_MIMES:
+        media_type = "application/octet-stream"
     return FileResponse(
         path=str(file_path),
         media_type=media_type,
         headers={
             "Cache-Control": "public, max-age=31536000, immutable",
             "X-Content-Type-Options": "nosniff",
+            "Content-Disposition": "inline",
         },
     )

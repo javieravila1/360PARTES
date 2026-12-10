@@ -548,7 +548,15 @@ async def upload_tenant_logo(
     file: UploadFile = File(...),
     _admin: User = Depends(require_superadmin),
 ):
+    from app.infrastructure.web.api.endpoints.files import _detect_safe_image_mime
     try:
+        content = await file.read()
+        if len(content) > 5 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="El logo supera el tamaño máximo permitido (5 MB)")
+        detected_mime = _detect_safe_image_mime(content)
+        if not detected_mime:
+            raise HTTPException(status_code=400, detail="Logo inválido. Solo se permiten imágenes reales JPG, PNG, WebP o GIF.")
+        await file.seek(0)
         proto = request.headers.get("x-forwarded-proto") or request.url.scheme
         host = request.headers.get("x-forwarded-host") or request.headers.get("host")
         base_url = f"{proto}://{host}" if host else str(request.base_url).rstrip("/")
@@ -556,11 +564,13 @@ async def upload_tenant_logo(
             storage_service.upload_file,
             file.file,
             file.filename or "logo.png",
-            file.content_type,
+            detected_mime,
             base_url,
             "logo",
         )
         return {"url": file_url}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error subiendo logo: {str(e)}")
 

@@ -1,9 +1,12 @@
+from collections import defaultdict
 from datetime import datetime, timezone, timedelta
+import os
 import random
 import string
+import time
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, status, Response
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -60,17 +63,60 @@ class SelfBrandingUpdate(BaseModel):
     business_label_plural: Optional[str] = None
 
 
+# Protección anti fuerza bruta por correo/IP (8 intentos fallidos en 10 min -> bloqueo 15 min)
+_LOGIN_FAILURES: dict[str, list[float]] = defaultdict(list)
+_LOGIN_LOCKOUTS: dict[str, float] = {}
+_MAX_LOGIN_ATTEMPTS = 8
+_FAIL_WINDOW_SEC = 600
+_LOCKOUT_SEC = 900
+
+
+def _is_https_request(request: Request) -> bool:
+    return (
+        request.headers.get("x-forwarded-proto", "").lower() == "https"
+        or request.url.scheme == "https"
+        or os.getenv("ENVIRONMENT", "").lower() == "production"
+    )
+
+
+def _client_ip(request: Request) -> str:
+    return (
+        request.headers.get("cf-connecting-ip")
+        or request.headers.get("x-real-ip")
+        or (request.client.host if request.client else "unknown")
+    )
+
+
 @router.post("/login", response_model=Token)
 async def login(
+    request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
     form_data: OAuth2PasswordRequestForm = Depends()
 ):
-    stmt = select(User).where(func.lower(User.email) == form_data.username.strip().lower())
+    email_key = form_data.username.strip().lower()
+    lock_key = f"{email_key}|{_client_ip(request)}"
+    now = time.monotonic()
+
+    locked_until = _LOGIN_LOCKOUTS.get(lock_key, 0.0)
+    if locked_until > now:
+        remaining_min = max(1, int((locked_until - now + 59) // 60))
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Demasiados intentos fallidos. Intenta de nuevo en {remaining_min} min.",
+        )
+
+    stmt = select(User).where(func.lower(User.email) == email_key)
     result = await db.execute(stmt)
     user = result.scalar_one_or_none()
 
     if not user or not verify_password(form_data.password, user.hashed_password):
+        attempts = [t for t in _LOGIN_FAILURES[lock_key] if now - t < _FAIL_WINDOW_SEC]
+        attempts.append(now)
+        _LOGIN_FAILURES[lock_key] = attempts
+        if len(attempts) >= _MAX_LOGIN_ATTEMPTS:
+            _LOGIN_LOCKOUTS[lock_key] = now + _LOCKOUT_SEC
+            _LOGIN_FAILURES.pop(lock_key, None)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
@@ -80,11 +126,16 @@ async def login(
     if not user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
 
+    # Limpiar contadores de fallos tras login exitoso
+    _LOGIN_FAILURES.pop(lock_key, None)
+    _LOGIN_LOCKOUTS.pop(lock_key, None)
+
     access_token_expires = timedelta(minutes=settings.JWT_ACCESS_EXPIRE)
     access_token = create_access_token(
         subject=str(user.id), expires_delta=access_token_expires
     )
 
+    is_secure = _is_https_request(request)
     response.set_cookie(
         key="access_token",
         value=access_token,
@@ -92,18 +143,18 @@ async def login(
         max_age=settings.JWT_ACCESS_EXPIRE * 60,
         expires=settings.JWT_ACCESS_EXPIRE * 60,
         samesite="lax",
-        secure=False,
+        secure=is_secure,
     )
 
     return {"access_token": access_token, "token_type": "bearer"}
 
 
 @router.post("/logout")
-async def logout(response: Response):
+async def logout(request: Request, response: Response):
     response.delete_cookie(
         key="access_token",
         samesite="lax",
-        secure=False
+        secure=_is_https_request(request),
     )
     return {"message": "Logged out successfully"}
 

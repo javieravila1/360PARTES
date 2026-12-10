@@ -68,23 +68,32 @@ async def lifespan(app: FastAPI):
         
     yield
 
+IS_PROD = os.getenv("ENVIRONMENT", "development").lower() == "production"
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     description="API for the 360PARTES multi-business management system",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
+    docs_url=None if IS_PROD else "/docs",
+    redoc_url=None if IS_PROD else "/redoc",
+    openapi_url=None if IS_PROD else "/openapi.json",
 )
 
-# Parse origins for specific domains if needed, but allow all via regex for dev
+# En producción, CORS estricto únicamente a los orígenes autorizados (sin wildcard con credenciales)
 origins = [o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip() and o.strip() != "*"]
+if IS_PROD:
+    for prod_origin in ("https://360partes.cloud", "https://www.360partes.cloud"):
+        if prod_origin not in origins:
+            origins.append(prod_origin)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_origin_regex="^https?://.*$", # Allow all http/https origins safely with credentials in FastAPI
+    allow_origin_regex=None if IS_PROD else r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Business-ID", "x-business-id", "Accept", "Origin"],
 )
 
 app.include_router(api_router, prefix="/api/v1")
