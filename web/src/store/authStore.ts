@@ -69,6 +69,7 @@ interface AuthState {
   userLoaded: boolean;
   setAuthenticated: (status: boolean) => void;
   fetchMe: () => Promise<AuthUser | null>;
+  updateBrandingLocal: (patch: Partial<TenantBranding>) => void;
   hasModule: (moduleKey: string) => boolean;
   hasPermission: (resource: string, action: string) => boolean;
   canUseCopilot: () => boolean;
@@ -82,6 +83,22 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       userLoaded: false,
       setAuthenticated: (status) => set({ isAuthenticated: status }),
+      updateBrandingLocal: (patch) => {
+        const u = get().user;
+        if (!u || !u.tenant_config) return;
+        set({
+          user: {
+            ...u,
+            tenant_config: {
+              ...u.tenant_config,
+              branding: {
+                ...u.tenant_config.branding,
+                ...patch,
+              },
+            },
+          },
+        });
+      },
       fetchMe: async () => {
         try {
           const { data } = await apiClient.get<AuthUser>('/auth/me');

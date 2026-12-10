@@ -163,6 +163,15 @@ export default function Layout() {
   }, [darkMode]);
 
   useEffect(() => {
+    const syncFromDom = () => {
+      const isDarkNow = document.documentElement.classList.contains('dark');
+      setDarkMode((prev) => (prev === isDarkNow ? prev : isDarkNow));
+    };
+    window.addEventListener('erp-theme-sync', syncFromDom);
+    return () => window.removeEventListener('erp-theme-sync', syncFromDom);
+  }, []);
+
+  useEffect(() => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
 

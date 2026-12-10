@@ -38,7 +38,7 @@ const TenantThemeSync = () => {
     root.style.setProperty('--brand-accent', b?.accent_color || '#D97706');
     root.style.setProperty('--erp-bg', b?.background_color || '#F4F5F7');
     root.style.setProperty('--erp-surface', b?.surface_color || '#FFFFFF');
-    root.style.setProperty('--erp-sidebar', b?.sidebar_color || '#111827');
+    root.style.setProperty('--erp-sidebar', b?.sidebar_color || '#0D1526');
     root.style.setProperty('--erp-text', b?.text_color || '#0F172A');
     root.style.setProperty('--erp-bg-dark', b?.dark_background_color || '#0B0F17');
     root.style.setProperty('--erp-surface-dark', b?.dark_surface_color || '#131A26');
@@ -67,6 +67,7 @@ const TenantThemeSync = () => {
       }
     }
 
+    window.dispatchEvent(new Event('erp-theme-sync'));
     document.title = b?.brand_name ? `${b.brand_name} — Sistema ERP` : '360PARTES';
   }, [user]);
   return null;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useBusinessStore } from '../../store/businessStore';
 import {
@@ -13,9 +13,10 @@ import {
   Upload,
   Users,
   Layers,
-  Save,
   RotateCcw,
   Trash2,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
@@ -76,11 +77,27 @@ interface SystemInfoResponse {
   };
 }
 
+const COLOR_KEYS = new Set([
+  'primary_color',
+  'accent_color',
+  'background_color',
+  'surface_color',
+  'sidebar_color',
+  'text_color',
+  'dark_background_color',
+  'dark_surface_color',
+  'dark_text_color',
+]);
+
+const isValidHexColor = (val: unknown): val is string =>
+  typeof val === 'string' && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(val.trim());
+
 export default function OwnerSystemHub({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
   const currentBusiness = useBusinessStore((s) => s.currentBusiness);
   const fetchMe = useAuthStore((s) => s.fetchMe);
+  const updateBrandingLocal = useAuthStore((s) => s.updateBrandingLocal);
   const authUser = useAuthStore((s) => s.user);
 
   const handleSmartBack = () => {
@@ -102,10 +119,15 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
   const [data, setData] = useState<SystemInfoResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [syncState, setSyncState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [tab, setTab] = useState<'overview' | 'modules' | 'permissions' | 'appearance'>('overview');
 
   const [branding, setBranding] = useState<TenantBranding | null>(null);
+  const brandingRef = useRef<TenantBranding | null>(null);
+  const pendingPatchRef = useRef<Partial<TenantBranding>>({});
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveSeqRef = useRef(0);
 
   const loadData = async () => {
     setLoading(true);
@@ -113,6 +135,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
       const res = await apiClient.get<SystemInfoResponse>('/auth/my-system');
       setData(res.data);
       setBranding(res.data.tenant_config.branding);
+      brandingRef.current = res.data.tenant_config.branding;
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'No se pudo cargar la información del sistema');
     } finally {
@@ -124,8 +147,111 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
     loadData();
   }, []);
 
+  const flushPendingBranding = useCallback(async () => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    const patchToSend = { ...pendingPatchRef.current };
+    pendingPatchRef.current = {};
+    if (Object.keys(patchToSend).length === 0) return;
+
+    const payload: Record<string, any> = { ...patchToSend };
+    if ('logo_url' in payload) {
+      payload.logo_url =
+        typeof payload.logo_url === 'string' && payload.logo_url.trim()
+          ? payload.logo_url.trim()
+          : null;
+    }
+
+    const seq = ++saveSeqRef.current;
+    setSyncState('saving');
+    try {
+      const res = await apiClient.put('/auth/my-branding', payload);
+      if (res.data?.tenant_config?.branding) {
+        setData((prev) =>
+          prev
+            ? {
+                ...prev,
+                tenant_config: {
+                  ...prev.tenant_config,
+                  branding: res.data.tenant_config.branding,
+                },
+              }
+            : prev
+        );
+      }
+      if (seq === saveSeqRef.current) {
+        setSyncState('saved');
+      }
+    } catch (e: any) {
+      if (seq === saveSeqRef.current) {
+        setSyncState('error');
+      }
+      toast.error(e?.response?.data?.detail || 'No se pudo sincronizar la apariencia');
+    }
+  }, []);
+
+  // Asegura guardar cualquier cambio pendiente si el usuario sale rápido de la vista
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      const remaining = { ...pendingPatchRef.current };
+      pendingPatchRef.current = {};
+      if (Object.keys(remaining).length > 0) {
+        const payload: Record<string, any> = { ...remaining };
+        if ('logo_url' in payload) {
+          payload.logo_url =
+            typeof payload.logo_url === 'string' && payload.logo_url.trim()
+              ? payload.logo_url.trim()
+              : null;
+        }
+        apiClient.put('/auth/my-branding', payload).catch(() => {});
+      }
+    };
+  }, []);
+
+  const applyBrandingChange = (patch: Partial<TenantBranding>, debounceMs = 180) => {
+    const current = brandingRef.current;
+    if (!current) return;
+
+    const next = { ...current, ...patch };
+    brandingRef.current = next;
+    setBranding(next);
+
+    // Filtrar solo colores hex válidos para aplicar en vivo y persistir sin parpadeos
+    const safePatch: Partial<TenantBranding> = {};
+    for (const [k, v] of Object.entries(patch)) {
+      if (COLOR_KEYS.has(k)) {
+        if (isValidHexColor(v)) {
+          (safePatch as any)[k] = v.trim();
+        }
+      } else {
+        (safePatch as any)[k] = v;
+      }
+    }
+
+    if (Object.keys(safePatch).length === 0) return;
+
+    // Aplicación instantánea en el store global y CSS variables (0 ms)
+    updateBrandingLocal(safePatch);
+
+    // Autoguardado silencioso con coalesce y debounce
+    pendingPatchRef.current = { ...pendingPatchRef.current, ...safePatch };
+    setSyncState('saving');
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+    }
+    saveTimerRef.current = setTimeout(() => {
+      flushPendingBranding();
+    }, debounceMs);
+  };
+
   const handleUploadLogo = async (file: File) => {
-    if (!branding) return;
+    if (!brandingRef.current) return;
     setUploadingLogo(true);
     try {
       const fd = new FormData();
@@ -134,10 +260,14 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       const nextUrl = res.data.url;
-      setBranding({ ...branding, logo_url: nextUrl });
+      const next = { ...brandingRef.current, logo_url: nextUrl };
+      brandingRef.current = next;
+      setBranding(next);
+      updateBrandingLocal({ logo_url: nextUrl });
       await apiClient.put('/auth/my-branding', { logo_url: nextUrl });
       await fetchMe();
-      toast.success('Logo subido y aplicado');
+      setSyncState('saved');
+      toast.success('Logo aplicado');
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'Error al subir el logo');
     } finally {
@@ -146,12 +276,16 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
   };
 
   const handleRemoveLogo = async () => {
-    if (!branding) return;
+    if (!brandingRef.current) return;
     setSaving(true);
     try {
+      const next = { ...brandingRef.current, logo_url: '' };
+      brandingRef.current = next;
+      setBranding(next);
+      updateBrandingLocal({ logo_url: null });
       await apiClient.put('/auth/my-branding', { logo_url: null });
-      setBranding({ ...branding, logo_url: '' });
       await fetchMe();
+      setSyncState('saved');
       toast.success('Logo eliminado correctamente');
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'Error al eliminar el logo');
@@ -160,38 +294,21 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
     }
   };
 
-  const handleSaveBranding = async () => {
-    if (!branding) return;
-    setSaving(true);
-    try {
-      await apiClient.put('/auth/my-branding', {
-        ...branding,
-        logo_url: branding.logo_url?.trim() ? branding.logo_url.trim() : null,
-      });
-      await fetchMe();
-      toast.success('Personalización visual guardada y aplicada');
-      await loadData();
-    } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'Error al guardar personalización');
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const applyThemePreset = (preset: SystemInfoResponse['catalogs']['theme_presets'][number]) => {
-    if (!branding) return;
-    setBranding({
-      ...branding,
-      primary_color: preset.primary_color,
-      accent_color: preset.accent_color,
-      background_color: preset.background_color,
-      surface_color: preset.surface_color,
-      sidebar_color: preset.sidebar_color,
-      text_color: preset.text_color,
-      dark_background_color: preset.dark_background_color,
-      dark_surface_color: preset.dark_surface_color,
-      dark_text_color: preset.dark_text_color,
-    });
+    applyBrandingChange(
+      {
+        primary_color: preset.primary_color,
+        accent_color: preset.accent_color,
+        background_color: preset.background_color,
+        surface_color: preset.surface_color,
+        sidebar_color: preset.sidebar_color,
+        text_color: preset.text_color,
+        dark_background_color: preset.dark_background_color,
+        dark_surface_color: preset.dark_surface_color,
+        dark_text_color: preset.dark_text_color,
+      },
+      150
+    );
   };
 
   if (loading) {
@@ -467,32 +584,83 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
                 <h3 className="text-sm font-semibold">Paletas de sistema predefinidas</h3>
-                <p className="text-xs text-slate-500">Aplica una base completa de colores en un clic y ajústala a tu gusto.</p>
+                <p className="text-xs text-slate-500">
+                  Cada cambio se aplica y guarda en tiempo real sin necesidad de confirmar.
+                </p>
               </div>
-              <button
-                onClick={() => applyThemePreset(data.catalogs.theme_presets[0])}
-                className="btn-secondary text-xs px-3 py-1.5"
-              >
-                <RotateCcw size={13} /> Restaurar base
-              </button>
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border ${
+                    syncState === 'saving'
+                      ? 'border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-300'
+                      : syncState === 'error'
+                        ? 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                        : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                  }`}
+                >
+                  {syncState === 'saving' ? (
+                    <>
+                      <Loader2 size={12} className="animate-spin" /> Aplicando...
+                    </>
+                  ) : syncState === 'error' ? (
+                    <>
+                      <AlertCircle size={12} /> Error al guardar
+                    </>
+                  ) : (
+                    <>
+                      <Check size={12} /> {syncState === 'saved' ? 'Guardado automáticamente' : 'Cambios instantáneos'}
+                    </>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => applyThemePreset(data.catalogs.theme_presets[0])}
+                  className="btn-secondary text-xs px-3 py-1.5"
+                >
+                  <RotateCcw size={13} /> Restaurar base
+                </button>
+              </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-              {data.catalogs.theme_presets.map((p) => (
-                <button
-                  key={p.key}
-                  type="button"
-                  onClick={() => applyThemePreset(p)}
-                  className="text-left p-3 rounded-md border border-slate-200 dark:border-slate-700 hover:border-slate-400 transition bg-slate-50/50 dark:bg-slate-900/50"
-                >
-                  <div className="flex items-center gap-1.5 mb-2">
-                    <span className="w-5 h-5 rounded border border-black/10" style={{ backgroundColor: p.primary_color }} />
-                    <span className="w-5 h-5 rounded border border-black/10" style={{ backgroundColor: p.accent_color }} />
-                    <span className="w-5 h-5 rounded border border-black/10" style={{ backgroundColor: p.sidebar_color }} />
-                    <span className="w-5 h-5 rounded border border-black/10" style={{ backgroundColor: p.background_color }} />
-                  </div>
-                  <div className="text-xs font-medium leading-tight">{p.label}</div>
-                </button>
-              ))}
+              {data.catalogs.theme_presets.map((p) => {
+                const isSelected =
+                  branding.primary_color?.toLowerCase() === p.primary_color.toLowerCase() &&
+                  branding.sidebar_color?.toLowerCase() === p.sidebar_color.toLowerCase() &&
+                  branding.accent_color?.toLowerCase() === p.accent_color.toLowerCase();
+                return (
+                  <button
+                    key={p.key}
+                    type="button"
+                    onClick={() => applyThemePreset(p)}
+                    className={`text-left p-3 rounded-md border transition bg-slate-50/50 dark:bg-slate-900/50 ${
+                      isSelected
+                        ? 'ring-2 ring-offset-1 dark:ring-offset-slate-900 border-transparent'
+                        : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'
+                    }`}
+                    style={
+                      isSelected
+                        ? {
+                            borderColor: p.primary_color,
+                            boxShadow: `0 0 0 2px ${p.primary_color}`,
+                          }
+                        : undefined
+                    }
+                  >
+                    <div className="flex items-center justify-between gap-1.5 mb-2">
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-5 h-5 rounded border border-black/10" style={{ backgroundColor: p.primary_color }} />
+                        <span className="w-5 h-5 rounded border border-black/10" style={{ backgroundColor: p.accent_color }} />
+                        <span className="w-5 h-5 rounded border border-black/10" style={{ backgroundColor: p.sidebar_color }} />
+                        <span className="w-5 h-5 rounded border border-black/10" style={{ backgroundColor: p.background_color }} />
+                      </div>
+                      {isSelected && (
+                        <Check size={14} style={{ color: p.primary_color }} className="shrink-0" />
+                      )}
+                    </div>
+                    <div className="text-xs font-medium leading-tight">{p.label}</div>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -541,7 +709,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                     type="text"
                     placeholder="O pega URL directa del logo..."
                     value={branding.logo_url || ''}
-                    onChange={(e) => setBranding({ ...branding, logo_url: e.target.value })}
+                    onChange={(e) => applyBrandingChange({ logo_url: e.target.value }, 500)}
                     className="input-field text-xs"
                   />
                 </div>
@@ -552,7 +720,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   <label className="label-field">Nombre comercial</label>
                   <input
                     value={branding.brand_name}
-                    onChange={(e) => setBranding({ ...branding, brand_name: e.target.value })}
+                    onChange={(e) => applyBrandingChange({ brand_name: e.target.value }, 450)}
                     className="input-field"
                   />
                 </div>
@@ -560,7 +728,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   <label className="label-field">Subtítulo</label>
                   <input
                     value={branding.brand_subtitle}
-                    onChange={(e) => setBranding({ ...branding, brand_subtitle: e.target.value })}
+                    onChange={(e) => applyBrandingChange({ brand_subtitle: e.target.value }, 450)}
                     className="input-field"
                   />
                 </div>
@@ -568,7 +736,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   <label className="label-field">Ítem (singular)</label>
                   <input
                     value={branding.item_label_singular}
-                    onChange={(e) => setBranding({ ...branding, item_label_singular: e.target.value })}
+                    onChange={(e) => applyBrandingChange({ item_label_singular: e.target.value }, 450)}
                     className="input-field"
                   />
                 </div>
@@ -576,7 +744,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   <label className="label-field">Ítem (plural)</label>
                   <input
                     value={branding.item_label_plural}
-                    onChange={(e) => setBranding({ ...branding, item_label_plural: e.target.value })}
+                    onChange={(e) => applyBrandingChange({ item_label_plural: e.target.value }, 450)}
                     className="input-field"
                   />
                 </div>
@@ -584,7 +752,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   <label className="label-field">Negocio (singular)</label>
                   <input
                     value={branding.business_label_singular}
-                    onChange={(e) => setBranding({ ...branding, business_label_singular: e.target.value })}
+                    onChange={(e) => applyBrandingChange({ business_label_singular: e.target.value }, 450)}
                     className="input-field"
                   />
                 </div>
@@ -592,7 +760,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   <label className="label-field">Negocio (plural)</label>
                   <input
                     value={branding.business_label_plural}
-                    onChange={(e) => setBranding({ ...branding, business_label_plural: e.target.value })}
+                    onChange={(e) => applyBrandingChange({ business_label_plural: e.target.value }, 450)}
                     className="input-field"
                   />
                 </div>
@@ -617,7 +785,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                     <button
                       key={opt.k}
                       type="button"
-                      onClick={() => setBranding({ ...branding, font_scale: opt.k })}
+                      onClick={() => applyBrandingChange({ font_scale: opt.k }, 150)}
                       className={`py-2 px-2 rounded-md text-xs font-medium border transition ${
                         (branding.font_scale || 'md') === opt.k
                           ? 'text-white border-transparent'
@@ -642,7 +810,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                     <button
                       key={opt.k}
                       type="button"
-                      onClick={() => setBranding({ ...branding, contrast_level: opt.k })}
+                      onClick={() => applyBrandingChange({ contrast_level: opt.k }, 150)}
                       className={`py-2 px-2 rounded-md text-xs font-medium border transition ${
                         (branding.contrast_level || 'standard') === opt.k
                           ? 'text-white border-transparent'
@@ -661,7 +829,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   <label className="label-field">Geometría de bordes</label>
                   <SearchableSelect
                     value={branding.border_radius || 'md'}
-                    onChange={(v) => setBranding({ ...branding, border_radius: v })}
+                    onChange={(v) => applyBrandingChange({ border_radius: v }, 150)}
                     allowClear={false}
                     searchPlaceholder="Buscar estilo..."
                     options={[
@@ -675,7 +843,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   <label className="label-field">Modo de color</label>
                   <SearchableSelect
                     value={branding.theme_mode || 'system'}
-                    onChange={(v) => setBranding({ ...branding, theme_mode: v })}
+                    onChange={(v) => applyBrandingChange({ theme_mode: v }, 150)}
                     allowClear={false}
                     searchPlaceholder="Buscar modo..."
                     options={[
@@ -711,26 +879,19 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   <div className="flex items-center gap-2">
                     <input
                       type="color"
-                      value={(branding as any)[c.key] || '#0F4C81'}
-                      onChange={(e) => setBranding({ ...branding, [c.key]: e.target.value })}
+                      value={isValidHexColor((branding as any)[c.key]) ? (branding as any)[c.key] : '#0F4C81'}
+                      onChange={(e) => applyBrandingChange({ [c.key]: e.target.value } as Partial<TenantBranding>, 380)}
                       className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent p-0"
                     />
                     <input
                       type="text"
                       value={(branding as any)[c.key] || ''}
-                      onChange={(e) => setBranding({ ...branding, [c.key]: e.target.value })}
+                      onChange={(e) => applyBrandingChange({ [c.key]: e.target.value } as Partial<TenantBranding>, 450)}
                       className="input-field py-1 px-2 text-xs font-mono-num"
                     />
                   </div>
                 </div>
               ))}
-            </div>
-
-            <div className="pt-2 flex justify-end">
-              <button onClick={handleSaveBranding} disabled={saving} className="btn-primary px-6">
-                <Save size={16} />
-                {saving ? 'Guardando...' : 'Guardar y aplicar apariencia'}
-              </button>
             </div>
           </div>
         </div>
