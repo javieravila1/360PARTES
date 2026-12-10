@@ -1,11 +1,20 @@
-FROM node:20-slim
+# Multi-stage production build: compiles static assets with Vite and serves via Nginx (no Node/Vite dev server exposed)
+FROM node:20-slim AS builder
 
 WORKDIR /app
 
 COPY package*.json ./
-
-RUN npm install
+RUN npm ci
 
 COPY . .
+ARG VITE_API_URL=https://360partes.cloud/api/v1
+ENV VITE_API_URL=$VITE_API_URL
+RUN npm run build
 
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+FROM nginx:1.27-alpine
+
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
