@@ -19,6 +19,7 @@ import Returns from './pages/sales/Returns';
 import Layout from './components/Layout';
 import AICopilotWidget from './components/AICopilotWidget';
 import ReadingGuideOverlay from './components/ReadingGuideOverlay';
+import LiquidGlassLight from './components/LiquidGlassLight';
 import { useAuthStore } from './store/authStore';
 import { useThemeStore } from './store/themeStore';
 
@@ -211,6 +212,7 @@ function App() {
     <BrowserRouter>
       <TenantThemeSync />
       <ReadingGuideOverlay />
+      <LiquidGlassLight />
       <ToastContainer position="top-right" autoClose={3200} newestOnTop closeOnClick pauseOnFocusLoss={false} />
       <Routes>
         <Route path="/login" element={<Login />} />
