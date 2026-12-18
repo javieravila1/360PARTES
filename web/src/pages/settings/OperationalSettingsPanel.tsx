@@ -16,6 +16,7 @@ import {
   Eye,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import QRCode from 'qrcode';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
@@ -87,6 +88,14 @@ export default function OperationalSettingsPanel() {
   const [roleTemplates, setRoleTemplates] = useState<RoleTemplate[]>([]);
   const [newRoleName, setNewRoleName] = useState('');
   const [newRoleDesc, setNewRoleDesc] = useState('');
+  const [previewQrDataUrl, setPreviewQrDataUrl] = useState<string>('');
+
+  useEffect(() => {
+    const sampleUrl = `${window.location.origin}/pay/FAC-000128`;
+    QRCode.toDataURL(sampleUrl, { width: 160, margin: 1 })
+      .then((url) => setPreviewQrDataUrl(url))
+      .catch(() => {});
+  }, []);
 
   // Campos geo de la sede activa
   const [branchGeo, setBranchGeo] = useState({
@@ -279,18 +288,24 @@ export default function OperationalSettingsPanel() {
     { id: 'branch_geo', label: 'Ubicación de Sede', icon: MapPin },
   ];
 
+  const demoRate = Number(settings.tax.default_rate || 19) / 100;
+  const showDemoTax = settings.tax.enabled || settings.receipt.show_tax_breakdown;
+  const demoTax = showDemoTax
+    ? settings.tax.prices_include_tax
+      ? Math.round(95000 - 95000 / (1 + demoRate))
+      : Math.round(95000 * demoRate)
+    : 0;
+  const demoTotal =
+    showDemoTax && !settings.tax.prices_include_tax ? 95000 + demoTax : 95000;
+
   const previewHtml = buildReceiptHtml({
     invoiceNumber: 'FAC-000128',
     dateStr: new Date().toLocaleString(settings.localization.locale || 'es-CO'),
     paymentMethod: 'Nequi / QR',
     subtotal: 100000,
     discount: 5000,
-    tax: settings.tax.enabled ? Math.round(95000 * ((settings.tax.default_rate || 19) / 100)) : 0,
-    total: settings.tax.enabled
-      ? settings.tax.prices_include_tax
-        ? 95000
-        : Math.round(95000 * (1 + (settings.tax.default_rate || 19) / 100))
-      : 95000,
+    tax: demoTax,
+    total: demoTotal,
     items: [
       { name: 'Artículo de Demostración', quantity: 2, unit_price: 50000, total: 100000 },
     ],
@@ -299,7 +314,11 @@ export default function OperationalSettingsPanel() {
     businessTaxId: activeBusiness?.tax_id || '900123456-7',
     businessAddress: activeBusiness?.address || 'Calle 10 # 20-30',
     businessPhone: activeBusiness?.phone || '+57 300 000 0000',
+    brandName: user?.tenant_config?.branding?.brand_name,
+    primaryColor: user?.tenant_config?.branding?.primary_color,
     logoUrl: user?.tenant_config?.branding?.logo_url,
+    qrDataUrl: previewQrDataUrl || null,
+    cufe: settings.receipt.show_qr ? '9f8e7d6c5b4a3210fedcba9876543210abcdef1234567890' : null,
     settings,
   });
 
@@ -592,14 +611,14 @@ export default function OperationalSettingsPanel() {
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
               <Eye className="w-4 h-4 text-sky-500" /> Vista Previa en Vivo ({settings.receipt.paper_width})
             </h3>
-            <div className="bg-slate-100 dark:bg-slate-950 rounded-xl p-4 flex justify-center overflow-auto max-h-[460px]">
+            <div className="bg-slate-100 dark:bg-slate-950 rounded-xl p-4 flex justify-center overflow-auto max-h-[600px]">
               <iframe
                 title="Vista previa recibo"
                 srcDoc={previewHtml}
                 className="bg-white rounded-lg shadow border border-slate-200"
                 style={{
-                  width: settings.receipt.paper_width === '58mm' ? '230px' : settings.receipt.paper_width === 'A4' ? '100%' : '310px',
-                  height: '410px',
+                  width: settings.receipt.paper_width === '58mm' ? '235px' : settings.receipt.paper_width === 'A4' ? '100%' : '325px',
+                  height: '560px',
                 }}
               />
             </div>

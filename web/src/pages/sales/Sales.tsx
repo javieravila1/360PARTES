@@ -6,6 +6,7 @@ import { useBusinessStore } from '../../store/businessStore';
 import { useAuthStore } from '../../store/authStore';
 import { buildReceiptHtml, formatMoney } from '../../utils/formatting';
 import { toast } from 'react-toastify';
+import QRCode from 'qrcode';
 import { ExcelActions } from '../../components/ExcelActions';
 import { SideDrawer } from '../../components/SideDrawer';
 import { SearchableSelect } from '../../components/SearchableSelect';
@@ -262,14 +263,26 @@ export default function Sales() {
     : 0;
   const total = taxEnabled && !pricesIncludeTax ? Math.round((netAfterDiscount + taxAmount) * 100) / 100 : netAfterDiscount;
 
-  const printReceipt = (sale: any) => {
+  const printReceipt = async (sale: any) => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
 
     const saleDateStr = sale.sale_date || sale.created_at || new Date().toISOString();
     const date = new Date(saleDateStr).toLocaleString(opSettings?.localization?.locale || 'es-CO');
+    const docNum = sale.invoice_number || `#${sale.id?.substring(0, 8).toUpperCase() || 'N/A'}`;
+    let qrDataUrl: string | null = null;
+    if (opSettings?.receipt?.show_qr !== false) {
+      try {
+        const qrText = sale.cufe
+          ? `https://catalogo-vpfe.dian.gov.co/document/searchqr?documentkey=${sale.cufe}`
+          : `${window.location.origin}/sales?doc=${encodeURIComponent(docNum)}`;
+        qrDataUrl = await QRCode.toDataURL(qrText, { width: 160, margin: 1 });
+      } catch {
+        qrDataUrl = null;
+      }
+    }
     const html = buildReceiptHtml({
-      invoiceNumber: sale.invoice_number || `#${sale.id?.substring(0, 8).toUpperCase() || 'N/A'}`,
+      invoiceNumber: docNum,
       dateStr: date,
       paymentMethod: sale.payment_method || 'EFECTIVO',
       subtotal: Number(sale.subtotal ?? sale.total ?? 0),
@@ -288,7 +301,10 @@ export default function Sales() {
       businessAddress: currentBusiness?.address,
       businessPhone: currentBusiness?.phone,
       brandName: branding?.brand_name,
+      primaryColor: branding?.primary_color,
       logoUrl: branding?.logo_url,
+      cufe: sale.cufe || null,
+      qrDataUrl,
       settings: opSettings,
     });
 

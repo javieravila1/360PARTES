@@ -174,6 +174,7 @@ export function buildReceiptHtml(params: {
   businessAddress?: string | null;
   businessPhone?: string | null;
   brandName?: string;
+  primaryColor?: string | null;
   logoUrl?: string | null;
   cufe?: string | null;
   qrDataUrl?: string | null;
@@ -182,16 +183,31 @@ export function buildReceiptHtml(params: {
   const rc = params.settings?.receipt;
   const taxCfg = params.settings?.tax;
   const paper = rc?.paper_width || '80mm';
-  const widthCss = paper === '58mm' ? '56mm' : paper === 'A4' ? '190mm' : '76mm';
-  const fontSize = paper === '58mm' ? '11px' : paper === 'A4' ? '13px' : '12px';
+  const isA4 = paper === 'A4';
+  const is58 = paper === '58mm';
+  const widthCss = is58 ? '54mm' : isA4 ? '186mm' : '74mm';
+  const fontSize = is58 ? '10.5px' : isA4 ? '12.5px' : '11.5px';
+  const primary = params.primaryColor || '#0F4C81';
+  const displayName = params.businessName || params.brandName || 'Comercio';
+  const initials = displayName.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase() || 'ERP';
   const fmt = (v: number) => formatMoney(v, params.settings);
+
+  const logoBlock =
+    rc?.show_logo !== false
+      ? params.logoUrl
+        ? `<img src="${params.logoUrl}" alt="logo" style="max-height:${isA4 ? '54px' : '44px'};max-width:140px;object-fit:contain;margin:0 auto 6px;display:block;" />`
+        : `<div style="width:${isA4 ? '48px' : '40px'};height:${isA4 ? '48px' : '40px'};border-radius:10px;background:${primary};color:#ffffff;font-weight:800;font-size:${isA4 ? '15px' : '13px'};display:inline-flex;align-items:center;justify-content:center;margin-bottom:6px;letter-spacing:-0.02em;">${initials}</div>`
+      : '';
 
   const itemsRows = params.items
     .map(
       (it) => `
       <tr>
-        <td style="padding:3px 0;text-align:left;">${it.name}<br/><span style="color:#64748b;font-size:0.85em;">${it.quantity} x ${fmt(it.unit_price)}</span></td>
-        <td style="padding:3px 0;text-align:right;white-space:nowrap;vertical-align:top;">${fmt(it.total)}</td>
+        <td style="padding:${isA4 ? '8px 6px' : '4px 0'};text-align:left;border-bottom:1px solid #e2e8f0;">
+          <div style="font-weight:600;color:#0f172a;">${it.name}</div>
+          <div style="color:#64748b;font-size:0.86em;">${it.quantity} × ${fmt(it.unit_price)}</div>
+        </td>
+        <td style="padding:${isA4 ? '8px 6px' : '4px 0'};text-align:right;white-space:nowrap;vertical-align:top;font-weight:600;border-bottom:1px solid #e2e8f0;">${fmt(it.total)}</td>
       </tr>`
     )
     .join('');
@@ -202,45 +218,126 @@ export function buildReceiptHtml(params: {
   <meta charset="utf-8" />
   <title>Comprobante ${params.invoiceNumber}</title>
   <style>
-    @page { margin: ${paper === 'A4' ? '14mm' : '2mm'}; }
-    body { font-family: ${paper === 'A4' ? 'system-ui, -apple-system, sans-serif' : "'Courier New', monospace"}; width: ${widthCss}; margin: 0 auto; color: #0f172a; font-size: ${fontSize}; }
+    @page { margin: ${isA4 ? '14mm' : '3mm'}; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: ${isA4 ? "'Segoe UI', system-ui, -apple-system, sans-serif" : "'Courier New', Courier, monospace"};
+      width: ${widthCss};
+      margin: 0 auto;
+      padding: ${isA4 ? '14px' : '8px 6px'};
+      color: #0f172a;
+      background: #ffffff;
+      font-size: ${fontSize};
+      line-height: 1.4;
+    }
     .center { text-align: center; }
-    .divider { border-top: 1px dashed #94a3b8; margin: 8px 0; }
+    .divider { border-top: 1px dashed #94a3b8; margin: 9px 0; }
+    .header-box {
+      ${isA4 ? `border-bottom: 2px solid ${primary}; padding-bottom: 12px; margin-bottom: 12px;` : ''}
+    }
+    .badge-doc {
+      display: inline-block;
+      margin-top: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: ${isA4 ? primary : '#f1f5f9'};
+      color: ${isA4 ? '#ffffff' : '#0f172a'};
+      font-weight: 700;
+      font-size: 0.9em;
+    }
+    .meta-grid {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 7px 9px;
+      margin: 8px 0;
+      font-size: 0.92em;
+    }
     table { width: 100%; border-collapse: collapse; }
-    .tot-row td { padding: 2px 0; }
-    .grand { font-weight: 700; font-size: 1.15em; }
+    th {
+      font-size: 0.85em;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+      border-bottom: 1.5px solid #cbd5e1;
+      padding-bottom: 4px;
+    }
+    .tot-row td { padding: 3px 0; }
+    .grand td {
+      font-weight: 800;
+      font-size: 1.18em;
+      padding-top: 6px;
+      border-top: 1.5px solid #0f172a;
+      color: ${isA4 ? primary : '#0f172a'};
+    }
+    .qr-box {
+      margin-top: 10px;
+      padding: 8px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      text-align: center;
+    }
+    .warranty {
+      margin-top: 8px;
+      padding: 6px 8px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 6px;
+      font-size: 0.82em;
+      color: #78350f;
+    }
   </style>
 </head>
 <body>
-  <div class="center">
-    ${rc?.show_logo !== false && params.logoUrl ? `<img src="${params.logoUrl}" alt="logo" style="max-height:44px;max-width:140px;object-fit:contain;margin-bottom:4px;" />` : ''}
-    <div style="font-weight:700;font-size:1.15em;">${params.businessName || params.brandName || 'Comercio'}</div>
-    ${rc?.show_tax_id !== false && params.businessTaxId ? `<div>NIT/ID: ${params.businessTaxId}</div>` : ''}
-    ${rc?.show_address !== false && params.businessAddress ? `<div>${params.businessAddress}</div>` : ''}
-    ${rc?.show_phone !== false && params.businessPhone ? `<div>Tel: ${params.businessPhone}</div>` : ''}
-    ${rc?.header_text ? `<div style="margin-top:4px;font-size:0.9em;">${rc.header_text}</div>` : ''}
+  <div class="center header-box">
+    ${logoBlock}
+    <div style="font-weight:800;font-size:1.2em;letter-spacing:0.01em;">${displayName}</div>
+    ${rc?.show_tax_id !== false && params.businessTaxId ? `<div style="color:#334155;">NIT / ID: ${params.businessTaxId}</div>` : ''}
+    ${rc?.show_address !== false && params.businessAddress ? `<div style="color:#475569;">${params.businessAddress}</div>` : ''}
+    ${rc?.show_phone !== false && params.businessPhone ? `<div style="color:#475569;">Tel: ${params.businessPhone}</div>` : ''}
+    ${rc?.header_text ? `<div style="margin-top:4px;font-size:0.88em;color:#334155;font-weight:600;">${rc.header_text}</div>` : ''}
+    <div><span class="badge-doc">${params.invoiceNumber}</span></div>
   </div>
-  <div class="divider"></div>
-  <div><strong>Doc:</strong> ${params.invoiceNumber}</div>
-  <div><strong>Fecha:</strong> ${params.dateStr}</div>
-  ${params.customerName ? `<div><strong>Cliente:</strong> ${params.customerName}</div>` : ''}
-  ${rc?.show_payment_method !== false ? `<div><strong>Pago:</strong> ${params.paymentMethod}</div>` : ''}
-  <div class="divider"></div>
+
+  <div class="meta-grid">
+    <div><strong>Fecha:</strong> ${params.dateStr}</div>
+    ${params.customerName ? `<div><strong>Cliente:</strong> ${params.customerName}</div>` : ''}
+    ${rc?.show_payment_method !== false ? `<div><strong>Pago:</strong> ${params.paymentMethod}</div>` : ''}
+  </div>
+
   <table>
-    <thead><tr><th style="text-align:left;padding-bottom:4px;">Descripción</th><th style="text-align:right;padding-bottom:4px;">Total</th></tr></thead>
+    <thead>
+      <tr>
+        <th style="text-align:left;">Descripción</th>
+        <th style="text-align:right;">Total</th>
+      </tr>
+    </thead>
     <tbody>${itemsRows}</tbody>
   </table>
+
   <div class="divider"></div>
   <table>
     <tr class="tot-row"><td>Subtotal</td><td style="text-align:right;">${fmt(params.subtotal)}</td></tr>
-    ${params.discount > 0 ? `<tr class="tot-row"><td>Descuento</td><td style="text-align:right;">-${fmt(params.discount)}</td></tr>` : ''}
-    ${rc?.show_tax_breakdown !== false && params.tax > 0 ? `<tr class="tot-row"><td>${taxCfg?.name || 'Impuesto'}</td><td style="text-align:right;">${fmt(params.tax)}</td></tr>` : ''}
+    ${params.discount > 0 ? `<tr class="tot-row"><td>Descuento</td><td style="text-align:right;color:#dc2626;">-${fmt(params.discount)}</td></tr>` : ''}
+    ${rc?.show_tax_breakdown !== false && params.tax > 0 ? `<tr class="tot-row"><td>${taxCfg?.name || 'IVA'} (${taxCfg?.default_rate ?? 19}%)</td><td style="text-align:right;">${fmt(params.tax)}</td></tr>` : ''}
     <tr class="tot-row grand"><td>TOTAL</td><td style="text-align:right;">${fmt(params.total)}</td></tr>
   </table>
-  ${params.cufe ? `<div class="divider"></div><div style="word-break:break-all;font-size:0.78em;"><strong>CUFE:</strong> ${params.cufe}</div>` : ''}
-  ${rc?.show_qr !== false && params.qrDataUrl ? `<div class="center" style="margin-top:8px;"><img src="${params.qrDataUrl}" style="width:110px;height:110px;" /></div>` : ''}
-  ${rc?.warranty_text ? `<div class="divider"></div><div class="center" style="font-size:0.85em;">${rc.warranty_text}</div>` : ''}
-  ${rc?.footer_text ? `<div class="center" style="margin-top:6px;font-weight:600;">${rc.footer_text}</div>` : ''}
+
+  ${
+    rc?.show_qr !== false && params.qrDataUrl
+      ? `<div class="qr-box">
+          <img src="${params.qrDataUrl}" alt="QR comprobante" style="width:${is58 ? '92px' : '112px'};height:${is58 ? '92px' : '112px'};display:block;margin:0 auto;" />
+          <div style="font-size:0.78em;color:#475569;margin-top:4px;font-weight:600;">Escanea para verificar comprobante</div>
+          ${params.cufe ? `<div style="word-break:break-all;font-size:0.7em;color:#64748b;margin-top:4px;"><strong>CUFE:</strong> ${params.cufe}</div>` : ''}
+        </div>`
+      : params.cufe
+      ? `<div class="divider"></div><div style="word-break:break-all;font-size:0.76em;color:#475569;"><strong>CUFE:</strong> ${params.cufe}</div>`
+      : ''
+  }
+
+  ${rc?.warranty_text ? `<div class="center warranty">${rc.warranty_text}</div>` : ''}
+  ${rc?.footer_text ? `<div class="center" style="margin-top:10px;font-weight:700;font-size:0.95em;">${rc.footer_text}</div>` : ''}
 </body>
 </html>`;
 }
