@@ -360,6 +360,27 @@ async def maybe_auto_emit_for_sale(
     business_id: uuid.UUID,
     sale_id: uuid.UUID,
 ) -> Optional[Dict[str, Any]]:
+    # Verificar que el tenant realmente tenga contratado el módulo de Facturación Electrónica
+    from app.infrastructure.database.models.business_user import BusinessUser, BusinessRole
+    from app.infrastructure.database.models.tenant_config import TenantConfig
+    from app.core.permissions import merge_modules
+
+    owner_bu = (
+        await db.execute(
+            select(BusinessUser).where(
+                BusinessUser.business_id == business_id,
+                BusinessUser.role == BusinessRole.OWNER,
+            )
+        )
+    ).scalars().first()
+    if owner_bu:
+        tc = (
+            await db.execute(select(TenantConfig).where(TenantConfig.owner_id == owner_bu.user_id))
+        ).scalar_one_or_none()
+        mods = merge_modules(tc.enabled_modules if tc else None)
+        if not mods.get("electronic_invoicing", False):
+            return None
+
     cfg = (
         await db.execute(select(FiscalConfig).where(FiscalConfig.business_id == business_id))
     ).scalar_one_or_none()

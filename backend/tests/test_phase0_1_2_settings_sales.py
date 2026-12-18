@@ -111,3 +111,27 @@ def test_next_document_number_increments_atomically():
     assert n1 == ("FV-000042", 42)
     assert n2 == ("FV-000043", 43)
     assert seq.current_number == 43
+
+
+def test_multitenant_opt_in_modules_and_non_breaking_defaults():
+    """Tenants existentes sin contratar módulos nuevos no los tienen activos ni sufren bloqueos por defecto."""
+    from app.core.permissions import merge_modules
+
+    legacy_tenant_mods = {"dashboard": True, "pos": True, "inventory": True}
+    merged = merge_modules(legacy_tenant_mods)
+    # Módulos base siguen activos
+    assert merged["dashboard"] is True
+    assert merged["pos"] is True
+    assert merged["inventory"] is True
+    # Módulos premium son OPT-IN (False por defecto hasta contratarlos)
+    assert merged["online_payments"] is False
+    assert merged["electronic_invoicing"] is False
+    assert merged["geo_maps"] is False
+    assert merged["ai_copilot"] is False
+
+    # Defaults operativos no bloquean ventas de usuarios existentes
+    eff = resolve_effective_settings(None, None, None)
+    assert eff["tax"]["enabled"] is False
+    assert eff["inventory_rules"]["block_sale_below_cost"] is False
+    assert eff["inventory_rules"]["enforce_min_price"] is False
+    assert eff["inventory_rules"]["max_discount_pct_staff"] == 100.0

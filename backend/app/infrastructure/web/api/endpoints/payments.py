@@ -138,7 +138,7 @@ class GatewayConfigIn(BaseModel):
 @router.get("/gateways")
 async def list_gateways(
     business_id: Optional[uuid.UUID] = None,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access("online_payments")),
     db: AsyncSession = Depends(get_db),
 ):
     owner_id = await resolve_owner_id_for_user(db, current_user)
@@ -155,7 +155,7 @@ async def list_gateways(
 @router.post("/gateways")
 async def create_or_update_gateway(
     payload: GatewayConfigIn,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access("online_payments")),
     db: AsyncSession = Depends(get_db),
 ):
     if is_user_employee(current_user):
@@ -197,7 +197,7 @@ async def create_or_update_gateway(
 async def update_gateway(
     gateway_id: uuid.UUID,
     payload: GatewayConfigIn,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access("online_payments")),
     db: AsyncSession = Depends(get_db),
 ):
     if is_user_employee(current_user):
@@ -242,7 +242,7 @@ async def update_gateway(
 @router.delete("/gateways/{gateway_id}")
 async def delete_gateway(
     gateway_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access("online_payments")),
     db: AsyncSession = Depends(get_db),
 ):
     if is_user_employee(current_user):
@@ -264,7 +264,7 @@ async def delete_gateway(
 @router.post("/gateways/{gateway_id}/test")
 async def test_gateway(
     gateway_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access("online_payments")),
     db: AsyncSession = Depends(get_db),
 ):
     owner_id = await resolve_owner_id_for_user(db, current_user)

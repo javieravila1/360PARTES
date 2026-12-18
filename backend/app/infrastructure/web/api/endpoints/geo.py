@@ -13,7 +13,7 @@ from app.infrastructure.database.models.geo import Country, GeoCity
 from app.infrastructure.database.models.product import Product
 from app.infrastructure.database.models.user import User, UserRoleGlobal
 from app.infrastructure.services.geo_seed import ensure_geo_seeded, haversine_km
-from app.infrastructure.web.api.deps import get_current_user, require_superadmin
+from app.infrastructure.web.api.deps import get_current_user, require_access, require_superadmin
 
 router = APIRouter()
 
@@ -165,7 +165,7 @@ async def create_city(
 @router.get("/businesses-map")
 async def get_businesses_map(
     country_iso2: Optional[str] = Query(default=None),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access("geo_maps")),
     db: AsyncSession = Depends(get_db),
 ):
     """Retorna todas las sedes accesibles con su georreferenciación y resumen de stock para render en mapa."""
@@ -238,7 +238,7 @@ class BusinessLocationUpdate(BaseModel):
 async def update_business_location(
     business_id: uuid.UUID,
     payload: BusinessLocationUpdate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access("geo_maps")),
     db: AsyncSession = Depends(get_db),
 ):
     """Permite al SuperAdmin o al dueño actualizar la ubicación GPS y ciudad DANE de cualquier sede."""
@@ -297,7 +297,7 @@ async def search_nearby_stock(
     lat: float = Query(...),
     lng: float = Query(...),
     max_km: float = Query(default=250.0, gt=0),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access("geo_maps")),
     db: AsyncSession = Depends(get_db),
 ):
     """Encuentra sedes con stock disponible del producto ordenadas por cercanía geográfica (Haversine)."""

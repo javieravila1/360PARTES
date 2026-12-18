@@ -167,7 +167,7 @@ async def get_fiscal_config(
 async def save_fiscal_config(
     payload: FiscalConfigIn,
     business_id: uuid.UUID = Depends(get_current_business_id),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access("electronic_invoicing")),
     db: AsyncSession = Depends(get_db),
 ):
     if is_user_employee(current_user):
@@ -222,7 +222,7 @@ async def upload_dian_certificate(
     file: UploadFile = File(...),
     password: str = Form(...),
     business_id: uuid.UUID = Depends(get_current_business_id),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access("electronic_invoicing")),
     db: AsyncSession = Depends(get_db),
 ):
     """Carga y cifra en Fernet el certificado digital PKCS#12 (.p12 / .pfx) para firma XAdES-BES DIAN Directo."""
@@ -300,7 +300,7 @@ async def list_resolutions(
 async def create_resolution(
     payload: ResolutionIn,
     business_id: uuid.UUID = Depends(get_current_business_id),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access("electronic_invoicing")),
     db: AsyncSession = Depends(get_db),
 ):
     if is_user_employee(current_user):
@@ -329,7 +329,7 @@ async def create_resolution(
 async def delete_resolution(
     resolution_id: uuid.UUID,
     business_id: uuid.UUID = Depends(get_current_business_id),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access("electronic_invoicing")),
     db: AsyncSession = Depends(get_db),
 ):
     if is_user_employee(current_user):
@@ -352,7 +352,7 @@ async def delete_resolution(
 @router.post("/factus/sync-ranges")
 async def sync_factus_ranges(
     business_id: uuid.UUID = Depends(get_current_business_id),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access("electronic_invoicing")),
     db: AsyncSession = Depends(get_db),
 ):
     """Sincroniza automáticamente los rangos de numeración activos desde la API de Factus."""

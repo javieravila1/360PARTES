@@ -14,7 +14,9 @@ DEFAULT_TAX_CONFIG = {
     "enabled": False,
     "name": "IVA",
     "rate": 19.0,
+    "default_rate": 19.0,
     "included_in_price": True,
+    "prices_include_tax": True,
 }
 
 DEFAULT_RECEIPT_CONFIG = {
@@ -38,7 +40,7 @@ DEFAULT_INVENTORY_RULES = {
     "lot_deduction_strategy": "FIFO",  # FIFO | FEFO | MANUAL
     "block_sale_below_cost": False,
     "enforce_min_price": False,
-    "max_discount_pct_staff": 15.0,
+    "max_discount_pct_staff": 100.0,
     "default_target_margin_pct": 30.0,
     "default_credit_days": 30,
     "default_credit_limit": None,

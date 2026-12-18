@@ -31,9 +31,9 @@ MODULES_CATALOG = [
     {"key": "consolidated_report", "label": "Informe General Consolidado", "category": "Reportes", "description": "Reporte consolidado multi-negocio con exportación Excel/PDF", "default": True},
     {"key": "backups", "label": "Copias de Seguridad (.dump)", "category": "Sistema", "description": "Generación y descarga manual de respaldos de base de datos", "default": True},
     {"key": "spare_parts_fields", "label": "Campos de Repuestos (OEM/Modelo)", "category": "Personalización", "description": "Campos especializados de repuestos automotrices/moto", "default": True},
-    {"key": "online_payments", "label": "Pasarelas y Links de Pago Online", "category": "Pagos y Comercio", "description": "Cobro omnicanal (Wompi, Mercado Pago, Stripe, PSE, Nequi, Bre-B) y auto-registro de ventas/compras", "default": True},
-    {"key": "electronic_invoicing", "label": "Facturación Electrónica (DIAN / Factus)", "category": "Gobierno y Fiscal", "description": "Emisión de facturas electrónicas, notas crédito y documentos soporte (DIAN Directo UBL 2.1 o Factus API)", "default": True},
-    {"key": "geo_maps", "label": "Georreferenciación y Mapa de Sedes", "category": "Operación", "description": "Centralización de países, ciudades DANE, ubicación exacta de sedes y stock por cercanía", "default": True},
+    {"key": "online_payments", "label": "Pasarelas y Links de Pago Online", "category": "Pagos y Comercio", "description": "Cobro omnicanal (Wompi, Mercado Pago, Stripe, PSE, Nequi, Bre-B) y auto-registro de ventas/compras", "default": False},
+    {"key": "electronic_invoicing", "label": "Facturación Electrónica (DIAN / Factus)", "category": "Gobierno y Fiscal", "description": "Emisión de facturas electrónicas, notas crédito y documentos soporte (DIAN Directo UBL 2.1 o Factus API)", "default": False},
+    {"key": "geo_maps", "label": "Georreferenciación y Mapa de Sedes", "category": "Operación", "description": "Centralización de países, ciudades DANE, ubicación exacta de sedes y stock por cercanía", "default": False},
     {"key": "ai_copilot", "label": "Copiloto IA (Suscripción Mensual)", "category": "Inteligencia Artificial", "description": "Asistente IA flotante con Groq para consultar y operar el sistema en lenguaje natural", "default": False},
 ]
 
