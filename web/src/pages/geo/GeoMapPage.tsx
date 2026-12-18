@@ -1,25 +1,84 @@
 import { useEffect, useState } from 'react';
-import { MapPin, Search, Crosshair, Package, Navigation } from 'lucide-react';
+import { MapPin, Search, Crosshair, Package, Navigation, Save } from 'lucide-react';
 import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
+import { useBusinessStore } from '../../store/businessStore';
 import { formatMoney } from '../../utils/formatting';
 import BranchMapPicker, { type MapMarkerItem } from '../../components/BranchMapPicker';
 
 export default function GeoMapPage() {
   const settings = useAuthStore((s) => s.user?.tenant_config?.settings);
+  const currentBusiness = useBusinessStore((s) => s.currentBusiness);
+  const setCurrentBusiness = useBusinessStore((s) => s.setCurrentBusiness);
+
   const [branches, setBranches] = useState<any[]>([]);
   const [query, setQuery] = useState('');
   const [coords, setCoords] = useState<{ lat: number; lng: number }>({ lat: 4.711, lng: -74.0721 });
+  const [locationLabel, setLocationLabel] = useState<string>('');
   const [radiusKm, setRadiusKm] = useState(50);
   const [nearbyResults, setNearbyResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [savingBranch, setSavingBranch] = useState(false);
+
+  const loadBranches = async () => {
+    try {
+      const res = await apiClient.get('/geo/businesses-map');
+      setBranches(res.data || []);
+    } catch {
+      // ignore
+    }
+  };
+
+  const detectRealLocation = async (silent = false) => {
+    setLocating(true);
+    const applyIpFallback = async () => {
+      try {
+        const { data } = await apiClient.get('/geo/my-location');
+        if (data?.latitude != null && data?.longitude != null) {
+          setCoords({ lat: Number(data.latitude), lng: Number(data.longitude) });
+          setLocationLabel(data.city ? `${data.city} (ubicación aproximada por red)` : 'Ubicación aproximada por red');
+          if (!silent) {
+            toast.info(
+              data.city
+                ? `Ubicación detectada por red: ${data.city}. Puedes afinar el pin haciendo clic en el mapa.`
+                : 'Ubicación aproximada detectada. Puedes hacer clic en el mapa para ajustar el pin.'
+            );
+          }
+        }
+      } catch {
+        if (!silent) toast.error('No se pudo obtener la ubicación.');
+      } finally {
+        setLocating(false);
+      }
+    };
+
+    if (!navigator.geolocation) {
+      await applyIpFallback();
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+        });
+        setLocationLabel('Ubicación GPS del dispositivo');
+        setLocating(false);
+        if (!silent) toast.success('Ubicación GPS real detectada.');
+      },
+      () => {
+        applyIpFallback();
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+    );
+  };
 
   useEffect(() => {
-    apiClient
-      .get('/geo/businesses-map')
-      .then((res) => setBranches(res.data || []))
-      .catch(() => {});
+    loadBranches();
+    detectRealLocation(true);
   }, []);
 
   const markers: MapMarkerItem[] = branches
@@ -30,22 +89,29 @@ export default function GeoMapPage() {
       lat: Number(b.latitude),
       lng: Number(b.longitude),
       subtitle: b.formatted_address || b.address || b.country_iso2,
-      badge: b.currency || 'COP',
+      badge: `${b.products_count ?? 0} productos · ${b.currency || 'COP'}`,
     }));
 
   const searchNearbyStock = async (e?: React.FormEvent) => {
     e?.preventDefault();
+    if (!query.trim()) {
+      toast.warning('Escribe el nombre o SKU de un producto para buscar stock cercano.');
+      return;
+    }
     setSearching(true);
     try {
       const { data } = await apiClient.get('/geo/nearby-stock', {
         params: {
           lat: coords.lat,
           lng: coords.lng,
-          q: query.trim() || undefined,
-          radius_km: radiusKm,
+          q: query.trim(),
+          max_km: radiusKm,
         },
       });
       setNearbyResults(data || []);
+      if ((data || []).length === 0) {
+        toast.info('No se encontró stock geolocalizado en ese radio.');
+      }
     } catch {
       toast.error('No se pudo consultar stock cercano.');
     } finally {
@@ -53,21 +119,23 @@ export default function GeoMapPage() {
     }
   };
 
-  const useGps = () => {
-    if (!navigator.geolocation) {
-      toast.warning('Tu navegador no soporta geolocalización.');
-      return;
+  const saveLocationForCurrentBranch = async () => {
+    if (!currentBusiness?.id) return;
+    setSavingBranch(true);
+    try {
+      const { data } = await apiClient.put(`/geo/businesses/${currentBusiness.id}/location`, {
+        latitude: coords.lat,
+        longitude: coords.lng,
+        formatted_address: locationLabel && !locationLabel.includes('GPS') ? locationLabel : undefined,
+      });
+      setCurrentBusiness({ ...currentBusiness, latitude: data.latitude, longitude: data.longitude });
+      toast.success(`Ubicación guardada para la sede "${currentBusiness.name}".`);
+      await loadBranches();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'No se pudo guardar la ubicación en la sede.');
+    } finally {
+      setSavingBranch(false);
     }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({
-          lat: Number(pos.coords.latitude.toFixed(6)),
-          lng: Number(pos.coords.longitude.toFixed(6)),
-        });
-        toast.success('Ubicación GPS actualizada.');
-      },
-      () => toast.error('No se obtuvo permiso de ubicación GPS.')
-    );
   };
 
   return (
@@ -78,29 +146,49 @@ export default function GeoMapPage() {
             <MapPin className="w-5 h-5 text-teal-500" /> Mapa de Sedes y Stock por Cercanía
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Georreferenciación en OpenStreetMap (Leaflet) con cálculo de distancia Haversine entre sedes y clientes.
+            Georreferenciación en OpenStreetMap (Leaflet) · Haz clic en el mapa o usa tu GPS real para fijar coordenadas.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={useGps}
-          className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
-        >
-          <Crosshair className="w-4 h-4 text-teal-500" /> Usar mi GPS
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={locating}
+            onClick={() => detectRealLocation(false)}
+            className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            <Crosshair className={`w-4 h-4 text-teal-500 ${locating ? 'animate-spin' : ''}`} />{' '}
+            {locating ? 'Ubicando...' : 'Usar mi GPS'}
+          </button>
+          {currentBusiness && (
+            <button
+              type="button"
+              disabled={savingBranch}
+              onClick={saveLocationForCurrentBranch}
+              className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow"
+            >
+              <Save className="w-4 h-4" />{' '}
+              {savingBranch ? 'Guardando...' : `Guardar ubicación en ${currentBusiness.name}`}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="lg:col-span-2 floating-container p-4">
+        <div className="lg:col-span-2 floating-container p-4 space-y-2">
           <BranchMapPicker
-            interactive={false}
+            interactive
             markers={markers}
             latitude={coords.lat}
             longitude={coords.lng}
             height="430px"
+            onSelectLocation={(lat, lng, addr) => {
+              setCoords({ lat, lng });
+              if (addr) setLocationLabel(addr);
+            }}
           />
-          <p className="text-[11px] text-slate-500 mt-2">
-            Mostrando {markers.length} sede(s) geolocalizadas de {branches.length} totales. Puedes ubicar cada sede en <strong>Configuración → Parametrización → Ubicación de Sede</strong>.
+          <p className="text-[11px] text-slate-500">
+            Mostrando <strong>{markers.length}</strong> sede(s) geolocalizadas de <strong>{branches.length}</strong> totales.
+            {locationLabel ? ` · Punto actual: ${locationLabel}` : ''}
           </p>
         </div>
 
@@ -173,9 +261,7 @@ export default function GeoMapPage() {
                   </div>
                   <div className="text-right">
                     <div className="font-bold text-teal-600">{Number(item.distance_km).toFixed(1)} km</div>
-                    <div className="text-[11px] font-semibold">
-                      {formatMoney(item.selling_price, settings)}
-                    </div>
+                    <div className="text-[11px] font-semibold">{formatMoney(item.selling_price, settings)}</div>
                   </div>
                 </div>
               ))

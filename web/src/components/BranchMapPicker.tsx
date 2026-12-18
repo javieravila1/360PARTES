@@ -151,14 +151,49 @@ export default function BranchMapPicker({
     }
   };
 
-  const handleMyLocation = () => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition((pos) => {
-      const lat = Number(pos.coords.latitude.toFixed(6));
-      const lng = Number(pos.coords.longitude.toFixed(6));
-      onSelectLocation?.(lat, lng);
+  const handleMyLocation = async () => {
+    const applyLoc = (lat: number, lng: number, label?: string) => {
+      onSelectRef.current?.(lat, lng, label);
       mapRef.current?.setView([lat, lng], 15);
-    });
+      if (mapRef.current) {
+        if (pinRef.current) {
+          pinRef.current.setLatLng([lat, lng]);
+        } else {
+          pinRef.current = L.circleMarker([lat, lng], {
+            radius: 10,
+            color: '#0284c7',
+            fillColor: '#38bdf8',
+            fillOpacity: 0.85,
+            weight: 3,
+          }).addTo(mapRef.current);
+        }
+      }
+    };
+
+    const fallbackIp = async () => {
+      try {
+        const { data } = await apiClient.get('/geo/my-location');
+        if (data?.latitude != null && data?.longitude != null) {
+          applyLoc(Number(data.latitude), Number(data.longitude), data.city || undefined);
+        }
+      } catch {
+        // ignore
+      }
+    };
+
+    if (!navigator.geolocation) {
+      await fallbackIp();
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        applyLoc(Number(pos.coords.latitude.toFixed(6)), Number(pos.coords.longitude.toFixed(6)));
+      },
+      () => {
+        fallbackIp();
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+    );
   };
 
   return (
