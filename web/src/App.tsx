@@ -18,7 +18,9 @@ import Customers from './pages/sales/Customers';
 import Returns from './pages/sales/Returns';
 import Layout from './components/Layout';
 import AICopilotWidget from './components/AICopilotWidget';
+import ReadingGuideOverlay from './components/ReadingGuideOverlay';
 import { useAuthStore } from './store/authStore';
+import { useThemeStore } from './store/themeStore';
 
 import Configuration from './pages/settings/Configuration';
 import OwnerSystemHub from './pages/settings/OwnerSystemHub';
@@ -28,12 +30,17 @@ import SuperAdmin from './pages/superadmin/SuperAdmin';
 
 import { useState, useEffect } from 'react';
 
-// Aplica personalización visual completa del dueño en tiempo real (colores, contraste, tamaño de letra, bordes y modo)
+// Aplica personalización visual completa del dueño + preferencias personales de accesibilidad en tiempo real
 const TenantThemeSync = () => {
   const user = useAuthStore((state) => state.user);
+  const userId = user?.id || 'anonymous';
+  const personalPrefs = useThemeStore((state) => state.userPrefsById[userId]);
+
   useEffect(() => {
     const b = user?.tenant_config?.branding;
+    const isEmployeeOnly = Boolean(user?.is_employee && !user?.is_superadmin);
     const root = document.documentElement;
+
     root.style.setProperty('--brand-primary', b?.primary_color || '#0F4C81');
     root.style.setProperty('--brand-accent', b?.accent_color || '#D97706');
     root.style.setProperty('--erp-bg', b?.background_color || '#F4F5F7');
@@ -44,14 +51,33 @@ const TenantThemeSync = () => {
     root.style.setProperty('--erp-surface-dark', b?.dark_surface_color || '#131A26');
     root.style.setProperty('--erp-text-dark', b?.dark_text_color || '#F1F5F9');
 
-    root.setAttribute('data-contrast', b?.contrast_level || 'standard');
-    root.setAttribute('data-font-scale', b?.font_scale || 'md');
-    root.setAttribute('data-radius', b?.border_radius || 'md');
+    const effectiveContrast = isEmployeeOnly
+      ? personalPrefs?.contrast_level || b?.contrast_level || 'standard'
+      : b?.contrast_level || 'standard';
+    const effectiveFontScale = isEmployeeOnly
+      ? personalPrefs?.font_scale || b?.font_scale || 'md'
+      : b?.font_scale || 'md';
+    const effectiveRadius = isEmployeeOnly
+      ? personalPrefs?.border_radius || b?.border_radius || 'md'
+      : b?.border_radius || 'md';
+    const effectiveThemeMode = isEmployeeOnly
+      ? personalPrefs?.theme_mode || b?.theme_mode || 'system'
+      : b?.theme_mode || 'system';
 
-    if (b?.theme_mode === 'dark') {
+    root.setAttribute('data-contrast', effectiveContrast);
+    root.setAttribute('data-font-scale', effectiveFontScale);
+    root.setAttribute('data-radius', effectiveRadius);
+
+    if (personalPrefs?.reduced_motion) {
+      root.setAttribute('data-reduced-motion', 'true');
+    } else {
+      root.removeAttribute('data-reduced-motion');
+    }
+
+    if (effectiveThemeMode === 'dark') {
       root.classList.add('dark');
       localStorage.setItem('theme', 'dark');
-    } else if (b?.theme_mode === 'light') {
+    } else if (effectiveThemeMode === 'light') {
       root.classList.remove('dark');
       localStorage.setItem('theme', 'light');
     } else {
@@ -69,7 +95,8 @@ const TenantThemeSync = () => {
 
     window.dispatchEvent(new Event('erp-theme-sync'));
     document.title = b?.brand_name ? `${b.brand_name} — Sistema ERP` : '360PARTES';
-  }, [user]);
+  }, [user, personalPrefs]);
+
   return null;
 };
 
@@ -177,6 +204,7 @@ function App() {
   return (
     <BrowserRouter>
       <TenantThemeSync />
+      <ReadingGuideOverlay />
       <ToastContainer position="top-right" autoClose={3200} newestOnTop closeOnClick pauseOnFocusLoss={false} />
       <Routes>
         <Route path="/login" element={<Login />} />

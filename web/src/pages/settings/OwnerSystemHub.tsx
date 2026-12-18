@@ -21,7 +21,10 @@ import {
 import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
 import { useAuthStore, type TenantBranding } from '../../store/authStore';
+import { useThemeStore } from '../../store/themeStore';
 import { SearchableSelect } from '../../components/SearchableSelect';
+import ThemeCustomizerPopover from '../../components/ThemeCustomizerPopover';
+import UserProfileMenu from '../../components/UserProfileMenu';
 
 interface SystemInfoResponse {
   user: {
@@ -99,6 +102,10 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
   const fetchMe = useAuthStore((s) => s.fetchMe);
   const updateBrandingLocal = useAuthStore((s) => s.updateBrandingLocal);
   const authUser = useAuthStore((s) => s.user);
+  const userId = authUser?.id || 'anonymous';
+  const personalPrefs = useThemeStore((s) => s.userPrefsById[userId]) || {};
+  const setUserPrefs = useThemeStore((s) => s.setUserPrefs);
+  const resetUserPrefs = useThemeStore((s) => s.resetUserPrefs);
 
   const handleSmartBack = () => {
     const returnTo = (location.state as any)?.returnTo as string | undefined;
@@ -121,7 +128,27 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
   const [saving, setSaving] = useState(false);
   const [syncState, setSyncState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [uploadingLogo, setUploadingLogo] = useState(false);
-  const [tab, setTab] = useState<'overview' | 'modules' | 'permissions' | 'appearance'>('overview');
+  const initialTabFromState = (location.state as any)?.initialTab as
+    | 'overview'
+    | 'modules'
+    | 'permissions'
+    | 'appearance'
+    | undefined;
+  const [tab, setTab] = useState<'overview' | 'modules' | 'permissions' | 'appearance'>(
+    initialTabFromState || 'overview'
+  );
+
+  useEffect(() => {
+    const nextTab = (location.state as any)?.initialTab as
+      | 'overview'
+      | 'modules'
+      | 'permissions'
+      | 'appearance'
+      | undefined;
+    if (nextTab) {
+      setTab(nextTab);
+    }
+  }, [location.state]);
 
   const [branding, setBranding] = useState<TenantBranding | null>(null);
   const brandingRef = useRef<TenantBranding | null>(null);
@@ -146,6 +173,15 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
   useEffect(() => {
     loadData();
   }, []);
+
+  // Sincronización en tiempo real si el usuario ajusta branding desde el popover del navbar
+  useEffect(() => {
+    const storeBranding = authUser?.tenant_config?.branding;
+    if (!storeBranding || !brandingRef.current) return;
+    const merged = { ...brandingRef.current, ...storeBranding };
+    brandingRef.current = merged;
+    setBranding(merged);
+  }, [authUser?.tenant_config?.branding]);
 
   const flushPendingBranding = useCallback(async () => {
     if (saveTimerRef.current) {
@@ -347,9 +383,9 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
               </p>
             </div>
           </div>
-          <div className="text-right font-mono-num text-xs text-slate-500 dark:text-slate-400">
-            <div>{data.user.email}</div>
-            <div className="uppercase">{data.user.is_superadmin ? 'SUPERADMIN' : data.user.is_employee ? 'ENCARGADO' : 'PROPIETARIO'}</div>
+          <div className="flex items-center gap-2.5">
+            <ThemeCustomizerPopover />
+            <UserProfileMenu />
           </div>
         </div>
       )}
@@ -360,9 +396,11 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
           { key: 'overview', label: 'Resumen y Plan', icon: Sliders },
           { key: 'modules', label: `Módulos (${activeModulesCount}/${data.catalogs.modules.length})`, icon: Layers },
           { key: 'permissions', label: 'Matriz de Permisos', icon: ShieldCheck },
-          ...(data.user.can_customize_branding
-            ? [{ key: 'appearance', label: 'Personalización Visual', icon: Palette }]
-            : []),
+          {
+            key: 'appearance',
+            label: data.user.can_customize_branding ? 'Personalización Visual' : 'Apariencia Personal',
+            icon: Palette,
+          },
         ].map((t) => {
           const Icon = t.icon;
           const active = tab === t.key;
@@ -854,6 +892,57 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   />
                 </div>
               </div>
+
+              <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-semibold">Guía de lectura de registros</div>
+                    <p className="text-[11px] text-slate-500">
+                      Línea guía horizontal que sigue el cursor para revisar tablas.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(personalPrefs.reading_guide)}
+                    onClick={() => setUserPrefs(userId, { reading_guide: !personalPrefs.reading_guide })}
+                    className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer ${
+                      personalPrefs.reading_guide ? '' : 'bg-slate-300 dark:bg-slate-700'
+                    }`}
+                    style={personalPrefs.reading_guide ? { backgroundColor: branding.primary_color } : undefined}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform mt-0.5 ${
+                        personalPrefs.reading_guide ? 'translate-x-[18px]' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-semibold">Movimiento reducido</div>
+                    <p className="text-[11px] text-slate-500">
+                      Desactiva animaciones y transiciones en todo el portal.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(personalPrefs.reduced_motion)}
+                    onClick={() => setUserPrefs(userId, { reduced_motion: !personalPrefs.reduced_motion })}
+                    className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer ${
+                      personalPrefs.reduced_motion ? '' : 'bg-slate-300 dark:bg-slate-700'
+                    }`}
+                    style={personalPrefs.reduced_motion ? { backgroundColor: branding.primary_color } : undefined}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform mt-0.5 ${
+                        personalPrefs.reduced_motion ? 'translate-x-[18px]' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -892,6 +981,204 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4 (ENCARGADOS): PREFERENCIAS VISUALES PERSONALES SIN ALTERAR LA MARCA */}
+      {tab === 'appearance' && !data.user.can_customize_branding && (
+        <div className="space-y-5">
+          <div className="floating-card p-5 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 dark:border-slate-800 pb-4">
+              <div>
+                <h3 className="text-sm font-semibold">Preferencias Visuales y Accesibilidad Personal</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Personaliza tu experiencia de lectura y tema sin modificar el logo ni la identidad corporativa de{' '}
+                  <strong>{branding.brand_name}</strong>.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  resetUserPrefs(userId);
+                  toast.info('Preferencias restauradas a la configuración de la empresa');
+                }}
+                className="btn-secondary text-xs px-3 py-1.5"
+              >
+                <RotateCcw size={13} /> Restaurar valores de empresa
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <div>
+                  <label className="label-field">Esquema de color</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { k: 'light' as const, label: 'Claro' },
+                      { k: 'dark' as const, label: 'Oscuro' },
+                      { k: 'system' as const, label: 'Automático' },
+                    ].map((opt) => {
+                      const active = (personalPrefs.theme_mode || branding.theme_mode || 'system') === opt.k;
+                      return (
+                        <button
+                          key={opt.k}
+                          type="button"
+                          onClick={() => setUserPrefs(userId, { theme_mode: opt.k })}
+                          className={`py-2 px-2 rounded-md text-xs font-medium border transition cursor-pointer ${
+                            active
+                              ? 'text-white border-transparent'
+                              : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          }`}
+                          style={active ? { backgroundColor: branding.primary_color } : undefined}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="label-field">Tamaño de letra del sistema</label>
+                  <div className="grid grid-cols-4 gap-2">
+                    {[
+                      { k: 'sm' as const, label: 'Compacto' },
+                      { k: 'md' as const, label: 'Normal' },
+                      { k: 'lg' as const, label: 'Grande' },
+                      { k: 'xl' as const, label: 'Extra' },
+                    ].map((opt) => {
+                      const active = (personalPrefs.font_scale || branding.font_scale || 'md') === opt.k;
+                      return (
+                        <button
+                          key={opt.k}
+                          type="button"
+                          onClick={() => setUserPrefs(userId, { font_scale: opt.k })}
+                          className={`py-2 px-2 rounded-md text-xs font-medium border transition cursor-pointer ${
+                            active
+                              ? 'text-white border-transparent'
+                              : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          }`}
+                          style={active ? { backgroundColor: branding.primary_color } : undefined}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="label-field">Contraste de la aplicación</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { k: 'soft' as const, label: 'Suave' },
+                      { k: 'standard' as const, label: 'Estándar' },
+                      { k: 'high' as const, label: 'Alto contraste' },
+                    ].map((opt) => {
+                      const active = (personalPrefs.contrast_level || branding.contrast_level || 'standard') === opt.k;
+                      return (
+                        <button
+                          key={opt.k}
+                          type="button"
+                          onClick={() => setUserPrefs(userId, { contrast_level: opt.k })}
+                          className={`py-2 px-2 rounded-md text-xs font-medium border transition cursor-pointer ${
+                            active
+                              ? 'text-white border-transparent'
+                              : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          }`}
+                          style={active ? { backgroundColor: branding.primary_color } : undefined}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="label-field">Geometría de bordes</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { k: 'sharp' as const, label: 'Recto (4px)' },
+                      { k: 'md' as const, label: 'Precisión (10px)' },
+                      { k: 'rounded' as const, label: 'Suave (16px)' },
+                    ].map((opt) => {
+                      const active = (personalPrefs.border_radius || branding.border_radius || 'md') === opt.k;
+                      return (
+                        <button
+                          key={opt.k}
+                          type="button"
+                          onClick={() => setUserPrefs(userId, { border_radius: opt.k })}
+                          className={`py-2 px-2 rounded-md text-xs font-medium border transition cursor-pointer ${
+                            active
+                              ? 'text-white border-transparent'
+                              : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          }`}
+                          style={active ? { backgroundColor: branding.primary_color } : undefined}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-lg border border-slate-200 dark:border-slate-700/80 space-y-3.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-semibold">Guía de lectura de registros</div>
+                      <p className="text-[11px] text-slate-500">
+                        Línea guía horizontal que sigue el cursor para revisar tablas e inventarios.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(personalPrefs.reading_guide)}
+                      onClick={() => setUserPrefs(userId, { reading_guide: !personalPrefs.reading_guide })}
+                      className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer ${
+                        personalPrefs.reading_guide ? '' : 'bg-slate-300 dark:bg-slate-700'
+                      }`}
+                      style={personalPrefs.reading_guide ? { backgroundColor: branding.primary_color } : undefined}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform mt-0.5 ${
+                          personalPrefs.reading_guide ? 'translate-x-[18px]' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-200/70 dark:border-slate-800">
+                    <div>
+                      <div className="text-xs font-semibold">Movimiento reducido</div>
+                      <p className="text-[11px] text-slate-500">
+                        Desactiva animaciones y transiciones en todo el portal.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(personalPrefs.reduced_motion)}
+                      onClick={() => setUserPrefs(userId, { reduced_motion: !personalPrefs.reduced_motion })}
+                      className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer ${
+                        personalPrefs.reduced_motion ? '' : 'bg-slate-300 dark:bg-slate-700'
+                      }`}
+                      style={personalPrefs.reduced_motion ? { backgroundColor: branding.primary_color } : undefined}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform mt-0.5 ${
+                          personalPrefs.reduced_motion ? 'translate-x-[18px]' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
