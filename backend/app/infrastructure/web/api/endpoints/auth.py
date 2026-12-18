@@ -231,10 +231,49 @@ async def read_my_system_info(
     employee_flag = await is_user_employee(db, current_user)
     tenant_config = await get_effective_tenant_config(db, current_user)
 
+    contracted_owners: list[dict] = []
+    total_platform_businesses = 0
+
     if is_superadmin:
-        biz_rows = (
+        all_users = (await db.execute(select(User).order_by(User.created_at.desc()))).scalars().all()
+        all_bu = (await db.execute(select(BusinessUser))).scalars().all()
+        active_biz_rows = (
             await db.execute(select(Business).where(Business.is_active == True).order_by(Business.name))
         ).scalars().all()
+        active_biz_ids = {b.id for b in active_biz_rows}
+        total_platform_businesses = len(active_biz_rows)
+
+        roles_by_user: dict = {}
+        owned_biz_by_user: dict = {}
+        for bu in all_bu:
+            roles_by_user.setdefault(bu.user_id, set()).add(bu.role)
+            if bu.role == BusinessRole.OWNER and bu.business_id in active_biz_ids:
+                owned_biz_by_user.setdefault(bu.user_id, set()).add(bu.business_id)
+
+        all_cfgs = (await db.execute(select(TenantConfig))).scalars().all()
+        cfg_by_owner = {c.owner_id: c for c in all_cfgs}
+
+        for u in all_users:
+            if u.global_role == UserRoleGlobal.SUPERADMIN:
+                continue
+            u_roles = roles_by_user.get(u.id, set())
+            if u_roles and all(r == BusinessRole.EMPLOYEE for r in u_roles):
+                continue
+            u_cfg = cfg_by_owner.get(u.id)
+            full_name = f"{u.first_name or ''} {u.last_name or ''}".strip() or u.email
+            contracted_owners.append({
+                "id": str(u.id),
+                "name": full_name,
+                "email": u.email,
+                "is_active": bool(u.is_active),
+                "brand_name": (u_cfg.brand_name if u_cfg and u_cfg.brand_name else "360PARTES"),
+                "primary_color": (u_cfg.primary_color if u_cfg and u_cfg.primary_color else "#0F4C81"),
+                "logo_url": u_cfg.logo_url if u_cfg else None,
+                "industry_type": (u_cfg.industry_type if u_cfg and u_cfg.industry_type else "GENERAL"),
+                "businesses_count": len(owned_biz_by_user.get(u.id, set())),
+            })
+
+        biz_rows = active_biz_rows
     else:
         biz_rows = (
             await db.execute(
@@ -273,11 +312,25 @@ async def read_my_system_info(
             "created_at": current_user.created_at.isoformat() if current_user.created_at else None,
         },
         "usage": {
-            "businesses_count": len(biz_rows),
+            "businesses_count": len(contracted_owners) if is_superadmin else len(biz_rows),
+            "owners_count": len(contracted_owners) if is_superadmin else None,
+            "total_platform_businesses": total_platform_businesses if is_superadmin else None,
             "max_businesses": tenant_config.get("max_businesses"),
             "staff_count": staff_count,
             "max_staff": tenant_config.get("max_staff"),
-            "businesses": [{"id": str(b.id), "name": b.name, "currency": b.currency or "COP"} for b in biz_rows],
+            "owners": contracted_owners if is_superadmin else [],
+            "businesses": (
+                [
+                    {
+                        "id": o["id"],
+                        "name": f"{o['name']} · {o['brand_name']}",
+                        "currency": f"{o['businesses_count']} sedes",
+                    }
+                    for o in contracted_owners
+                ]
+                if is_superadmin
+                else [{"id": str(b.id), "name": b.name, "currency": b.currency or "COP"} for b in biz_rows]
+            ),
         },
         "tenant_config": tenant_config,
         "catalogs": {
