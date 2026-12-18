@@ -716,7 +716,7 @@ export default function SuperAdmin() {
   const opsNavItems = [
     {
       key: 'go_businesses',
-      label: 'Vista Mis Negocios',
+      label: 'Directorio de Negocios',
       icon: Store,
       onClick: () => {
         setMobileMenuOpen(false);
@@ -1185,12 +1185,12 @@ export default function SuperAdmin() {
                         <div>
                           <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                              Vista Mis Negocios
+                              Directorio de Negocios
                             </h3>
                             <Store size={15} className="text-slate-400 shrink-0" />
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                            Abre el selector operativo de negocios para entrar directamente al ERP de cada sede.
+                            Explora todas las sedes agrupadas y filtradas por dueño (tenant) para operarlas.
                           </p>
                         </div>
                         <div className="pt-3 flex items-center justify-between text-xs font-medium text-slate-500">
