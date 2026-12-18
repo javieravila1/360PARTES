@@ -11,6 +11,9 @@ import 'returns_screen.dart';
 import 'statistics_screen.dart';
 import 'availability_screen.dart';
 import 'staff_management_screen.dart';
+import 'payment_links_screen.dart';
+import 'electronic_invoicing_screen.dart';
+import 'geo_map_screen.dart';
 import '../widgets/form_widgets.dart';
 
 class MoreScreen extends ConsumerWidget {
@@ -114,6 +117,20 @@ class MoreScreen extends ConsumerWidget {
               if (authState.hasModule('categories') && authState.hasModule('brands')) _divider(isDark),
               if (authState.hasModule('brands'))
                 _item(context, isDark, icon: PhosphorIconsRegular.bookmarks, title: 'Marcas', subtitle: 'Gestiona las marcas', onTap: () => open(const EntityListScreen(entityType: EntityType.brands))),
+            ]),
+            const SizedBox(height: 24),
+          ],
+          if (authState.hasModule('online_payments') || authState.hasModule('electronic_invoicing') || authState.hasModule('geo_maps')) ...[
+            _sectionLabel('PAGOS, DIAN Y MAPAS', muted),
+            _buildCardGroup(isDark: isDark, children: [
+              if (authState.hasModule('online_payments'))
+                _item(context, isDark, icon: PhosphorIconsRegular.creditCard, title: 'Pagos Online y Links QR', subtitle: 'Wompi, Mercado Pago, Stripe y QR Bre-B', onTap: () => open(const PaymentLinksScreen())),
+              if (authState.hasModule('online_payments') && authState.hasModule('electronic_invoicing')) _divider(isDark),
+              if (authState.hasModule('electronic_invoicing'))
+                _item(context, isDark, icon: PhosphorIconsRegular.fileText, title: 'Facturación DIAN / Factus', subtitle: 'Documentos electrónicos, CUFE y reintentos', onTap: () => open(const ElectronicInvoicingScreen())),
+              if ((authState.hasModule('online_payments') || authState.hasModule('electronic_invoicing')) && authState.hasModule('geo_maps')) _divider(isDark),
+              if (authState.hasModule('geo_maps'))
+                _item(context, isDark, icon: PhosphorIconsRegular.mapPin, title: 'Sedes y Stock Cercano', subtitle: 'Georreferenciación y búsqueda por km', onTap: () => open(const GeoMapScreen())),
             ]),
             const SizedBox(height: 24),
           ],

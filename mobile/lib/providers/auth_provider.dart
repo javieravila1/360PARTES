@@ -47,6 +47,18 @@ class AuthState {
     return {};
   }
 
+  Map<String, dynamic> get operationalSettings {
+    final raw = tenantConfig['settings'];
+    if (raw is Map) return Map<String, dynamic>.from(raw);
+    return {};
+  }
+
+  Map<String, dynamic> get uiPreferences {
+    final raw = user?['ui_preferences'];
+    if (raw is Map) return Map<String, dynamic>.from(raw);
+    return {};
+  }
+
   bool hasModule(String moduleKey) {
     if (isSuperAdmin) return true;
     if (moduleKey == 'ai_copilot') {
