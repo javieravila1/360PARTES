@@ -1,7 +1,7 @@
 from typing import Optional
 import uuid
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -388,3 +388,56 @@ async def geocode_address(
             ]
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"No se pudo geocodificar la dirección: {exc}")
+
+
+@router.get("/my-location")
+async def get_client_approximate_location(
+    request: Request,
+    _user: User = Depends(get_current_user),
+):
+    """Fallback de ubicación real por IP/Cloudflare cuando el dispositivo/navegador no provee GPS."""
+    cf_lat = request.headers.get("cf-iplatitude")
+    cf_lng = request.headers.get("cf-iplongitude")
+    if cf_lat and cf_lng:
+        try:
+            return {
+                "source": "cloudflare",
+                "latitude": float(cf_lat),
+                "longitude": float(cf_lng),
+                "city": request.headers.get("cf-ipcity") or "",
+                "country_iso2": (request.headers.get("cf-ipcountry") or "CO").upper(),
+            }
+        except ValueError:
+            pass
+
+    raw_ip = (
+        request.headers.get("cf-connecting-ip")
+        or request.headers.get("x-real-ip")
+        or (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+        or (request.client.host if request.client else "")
+    )
+    ip_path = raw_ip if (raw_ip and not raw_ip.startswith(("127.", "10.", "172.", "192.168.", "::1"))) else ""
+    try:
+        async with httpx.AsyncClient(timeout=6.0) as client:
+            r = await client.get(f"https://ipwho.is/{ip_path}")
+            if r.status_code == 200:
+                data = r.json()
+                if data.get("success") and data.get("latitude") is not None and data.get("longitude") is not None:
+                    return {
+                        "source": "ip",
+                        "latitude": float(data["latitude"]),
+                        "longitude": float(data["longitude"]),
+                        "city": data.get("city") or "",
+                        "region": data.get("region") or "",
+                        "country_iso2": (data.get("country_code") or "CO").upper(),
+                    }
+    except Exception:
+        pass
+
+    return {
+        "source": "default",
+        "latitude": 4.711,
+        "longitude": -74.0721,
+        "city": "Bogotá D.C.",
+        "country_iso2": "CO",
+    }
