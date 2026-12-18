@@ -1,4 +1,5 @@
 from typing import Optional
+import uuid
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
