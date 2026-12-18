@@ -147,23 +147,6 @@ export default function Layout() {
     setOpenSections((prev) => (prev[activeSection] ? prev : { ...prev, [activeSection]: true }));
   }, [activeSection]);
 
-  const [darkMode, setDarkMode] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return document.documentElement.classList.contains('dark') || localStorage.getItem('theme') === 'dark';
-    }
-    return false;
-  });
-
-  useEffect(() => {
-    const syncFromDom = () => {
-      const isDarkNow = document.documentElement.classList.contains('dark');
-      setDarkMode((prev) => (prev === isDarkNow ? prev : isDarkNow));
-    };
-    syncFromDom();
-    window.addEventListener('erp-theme-sync', syncFromDom);
-    return () => window.removeEventListener('erp-theme-sync', syncFromDom);
-  }, []);
-
   useEffect(() => {
     if (!dropdownOpen) return;
     const onPointerDown = (e: MouseEvent) => {
@@ -492,10 +475,9 @@ export default function Layout() {
 
   return (
     <div className="flex h-screen overflow-hidden">
-      {/* Sidebar Desktop — Estilo YouTube con cápsulas pill y guía de árbol curva */}
+      {/* Sidebar Desktop — Liquid Glass + cápsulas pill y guía de árbol curva */}
       <aside
-        className={`${sidebarOpen ? 'w-[256px]' : 'w-[72px]'} hidden md:flex flex-col h-full shrink-0 border-r border-white/[0.06] transition-all duration-200 select-none`}
-        style={{ backgroundColor: 'var(--erp-sidebar)' }}
+        className={`${sidebarOpen ? 'w-[256px]' : 'w-[72px]'} hidden md:flex flex-col h-full shrink-0 liquid-glass-sidebar transition-all duration-200 select-none`}
       >
         <SidebarBrandHeader
           expanded={sidebarOpen}
@@ -514,10 +496,7 @@ export default function Layout() {
       {/* Drawer Móvil */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
-          <div
-            className="w-[268px] h-full flex flex-col border-r border-white/[0.06] shadow-2xl select-none"
-            style={{ backgroundColor: 'var(--erp-sidebar)' }}
-          >
+          <div className="w-[268px] h-full flex flex-col liquid-glass-sidebar shadow-2xl select-none">
             <SidebarBrandHeader
               expanded
               isMobile
@@ -531,20 +510,14 @@ export default function Layout() {
               {renderNavLinks(true)}
             </nav>
           </div>
-          <div className="flex-1 bg-black/55 backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)} />
+          <div className="flex-1 bg-slate-950/45 backdrop-blur-md" onClick={() => setMobileMenuOpen(false)} />
         </div>
       )}
 
       {/* Área Principal */}
       <div className="flex-1 flex flex-col h-full overflow-hidden">
-        {/* Topbar de Precisión */}
-        <header
-          className="h-14 flex items-center justify-between px-4 sm:px-6 border-b shrink-0 z-20"
-          style={{
-            backgroundColor: darkMode ? 'var(--erp-surface-dark)' : 'var(--erp-surface)',
-            borderColor: darkMode ? 'var(--erp-border-dark)' : 'var(--erp-border-light)',
-          }}
-        >
+        {/* Topbar Liquid Glass */}
+        <header className="h-14 flex items-center justify-between px-4 sm:px-6 shrink-0 z-20 liquid-glass-bar">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
@@ -566,7 +539,7 @@ export default function Layout() {
               <button
                 type="button"
                 onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-slate-400 transition text-xs sm:text-[13px] cursor-pointer"
+                className="flex items-center gap-2 px-3 py-1.5 liquid-glass-pill text-xs sm:text-[13px] cursor-pointer"
               >
                 <Store size={14} style={{ color: primaryColor }} className="shrink-0" />
                 <span className="font-medium max-w-[110px] sm:max-w-[175px] truncate">
@@ -576,7 +549,7 @@ export default function Layout() {
               </button>
 
               {dropdownOpen && (
-                <div className="absolute top-full right-0 mt-2 w-72 floating-container py-1.5 z-50 shadow-2xl">
+                <div className="absolute top-full right-0 mt-2.5 w-72 liquid-glass-popover py-1.5 z-50">
                   <div className="px-3 py-2 border-b border-slate-200/70 dark:border-slate-800 space-y-2">
                     <div className="text-[10px] font-mono-num uppercase tracking-widest text-slate-400">
                       Cambiar {bizPlural.toLowerCase()}

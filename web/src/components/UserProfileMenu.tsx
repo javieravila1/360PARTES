@@ -89,17 +89,21 @@ export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMe
 
   return (
     <div ref={containerRef} className="relative">
-      {/* Perfil de usuario en la esquina superior derecha — estilo Imagen 3 */}
+      {/* Perfil de usuario en la esquina superior derecha — cápsula Liquid Glass */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className={`flex items-center gap-2.5 pl-1.5 pr-2.5 py-1 rounded-xl border transition cursor-pointer ${
+        className="flex items-center gap-2.5 pl-1.5 pr-2.5 py-1 liquid-glass-pill cursor-pointer"
+        style={
           open
-            ? 'bg-slate-100/90 dark:bg-slate-800/90 border-slate-300 dark:border-slate-600'
-            : 'border-transparent hover:bg-slate-100/70 dark:hover:bg-slate-800/60 hover:border-slate-200 dark:hover:border-slate-700/80'
-        }`}
+            ? {
+                borderColor: primaryColor,
+                boxShadow: `inset 0 1px 0 rgba(255,255,255,0.35), 0 0 0 2px color-mix(in srgb, ${primaryColor} 28%, transparent)`,
+              }
+            : undefined
+        }
       >
         <div
           className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0 border"
@@ -127,7 +131,7 @@ export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMe
       {open && (
         <div
           role="menu"
-          className="absolute top-full right-0 mt-2 w-64 floating-container py-1.5 shadow-2xl z-50 animate-fade-in"
+          className="absolute top-full right-0 mt-2.5 w-64 liquid-glass-popover py-1.5 z-50"
         >
           {/* Cabecera del perfil */}
           <div className="px-3.5 py-2.5 border-b border-slate-200/70 dark:border-slate-800">

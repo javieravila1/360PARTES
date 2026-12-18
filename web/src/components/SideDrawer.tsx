@@ -64,17 +64,17 @@ export function SideDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/55 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex justify-end bg-slate-950/45 backdrop-blur-md animate-fade-in"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
     >
       <div
-        className={`relative w-full ${SIZE_CLASSES[size]} h-full flex flex-col shadow-2xl border-l border-slate-200/80 dark:border-slate-700/80 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-slate-900 dark:text-slate-100 animate-drawer-in`}
+        className={`relative w-full ${SIZE_CLASSES[size]} h-full flex flex-col liquid-glass-drawer text-slate-900 dark:text-slate-100 animate-drawer-in`}
         onClick={(e) => e.stopPropagation()}
       >
         {!hideHeader && (
-          <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-start justify-between gap-4 shrink-0">
+          <div className="px-6 py-4 border-b border-slate-200/70 dark:border-white/[0.1] flex items-start justify-between gap-4 shrink-0">
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 {title && <h2 className="text-lg font-semibold tracking-tight truncate">{title}</h2>}
@@ -103,7 +103,7 @@ export function SideDrawer({
         <div className={`flex-1 overflow-y-auto ${bodyClassName}`}>{children}</div>
 
         {footer && (
-          <div className="px-6 py-4 border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 shrink-0">
+          <div className="px-6 py-4 border-t border-slate-200/70 dark:border-white/[0.1] bg-white/30 dark:bg-black/20 shrink-0">
             {footer}
           </div>
         )}

@@ -35,7 +35,7 @@ export function SidebarBrandHeader({
         type="button"
         onClick={onToggle}
         title={isMobile ? 'Cerrar menú' : expanded ? 'Contraer menú' : 'Expandir menú'}
-        className="w-10 h-10 rounded-full flex items-center justify-center text-slate-200 hover:bg-white/[0.1] active:bg-white/[0.16] transition shrink-0 cursor-pointer"
+        className="w-10 h-10 rounded-full flex items-center justify-center text-slate-200 hover:bg-white/[0.12] active:scale-95 transition shrink-0 cursor-pointer"
       >
         {isMobile ? <X size={20} strokeWidth={1.9} /> : <Menu size={20} strokeWidth={1.9} />}
       </button>
@@ -114,8 +114,10 @@ export function SidebarPillItem({
 
   const activeStyle: React.CSSProperties | undefined = active
     ? {
-        backgroundColor: `color-mix(in srgb, ${primaryColor} 24%, rgba(255,255,255,0.09))`,
-        boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${primaryColor} 45%, rgba(255,255,255,0.08))`,
+        backgroundColor: `color-mix(in srgb, ${primaryColor} 30%, rgba(255,255,255,0.12))`,
+        backgroundImage:
+          'linear-gradient(180deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.03) 60%, rgba(0,0,0,0.08) 100%)',
+        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.34), inset 0 0 0 1px color-mix(in srgb, ${primaryColor} 50%, rgba(255,255,255,0.16)), 0 6px 18px -6px color-mix(in srgb, ${primaryColor} 45%, rgba(0,0,0,0.4))`,
       }
     : undefined;
 

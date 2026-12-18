@@ -197,6 +197,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
 
   const reducedMotion = Boolean(personalPrefs.reduced_motion);
   const readingGuide = Boolean(personalPrefs.reading_guide);
+  const reduceTransparency = Boolean(personalPrefs.reduce_transparency);
 
   const fontScalePercent =
     FONT_SCALE_OPTIONS.find((f) => f.key === effectiveFontScale)?.percent || '100%';
@@ -212,7 +213,10 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
     }
   };
 
-  const handleToggleLocalPref = (key: 'reduced_motion' | 'reading_guide', value: boolean) => {
+  const handleToggleLocalPref = (
+    key: 'reduced_motion' | 'reading_guide' | 'reduce_transparency',
+    value: boolean
+  ) => {
     setUserPrefs(userId, { [key]: value });
   };
 
@@ -304,30 +308,26 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
         },
         140
       );
-      setUserPrefs(userId, { reduced_motion: false, reading_guide: false });
+      setUserPrefs(userId, { reduced_motion: false, reading_guide: false, reduce_transparency: false });
       toast.info('Apariencia base restaurada');
     }
   };
 
   return (
     <div ref={containerRef} className="relative">
-      {/* Botón disparador en el Navbar — estilo píldora [☾ Oscuro v] / [☼ Claro v] */}
+      {/* Botón disparador en el Navbar — cápsula Liquid Glass [☾ Oscuro v] / [☼ Claro v] */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        title="Tema, personalización y accesibilidad"
-        className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs sm:text-[13px] font-medium transition cursor-pointer ${
-          open
-            ? 'text-slate-900 dark:text-white bg-slate-100/90 dark:bg-slate-800/90'
-            : 'border-slate-200 dark:border-slate-700/90 text-slate-700 dark:text-slate-200 hover:border-slate-400 dark:hover:border-slate-500 bg-transparent'
-        }`}
+        title="Tema, Liquid Glass y accesibilidad"
+        className="flex items-center gap-2 px-3 py-1.5 liquid-glass-pill text-xs sm:text-[13px] font-medium text-slate-700 dark:text-slate-100 cursor-pointer"
         style={
           open
             ? {
                 borderColor: primaryColor,
-                boxShadow: `0 0 0 2px color-mix(in srgb, ${primaryColor} 28%, transparent)`,
+                boxShadow: `inset 0 1px 0 rgba(255,255,255,0.35), 0 0 0 2px color-mix(in srgb, ${primaryColor} 32%, transparent)`,
               }
             : undefined
         }
@@ -346,17 +346,12 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
         />
       </button>
 
-      {/* Panel flotante de personalización directa */}
+      {/* Panel flotante Liquid Glass */}
       {open && (
         <div
           role="dialog"
           aria-label="Tema y personalización del sistema"
-          className="absolute top-full right-0 mt-2.5 w-[356px] sm:w-[408px] max-w-[calc(100vw-1.25rem)] max-h-[82vh] flex flex-col floating-container shadow-2xl z-50 overflow-hidden animate-fade-in"
-          style={{
-            boxShadow: isDarkDom
-              ? '0 24px 56px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(148, 163, 184, 0.16)'
-              : '0 24px 56px -12px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 23, 42, 0.08)',
-          }}
+          className="absolute top-full right-0 mt-2.5 w-[356px] sm:w-[408px] max-w-[calc(100vw-1.25rem)] max-h-[82vh] flex flex-col liquid-glass-popover z-50 overflow-hidden"
         >
           {/* Encabezado del popover */}
           <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
@@ -772,6 +767,33 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                       <span
                         className={`inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform mt-0.5 ${
                           reducedMotion ? 'translate-x-[18px]' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                        Reducir Transparencia
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                        Convierte las capas Liquid Glass en superficies sólidas opacas.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={reduceTransparency}
+                      onClick={() => handleToggleLocalPref('reduce_transparency', !reduceTransparency)}
+                      className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer ${
+                        reduceTransparency ? '' : 'bg-slate-300 dark:bg-slate-700'
+                      }`}
+                      style={reduceTransparency ? { backgroundColor: primaryColor } : undefined}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform mt-0.5 ${
+                          reduceTransparency ? 'translate-x-[18px]' : 'translate-x-0.5'
                         }`}
                       />
                     </button>

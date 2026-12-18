@@ -174,17 +174,15 @@ export default function AICopilotWidget() {
     <div className="fixed bottom-5 right-5 z-[70] flex flex-col items-end">
       {open && (
         <div
-          className="mb-3 w-[400px] max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-7rem)] flex flex-col overflow-hidden shadow-2xl"
-          style={{
-            backgroundColor: 'var(--erp-surface)',
-            border: '1px solid var(--erp-border-light)',
-            borderRadius: 'var(--erp-radius-lg)',
-          }}
+          className="mb-3 w-[400px] max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-7rem)] flex flex-col overflow-hidden liquid-glass-popover"
         >
           {/* Header */}
           <div
             className="px-4 py-3 text-white flex items-center justify-between shrink-0"
-            style={{ backgroundColor: 'var(--erp-sidebar)' }}
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--erp-sidebar) 86%, transparent)',
+              borderBottom: '1px solid rgba(255,255,255,0.12)',
+            }}
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="shrink-0">
@@ -402,13 +400,18 @@ export default function AICopilotWidget() {
         </div>
       )}
 
-      {/* Botón flotante del muñequito */}
+      {/* Botón flotante Liquid Glass del Copiloto IA */}
       <button
         onClick={() => setOpen((v) => !v)}
-        className="group relative flex items-center gap-2.5 pl-2.5 pr-4 py-2 text-white shadow-xl transition-all hover:scale-105 active:scale-95 animate-copilot-float"
+        className="group relative flex items-center gap-2.5 pl-2.5 pr-4 py-2 text-white shadow-2xl transition-all hover:scale-105 active:scale-95 animate-copilot-float cursor-pointer"
         style={{
-          backgroundColor: 'var(--erp-sidebar)',
-          border: `2px solid ${primaryColor}`,
+          backgroundColor: 'color-mix(in srgb, var(--erp-sidebar) 76%, transparent)',
+          backgroundImage:
+            'linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.03) 55%, rgba(0,0,0,0.15) 100%)',
+          backdropFilter: 'blur(22px) saturate(190%)',
+          WebkitBackdropFilter: 'blur(22px) saturate(190%)',
+          border: `1.5px solid color-mix(in srgb, ${primaryColor} 65%, rgba(255,255,255,0.35))`,
+          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.34), 0 16px 36px -10px color-mix(in srgb, ${primaryColor} 50%, rgba(0,0,0,0.55))`,
           borderRadius: '999px',
         }}
         title="Abrir Copiloto Operativo IA"

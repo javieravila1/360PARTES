@@ -173,7 +173,7 @@ export function SearchableSelect({
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 mt-1.5 z-[60] rounded-lg border border-slate-200 dark:border-slate-700 bg-[var(--erp-surface)] dark:bg-[#141C2B] shadow-xl overflow-hidden">
+        <div className="absolute left-0 right-0 mt-1.5 z-[60] liquid-glass-popover overflow-hidden">
           <div className="p-2 border-b border-slate-200/80 dark:border-slate-800">
             <div className="relative">
               <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
