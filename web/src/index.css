@@ -257,12 +257,11 @@ html[data-radius="rounded"] {
 @layer components {
   /* ============================================================
      BORDE ÓPTICO FRESNEL (Reflejo de 1px en las aristas del vidrio)
-     Mantiene el interior 100% limpio mientras las esquinas reflejan luz.
+     Reservado a tarjetas, popovers y cápsulas; navbar y sidebar
+     mantienen líneas limpias y sobrias.
      ============================================================ */
   .floating-card::before,
   .floating-container::before,
-  .liquid-glass-bar::before,
-  .liquid-glass-sidebar::before,
   .liquid-glass-popover::before,
   .liquid-glass-pill::before {
     content: "";
@@ -280,39 +279,32 @@ html[data-radius="rounded"] {
     z-index: 1;
   }
 
-  /* Barra superior flotante Liquid Glass (el contenido se desplaza y refracta detrás) */
-  .liquid-glass-bar {
-    background-color: var(--lg-surface-bar);
-    backdrop-filter: blur(var(--lg-blur-chrome)) saturate(var(--lg-sat-chrome));
-    -webkit-backdrop-filter: blur(var(--lg-blur-chrome)) saturate(var(--lg-sat-chrome));
-    border: 1px solid var(--lg-border-base);
-    box-shadow:
-      inset 0 1px 0 0 var(--lg-inner-top),
-      inset 0 -1px 0 0 var(--lg-inner-bottom),
-      var(--lg-shadow-chrome);
+  .liquid-glass-pill::before {
+    opacity: 0.55;
   }
 
-  /* Sidebar flotante Liquid Glass */
+  /* Barra superior translúcida Liquid Glass (sobria, anclada, el contenido se refracta detrás) */
+  .liquid-glass-bar {
+    background-color: color-mix(in srgb, var(--erp-surface) 70%, transparent);
+    backdrop-filter: blur(22px) saturate(170%);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 4px 18px -12px rgba(15, 23, 42, 0.12);
+  }
+
+  html.dark .liquid-glass-bar {
+    background-color: color-mix(in srgb, var(--erp-surface-dark) 62%, rgba(7, 11, 20, 0.18));
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 6px 22px -12px rgba(0, 0, 0, 0.42);
+  }
+
+  /* Sidebar translúcido Liquid Glass (anclado, sutil y sin borde grueso) */
   .liquid-glass-sidebar {
     position: relative;
-    background-color: color-mix(in srgb, var(--erp-sidebar) 64%, rgba(10, 16, 28, 0.24));
-    backdrop-filter: blur(var(--lg-blur-chrome)) saturate(195%);
-    -webkit-backdrop-filter: blur(var(--lg-blur-chrome)) saturate(195%);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
-      inset 0 -1px 0 0 rgba(0, 0, 0, 0.25),
-      0 18px 44px -16px rgba(0, 0, 0, 0.52);
-  }
-
-  .liquid-glass-sidebar::before {
-    background: linear-gradient(
-      145deg,
-      rgba(255, 255, 255, 0.28) 0%,
-      rgba(255, 255, 255, 0.07) 35%,
-      rgba(255, 255, 255, 0.02) 68%,
-      rgba(255, 255, 255, 0.16) 100%
-    );
+    background-color: color-mix(in srgb, var(--erp-sidebar) 76%, rgba(8, 13, 24, 0.18));
+    backdrop-filter: blur(22px) saturate(165%);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
   }
 
   html[data-reduce-transparency="true"] .liquid-glass-sidebar,
@@ -320,11 +312,6 @@ html[data-radius="rounded"] {
     background-color: var(--erp-sidebar);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-  }
-
-  html[data-reduce-transparency="true"] .liquid-glass-sidebar::before,
-  html[data-contrast="high"] .liquid-glass-sidebar::before {
-    display: none;
   }
 
   /* Popovers, dropdowns y Control Center Liquid Glass */
@@ -355,37 +342,33 @@ html[data-radius="rounded"] {
   /* Cápsula de cristal del navbar (Tema, Negocio, Perfil, Acciones) */
   .liquid-glass-pill {
     position: relative;
-    background-color: color-mix(in srgb, var(--erp-surface) 48%, rgba(255, 255, 255, 0.14));
-    backdrop-filter: blur(16px) saturate(185%);
-    -webkit-backdrop-filter: blur(16px) saturate(185%);
-    border: 1px solid var(--lg-border-base);
+    background-color: color-mix(in srgb, var(--erp-surface) 54%, rgba(255, 255, 255, 0.1));
+    border: 1px solid rgba(15, 23, 42, 0.08);
     border-radius: 9999px;
-    box-shadow:
-      inset 0 1px 0 0 var(--lg-inner-top),
-      0 2px 10px -3px rgba(15, 23, 42, 0.1);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.5);
     transition:
-      background-color 180ms ease,
-      box-shadow 180ms ease,
-      transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+      background-color 160ms ease,
+      border-color 160ms ease,
+      transform 140ms ease;
   }
 
   .liquid-glass-pill:hover {
-    background-color: color-mix(in srgb, var(--erp-surface) 74%, rgba(255, 255, 255, 0.2));
+    background-color: color-mix(in srgb, var(--erp-surface) 80%, rgba(255, 255, 255, 0.14));
   }
 
   .liquid-glass-pill:active {
-    transform: scale(0.975);
+    transform: scale(0.98);
   }
 
   html.dark .liquid-glass-pill {
-    background-color: rgba(255, 255, 255, 0.065);
-    box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
-      0 4px 14px -4px rgba(0, 0, 0, 0.42);
+    background-color: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
   }
 
   html.dark .liquid-glass-pill:hover {
-    background-color: rgba(255, 255, 255, 0.11);
+    background-color: rgba(255, 255, 255, 0.095);
+    border-color: rgba(255, 255, 255, 0.15);
   }
 
   /* Contenedores y tarjetas Liquid Glass con luz especular reactiva al cursor */

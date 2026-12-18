@@ -114,8 +114,8 @@ export function SidebarPillItem({
 
   const activeStyle: React.CSSProperties | undefined = active
     ? {
-        backgroundColor: `color-mix(in srgb, ${primaryColor} 28%, rgba(255,255,255,0.1))`,
-        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(0,0,0,0.22), inset 0 0 0 1px color-mix(in srgb, ${primaryColor} 45%, rgba(255,255,255,0.16)), 0 6px 18px -6px color-mix(in srgb, ${primaryColor} 40%, rgba(0,0,0,0.4))`,
+        backgroundColor: `color-mix(in srgb, ${primaryColor} 22%, rgba(255,255,255,0.09))`,
+        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.16), inset 0 0 0 1px color-mix(in srgb, ${primaryColor} 38%, rgba(255,255,255,0.1))`,
       }
     : undefined;
 

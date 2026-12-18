@@ -13,7 +13,7 @@ export default function LiquidGlassLight() {
     let nextY = 0;
     let targetEl: HTMLElement | null = null;
 
-    const SELECTOR = '.floating-card, .floating-container, .liquid-glass-pill, .liquid-glass-bar';
+    const SELECTOR = '.floating-card, .floating-container, .liquid-glass-pill';
 
     const update = () => {
       rafId = 0;

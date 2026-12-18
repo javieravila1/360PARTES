@@ -475,9 +475,9 @@ export default function Layout() {
 
   return (
     <div className="flex h-screen overflow-hidden">
-      {/* Sidebar Desktop — Dock flotante Liquid Glass */}
+      {/* Sidebar Desktop — Liquid Glass sobrio y anclado */}
       <aside
-        className={`${sidebarOpen ? 'w-[256px]' : 'w-[72px]'} hidden md:flex flex-col shrink-0 md:my-2.5 md:ml-2.5 md:h-[calc(100vh-1.25rem)] md:rounded-[22px] liquid-glass-sidebar transition-all duration-200 select-none`}
+        className={`${sidebarOpen ? 'w-[256px]' : 'w-[72px]'} hidden md:flex flex-col h-full shrink-0 liquid-glass-sidebar transition-all duration-200 select-none`}
       >
         <SidebarBrandHeader
           expanded={sidebarOpen}
@@ -495,8 +495,8 @@ export default function Layout() {
 
       {/* Drawer Móvil */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex p-2">
-          <div className="w-[268px] h-full flex flex-col rounded-[22px] liquid-glass-sidebar shadow-2xl select-none">
+        <div className="fixed inset-0 z-50 md:hidden flex">
+          <div className="w-[268px] h-full flex flex-col liquid-glass-sidebar shadow-2xl select-none">
             <SidebarBrandHeader
               expanded
               isMobile
@@ -514,10 +514,10 @@ export default function Layout() {
         </div>
       )}
 
-      {/* Área Principal con scroll continuo detrás de la barra superior flotante */}
+      {/* Área Principal con scroll continuo detrás del navbar translúcido */}
       <div className="flex-1 h-full overflow-y-auto relative">
-        {/* Topbar flotante Liquid Glass (el contenido se refracta al hacer scroll debajo) */}
-        <header className="sticky top-2.5 z-30 mx-3 sm:mx-6 mt-2.5 h-14 rounded-full flex items-center justify-between px-4 sm:px-5 liquid-glass-bar">
+        {/* Topbar Liquid Glass limpio (el contenido pasa y se difumina detrás al hacer scroll) */}
+        <header className="sticky top-0 z-30 h-14 flex items-center justify-between px-4 sm:px-6 liquid-glass-bar">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
