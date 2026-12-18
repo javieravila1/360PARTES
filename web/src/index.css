@@ -47,6 +47,16 @@ html[data-contrast="high"] body {
   filter: contrast(1.06);
 }
 
+/* Movimiento reducido (WCAG 2.3.3) */
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 /* Radios parametrizables */
 html[data-radius="sharp"] {
   --erp-radius: 4px;
