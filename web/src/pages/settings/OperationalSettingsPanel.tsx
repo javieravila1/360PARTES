@@ -106,8 +106,12 @@ export default function OperationalSettingsPanel() {
         apiClient.get('/geo/countries').catch(() => ({ data: [] })),
         apiClient.get('/geo/cities?country_iso2=CO').catch(() => ({ data: [] })),
       ]);
-      setSettings(effRes.data.settings);
-      setSlug(effRes.data.slug || user?.tenant_config?.slug || '');
+      const resolvedSettings =
+        effRes.data?.tenant_config?.settings || effRes.data?.settings || null;
+      const resolvedSlug =
+        effRes.data?.tenant_config?.slug || effRes.data?.slug || user?.tenant_config?.slug || '';
+      setSettings(resolvedSettings);
+      setSlug(resolvedSlug);
       setCountries(countriesRes.data || []);
       setCities(citiesRes.data || []);
 
@@ -183,11 +187,10 @@ export default function OperationalSettingsPanel() {
     if (!activeBusiness?.id) return;
     setSaving(true);
     try {
-      const { data } = await apiClient.put(`/businesses/${activeBusiness.id}`, {
+      const { data } = await apiClient.put(`/geo/businesses/${activeBusiness.id}/location`, {
         country_iso2: branchGeo.country_iso2,
         city_dane_code: branchGeo.city_dane_code,
         formatted_address: branchGeo.formatted_address,
-        address: branchGeo.formatted_address || activeBusiness.address,
         latitude: branchGeo.latitude,
         longitude: branchGeo.longitude,
         coverage_radius_km: branchGeo.coverage_radius_km,

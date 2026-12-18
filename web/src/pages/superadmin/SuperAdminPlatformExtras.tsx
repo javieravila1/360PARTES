@@ -29,7 +29,7 @@ export function SuperAdminPlansPanel({
     code: '',
     name: '',
     description: '',
-    price_monthly: 99000,
+    monthly_price: 99000,
     currency: 'COP',
     max_businesses: 3,
     max_staff: 10,
@@ -78,7 +78,7 @@ export function SuperAdminPlansPanel({
         code: '',
         name: '',
         description: '',
-        price_monthly: 99000,
+        monthly_price: 99000,
         currency: 'COP',
         max_businesses: 3,
         max_staff: 10,
@@ -96,7 +96,11 @@ export function SuperAdminPlansPanel({
       return;
     }
     try {
-      await apiClient.post(`/settings/plans/${planId}/assign/${assignOwnerId}`);
+      await apiClient.post(`/settings/plans/${planId}/assign/${assignOwnerId}`, {
+        months: 1,
+        grace_days: 5,
+        status: 'active',
+      });
       toast.success('Plan asignado al dueño correctamente.');
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'Error asignando plan.');
@@ -158,8 +162,8 @@ export function SuperAdminPlansPanel({
               <label className="text-[11px] text-slate-500">Precio mensual</label>
               <input
                 type="number"
-                value={form.price_monthly}
-                onChange={(e) => setForm({ ...form, price_monthly: Number(e.target.value) })}
+                value={form.monthly_price}
+                onChange={(e) => setForm({ ...form, monthly_price: Number(e.target.value) })}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
             </div>
@@ -227,7 +231,7 @@ export function SuperAdminPlansPanel({
                   <h4 className="text-base font-bold text-slate-900 dark:text-white mt-2">{p.name}</h4>
                   <p className="text-slate-500 mt-0.5">{p.description}</p>
                   <p className="text-xl font-black text-sky-600 mt-2">
-                    ${Number(p.price_monthly || 0).toLocaleString()}{' '}
+                    ${Number(p.monthly_price || 0).toLocaleString()}{' '}
                     <span className="text-xs font-normal">{p.currency}/mes</span>
                   </p>
                   <p className="text-[11px] text-slate-500 mt-1">
