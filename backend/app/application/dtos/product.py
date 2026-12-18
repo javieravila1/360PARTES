@@ -1,7 +1,7 @@
 from typing import Optional, Dict, Any, List
 from pydantic import BaseModel, field_validator
 import uuid
-from datetime import datetime
+from datetime import datetime, date
 
 class ProductBase(BaseModel):
     brand_id: Optional[uuid.UUID] = None
@@ -32,6 +32,7 @@ class ProductBase(BaseModel):
     part_year: Optional[str] = None
     engine_displacement: Optional[str] = None
     compatibility: Optional[Dict[str, Any]] = None
+    custom_attributes: Optional[Dict[str, Any]] = None
     notes: Optional[str] = None
 
     @field_validator('name', 'description', 'sku', 'barcode', 'notes', 'manufacturer_ref', 'oem', 'part_model', 'unit_measure', mode='before')
@@ -55,6 +56,8 @@ class ProductBatchResponse(BaseModel):
     current_stock: float
     cost_price: float
     selling_price: float
+    expiration_date: Optional[date] = None
+    lot_code: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 

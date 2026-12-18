@@ -10,6 +10,8 @@ from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.business_user import BusinessUser, BusinessRole
 from app.infrastructure.database.models.tenant_config import TenantConfig
 from app.infrastructure.database.models.staff_config import StaffConfig
+from app.core.settings_resolver import resolve_effective_settings
+from app.core.secrets import mask_secret
 
 
 MODULES_CATALOG = [
@@ -29,6 +31,9 @@ MODULES_CATALOG = [
     {"key": "consolidated_report", "label": "Informe General Consolidado", "category": "Reportes", "description": "Reporte consolidado multi-negocio con exportación Excel/PDF", "default": True},
     {"key": "backups", "label": "Copias de Seguridad (.dump)", "category": "Sistema", "description": "Generación y descarga manual de respaldos de base de datos", "default": True},
     {"key": "spare_parts_fields", "label": "Campos de Repuestos (OEM/Modelo)", "category": "Personalización", "description": "Campos especializados de repuestos automotrices/moto", "default": True},
+    {"key": "online_payments", "label": "Pasarelas y Links de Pago Online", "category": "Pagos y Comercio", "description": "Cobro omnicanal (Wompi, Mercado Pago, Stripe, PSE, Nequi, Bre-B) y auto-registro de ventas/compras", "default": True},
+    {"key": "electronic_invoicing", "label": "Facturación Electrónica (DIAN / Factus)", "category": "Gobierno y Fiscal", "description": "Emisión de facturas electrónicas, notas crédito y documentos soporte (DIAN Directo UBL 2.1 o Factus API)", "default": True},
+    {"key": "geo_maps", "label": "Georreferenciación y Mapa de Sedes", "category": "Operación", "description": "Centralización de países, ciudades DANE, ubicación exacta de sedes y stock por cercanía", "default": True},
     {"key": "ai_copilot", "label": "Copiloto IA (Suscripción Mensual)", "category": "Inteligencia Artificial", "description": "Asistente IA flotante con Groq para consultar y operar el sistema en lenguaje natural", "default": False},
 ]
 
@@ -481,7 +486,16 @@ def serialize_ai_subscription(cfg: Optional[TenantConfig], is_superadmin: bool =
     }
 
 
-def serialize_tenant_config(cfg: Optional[TenantConfig]) -> dict:
+def serialize_tenant_config(
+    cfg: Optional[TenantConfig],
+    country_defaults: Optional[dict] = None,
+    business_settings: Optional[dict] = None,
+) -> dict:
+    operational = resolve_effective_settings(
+        country_defaults=country_defaults,
+        tenant_cfg=cfg,
+        business_settings=business_settings,
+    )
     if not cfg:
         return {
             "branding": default_branding(),
@@ -489,6 +503,15 @@ def serialize_tenant_config(cfg: Optional[TenantConfig]) -> dict:
             "permissions_matrix": default_permissions(),
             "max_businesses": None,
             "max_staff": None,
+            "slug": None,
+            "plan_id": None,
+            "plan_status": "active",
+            "plan_expires_at": None,
+            "plan_grace_days": 5,
+            "settings": operational,
+            "has_custom_ai_key": False,
+            "masked_custom_ai_key": "",
+            "has_custom_maps_key": False,
             "ai_subscription": serialize_ai_subscription(None),
         }
     return {
@@ -519,6 +542,15 @@ def serialize_tenant_config(cfg: Optional[TenantConfig]) -> dict:
         "permissions_matrix": merge_permissions(cfg.permissions_matrix),
         "max_businesses": cfg.max_businesses,
         "max_staff": cfg.max_staff,
+        "slug": getattr(cfg, "slug", None),
+        "plan_id": str(cfg.plan_id) if getattr(cfg, "plan_id", None) else None,
+        "plan_status": getattr(cfg, "plan_status", None) or "active",
+        "plan_expires_at": cfg.plan_expires_at.isoformat() if getattr(cfg, "plan_expires_at", None) else None,
+        "plan_grace_days": getattr(cfg, "plan_grace_days", 5) or 5,
+        "settings": operational,
+        "has_custom_ai_key": bool(getattr(cfg, "ai_custom_api_key_encrypted", None)),
+        "masked_custom_ai_key": mask_secret(getattr(cfg, "ai_custom_api_key_encrypted", None)),
+        "has_custom_maps_key": bool(getattr(cfg, "maps_api_key_encrypted", None)),
         "ai_subscription": serialize_ai_subscription(cfg),
     }
 
@@ -624,23 +656,55 @@ async def get_effective_tenant_config(
     business_id: Optional[uuid.UUID] = None,
 ) -> dict:
     if user.global_role == UserRoleGlobal.SUPERADMIN and business_id is None:
-        return {
-            "branding": default_branding(),
-            "enabled_modules": default_modules(include_all=True),
-            "permissions_matrix": default_permissions(all_true=True),
-            "max_businesses": None,
-            "max_staff": None,
-            "ai_subscription": serialize_ai_subscription(None, is_superadmin=True),
-        }
+        sa_cfg = (
+            await db.execute(select(TenantConfig).where(TenantConfig.owner_id == user.id))
+        ).scalar_one_or_none()
+        serialized = serialize_tenant_config(sa_cfg)
+        serialized["enabled_modules"] = default_modules(include_all=True)
+        serialized["permissions_matrix"] = default_permissions(all_true=True)
+        serialized["max_businesses"] = None
+        serialized["max_staff"] = None
+        serialized["ai_subscription"] = serialize_ai_subscription(None, is_superadmin=True)
+        return serialized
+
+    business_settings = None
+    country_defaults = None
+    if business_id:
+        biz_obj = (
+            await db.execute(select(Business).where(Business.id == business_id))
+        ).scalar_one_or_none()
+        if biz_obj:
+            business_settings = getattr(biz_obj, "settings", None)
+            if biz_obj.currency:
+                country_defaults = {"localization": {"currency": biz_obj.currency}}
+            if getattr(biz_obj, "country_iso2", None):
+                from app.infrastructure.database.models.geo import Country
+                c_obj = (
+                    await db.execute(select(Country).where(Country.iso2 == biz_obj.country_iso2))
+                ).scalar_one_or_none()
+                if c_obj:
+                    country_defaults = {
+                        "localization": {
+                            "country_iso2": c_obj.iso2,
+                            "currency": biz_obj.currency or c_obj.default_currency,
+                            "currency_symbol": c_obj.currency_symbol,
+                            "locale": c_obj.default_locale,
+                            "timezone": c_obj.default_timezone,
+                        },
+                        "tax": {
+                            "name": c_obj.default_tax_name,
+                            "rate": float(c_obj.default_tax_rate or 0),
+                        },
+                    }
 
     owner_id = await resolve_owner_id_for_user(db, user, business_id=business_id)
     if not owner_id:
-        return serialize_tenant_config(None)
+        return serialize_tenant_config(None, country_defaults=country_defaults, business_settings=business_settings)
 
     cfg = (
         await db.execute(select(TenantConfig).where(TenantConfig.owner_id == owner_id))
     ).scalar_one_or_none()
-    serialized = serialize_tenant_config(cfg)
+    serialized = serialize_tenant_config(cfg, country_defaults=country_defaults, business_settings=business_settings)
 
     # Si el usuario actual es EMPLOYEE, intersectar sus módulos y permisos con los del dueño
     if await is_user_employee(db, user, business_id=business_id):

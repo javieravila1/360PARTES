@@ -1,4 +1,4 @@
-﻿from typing import Optional
+﻿from typing import Optional, Dict, Any
 from pydantic import BaseModel, EmailStr
 import uuid
 from datetime import datetime
@@ -16,6 +16,15 @@ class BusinessBase(BaseModel):
     country: Optional[str] = None
     description: Optional[str] = None
     currency: str = "COP"
+    country_iso2: Optional[str] = "CO"
+    city_dane_code: Optional[str] = None
+    postal_code: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    formatted_address: Optional[str] = None
+    coverage_radius_km: Optional[float] = None
+    opening_hours: Optional[Dict[str, Any]] = None
+    settings: Optional[Dict[str, Any]] = None
 
 class BusinessCreate(BusinessBase):
     pass

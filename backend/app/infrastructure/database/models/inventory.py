@@ -1,8 +1,8 @@
 import uuid
-from sqlalchemy import String, Boolean, ForeignKey, Numeric, Integer, DateTime
+from sqlalchemy import String, Boolean, ForeignKey, Numeric, Integer, DateTime, Date
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date
 from app.infrastructure.database.models.base import BaseModel
 
 class InventoryMovement(BaseModel):
@@ -33,6 +33,8 @@ class ProductBatch(BaseModel):
     current_stock: Mapped[float] = mapped_column(Numeric(12, 2), default=0)
     cost_price: Mapped[float] = mapped_column(Numeric(12, 2), default=0)
     selling_price: Mapped[float] = mapped_column(Numeric(12, 2), default=0)
+    expiration_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    lot_code: Mapped[str | None] = mapped_column(String, nullable=True)
     
     product: Mapped["Product"] = relationship(back_populates="batches")
 

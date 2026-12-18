@@ -5,16 +5,20 @@ from typing import List
 import uuid
 
 from app.core.database import get_db
+from app.core.permissions import get_effective_tenant_config, is_user_employee
 from app.infrastructure.web.api.deps import get_current_business_id, get_current_user, require_access
 from app.infrastructure.database.models.user import User
 from app.infrastructure.database.models.sale import Sale, SaleDetail
 from app.infrastructure.database.models.product import Product
 from app.infrastructure.database.models.inventory import InventoryMovement, ProductBatch
+from app.infrastructure.services.sequence_service import next_document_number
+from app.infrastructure.services.notification_service import emit_business_notification
 from app.application.dtos.sale import SaleCreate, SaleResponse
 
 from datetime import datetime
+from decimal import Decimal as D
 from zoneinfo import ZoneInfo
-from sqlalchemy import func, cast, String
+from sqlalchemy import func, cast, String, asc, nulls_last
 
 router = APIRouter()
 
@@ -27,23 +31,86 @@ async def create_sale(
     db: AsyncSession = Depends(get_db)
 ):
     try:
-        # Generar invoice_number con fecha y hora de Colombia
-        invoice_number = datetime.now(ZoneInfo('America/Bogota')).strftime('%Y%m%d%H%M%S')
-        
-        # Ensure sale_date is populated for correct sorting
+        effective = await get_effective_tenant_config(db, current_user, business_id=business_id)
+        ops = effective.get("settings") or {}
+        loc_cfg = ops.get("localization") or {}
+        tax_cfg = ops.get("tax") or {}
+        inv_rules = ops.get("inventory_rules") or {}
+        notif_cfg = ops.get("notifications") or {}
+
+        tz_name = loc_cfg.get("timezone") or "America/Bogota"
+        try:
+            tz = ZoneInfo(tz_name)
+        except Exception:
+            tz = ZoneInfo("America/Bogota")
+
+        # Consecutivo secuencial atómico por sede (reemplaza timestamp fijo)
+        invoice_number, _seq_num = await next_document_number(db, business_id, "SALE")
+
         actual_sale_date = sale_in.sale_date
         if not actual_sale_date:
-            actual_sale_date = datetime.now(ZoneInfo('America/Bogota')).isoformat()
-        
+            actual_sale_date = datetime.now(tz).isoformat()
+
+        is_emp = await is_user_employee(db, current_user, business_id=business_id)
+        allow_negative_stock = bool(inv_rules.get("allow_negative_stock", False))
+        block_below_cost = bool(inv_rules.get("block_sale_below_cost", False))
+        enforce_min_price = bool(inv_rules.get("enforce_min_price", False))
+        max_disc_staff = float(inv_rules.get("max_discount_pct_staff") or 100.0)
+        lot_strategy = (inv_rules.get("lot_deduction_strategy") or "FIFO").upper()
+        default_low_threshold = float(inv_rules.get("default_low_stock_threshold") or 5)
+
+        # Cálculo fiscal y de descuentos parametrizable
+        computed_subtotal = D("0")
+        computed_line_discount = D("0")
+        for detail in sale_in.details:
+            qty = D(str(detail.quantity))
+            unit_price = D(str(detail.unit_price))
+            line_disc = D(str(detail.discount or 0))
+            line_gross = qty * unit_price
+            if is_emp and line_gross > 0 and max_disc_staff < 100:
+                pct = float((line_disc / line_gross) * D("100"))
+                if pct > max_disc_staff + 0.01:
+                    raise HTTPException(
+                        status_code=403,
+                        detail=f"El descuento por ítem ({pct:.1f}%) supera el máximo permitido para encargados ({max_disc_staff:.1f}%)",
+                    )
+            computed_subtotal += line_gross
+            computed_line_discount += line_disc
+
+        global_discount = D(str(sale_in.discount or 0))
+        total_discount = computed_line_discount + global_discount
+        if is_emp and computed_subtotal > 0 and max_disc_staff < 100:
+            total_pct = float((total_discount / computed_subtotal) * D("100"))
+            if total_pct > max_disc_staff + 0.01:
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"El descuento total ({total_pct:.1f}%) supera el máximo permitido ({max_disc_staff:.1f}%)",
+                )
+
+        net_base = max(D("0"), computed_subtotal - total_discount)
+        tax_amount = D(str(sale_in.tax or 0))
+        final_total = net_base
+        if bool(tax_cfg.get("enabled", False)):
+            rate = D(str(tax_cfg.get("rate") or 0)) / D("100")
+            if rate > 0:
+                if bool(tax_cfg.get("included_in_price", True)):
+                    tax_amount = (net_base - (net_base / (D("1") + rate))).quantize(D("0.01"))
+                    final_total = net_base
+                else:
+                    tax_amount = (net_base * rate).quantize(D("0.01"))
+                    final_total = net_base + tax_amount
+        elif tax_amount > 0:
+            final_total = net_base + tax_amount
+
         # 1. Crear Venta
         db_sale = Sale(
             business_id=business_id,
             user_id=current_user.id,
             customer_id=sale_in.customer_id,
-            subtotal=sale_in.subtotal,
-            discount=sale_in.discount,
-            tax=sale_in.tax,
-            total=sale_in.total,
+            subtotal=float(computed_subtotal),
+            discount=float(total_discount),
+            tax=float(tax_amount),
+            total=float(final_total),
             payment_method=sale_in.payment_method,
             payment_status=sale_in.payment_status,
             notes=sale_in.notes,
@@ -51,26 +118,37 @@ async def create_sale(
             invoice_number=invoice_number
         )
         db.add(db_sale)
-        await db.flush() # Para obtener ID
-        
+        await db.flush()
+
+        low_stock_alerts: list[str] = []
+
         # 2. Detalles, Stock y Movimientos
         for detail in sale_in.details:
-            # Obtener producto
             stmt = select(Product).where(Product.id == detail.product_id, Product.business_id == business_id)
             result = await db.execute(stmt)
             product = result.scalar_one_or_none()
-            
+
             if not product:
                 raise HTTPException(status_code=400, detail=f"Product {detail.product_id} not found")
-            
-            if product.track_inventory and product.current_stock < detail.quantity:
+
+            if product.track_inventory and not allow_negative_stock and product.current_stock < detail.quantity:
                 raise HTTPException(status_code=400, detail=f"Stock insuficiente para {product.name}. Disponible: {product.current_stock}")
-            
-            # Detalle
-            from decimal import Decimal as D
+
             qty = D(str(detail.quantity))
             unit_price = D(str(detail.unit_price))
-            discount = D(str(detail.discount))
+            discount = D(str(detail.discount or 0))
+            eff_unit = (qty * unit_price - discount) / qty if qty > 0 else unit_price
+
+            if block_below_cost and product.cost_price and float(eff_unit) < float(product.cost_price):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"El precio de {product.name} no puede ser inferior al costo ({float(product.cost_price):,.0f})",
+                )
+            if enforce_min_price and product.min_price and float(eff_unit) < float(product.min_price):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"El precio de {product.name} no puede ser inferior al precio mínimo ({float(product.min_price):,.0f})",
+                )
 
             db_detail = SaleDetail(
                 sale_id=db_sale.id,
@@ -82,7 +160,7 @@ async def create_sale(
                 total=(qty * unit_price) - discount
             )
             db.add(db_detail)
-            
+
             if detail.batch_id:
                 batch_stmt = select(ProductBatch).where(ProductBatch.id == detail.batch_id, ProductBatch.business_id == business_id)
                 batch_res = await db.execute(batch_stmt)
@@ -91,11 +169,20 @@ async def create_sale(
                     raise HTTPException(status_code=400, detail=f"Batch {detail.batch_id} not found")
                 batch.current_stock = max(0.0, float(batch.current_stock) - float(qty))
             else:
-                batches_stmt = select(ProductBatch).where(
-                    ProductBatch.product_id == product.id,
-                    ProductBatch.business_id == business_id,
-                    ProductBatch.current_stock > 0
-                ).order_by(ProductBatch.created_at.asc())
+                order_clause = (
+                    [nulls_last(asc(ProductBatch.expiration_date)), asc(ProductBatch.created_at)]
+                    if lot_strategy == "FEFO"
+                    else [asc(ProductBatch.created_at)]
+                )
+                batches_stmt = (
+                    select(ProductBatch)
+                    .where(
+                        ProductBatch.product_id == product.id,
+                        ProductBatch.business_id == business_id,
+                        ProductBatch.current_stock > 0,
+                    )
+                    .order_by(*order_clause)
+                )
                 batches_res = await db.execute(batches_stmt)
                 remaining_to_deduct = float(qty)
                 for b in batches_res.scalars().all():
@@ -105,12 +192,14 @@ async def create_sale(
                     deduct = min(b_stock, remaining_to_deduct)
                     b.current_stock = b_stock - deduct
                     remaining_to_deduct -= deduct
-            
+
             if product.track_inventory:
                 previous_stock = product.current_stock
                 product.current_stock = product.current_stock - qty
-                
-                # Movimiento
+                threshold = float(product.min_stock) if float(product.min_stock or 0) > 0 else default_low_threshold
+                if float(product.current_stock) <= threshold:
+                    low_stock_alerts.append(f"{product.name} ({float(product.current_stock):g} uds)")
+
                 movement = InventoryMovement(
                     business_id=business_id,
                     product_id=product.id,
@@ -123,10 +212,42 @@ async def create_sale(
                 )
                 db.add(movement)
 
-        # 3. TODO: Crear cuenta por cobrar si el pago es parcial o a crÃ©dito.
+        # 3. Alertas automáticas configurables (stock crítico y venta destacada)
+        if low_stock_alerts and bool(notif_cfg.get("low_stock_alert", True)):
+            await emit_business_notification(
+                db,
+                business_id=business_id,
+                category="STOCK",
+                severity="warning",
+                title="Alerta de stock crítico",
+                message=f"Tras la venta {invoice_number} quedaron en stock bajo: {', '.join(low_stock_alerts[:4])}",
+                link_url="/products",
+                payload={"sale_id": str(db_sale.id), "invoice_number": invoice_number},
+            )
+        large_threshold = notif_cfg.get("large_sale_alert_amount")
+        if large_threshold and float(final_total) >= float(large_threshold):
+            await emit_business_notification(
+                db,
+                business_id=business_id,
+                category="SALE",
+                severity="success",
+                title=f"Venta destacada {invoice_number}",
+                message=f"Se registró una venta por {float(final_total):,.0f} ({sale_in.payment_method}).",
+                link_url="/sales",
+                payload={"sale_id": str(db_sale.id), "total": float(final_total)},
+            )
 
         await db.commit()
         await db.refresh(db_sale)
+
+        # Emisión automática de Factura Electrónica (DIAN Directo o Factus) si está habilitada
+        try:
+            from app.infrastructure.services.fiscal.service import maybe_auto_emit_for_sale
+
+            await maybe_auto_emit_for_sale(db, business_id, db_sale.id)
+        except Exception:
+            pass
+
         return db_sale
     except Exception as e:
         await db.rollback()
@@ -156,8 +277,12 @@ async def read_sales(
             "invoice_number": s.invoice_number,
             "created_at": s.created_at,
             "sale_date": s.sale_date,
+            "subtotal": float(s.subtotal or s.total or 0),
+            "discount": float(s.discount or 0),
+            "tax": float(s.tax or 0),
             "total": float(s.total),
             "payment_method": s.payment_method,
+            "payment_status": s.payment_status,
             "details": []
         }
         for d in s.details:

@@ -1,5 +1,5 @@
 from pydantic import BaseModel, field_validator
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime
 import uuid
 
@@ -8,9 +8,21 @@ class CustomerBase(BaseModel):
     name: str
     document_type: Optional[str] = None
     document_id: Optional[str] = None
+    dv: Optional[str] = None
+    person_type: Optional[str] = None
+    tax_regime: Optional[str] = None
+    fiscal_responsibilities: Optional[List[str]] = None
     phone: Optional[str] = None
+    whatsapp: Optional[str] = None
     email: Optional[str] = None
     address: Optional[str] = None
+    city: Optional[str] = None
+    country_iso2: Optional[str] = "CO"
+    city_dane_code: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    credit_limit: Optional[float] = None
+    notes: Optional[str] = None
     is_active: bool = True
 
     @field_validator('name', 'document_type', 'document_id', 'address', mode='before')
@@ -36,10 +48,22 @@ class CustomerResponse(CustomerBase):
 
 class SupplierBase(BaseModel):
     company_name: str
+    document_type: Optional[str] = None
     document_id: Optional[str] = None
+    dv: Optional[str] = None
+    person_type: Optional[str] = None
+    tax_regime: Optional[str] = None
     contact_person: Optional[str] = None
     phone: Optional[str] = None
+    whatsapp: Optional[str] = None
     email: Optional[str] = None
+    address: Optional[str] = None
+    city: Optional[str] = None
+    country_iso2: Optional[str] = "CO"
+    city_dane_code: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    notes: Optional[str] = None
     is_active: bool = True
 
     @field_validator('company_name', 'contact_person', 'document_id', mode='before')

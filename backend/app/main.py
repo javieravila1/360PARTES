@@ -23,6 +23,11 @@ import app.infrastructure.database.models.tenant_config
 import app.infrastructure.database.models.staff_config
 import app.infrastructure.database.models.system_setting
 import app.infrastructure.database.models.ai_memory
+import app.infrastructure.database.models.document_sequence
+import app.infrastructure.database.models.saas_platform
+import app.infrastructure.database.models.geo
+import app.infrastructure.database.models.payments
+import app.infrastructure.database.models.fiscal
 
 from contextlib import asynccontextmanager
 from sqlalchemy import text
@@ -46,6 +51,53 @@ SAFE_ADDITIVE_DDL = [
     "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS ai_monthly_message_limit INTEGER DEFAULT 500",
     "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS ai_messages_used_this_month INTEGER DEFAULT 0",
     "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS ai_usage_month VARCHAR",
+    # Fase 0–7: Parametrización total, Georreferenciación, Pasarelas, Links de Pago y DIAN/Factus
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS slug VARCHAR",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS plan_id UUID",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS plan_status VARCHAR DEFAULT 'active'",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS plan_expires_at TIMESTAMPTZ",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS plan_grace_days INTEGER DEFAULT 5",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS localization_config JSONB DEFAULT '{}'::jsonb",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS tax_config JSONB DEFAULT '{}'::jsonb",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS receipt_config JSONB DEFAULT '{}'::jsonb",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS inventory_rules JSONB DEFAULT '{}'::jsonb",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS catalogs_config JSONB DEFAULT '{}'::jsonb",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS custom_fields_schema JSONB DEFAULT '[]'::jsonb",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS notifications_config JSONB DEFAULT '{}'::jsonb",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS ai_config JSONB DEFAULT '{}'::jsonb",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS maps_config JSONB DEFAULT '{}'::jsonb",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS ai_custom_api_key_encrypted VARCHAR",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS maps_api_key_encrypted VARCHAR",
+    "ALTER TABLE businesses ADD COLUMN IF NOT EXISTS country_iso2 VARCHAR(4) DEFAULT 'CO'",
+    "ALTER TABLE businesses ADD COLUMN IF NOT EXISTS city_dane_code VARCHAR(20)",
+    "ALTER TABLE businesses ADD COLUMN IF NOT EXISTS postal_code VARCHAR(20)",
+    "ALTER TABLE businesses ADD COLUMN IF NOT EXISTS latitude NUMERIC(10,7)",
+    "ALTER TABLE businesses ADD COLUMN IF NOT EXISTS longitude NUMERIC(10,7)",
+    "ALTER TABLE businesses ADD COLUMN IF NOT EXISTS formatted_address VARCHAR",
+    "ALTER TABLE businesses ADD COLUMN IF NOT EXISTS coverage_radius_km NUMERIC(8,2)",
+    "ALTER TABLE businesses ADD COLUMN IF NOT EXISTS opening_hours JSONB",
+    "ALTER TABLE businesses ADD COLUMN IF NOT EXISTS settings JSONB DEFAULT '{}'::jsonb",
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS ui_preferences JSONB DEFAULT '{}'::jsonb",
+    "ALTER TABLE products ADD COLUMN IF NOT EXISTS custom_attributes JSONB DEFAULT '{}'::jsonb",
+    "ALTER TABLE product_batches ADD COLUMN IF NOT EXISTS expiration_date DATE",
+    "ALTER TABLE product_batches ADD COLUMN IF NOT EXISTS lot_code VARCHAR",
+    "ALTER TABLE customers ADD COLUMN IF NOT EXISTS dv VARCHAR(4)",
+    "ALTER TABLE customers ADD COLUMN IF NOT EXISTS person_type VARCHAR(20)",
+    "ALTER TABLE customers ADD COLUMN IF NOT EXISTS tax_regime VARCHAR(40)",
+    "ALTER TABLE customers ADD COLUMN IF NOT EXISTS fiscal_responsibilities JSONB DEFAULT '[]'::jsonb",
+    "ALTER TABLE customers ADD COLUMN IF NOT EXISTS country_iso2 VARCHAR(4) DEFAULT 'CO'",
+    "ALTER TABLE customers ADD COLUMN IF NOT EXISTS city_dane_code VARCHAR(20)",
+    "ALTER TABLE customers ADD COLUMN IF NOT EXISTS latitude NUMERIC(10,7)",
+    "ALTER TABLE customers ADD COLUMN IF NOT EXISTS longitude NUMERIC(10,7)",
+    "ALTER TABLE customers ADD COLUMN IF NOT EXISTS credit_limit NUMERIC(14,2)",
+    "ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS document_type VARCHAR",
+    "ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS dv VARCHAR(4)",
+    "ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS person_type VARCHAR(20)",
+    "ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS tax_regime VARCHAR(40)",
+    "ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS country_iso2 VARCHAR(4) DEFAULT 'CO'",
+    "ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS city_dane_code VARCHAR(20)",
+    "ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS latitude NUMERIC(10,7)",
+    "ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS longitude NUMERIC(10,7)",
 ]
 
 @asynccontextmanager

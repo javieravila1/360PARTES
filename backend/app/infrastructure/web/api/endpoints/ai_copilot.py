@@ -1163,9 +1163,19 @@ async def chat_with_copilot(
                 )
 
     api_key, model = await _get_groq_runtime_config(db)
+    # Soporte BYOK por tenant (cifrado en TenantConfig)
+    if owner_cfg_row and owner_cfg_row.ai_custom_api_key_encrypted:
+        from app.core.secrets import decrypt_secret
+        custom_key = (decrypt_secret(owner_cfg_row.ai_custom_api_key_encrypted) or "").strip()
+        if custom_key:
+            api_key = custom_key
+    ai_cfg = (config.get("settings") or {}).get("ai") or {}
+    if ai_cfg.get("model"):
+        model = str(ai_cfg["model"]).strip()
+
     if not api_key:
         return {
-            "reply": "El Copiloto IA aún no tiene configurada la API Key de Groq. Pídele al SuperAdmin que la ingrese en Panel SuperAdmin → Copiloto IA (Groq).",
+            "reply": "El Copiloto IA aún no tiene configurada la API Key de Groq. Configúrala en Panel SuperAdmin o en Ajustes → IA (BYOK).",
             "actions_executed": [],
             "needs_api_key": True,
             "usage": config.get("ai_subscription", {}),
@@ -1198,10 +1208,18 @@ async def chat_with_copilot(
         else "Aún no hay reglas guardadas; aprende automáticamente cuando el dueño comparta criterios, márgenes, proveedores o preferencias."
     )
 
+    custom_ai_instructions = (ai_cfg.get("system_instructions") or "").strip()
+    custom_ai_block = (
+        f"\nINSTRUCCIONES PERSONALIZADAS DEL NEGOCIO ({ai_cfg.get('tone') or 'directo'}):\n{custom_ai_instructions}\n"
+        if custom_ai_instructions
+        else ""
+    )
+
     system_prompt = (
         f"Eres el Director Operativo IA (Copiloto) integrado en {brand_name}.\n"
         f"Usuario: {current_user.first_name} {current_user.last_name} ({'SuperAdmin' if is_superadmin else 'Propietario/Equipo'}).\n"
         f"Sede actualmente abierta: {active_biz.name if active_biz else 'Vista Global Multi-Negocio'}.\n\n"
+        f"{custom_ai_block}"
         f"ESTADO EN VIVO DE LOS NEGOCIOS ({len(businesses)} sedes):\n{live_brief}\n\n"
         f"MEMORIA PERSISTENTE APRENDIDA DE ESTE DUEÑO:\n{memories_block}\n\n"
         "ESTILO Y COMPORTAMIENTO ESTRICTO (ANTI-RESPUESTAS GENÉRICAS):\n"

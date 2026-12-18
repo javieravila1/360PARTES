@@ -1,0 +1,658 @@
+from datetime import datetime, timedelta, timezone
+from typing import Any, Optional
+import re
+import uuid
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select, desc, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_db
+from app.core.permissions import (
+    get_effective_tenant_config,
+    merge_modules,
+    merge_permissions,
+    serialize_tenant_config,
+)
+from app.core.secrets import encrypt_secret
+from app.core.settings_resolver import INDUSTRY_CUSTOM_FIELD_PRESETS
+from app.infrastructure.database.models.business import Business
+from app.infrastructure.database.models.business_user import BusinessUser, BusinessRole
+from app.infrastructure.database.models.document_sequence import DocumentSequence
+from app.infrastructure.database.models.saas_platform import CustomRoleTemplate, Notification, SaasPlan
+from app.infrastructure.database.models.tenant_config import TenantConfig
+from app.infrastructure.database.models.user import User, UserRoleGlobal
+from app.infrastructure.web.api.deps import (
+    get_current_business_id,
+    get_current_user,
+    require_owner_or_admin,
+    require_superadmin,
+)
+
+router = APIRouter()
+
+
+class TenantOperationalSettingsUpdate(BaseModel):
+    slug: Optional[str] = None
+    localization_config: Optional[dict[str, Any]] = None
+    tax_config: Optional[dict[str, Any]] = None
+    receipt_config: Optional[dict[str, Any]] = None
+    inventory_rules: Optional[dict[str, Any]] = None
+    catalogs_config: Optional[dict[str, Any]] = None
+    custom_fields_schema: Optional[list[dict[str, Any]]] = None
+    notifications_config: Optional[dict[str, Any]] = None
+    ai_config: Optional[dict[str, Any]] = None
+    maps_config: Optional[dict[str, Any]] = None
+    ai_custom_api_key: Optional[str] = None
+    maps_api_key: Optional[str] = None
+
+
+class BusinessSettingsUpdate(BaseModel):
+    settings: Optional[dict[str, Any]] = None
+    document_id: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    address: Optional[str] = None
+    city: Optional[str] = None
+    department: Optional[str] = None
+    country: Optional[str] = None
+    country_iso2: Optional[str] = None
+    city_dane_code: Optional[str] = None
+    postal_code: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    formatted_address: Optional[str] = None
+    coverage_radius_km: Optional[float] = None
+    opening_hours: Optional[dict[str, Any]] = None
+    currency: Optional[str] = None
+
+
+class SequenceUpdatePayload(BaseModel):
+    doc_type: str = "SALE"
+    prefix: str = "FAC-"
+    current_number: int = 0
+    range_from: Optional[int] = None
+    range_to: Optional[int] = None
+    padding: int = Field(default=5, ge=1, le=10)
+    resolution_number: Optional[str] = None
+    is_active: bool = True
+
+
+class RoleTemplatePayload(BaseModel):
+    name: str = Field(..., min_length=2, max_length=100)
+    description: Optional[str] = None
+    enabled_modules: dict[str, bool] = Field(default_factory=dict)
+    permissions_matrix: dict[str, dict[str, bool]] = Field(default_factory=dict)
+
+
+class SaasPlanPayload(BaseModel):
+    code: str = Field(..., min_length=2, max_length=40)
+    name: str = Field(..., min_length=2, max_length=120)
+    description: Optional[str] = None
+    monthly_price: float = 0.0
+    currency: str = "COP"
+    max_businesses: Optional[int] = None
+    max_staff: Optional[int] = None
+    max_products: Optional[int] = None
+    max_storage_mb: Optional[int] = None
+    ai_monthly_limit: Optional[int] = 0
+    enabled_modules: dict[str, bool] = Field(default_factory=dict)
+    permissions_matrix: dict[str, dict[str, bool]] = Field(default_factory=dict)
+    is_active: bool = True
+
+
+class AssignPlanPayload(BaseModel):
+    months: int = Field(default=1, ge=0, le=120)
+    grace_days: int = Field(default=5, ge=0, le=60)
+    status: str = "active"
+
+
+@router.get("/public/branding")
+async def get_public_branding(
+    slug: Optional[str] = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+):
+    """Devuelve identidad visual pública para pantallas de Login y Checkout White-Label."""
+    if not slug:
+        return {
+            "found": False,
+            "branding": {
+                "brand_name": "360PARTES",
+                "brand_subtitle": "Sistema de Gestión Comercial",
+                "logo_url": None,
+                "primary_color": "#0F4C81",
+                "accent_color": "#D97706",
+            },
+        }
+    clean = slug.strip().lower()
+    cfg = (
+        await db.execute(select(TenantConfig).where(TenantConfig.slug == clean))
+    ).scalar_one_or_none()
+    if not cfg:
+        return {
+            "found": False,
+            "branding": {
+                "brand_name": "360PARTES",
+                "brand_subtitle": "Sistema de Gestión Comercial",
+                "logo_url": None,
+                "primary_color": "#0F4C81",
+                "accent_color": "#D97706",
+            },
+        }
+    serialized = serialize_tenant_config(cfg)
+    return {
+        "found": True,
+        "slug": cfg.slug,
+        "branding": serialized["branding"],
+    }
+
+
+@router.get("/effective")
+async def get_effective_settings(
+    x_business_id: Optional[str] = Header(default=None, alias="X-Business-ID"),
+    business_id: Optional[uuid.UUID] = Query(default=None),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Devuelve la configuración efectiva resuelta (País -> Dueño -> Sede) y presets de industria."""
+    bid = business_id
+    if not bid and x_business_id:
+        try:
+            bid = uuid.UUID(x_business_id)
+        except ValueError:
+            bid = None
+    cfg = await get_effective_tenant_config(db, current_user, business_id=bid)
+    return {
+        "tenant_config": cfg,
+        "industry_custom_field_presets": INDUSTRY_CUSTOM_FIELD_PRESETS,
+    }
+
+
+@router.put("/tenant")
+async def update_tenant_operational_settings(
+    payload: TenantOperationalSettingsUpdate,
+    current_user: User = Depends(require_owner_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Actualiza parámetros operativos, fiscales, tickets, catálogos, campos dinámicos, alertas e IA del dueño."""
+    cfg = (
+        await db.execute(select(TenantConfig).where(TenantConfig.owner_id == current_user.id))
+    ).scalar_one_or_none()
+    if not cfg:
+        cfg = TenantConfig(
+            owner_id=current_user.id,
+            enabled_modules=merge_modules(None),
+            permissions_matrix=merge_permissions(None),
+        )
+        db.add(cfg)
+
+    data = payload.model_dump(exclude_unset=True)
+
+    if "slug" in data:
+        raw_slug = (data["slug"] or "").strip().lower()
+        if raw_slug:
+            if not re.match(r"^[a-z0-9][a-z0-9\-]{1,48}[a-z0-9]$", raw_slug):
+                raise HTTPException(
+                    status_code=400,
+                    detail="El slug debe tener entre 3 y 50 caracteres alfanuméricos o guiones (ej. mi-empresa)",
+                )
+            dup = (
+                await db.execute(
+                    select(TenantConfig).where(
+                        TenantConfig.slug == raw_slug,
+                        TenantConfig.owner_id != current_user.id,
+                    )
+                )
+            ).scalar_one_or_none()
+            if dup:
+                raise HTTPException(status_code=400, detail="Ese identificador (slug) ya está en uso")
+            cfg.slug = raw_slug
+        else:
+            cfg.slug = None
+
+    for json_field in (
+        "localization_config",
+        "tax_config",
+        "receipt_config",
+        "inventory_rules",
+        "catalogs_config",
+        "custom_fields_schema",
+        "notifications_config",
+        "ai_config",
+        "maps_config",
+    ):
+        if json_field in data and data[json_field] is not None:
+            setattr(cfg, json_field, data[json_field])
+
+    if "ai_custom_api_key" in data:
+        cfg.ai_custom_api_key_encrypted = encrypt_secret(data["ai_custom_api_key"])
+    if "maps_api_key" in data:
+        cfg.maps_api_key_encrypted = encrypt_secret(data["maps_api_key"])
+
+    await db.commit()
+    await db.refresh(cfg)
+    return {
+        "status": "ok",
+        "tenant_config": serialize_tenant_config(cfg),
+    }
+
+
+@router.put("/business/{business_id}")
+async def update_business_settings(
+    business_id: uuid.UUID,
+    payload: BusinessSettingsUpdate,
+    current_user: User = Depends(require_owner_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Permite sobrescribir configuración operativa, fiscal y georreferenciación por sede."""
+    biz = (await db.execute(select(Business).where(Business.id == business_id))).scalar_one_or_none()
+    if not biz:
+        raise HTTPException(status_code=404, detail="Negocio no encontrado")
+
+    if current_user.global_role != UserRoleGlobal.SUPERADMIN:
+        bu = (
+            await db.execute(
+                select(BusinessUser).where(
+                    BusinessUser.business_id == business_id,
+                    BusinessUser.user_id == current_user.id,
+                    BusinessUser.role == BusinessRole.OWNER,
+                )
+            )
+        ).scalar_one_or_none()
+        if not bu:
+            raise HTTPException(status_code=403, detail="Solo el dueño puede configurar esta sede")
+
+    data = payload.model_dump(exclude_unset=True)
+    for k, v in data.items():
+        setattr(biz, k, v)
+
+    await db.commit()
+    await db.refresh(biz)
+    effective = await get_effective_tenant_config(db, current_user, business_id=business_id)
+    return {
+        "status": "ok",
+        "business": {
+            "id": str(biz.id),
+            "name": biz.name,
+            "document_id": biz.document_id,
+            "phone": biz.phone,
+            "email": biz.email,
+            "address": biz.address,
+            "city": biz.city,
+            "department": biz.department,
+            "country": biz.country,
+            "country_iso2": biz.country_iso2,
+            "city_dane_code": biz.city_dane_code,
+            "latitude": float(biz.latitude) if biz.latitude is not None else None,
+            "longitude": float(biz.longitude) if biz.longitude is not None else None,
+            "formatted_address": biz.formatted_address,
+            "coverage_radius_km": float(biz.coverage_radius_km) if biz.coverage_radius_km is not None else None,
+            "opening_hours": biz.opening_hours,
+            "currency": biz.currency,
+            "settings": biz.settings or {},
+        },
+        "effective_config": effective,
+    }
+
+
+@router.get("/sequences")
+async def list_sequences(
+    business_id: uuid.UUID = Depends(get_current_business_id),
+    _user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    rows = (
+        await db.execute(
+            select(DocumentSequence)
+            .where(DocumentSequence.business_id == business_id)
+            .order_by(DocumentSequence.doc_type)
+        )
+    ).scalars().all()
+    return [
+        {
+            "id": str(r.id),
+            "doc_type": r.doc_type,
+            "prefix": r.prefix,
+            "current_number": r.current_number,
+            "range_from": r.range_from,
+            "range_to": r.range_to,
+            "padding": r.padding,
+            "resolution_number": r.resolution_number,
+            "is_active": r.is_active,
+        }
+        for r in rows
+    ]
+
+
+@router.put("/sequences")
+async def upsert_sequence(
+    payload: SequenceUpdatePayload,
+    business_id: uuid.UUID = Depends(get_current_business_id),
+    _user: User = Depends(require_owner_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    dtype = payload.doc_type.strip().upper()
+    seq = (
+        await db.execute(
+            select(DocumentSequence).where(
+                DocumentSequence.business_id == business_id,
+                DocumentSequence.doc_type == dtype,
+            )
+        )
+    ).scalar_one_or_none()
+    if not seq:
+        seq = DocumentSequence(business_id=business_id, doc_type=dtype)
+        db.add(seq)
+
+    seq.prefix = payload.prefix.strip()
+    seq.current_number = max(0, int(payload.current_number))
+    seq.range_from = payload.range_from
+    seq.range_to = payload.range_to
+    seq.padding = payload.padding
+    seq.resolution_number = payload.resolution_number
+    seq.is_active = payload.is_active
+
+    await db.commit()
+    await db.refresh(seq)
+    return {
+        "id": str(seq.id),
+        "doc_type": seq.doc_type,
+        "prefix": seq.prefix,
+        "current_number": seq.current_number,
+        "range_from": seq.range_from,
+        "range_to": seq.range_to,
+        "padding": seq.padding,
+        "resolution_number": seq.resolution_number,
+        "is_active": seq.is_active,
+    }
+
+
+# ==================== PLANTILLAS DE ROL REUTILIZABLES (FASE 3) ====================
+
+@router.get("/role-templates")
+async def list_role_templates(
+    current_user: User = Depends(require_owner_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    rows = (
+        await db.execute(
+            select(CustomRoleTemplate)
+            .where(CustomRoleTemplate.owner_id == current_user.id, CustomRoleTemplate.is_active == True)
+            .order_by(CustomRoleTemplate.name)
+        )
+    ).scalars().all()
+    return [
+        {
+            "id": str(r.id),
+            "name": r.name,
+            "description": r.description,
+            "enabled_modules": r.enabled_modules or {},
+            "permissions_matrix": r.permissions_matrix or {},
+        }
+        for r in rows
+    ]
+
+
+@router.post("/role-templates", status_code=status.HTTP_201_CREATED)
+async def create_role_template(
+    payload: RoleTemplatePayload,
+    current_user: User = Depends(require_owner_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    tpl = CustomRoleTemplate(
+        owner_id=current_user.id,
+        name=payload.name.strip(),
+        description=payload.description.strip() if payload.description else None,
+        enabled_modules=payload.enabled_modules,
+        permissions_matrix=payload.permissions_matrix,
+        is_active=True,
+    )
+    db.add(tpl)
+    await db.commit()
+    await db.refresh(tpl)
+    return {
+        "id": str(tpl.id),
+        "name": tpl.name,
+        "description": tpl.description,
+        "enabled_modules": tpl.enabled_modules,
+        "permissions_matrix": tpl.permissions_matrix,
+    }
+
+
+@router.delete("/role-templates/{template_id}")
+async def delete_role_template(
+    template_id: uuid.UUID,
+    current_user: User = Depends(require_owner_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    tpl = (
+        await db.execute(
+            select(CustomRoleTemplate).where(
+                CustomRoleTemplate.id == template_id,
+                CustomRoleTemplate.owner_id == current_user.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not tpl:
+        raise HTTPException(status_code=404, detail="Plantilla de rol no encontrada")
+    await db.delete(tpl)
+    await db.commit()
+    return {"status": "ok"}
+
+
+# ==================== PLANES SAAS REUTILIZABLES (SUPERADMIN · FASE 3) ====================
+
+@router.get("/plans")
+async def list_saas_plans(
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    rows = (await db.execute(select(SaasPlan).order_by(SaasPlan.monthly_price.asc()))).scalars().all()
+    return [
+        {
+            "id": str(p.id),
+            "code": p.code,
+            "name": p.name,
+            "description": p.description,
+            "monthly_price": float(p.monthly_price or 0),
+            "currency": p.currency,
+            "max_businesses": p.max_businesses,
+            "max_staff": p.max_staff,
+            "max_products": p.max_products,
+            "max_storage_mb": p.max_storage_mb,
+            "ai_monthly_limit": p.ai_monthly_limit,
+            "enabled_modules": p.enabled_modules or {},
+            "permissions_matrix": p.permissions_matrix or {},
+            "is_active": p.is_active,
+        }
+        for p in rows
+    ]
+
+
+@router.post("/plans", status_code=status.HTTP_201_CREATED)
+async def create_saas_plan(
+    payload: SaasPlanPayload,
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    code = payload.code.strip().upper()
+    dup = (await db.execute(select(SaasPlan).where(SaasPlan.code == code))).scalar_one_or_none()
+    if dup:
+        raise HTTPException(status_code=400, detail="Ya existe un plan con ese código")
+    plan = SaasPlan(
+        code=code,
+        name=payload.name.strip(),
+        description=payload.description,
+        monthly_price=payload.monthly_price,
+        currency=payload.currency.upper(),
+        max_businesses=payload.max_businesses,
+        max_staff=payload.max_staff,
+        max_products=payload.max_products,
+        max_storage_mb=payload.max_storage_mb,
+        ai_monthly_limit=payload.ai_monthly_limit,
+        enabled_modules=merge_modules(payload.enabled_modules) if payload.enabled_modules else merge_modules(None),
+        permissions_matrix=merge_permissions(payload.permissions_matrix) if payload.permissions_matrix else merge_permissions(None),
+        is_active=payload.is_active,
+    )
+    db.add(plan)
+    await db.commit()
+    await db.refresh(plan)
+    return {"id": str(plan.id), "code": plan.code, "name": plan.name}
+
+
+@router.put("/plans/{plan_id}")
+async def update_saas_plan(
+    plan_id: uuid.UUID,
+    payload: SaasPlanPayload,
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    plan = (await db.execute(select(SaasPlan).where(SaasPlan.id == plan_id))).scalar_one_or_none()
+    if not plan:
+        raise HTTPException(status_code=404, detail="Plan SaaS no encontrado")
+    plan.name = payload.name.strip()
+    plan.description = payload.description
+    plan.monthly_price = payload.monthly_price
+    plan.currency = payload.currency.upper()
+    plan.max_businesses = payload.max_businesses
+    plan.max_staff = payload.max_staff
+    plan.max_products = payload.max_products
+    plan.max_storage_mb = payload.max_storage_mb
+    plan.ai_monthly_limit = payload.ai_monthly_limit
+    if payload.enabled_modules:
+        plan.enabled_modules = merge_modules(payload.enabled_modules)
+    if payload.permissions_matrix:
+        plan.permissions_matrix = merge_permissions(payload.permissions_matrix)
+    plan.is_active = payload.is_active
+    await db.commit()
+    return {"status": "ok", "id": str(plan.id)}
+
+
+@router.delete("/plans/{plan_id}")
+async def delete_saas_plan(
+    plan_id: uuid.UUID,
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    plan = (await db.execute(select(SaasPlan).where(SaasPlan.id == plan_id))).scalar_one_or_none()
+    if not plan:
+        raise HTTPException(status_code=404, detail="Plan SaaS no encontrado")
+    await db.delete(plan)
+    await db.commit()
+    return {"status": "ok"}
+
+
+@router.post("/plans/{plan_id}/assign/{owner_id}")
+async def assign_saas_plan_to_owner(
+    plan_id: uuid.UUID,
+    owner_id: uuid.UUID,
+    payload: AssignPlanPayload,
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    plan = (await db.execute(select(SaasPlan).where(SaasPlan.id == plan_id))).scalar_one_or_none()
+    if not plan:
+        raise HTTPException(status_code=404, detail="Plan no encontrado")
+    cfg = (await db.execute(select(TenantConfig).where(TenantConfig.owner_id == owner_id))).scalar_one_or_none()
+    if not cfg:
+        cfg = TenantConfig(owner_id=owner_id)
+        db.add(cfg)
+
+    cfg.plan_id = plan.id
+    cfg.plan_status = payload.status
+    cfg.plan_grace_days = payload.grace_days
+    cfg.max_businesses = plan.max_businesses
+    cfg.max_staff = plan.max_staff
+    cfg.enabled_modules = merge_modules(plan.enabled_modules)
+    cfg.permissions_matrix = merge_permissions(plan.permissions_matrix)
+    if payload.months > 0:
+        cfg.plan_expires_at = datetime.now(timezone.utc) + timedelta(days=30 * payload.months)
+    if plan.ai_monthly_limit and plan.ai_monthly_limit > 0:
+        cfg.ai_monthly_message_limit = plan.ai_monthly_limit
+        cfg.ai_subscription_status = "active"
+        if payload.months > 0:
+            cfg.ai_subscription_expires_at = cfg.plan_expires_at
+
+    await db.commit()
+    return {"status": "ok", "plan_name": plan.name, "expires_at": cfg.plan_expires_at.isoformat() if cfg.plan_expires_at else None}
+
+
+# ==================== CENTRO DE NOTIFICACIONES (FASE 3) ====================
+
+@router.get("/notifications")
+async def list_notifications(
+    unread_only: bool = Query(default=False),
+    limit: int = Query(default=30, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    stmt = select(Notification).where(Notification.user_id == current_user.id)
+    if unread_only:
+        stmt = stmt.where(Notification.is_read == False)
+    stmt = stmt.order_by(desc(Notification.created_at)).limit(limit)
+    rows = (await db.execute(stmt)).scalars().all()
+    unread_count = len(
+        (
+            await db.execute(
+                select(Notification.id).where(
+                    Notification.user_id == current_user.id,
+                    Notification.is_read == False,
+                )
+            )
+        ).scalars().all()
+    )
+    return {
+        "unread_count": unread_count,
+        "items": [
+            {
+                "id": str(n.id),
+                "business_id": str(n.business_id) if n.business_id else None,
+                "category": n.category,
+                "severity": n.severity,
+                "title": n.title,
+                "message": n.message,
+                "link_url": n.link_url,
+                "payload": n.payload or {},
+                "is_read": n.is_read,
+                "created_at": n.created_at.isoformat() if n.created_at else None,
+            }
+            for n in rows
+        ],
+    }
+
+
+@router.post("/notifications/{notification_id}/read")
+async def mark_notification_read(
+    notification_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    n = (
+        await db.execute(
+            select(Notification).where(
+                Notification.id == notification_id,
+                Notification.user_id == current_user.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not n:
+        raise HTTPException(status_code=404, detail="Notificación no encontrada")
+    n.is_read = True
+    n.read_at = datetime.now(timezone.utc)
+    await db.commit()
+    return {"status": "ok"}
+
+
+@router.post("/notifications/read-all")
+async def mark_all_notifications_read(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await db.execute(
+        update(Notification)
+        .where(Notification.user_id == current_user.id, Notification.is_read == False)
+        .values(is_read=True, read_at=datetime.now(timezone.utc))
+    )
+    await db.commit()
+    return {"status": "ok"}

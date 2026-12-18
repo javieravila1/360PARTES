@@ -50,6 +50,26 @@ class TenantConfig(BaseModel):
     max_businesses: Mapped[int | None] = mapped_column(Integer, nullable=True)
     max_staff: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
+    # Identificador público White-Label (slug de login/checkout) y Plan SaaS
+    slug: Mapped[str | None] = mapped_column(String, unique=True, index=True, nullable=True)
+    plan_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("saas_plans.id", ondelete="SET NULL"), nullable=True)
+    plan_status: Mapped[str] = mapped_column(String, default="active")  # active | trial | grace | suspended
+    plan_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    plan_grace_days: Mapped[int] = mapped_column(Integer, default=5)
+
+    # Parametrización operativa, fiscal, catálogos, multi-industria, alertas e IA
+    localization_config: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
+    tax_config: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
+    receipt_config: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
+    inventory_rules: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
+    catalogs_config: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
+    custom_fields_schema: Mapped[list | None] = mapped_column(JSONB, default=list, nullable=True)
+    notifications_config: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
+    ai_config: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
+    maps_config: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
+    ai_custom_api_key_encrypted: Mapped[str | None] = mapped_column(String, nullable=True)
+    maps_api_key_encrypted: Mapped[str | None] = mapped_column(String, nullable=True)
+
     # Suscripción mensual del Copiloto IA (Groq)
     ai_subscription_status: Mapped[str] = mapped_column(String, default="inactive")  # inactive | trial | active | expired
     ai_subscription_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

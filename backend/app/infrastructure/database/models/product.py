@@ -39,7 +39,8 @@ class Product(BaseModel):
     part_model: Mapped[str | None] = mapped_column(String, nullable=True) # Modelo de moto compatible
     part_year: Mapped[str | None] = mapped_column(String, nullable=True)  # AÃ±o
     engine_displacement: Mapped[str | None] = mapped_column(String, nullable=True) # Cilindraje
-    compatibility: Mapped[dict | None] = mapped_column(JSONB, nullable=True) # JSON para guardar mÃºltiples compatibilidades
+    compatibility: Mapped[dict | None] = mapped_column(JSONB, nullable=True) # JSON para guardar múltiples compatibilidades
+    custom_attributes: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True) # Campos dinámicos por industria
     notes: Mapped[str | None] = mapped_column(String, nullable=True)
 
     business: Mapped["Business"] = relationship()

@@ -183,6 +183,7 @@ async def read_current_user(
             "can_manage_businesses": True,
             "roles": ["SUPERADMIN"],
             "businesses_count": int(total_biz),
+            "ui_preferences": getattr(current_user, "ui_preferences", None) or {},
             "tenant_config": tenant_config,
         }
 
@@ -213,6 +214,7 @@ async def read_current_user(
         "can_manage_businesses": not employee_flag,
         "roles": unique_roles,
         "businesses_count": len(active_roles),
+        "ui_preferences": getattr(current_user, "ui_preferences", None) or {},
         "tenant_config": tenant_config,
     }
 
@@ -392,6 +394,35 @@ async def update_my_branding(
         "status": "ok",
         "tenant_config": serialize_tenant_config(cfg),
     }
+
+
+class UIPreferencesUpdate(BaseModel):
+    theme_mode: Optional[str] = None
+    contrast_level: Optional[str] = None
+    font_scale: Optional[str] = None
+    border_radius: Optional[str] = None
+    reduced_motion: Optional[bool] = None
+    reading_guide: Optional[bool] = None
+    reduce_transparency: Optional[bool] = None
+
+
+@router.put("/my-preferences")
+async def update_my_ui_preferences(
+    payload: UIPreferencesUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Guarda preferencias personales de accesibilidad y tema en BD (sincronizado entre Web y Móvil)."""
+    existing = dict(getattr(current_user, "ui_preferences", None) or {})
+    patch = payload.model_dump(exclude_unset=True)
+    for k, v in patch.items():
+        if v is None:
+            existing.pop(k, None)
+        else:
+            existing[k] = v
+    current_user.ui_preferences = existing
+    await db.commit()
+    return {"status": "ok", "ui_preferences": existing}
 
 
 @router.post("/register", response_model=UserResponse)

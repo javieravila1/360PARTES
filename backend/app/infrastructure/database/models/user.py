@@ -1,6 +1,7 @@
 import enum
 from datetime import datetime
 from sqlalchemy import String, Boolean, Enum, DateTime
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from typing import List
 from app.infrastructure.database.models.base import BaseModel
@@ -23,6 +24,7 @@ class User(BaseModel):
     
     reset_password_pin: Mapped[str | None] = mapped_column(String, nullable=True)
     reset_password_expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ui_preferences: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
 
     business_users: Mapped[List["BusinessUser"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 

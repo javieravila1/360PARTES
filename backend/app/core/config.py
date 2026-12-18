@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     GROQ_API_KEY: str = ""
     GROQ_MODEL: str = "llama-3.3-70b-versatile"
 
+    # Llave maestra para cifrado de secretos en reposo (pasarelas, certificados DIAN, Factus, Groq BYOK)
+    APP_ENCRYPTION_KEY: Optional[str] = None
+
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=True, extra="ignore")
 
 
