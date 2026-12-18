@@ -7,7 +7,6 @@ import {
   Plus,
   Edit2,
   Trash2,
-  LogOut,
   BarChart3,
   Search,
   Users,
@@ -21,6 +20,8 @@ import ConsolidatedReportModal from '../../components/ConsolidatedReportModal';
 import StaffManagementSection from '../../components/StaffManagementSection';
 import { SideDrawer } from '../../components/SideDrawer';
 import { SearchableSelect } from '../../components/SearchableSelect';
+import ThemeCustomizerPopover from '../../components/ThemeCustomizerPopover';
+import UserProfileMenu from '../../components/UserProfileMenu';
 
 interface Business {
   id: string;
@@ -39,7 +40,7 @@ export default function BusinessSelect() {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const setCurrentBusiness = useBusinessStore((state) => state.setCurrentBusiness);
-  const { logout, user, hasModule, hasPermission } = useAuthStore();
+  const { user, hasModule, hasPermission } = useAuthStore();
   const branding = user?.tenant_config?.branding;
   const primaryColor = branding?.primary_color || '#0F4C81';
   const bizPlural = branding?.business_label_plural || 'Negocios';
@@ -160,12 +161,8 @@ export default function BusinessSelect() {
                   <BarChart3 size={15} /> Informe General
                 </button>
               )}
-            <button
-              onClick={() => logout().then(() => navigate('/login'))}
-              className="btn-secondary text-xs px-3 py-2 text-rose-600 dark:text-rose-400"
-            >
-              <LogOut size={15} /> Salir
-            </button>
+            <ThemeCustomizerPopover />
+            <UserProfileMenu />
           </div>
         </div>
 

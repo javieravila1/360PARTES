@@ -6,6 +6,8 @@ import { useBusinessStore } from '../../store/businessStore';
 import SuperAdminAuditTab from '../../components/SuperAdminAuditTab';
 import { SideDrawer } from '../../components/SideDrawer';
 import { SearchableSelect } from '../../components/SearchableSelect';
+import ThemeCustomizerPopover from '../../components/ThemeCustomizerPopover';
+import UserProfileMenu from '../../components/UserProfileMenu';
 import { toast } from 'react-toastify';
 import {
   Shield,
@@ -19,12 +21,10 @@ import {
   Palette,
   Grid3X3,
   KeyRound,
-  LogOut,
-  Sun,
-  Moon,
   CheckCircle2,
   Ban,
   ArrowUpRight,
+  ArrowRight,
   Upload,
   Trash2,
   Eye,
@@ -35,6 +35,15 @@ import {
   Square,
   Sparkles,
   Activity,
+  Home,
+  ChevronDown,
+  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Menu,
+  X,
+  Sliders,
+  ShieldCheck,
 } from 'lucide-react';
 
 interface ModuleMeta {
@@ -118,10 +127,33 @@ const COLOR_SWATCHES = [
 
 export default function SuperAdmin() {
   const navigate = useNavigate();
-  const { user, logout } = useAuthStore();
+  const { user } = useAuthStore();
   const setCurrentBusiness = useBusinessStore((s) => s.setCurrentBusiness);
 
-  const [activeTab, setActiveTab] = useState<'OWNERS' | 'BUSINESSES' | 'AUDIT' | 'AI'>('OWNERS');
+  const [activeTab, setActiveTab] = useState<'HOME' | 'OWNERS' | 'BUSINESSES' | 'AUDIT' | 'AI'>('HOME');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [moduleSearch, setModuleSearch] = useState('');
+  const [openGroups, setOpenGroups] = useState<{ admin: boolean; ops: boolean }>({
+    admin: true,
+    ops: true,
+  });
+  const [recentAudit, setRecentAudit] = useState<
+    {
+      id: string;
+      action: string;
+      summary: string;
+      user_name: string;
+      business_name?: string | null;
+      created_at: string;
+    }[]
+  >([]);
+  const [auditStats, setAuditStats] = useState({
+    total_logs: 0,
+    logins_today: 0,
+    updates_today: 0,
+    deletes_today: 0,
+  });
   const [aiSettings, setAiSettings] = useState<{
     configured: boolean;
     masked_api_key: string;
@@ -205,24 +237,25 @@ export default function SuperAdmin() {
   });
 
   useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    }
-  }, [darkMode]);
+    const syncFromDom = () => {
+      const isDarkNow = document.documentElement.classList.contains('dark');
+      setDarkMode((prev) => (prev === isDarkNow ? prev : isDarkNow));
+    };
+    syncFromDom();
+    window.addEventListener('erp-theme-sync', syncFromDom);
+    return () => window.removeEventListener('erp-theme-sync', syncFromDom);
+  }, []);
 
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const [schemaRes, overviewRes, ownersRes, bizRes, aiRes] = await Promise.all([
+      const [schemaRes, overviewRes, ownersRes, bizRes, aiRes, auditRes] = await Promise.all([
         apiClient.get<SchemaData>('/superadmin/schema'),
         apiClient.get('/superadmin/overview'),
         apiClient.get<OwnerRecord[]>('/superadmin/owners'),
         apiClient.get<GlobalBusinessRecord[]>('/superadmin/businesses'),
         apiClient.get('/superadmin/ai-settings'),
+        apiClient.get('/superadmin/audit-logs?limit=4&offset=0').catch(() => ({ data: null })),
       ]);
       setSchema(schemaRes.data);
       setOverview(overviewRes.data);
@@ -230,6 +263,10 @@ export default function SuperAdmin() {
       setAllBusinesses(bizRes.data);
       setAiSettings(aiRes.data);
       setGroqModelInput(aiRes.data?.groq_model || 'llama-3.3-70b-versatile');
+      if (auditRes?.data) {
+        setRecentAudit(auditRes.data.items || []);
+        if (auditRes.data.stats) setAuditStats(auditRes.data.stats);
+      }
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'Error al cargar panel SuperAdmin');
     } finally {
@@ -602,184 +639,989 @@ export default function SuperAdmin() {
     return { active, total };
   };
 
-  return (
-    <div className="min-h-screen transition-colors">
-      {/* Header SuperAdmin — Industrial Precision */}
-      <header
-        className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800"
-        style={{ backgroundColor: darkMode ? 'var(--erp-surface-dark)' : 'var(--erp-surface)' }}
+  const brandName = user?.tenant_config?.branding?.brand_name || '360PARTES';
+  const primaryColor = user?.tenant_config?.branding?.primary_color || '#0F4C81';
+  const logoUrl = user?.tenant_config?.branding?.logo_url;
+  const userFullName =
+    `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || 'Superadministrador';
+
+  const activeAiTenantsCount = useMemo(
+    () => owners.filter((o) => Boolean(o.tenant_config?.ai_subscription?.is_active)).length,
+    [owners]
+  );
+
+  const formattedNow = useMemo(
+    () =>
+      new Date().toLocaleDateString('es-CO', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }),
+    []
+  );
+
+  const formatAuditRelative = (iso?: string | null) => {
+    if (!iso) return 'Reciente';
+    const normalized = iso.endsWith('Z') || /[+-]\d{2}:\d{2}$/.test(iso) ? iso : `${iso}Z`;
+    const d = new Date(normalized);
+    if (Number.isNaN(d.getTime())) return iso;
+    const diffMin = Math.max(0, Math.floor((Date.now() - d.getTime()) / 60000));
+    if (diffMin < 1) return 'justo ahora';
+    if (diffMin < 60) return `hace ${diffMin} min`;
+    const diffH = Math.floor(diffMin / 60);
+    if (diffH < 24) return `hace ${diffH} h`;
+    return d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  };
+
+  const SECTION_LABELS: Record<typeof activeTab, string> = {
+    HOME: 'Inicio',
+    OWNERS: 'Dueños y Tenants',
+    BUSINESSES: 'Negocios y Sedes',
+    AUDIT: 'Auditoría y Trazabilidad',
+    AI: 'Copiloto IA (Groq)',
+  };
+
+  const adminNavItems = [
+    {
+      key: 'OWNERS' as const,
+      label: 'Dueños y Tenants',
+      icon: Users,
+      badge: owners.length,
+      onClick: () => {
+        setActiveTab('OWNERS');
+        setMobileMenuOpen(false);
+      },
+    },
+    {
+      key: 'BUSINESSES' as const,
+      label: 'Negocios y Sedes',
+      icon: Building2,
+      badge: allBusinesses.length,
+      onClick: () => {
+        setActiveTab('BUSINESSES');
+        setMobileMenuOpen(false);
+      },
+    },
+    {
+      key: 'AUDIT' as const,
+      label: 'Auditoría y Trazabilidad',
+      icon: Activity,
+      badge: auditStats.total_logs > 0 ? auditStats.total_logs : undefined,
+      onClick: () => {
+        setActiveTab('AUDIT');
+        setMobileMenuOpen(false);
+      },
+    },
+    {
+      key: 'AI' as const,
+      label: 'Copiloto IA (Groq)',
+      icon: Sparkles,
+      badge: aiSettings?.configured ? 'ON' : undefined,
+      onClick: () => {
+        setActiveTab('AI');
+        setMobileMenuOpen(false);
+      },
+    },
+  ];
+
+  const opsNavItems = [
+    {
+      key: 'go_businesses',
+      label: 'Vista Mis Negocios',
+      icon: Store,
+      onClick: () => {
+        setMobileMenuOpen(false);
+        navigate('/businesses', { state: { returnTo: '/superadmin' } });
+      },
+    },
+    {
+      key: 'go_availability',
+      label: 'Disponibilidad Global',
+      icon: Search,
+      onClick: () => {
+        setMobileMenuOpen(false);
+        navigate('/availability', { state: { returnTo: '/superadmin' } });
+      },
+    },
+    {
+      key: 'go_appearance',
+      label: 'Mi Plan y Apariencia',
+      icon: Sliders,
+      onClick: () => {
+        setMobileMenuOpen(false);
+        navigate('/my-system', { state: { initialTab: 'appearance', returnTo: '/superadmin' } });
+      },
+    },
+  ];
+
+  const qMod = moduleSearch.trim().toLowerCase();
+  const filteredAdminNav = qMod
+    ? adminNavItems.filter((i) => i.label.toLowerCase().includes(qMod))
+    : adminNavItems;
+  const filteredOpsNav = qMod
+    ? opsNavItems.filter((i) => i.label.toLowerCase().includes(qMod))
+    : opsNavItems;
+
+  const renderSidebarInner = (expanded: boolean, isMobile = false) => (
+    <>
+      {/* Encabezado de marca + botón contraer */}
+      <div
+        className={`h-14 flex items-center border-b border-white/[0.08] shrink-0 ${
+          expanded ? 'px-3.5 justify-between' : 'justify-center px-2'
+        }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div
-              className="w-10 h-10 rounded-md text-white flex items-center justify-center shrink-0"
-              style={{ backgroundColor: 'var(--brand-primary)' }}
-            >
-              <Shield size={19} />
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div
+            className="w-9 h-9 rounded-xl text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden border border-white/15"
+            style={{
+              backgroundColor: primaryColor,
+              boxShadow: `0 6px 18px -4px ${primaryColor}75`,
+            }}
+          >
+            {logoUrl ? (
+              <img src={logoUrl} alt={brandName} className="w-full h-full object-cover" />
+            ) : (
+              <Shield size={16} />
+            )}
+          </div>
+          {expanded && (
+            <div className="min-w-0">
+              <div className="font-bold text-[13.5px] text-white truncate tracking-tight leading-tight uppercase">
+                {brandName}
+              </div>
+              <div className="text-[10.5px] text-slate-400 truncate leading-tight mt-0.5">
+                SuperAdmin SaaS
+              </div>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-semibold text-base tracking-tight">
-                  Control Global · SuperAdmin
-                </h1>
-                <span className="erp-badge bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                  Multi-Tenant
+          )}
+        </div>
+
+        {isMobile ? (
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition"
+          >
+            <X size={18} />
+          </button>
+        ) : (
+          expanded && (
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              title="Contraer menú"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition cursor-pointer"
+            >
+              <PanelLeftClose size={16} />
+            </button>
+          )
+        )}
+      </div>
+
+      {/* Buscador de módulos — estilo Imagen 3 */}
+      {expanded && (
+        <div className="px-3 pt-3 pb-2 shrink-0">
+          <div className="relative">
+            <Search size={13.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={moduleSearch}
+              onChange={(e) => setModuleSearch(e.target.value)}
+              placeholder="Buscar módulo..."
+              className="w-full pl-8 pr-3 py-2 text-xs rounded-xl bg-white/[0.05] border border-white/[0.09] text-slate-100 placeholder:text-slate-500 outline-none focus:border-white/25 transition"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Navegación principal */}
+      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-2.5 py-2 space-y-3 sidebar-scroll">
+        {/* Acceso Inicio */}
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('HOME');
+            setMobileMenuOpen(false);
+          }}
+          title={!expanded ? 'Inicio' : undefined}
+          className={`w-full flex items-center rounded-xl transition cursor-pointer ${
+            expanded ? 'gap-2.5 px-3 py-2.5 text-[13px]' : 'justify-center w-10 h-10 mx-auto'
+          } ${
+            activeTab === 'HOME'
+              ? 'text-white font-semibold'
+              : 'text-slate-300 hover:text-white hover:bg-white/[0.06] font-medium'
+          }`}
+          style={
+            activeTab === 'HOME'
+              ? {
+                  backgroundColor: `color-mix(in srgb, ${primaryColor} 32%, transparent)`,
+                  border: `1px solid color-mix(in srgb, ${primaryColor} 65%, transparent)`,
+                }
+              : undefined
+          }
+        >
+          <Home size={16} className="shrink-0" style={activeTab === 'HOME' ? { color: primaryColor } : undefined} />
+          {expanded && <span className="truncate">Inicio</span>}
+        </button>
+
+        {/* Grupo ADMINISTRACIÓN */}
+        {filteredAdminNav.length > 0 && (
+          <div className="space-y-1">
+            {expanded ? (
+              <button
+                type="button"
+                onClick={() => setOpenGroups((g) => ({ ...g, admin: !g.admin }))}
+                className="w-full px-2.5 py-1.5 flex items-center justify-between text-[10.5px] font-bold uppercase tracking-[0.11em] text-slate-400 hover:text-slate-200 transition cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <Shield size={12} style={{ color: primaryColor }} />
+                  Administración
                 </span>
-              </div>
-              <p className="text-xs text-slate-500 font-mono-num">
-                {user?.email}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => navigate('/availability', { state: { returnTo: '/superadmin' } })}
-              className="btn-secondary text-xs px-3 py-2"
-            >
-              Disponibilidad Global
-            </button>
-            <button
-              onClick={() => navigate('/businesses', { state: { returnTo: '/superadmin' } })}
-              className="btn-secondary text-xs px-3 py-2"
-            >
-              Vista Mis Negocios
-            </button>
-            <button onClick={fetchAll} className="btn-secondary p-2" title="Actualizar">
-              <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
-            </button>
-            <button onClick={() => setDarkMode(!darkMode)} className="btn-secondary p-2" title="Cambiar tema">
-              {darkMode ? <Sun size={15} /> : <Moon size={15} />}
-            </button>
-            <button
-              onClick={() => logout().then(() => navigate('/login', { replace: true }))}
-              className="btn-secondary text-xs px-3 py-2 text-rose-600 dark:text-rose-400"
-            >
-              <LogOut size={14} /> Salir
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
-        {/* KPIs Globales */}
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
-          <div className="floating-card p-4">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-[11px] font-mono-num uppercase tracking-wider">Dueños</span>
-              <Users size={15} />
-            </div>
-            <p className="text-2xl font-semibold font-mono-num">{overview?.total_owners ?? 0}</p>
-            <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">{overview?.active_owners ?? 0} activos</p>
-          </div>
-
-          <div className="floating-card p-4">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-[11px] font-mono-num uppercase tracking-wider">Negocios</span>
-              <Store size={15} />
-            </div>
-            <p className="text-2xl font-semibold font-mono-num">{overview?.total_businesses ?? 0}</p>
-            <p className="text-[11px] text-slate-500">Activos en plataforma</p>
-          </div>
-
-          <div className="floating-card p-4">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-[11px] font-mono-num uppercase tracking-wider">Encargados</span>
-              <Shield size={15} />
-            </div>
-            <p className="text-2xl font-semibold font-mono-num">{overview?.total_staff ?? 0}</p>
-            <p className="text-[11px] text-slate-500">Permisos parametrizados</p>
-          </div>
-
-          <div className="floating-card p-4">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-[11px] font-mono-num uppercase tracking-wider">Productos</span>
-              <Package size={15} />
-            </div>
-            <p className="text-2xl font-semibold font-mono-num">
-              {(overview?.total_products ?? 0).toLocaleString('es-CO')}
-            </p>
-            <p className="text-[11px] text-slate-500">Multi-inventario global</p>
-          </div>
-
-          <div className="col-span-2 lg:col-span-1 floating-card p-4">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-[11px] font-mono-num uppercase tracking-wider">Ventas Globales</span>
-              <DollarSign size={15} />
-            </div>
-            <p className="text-xl font-semibold font-mono-num text-emerald-600 dark:text-emerald-400 truncate">
-              ${Number(overview?.total_sales ?? 0).toLocaleString('es-CO', { maximumFractionDigits: 0 })}
-            </p>
-            <p className="text-[11px] text-slate-500">Histórico acumulado</p>
-          </div>
-        </div>
-
-        {/* Barra de pestañas + buscador + botón crear dueño */}
-        <div className="floating-card p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { k: 'OWNERS', label: `Dueños (${owners.length})`, icon: Users },
-              { k: 'BUSINESSES', label: `Negocios (${allBusinesses.length})`, icon: Building2 },
-              { k: 'AUDIT', label: 'Auditoría', icon: Activity },
-              { k: 'AI', label: 'Copiloto IA (Groq)', icon: Sparkles },
-            ].map((t) => {
-              const Icon = t.icon;
-              const active = activeTab === t.k;
-              return (
-                <button
-                  key={t.k}
-                  onClick={() => setActiveTab(t.k as any)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs sm:text-sm font-medium transition cursor-pointer ${
-                    active
-                      ? 'text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                  style={active ? { backgroundColor: 'var(--brand-primary)' } : undefined}
-                >
-                  <Icon size={15} /> {t.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 flex-1 lg:justify-end">
-            <div className="relative flex-1 lg:max-w-xs">
-              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={activeTab === 'OWNERS' ? 'Buscar dueño o marca...' : 'Buscar negocio o dueño...'}
-                className="input-field pl-9 py-2"
-              />
-            </div>
-
-            {activeTab === 'BUSINESSES' && (
-              <div className="min-w-[240px]">
-                <SearchableSelect
-                  value={filterOwnerId}
-                  onChange={setFilterOwnerId}
-                  placeholder="Todos los dueños"
-                  emptyLabel="Todos los dueños"
-                  searchPlaceholder="Buscar dueño..."
-                  options={owners.map((o) => ({
-                    value: o.id,
-                    label: `${o.first_name} ${o.last_name}`,
-                    sublabel: o.email,
-                  }))}
-                />
-              </div>
+                {openGroups.admin ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+              </button>
+            ) : (
+              <div className="h-px bg-white/[0.08] my-1.5" />
             )}
 
-            <button onClick={openCreateOwner} className="btn-primary text-xs sm:text-sm py-2">
-              <Plus size={16} /> Registrar Dueño
-            </button>
+            {(!expanded || openGroups.admin) && (
+              <div className={expanded ? 'space-y-0.5 pl-1' : 'space-y-1.5'}>
+                {filteredAdminNav.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={item.onClick}
+                      title={!expanded ? item.label : undefined}
+                      className={`w-full flex items-center rounded-xl transition cursor-pointer ${
+                        expanded
+                          ? 'justify-between gap-2 px-3 py-2 text-[12.5px]'
+                          : 'justify-center w-10 h-10 mx-auto'
+                      } ${
+                        active
+                          ? 'text-white font-semibold shadow-sm'
+                          : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.05] font-normal'
+                      }`}
+                      style={
+                        active
+                          ? {
+                              backgroundColor: primaryColor,
+                              boxShadow: `0 6px 16px -4px ${primaryColor}80`,
+                            }
+                          : undefined
+                      }
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Icon size={15} className="shrink-0" />
+                        {expanded && <span className="truncate">{item.label}</span>}
+                      </span>
+                      {expanded && item.badge !== undefined && (
+                        <span
+                          className={`font-mono-num text-[10px] px-1.5 py-0.5 rounded-md shrink-0 ${
+                            active
+                              ? 'bg-white/20 text-white'
+                              : 'bg-white/[0.07] text-slate-300'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        </div>
+        )}
 
-        {/* CONTENIDO TAB DUEÑOS / NEGOCIOS / AUDITORIA / GROQ AI */}
-        {activeTab === 'AUDIT' ? (
-          <SuperAdminAuditTab owners={owners} businesses={allBusinesses} />
-        ) : activeTab === 'AI' ? (
+        {/* Grupo OPERACIÓN GLOBAL */}
+        {filteredOpsNav.length > 0 && (
+          <div className="space-y-1 pt-1 border-t border-white/[0.07]">
+            {expanded ? (
+              <button
+                type="button"
+                onClick={() => setOpenGroups((g) => ({ ...g, ops: !g.ops }))}
+                className="w-full px-2.5 py-1.5 flex items-center justify-between text-[10.5px] font-bold uppercase tracking-[0.11em] text-slate-400 hover:text-slate-200 transition cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <Store size={12} className="text-emerald-400" />
+                  Operación Global
+                </span>
+                {openGroups.ops ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+              </button>
+            ) : (
+              <div className="h-px bg-white/[0.08] my-1.5" />
+            )}
+
+            {(!expanded || openGroups.ops) && (
+              <div className={expanded ? 'space-y-0.5 pl-1' : 'space-y-1.5'}>
+                {filteredOpsNav.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={item.onClick}
+                      title={!expanded ? item.label : undefined}
+                      className={`w-full flex items-center rounded-xl transition cursor-pointer text-slate-400 hover:text-slate-100 hover:bg-white/[0.05] ${
+                        expanded
+                          ? 'justify-between gap-2 px-3 py-2 text-[12.5px]'
+                          : 'justify-center w-10 h-10 mx-auto'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Icon size={15} className="shrink-0" />
+                        {expanded && <span className="truncate">{item.label}</span>}
+                      </span>
+                      {expanded && <ArrowUpRight size={12} className="text-slate-500 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </nav>
+    </>
+  );
+
+  return (
+    <div className="flex h-screen overflow-hidden transition-colors">
+      {/* Sidebar Desktop SuperAdmin — Estilo Consola SaaS (Imagen 3) */}
+      <aside
+        className={`${sidebarOpen ? 'w-[264px]' : 'w-[72px]'} hidden md:flex flex-col h-full shrink-0 border-r border-white/[0.08] transition-all duration-200 select-none`}
+        style={{ backgroundColor: 'var(--erp-sidebar)' }}
+      >
+        {renderSidebarInner(sidebarOpen, false)}
+      </aside>
+
+      {/* Drawer Móvil SuperAdmin */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex">
+          <div
+            className="w-[274px] h-full flex flex-col border-r border-white/[0.08] shadow-2xl select-none"
+            style={{ backgroundColor: 'var(--erp-sidebar)' }}
+          >
+            {renderSidebarInner(true, true)}
+          </div>
+          <div className="flex-1 bg-black/55 backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)} />
+        </div>
+      )}
+
+      {/* Área Principal */}
+      <div className="flex-1 flex flex-col h-full overflow-hidden">
+        {/* Topbar SuperAdmin — Estilo Imagen 3 */}
+        <header
+          className="h-14 flex items-center justify-between px-4 sm:px-6 border-b shrink-0 z-30 gap-3"
+          style={{
+            backgroundColor: darkMode ? 'var(--erp-surface-dark)' : 'var(--erp-surface)',
+            borderColor: darkMode ? 'var(--erp-border-dark)' : 'var(--erp-border-light)',
+          }}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 md:hidden cursor-pointer"
+              title="Menú"
+            >
+              <Menu size={19} />
+            </button>
+            {!sidebarOpen && (
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 hidden md:block cursor-pointer"
+                title="Expandir barra lateral"
+              >
+                <PanelLeftOpen size={18} />
+              </button>
+            )}
+
+            {/* Breadcrumb píldora — estilo Imagen 3 */}
+            <div className="flex items-center gap-2 min-w-0 text-xs sm:text-sm">
+              <button
+                type="button"
+                onClick={() => setActiveTab('HOME')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold border transition cursor-pointer shrink-0"
+                style={{
+                  backgroundColor: `color-mix(in srgb, ${primaryColor} 14%, transparent)`,
+                  borderColor: `color-mix(in srgb, ${primaryColor} 35%, transparent)`,
+                  color: primaryColor,
+                }}
+              >
+                <Shield size={13} />
+                <span className="hidden sm:inline">{brandName}</span>
+                <span className="sm:hidden">Admin</span>
+              </button>
+              <span className="text-slate-400">/</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                {SECTION_LABELS[activeTab]}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={fetchAll}
+              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+              title="Actualizar datos de plataforma"
+            >
+              <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+            </button>
+
+            <ThemeCustomizerPopover />
+
+            <button
+              type="button"
+              onClick={openCreateOwner}
+              className="hidden sm:inline-flex btn-primary text-xs px-3 py-1.5"
+            >
+              <Plus size={14} /> Nuevo Dueño
+            </button>
+
+            <UserProfileMenu />
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="max-w-7xl mx-auto space-y-6">
+            {/* VISTA INICIO HUB — Estilo Imagen 3 */}
+            {activeTab === 'HOME' ? (
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                {/* Columna principal izquierda (8 cols) */}
+                <div className="xl:col-span-8 space-y-6">
+                  {/* Saludo superior */}
+                  <div className="space-y-1">
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      Inicio
+                    </div>
+                    <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 dark:text-white">
+                      Hola, {userFullName}
+                    </h1>
+                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                      {brandName} · Consola SaaS Multi-Tenant · {formattedNow}
+                    </p>
+                  </div>
+
+                  {/* Bloque 1: Administración y plataforma */}
+                  <section className="space-y-3">
+                    <div className="flex items-start gap-2.5">
+                      <Shield size={18} style={{ color: primaryColor }} className="shrink-0 mt-0.5" />
+                      <div>
+                        <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                          Administración y plataforma
+                        </h2>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Gestión multi-tenant, dueños, matriz de módulos, auditoría global e inteligencia artificial.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('OWNERS')}
+                        className="group text-left floating-card p-4 sm:p-5 flex flex-col justify-between min-h-[146px] cursor-pointer"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-[var(--brand-primary)] transition">
+                              Dueños y Tenants
+                            </h3>
+                            <Users size={16} style={{ color: primaryColor }} className="shrink-0" />
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                            Administra cuentas propietarias, branding corporativo, límites de sedes, módulos y permisos granulares.
+                          </p>
+                        </div>
+                        <div className="pt-4 mt-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+                          <span className="font-mono-num">
+                            {overview?.total_owners ?? owners.length} dueños · {overview?.active_owners ?? 0} activos
+                          </span>
+                          <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('BUSINESSES')}
+                        className="group text-left floating-card p-4 sm:p-5 flex flex-col justify-between min-h-[146px] cursor-pointer"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-[var(--brand-primary)] transition">
+                              Negocios y Sedes
+                            </h3>
+                            <Building2 size={16} style={{ color: primaryColor }} className="shrink-0" />
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                            Visualiza todas las sedes activas, su volumen de productos y stock, y entra a operarlas en un clic.
+                          </p>
+                        </div>
+                        <div className="pt-4 mt-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+                          <span className="font-mono-num">
+                            {overview?.total_businesses ?? allBusinesses.length} negocios activos
+                          </span>
+                          <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('AUDIT')}
+                        className="group text-left floating-card p-4 sm:p-5 flex flex-col justify-between min-h-[146px] cursor-pointer"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-[var(--brand-primary)] transition">
+                              Auditoría y Trazabilidad
+                            </h3>
+                            <Activity size={16} style={{ color: primaryColor }} className="shrink-0" />
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                            Bitácora inmutable de accesos, creaciones, ediciones y eliminaciones con comparativo antes/después.
+                          </p>
+                        </div>
+                        <div className="pt-4 mt-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+                          <span className="font-mono-num">
+                            {auditStats.total_logs.toLocaleString('es-CO')} eventos registrados
+                          </span>
+                          <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('AI')}
+                        className="group text-left floating-card p-4 sm:p-5 flex flex-col justify-between min-h-[146px] cursor-pointer"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-[var(--brand-primary)] transition">
+                              Copiloto IA (Groq)
+                            </h3>
+                            <Sparkles size={16} className="text-amber-500 shrink-0" />
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                            Configura la llave global de Groq, selecciona el modelo LLM y controla las suscripciones IA por dueño.
+                          </p>
+                        </div>
+                        <div className="pt-4 mt-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+                          <span className="font-mono-num">
+                            {aiSettings?.configured ? `Activo · ${activeAiTenantsCount} tenants` : 'Pendiente API Key'}
+                          </span>
+                          <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                        </div>
+                      </button>
+                    </div>
+                  </section>
+
+                  {/* Bloque 2: Operación y accesos rápidos */}
+                  <section className="space-y-3 pt-2">
+                    <div className="flex items-start gap-2.5">
+                      <Store size={18} className="text-emerald-500 shrink-0 mt-0.5" />
+                      <div>
+                        <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                          Operación global y entorno
+                        </h2>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Accesos directos a consulta multi-sede, operación de negocios y personalización visual.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <button
+                        type="button"
+                        onClick={() => navigate('/availability', { state: { returnTo: '/superadmin' } })}
+                        className="group text-left floating-card p-4 flex flex-col justify-between min-h-[118px] cursor-pointer"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                              Disponibilidad Global
+                            </h3>
+                            <Search size={15} className="text-slate-400 shrink-0" />
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                            Consulta stock en tiempo real y precios entre todas las bodegas y sedes.
+                          </p>
+                        </div>
+                        <div className="pt-3 flex items-center justify-between text-xs font-medium text-slate-500">
+                          <span>{(overview?.total_products ?? 0).toLocaleString('es-CO')} productos</span>
+                          <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => navigate('/businesses', { state: { returnTo: '/superadmin' } })}
+                        className="group text-left floating-card p-4 flex flex-col justify-between min-h-[118px] cursor-pointer"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                              Vista Mis Negocios
+                            </h3>
+                            <Store size={15} className="text-slate-400 shrink-0" />
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                            Abre el selector operativo de negocios para entrar directamente al ERP de cada sede.
+                          </p>
+                        </div>
+                        <div className="pt-3 flex items-center justify-between text-xs font-medium text-slate-500">
+                          <span>Selector operativo</span>
+                          <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate('/my-system', {
+                            state: { initialTab: 'appearance', returnTo: '/superadmin' },
+                          })
+                        }
+                        className="group text-left floating-card p-4 flex flex-col justify-between min-h-[118px] cursor-pointer"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                              Personalización Visual
+                            </h3>
+                            <Palette size={15} style={{ color: primaryColor }} className="shrink-0" />
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                            Ajusta paletas, identidad, tipografía, contraste y preferencias del portal.
+                          </p>
+                        </div>
+                        <div className="pt-3 flex items-center justify-between text-xs font-medium text-slate-500">
+                          <span>Vista completa</span>
+                          <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={openCreateOwner}
+                        className="group text-left floating-card p-4 flex flex-col justify-between min-h-[118px] cursor-pointer"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                              Registrar Nuevo Dueño
+                            </h3>
+                            <Plus size={15} style={{ color: primaryColor }} className="shrink-0" />
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                            Aprovisiona un nuevo tenant con marca, industria, negocio inicial y matriz de acceso.
+                          </p>
+                        </div>
+                        <div className="pt-3 flex items-center justify-between text-xs font-medium" style={{ color: primaryColor }}>
+                          <span>Crear cuenta tenant</span>
+                          <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                        </div>
+                      </button>
+                    </div>
+                  </section>
+                </div>
+
+                {/* Columna lateral derecha de resúmenes vivos (4 cols — estilo Imagen 3) */}
+                <aside className="xl:col-span-4 space-y-4">
+                  {/* Tarjeta 1: Actividad y seguridad reciente */}
+                  <div className="floating-card p-4 sm:p-5 space-y-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                        <ShieldCheck size={16} style={{ color: primaryColor }} />
+                        Mi seguridad y actividad
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('AUDIT')}
+                        className="text-xs font-medium hover:underline cursor-pointer"
+                        style={{ color: primaryColor }}
+                      >
+                        Ver todo
+                      </button>
+                    </div>
+
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                      <strong className="text-slate-800 dark:text-slate-200 font-mono-num">
+                        {auditStats.logins_today}
+                      </strong>{' '}
+                      inicios de sesión hoy
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {recentAudit.length === 0 ? (
+                        <div className="text-xs text-slate-400 py-2">Sin eventos recientes registrados.</div>
+                      ) : (
+                        recentAudit.map((ev) => (
+                          <div
+                            key={ev.id}
+                            className="flex items-start justify-between gap-2.5 pb-2.5 border-b border-slate-200/60 dark:border-slate-800/80 last:border-b-0 last:pb-0"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">
+                                {ev.summary || ev.action}
+                              </div>
+                              <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                                {formatAuditRelative(ev.created_at)} · {ev.user_name}
+                              </div>
+                            </div>
+                            <span className="erp-badge shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-[10px]">
+                              {ev.action}
+                            </span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('AUDIT')}
+                      className="text-xs font-medium hover:underline cursor-pointer"
+                      style={{ color: primaryColor }}
+                    >
+                      Ver historial completo
+                    </button>
+                  </div>
+
+                  {/* Tarjeta 2: Plataforma SaaS (KPIs consolidados) */}
+                  <div className="floating-card p-4 sm:p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                        <Building2 size={16} style={{ color: primaryColor }} />
+                        Plataforma SaaS
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('OWNERS')}
+                        className="text-xs font-medium hover:underline cursor-pointer"
+                        style={{ color: primaryColor }}
+                      >
+                        Ver dueños
+                      </button>
+                    </div>
+
+                    <dl className="space-y-2 text-xs">
+                      <div className="flex items-center justify-between">
+                        <dt className="text-slate-500 dark:text-slate-400">Dueños activos</dt>
+                        <dd className="font-mono-num font-semibold text-slate-900 dark:text-white">
+                          {overview?.active_owners ?? 0} / {overview?.total_owners ?? 0}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <dt className="text-slate-500 dark:text-slate-400">Negocios / Sedes</dt>
+                        <dd className="font-mono-num font-semibold text-slate-900 dark:text-white">
+                          {overview?.total_businesses ?? 0}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <dt className="text-slate-500 dark:text-slate-400">Encargados activos</dt>
+                        <dd className="font-mono-num font-semibold text-slate-900 dark:text-white">
+                          {overview?.total_staff ?? 0}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <dt className="text-slate-500 dark:text-slate-400">Productos multi-inventario</dt>
+                        <dd className="font-mono-num font-semibold text-slate-900 dark:text-white">
+                          {(overview?.total_products ?? 0).toLocaleString('es-CO')}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
+                        <dt className="text-slate-500 dark:text-slate-400">Ventas acumuladas</dt>
+                        <dd className="font-mono-num font-semibold text-emerald-600 dark:text-emerald-400">
+                          ${Number(overview?.total_sales ?? 0).toLocaleString('es-CO', { maximumFractionDigits: 0 })}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  {/* Tarjeta 3: Auditoría del día */}
+                  <div className="floating-card p-4 sm:p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                        <Activity size={16} style={{ color: primaryColor }} />
+                        Auditoría de la plataforma
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('AUDIT')}
+                        className="text-xs font-medium hover:underline cursor-pointer"
+                        style={{ color: primaryColor }}
+                      >
+                        Ver registro
+                      </button>
+                    </div>
+                    <dl className="space-y-2 text-xs">
+                      <div className="flex items-center justify-between">
+                        <dt className="text-slate-500 dark:text-slate-400">Eventos registrados</dt>
+                        <dd className="font-mono-num font-semibold text-slate-900 dark:text-white">
+                          {auditStats.total_logs.toLocaleString('es-CO')}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <dt className="text-slate-500 dark:text-slate-400">Modificaciones hoy</dt>
+                        <dd className="font-mono-num font-semibold text-amber-600 dark:text-amber-400">
+                          {auditStats.updates_today}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <dt className="text-slate-500 dark:text-slate-400">Eliminaciones hoy</dt>
+                        <dd className="font-mono-num font-semibold text-rose-600 dark:text-rose-400">
+                          {auditStats.deletes_today}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  {/* Tarjeta 4: Copiloto IA */}
+                  <div className="floating-card p-4 sm:p-5 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                        <Sparkles size={15} className="text-amber-500" />
+                        Copiloto IA (Groq)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('AI')}
+                        className="text-xs font-medium hover:underline cursor-pointer"
+                        style={{ color: primaryColor }}
+                      >
+                        Configurar
+                      </button>
+                    </div>
+                    <dl className="space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between">
+                        <dt className="text-slate-500 dark:text-slate-400">Estado API</dt>
+                        <dd className={`font-semibold ${aiSettings?.configured ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                          {aiSettings?.configured ? 'Activa' : 'Pendiente'}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <dt className="text-slate-500 dark:text-slate-400 shrink-0">Modelo</dt>
+                        <dd className="font-mono-num text-[11px] text-slate-700 dark:text-slate-200 truncate">
+                          {aiSettings?.groq_model || '—'}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <dt className="text-slate-500 dark:text-slate-400">Tenants con IA</dt>
+                        <dd className="font-mono-num font-semibold text-slate-900 dark:text-white">
+                          {activeAiTenantsCount}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                </aside>
+              </div>
+            ) : (
+              <>
+                {/* KPIs compactos para secciones operativas */}
+                <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+                  <div className="floating-card p-4">
+                    <div className="flex items-center justify-between text-slate-500 mb-1.5">
+                      <span className="text-[11px] font-mono-num uppercase tracking-wider">Dueños</span>
+                      <Users size={15} />
+                    </div>
+                    <p className="text-2xl font-semibold font-mono-num">{overview?.total_owners ?? 0}</p>
+                    <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">{overview?.active_owners ?? 0} activos</p>
+                  </div>
+
+                  <div className="floating-card p-4">
+                    <div className="flex items-center justify-between text-slate-500 mb-1.5">
+                      <span className="text-[11px] font-mono-num uppercase tracking-wider">Negocios</span>
+                      <Store size={15} />
+                    </div>
+                    <p className="text-2xl font-semibold font-mono-num">{overview?.total_businesses ?? 0}</p>
+                    <p className="text-[11px] text-slate-500">Activos en plataforma</p>
+                  </div>
+
+                  <div className="floating-card p-4">
+                    <div className="flex items-center justify-between text-slate-500 mb-1.5">
+                      <span className="text-[11px] font-mono-num uppercase tracking-wider">Encargados</span>
+                      <Shield size={15} />
+                    </div>
+                    <p className="text-2xl font-semibold font-mono-num">{overview?.total_staff ?? 0}</p>
+                    <p className="text-[11px] text-slate-500">Permisos parametrizados</p>
+                  </div>
+
+                  <div className="floating-card p-4">
+                    <div className="flex items-center justify-between text-slate-500 mb-1.5">
+                      <span className="text-[11px] font-mono-num uppercase tracking-wider">Productos</span>
+                      <Package size={15} />
+                    </div>
+                    <p className="text-2xl font-semibold font-mono-num">
+                      {(overview?.total_products ?? 0).toLocaleString('es-CO')}
+                    </p>
+                    <p className="text-[11px] text-slate-500">Multi-inventario global</p>
+                  </div>
+
+                  <div className="col-span-2 lg:col-span-1 floating-card p-4">
+                    <div className="flex items-center justify-between text-slate-500 mb-1.5">
+                      <span className="text-[11px] font-mono-num uppercase tracking-wider">Ventas Globales</span>
+                      <DollarSign size={15} />
+                    </div>
+                    <p className="text-xl font-semibold font-mono-num text-emerald-600 dark:text-emerald-400 truncate">
+                      ${Number(overview?.total_sales ?? 0).toLocaleString('es-CO', { maximumFractionDigits: 0 })}
+                    </p>
+                    <p className="text-[11px] text-slate-500">Histórico acumulado</p>
+                  </div>
+                </div>
+
+                {/* Barra de filtros para Dueños / Negocios */}
+                {(activeTab === 'OWNERS' || activeTab === 'BUSINESSES') && (
+                  <div className="floating-card p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                        {activeTab === 'OWNERS'
+                          ? `Dueños y Tenants (${filteredOwners.length})`
+                          : `Negocios y Sedes (${filteredBusinesses.length})`}
+                      </h2>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 flex-1 lg:justify-end">
+                      <div className="relative flex-1 lg:max-w-xs">
+                        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <input
+                          value={search}
+                          onChange={(e) => setSearch(e.target.value)}
+                          placeholder={activeTab === 'OWNERS' ? 'Buscar dueño o marca...' : 'Buscar negocio o dueño...'}
+                          className="input-field pl-9 py-2"
+                        />
+                      </div>
+
+                      {activeTab === 'BUSINESSES' && (
+                        <div className="min-w-[240px]">
+                          <SearchableSelect
+                            value={filterOwnerId}
+                            onChange={setFilterOwnerId}
+                            placeholder="Todos los dueños"
+                            emptyLabel="Todos los dueños"
+                            searchPlaceholder="Buscar dueño..."
+                            options={owners.map((o) => ({
+                              value: o.id,
+                              label: `${o.first_name} ${o.last_name}`,
+                              sublabel: o.email,
+                            }))}
+                          />
+                        </div>
+                      )}
+
+                      <button onClick={openCreateOwner} className="btn-primary text-xs sm:text-sm py-2">
+                        <Plus size={16} /> Registrar Dueño
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* CONTENIDO TAB DUEÑOS / NEGOCIOS / AUDITORIA / GROQ AI */}
+                {activeTab === 'AUDIT' ? (
+                  <SuperAdminAuditTab owners={owners} businesses={allBusinesses} />
+                ) : activeTab === 'AI' ? (
           <div className="floating-container p-6 max-w-2xl space-y-5">
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
               <div>
@@ -1065,8 +1907,12 @@ export default function SuperAdmin() {
               </table>
             </div>
           </div>
-        )}
-      </main>
+                )}
+              </>
+            )}
+          </div>
+        </main>
+      </div>
 
       {/* DRAWER CREAR / CONFIGURAR DUEÑO (4 PESTAÑAS) */}
       <SideDrawer

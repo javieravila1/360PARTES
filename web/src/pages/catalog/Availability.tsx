@@ -6,6 +6,8 @@ import { useBusinessStore } from '../../store/businessStore';
 import { toast } from 'react-toastify';
 import { SideDrawer } from '../../components/SideDrawer';
 import { SearchableSelect } from '../../components/SearchableSelect';
+import ThemeCustomizerPopover from '../../components/ThemeCustomizerPopover';
+import UserProfileMenu from '../../components/UserProfileMenu';
 import {
   Search,
   Store,
@@ -14,15 +16,11 @@ import {
   Tag,
   FolderTree,
   RefreshCw,
-  LogOut,
-  Sun,
-  Moon,
   X,
   Image as ImageIcon,
   LayoutGrid,
   List,
   ArrowLeft,
-  Key,
   Eye,
   EyeOff,
   CheckCircle2,
@@ -120,7 +118,7 @@ const formatStock = (value: number) => {
 export default function Availability({ embedded = false }: { embedded?: boolean } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout } = useAuthStore();
+  const { user } = useAuthStore();
   const currentBusiness = useBusinessStore((s) => s.currentBusiness);
   const isStaffOnly = Boolean(user?.is_staff_only);
   const branding = user?.tenant_config?.branding;
@@ -166,7 +164,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
   const [showPasswords, setShowPasswords] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
 
-  // Tema oscuro
+  // Tema oscuro (sincronizado con el DOM global)
   const [darkMode, setDarkMode] = useState(() => {
     if (typeof window !== 'undefined') {
       return document.documentElement.classList.contains('dark') || localStorage.getItem('theme') === 'dark';
@@ -175,14 +173,14 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
   });
 
   useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    }
-  }, [darkMode]);
+    const syncFromDom = () => {
+      const isDarkNow = document.documentElement.classList.contains('dark');
+      setDarkMode((prev) => (prev === isDarkNow ? prev : isDarkNow));
+    };
+    syncFromDom();
+    window.addEventListener('erp-theme-sync', syncFromDom);
+    return () => window.removeEventListener('erp-theme-sync', syncFromDom);
+  }, []);
 
   const fetchAvailability = async (silent = false) => {
     if (silent) {
@@ -407,11 +405,6 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
     setOnlyInStock(true);
   };
 
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login', { replace: true });
-  };
-
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (passwordForm.next.length < 6) {
@@ -508,30 +501,9 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
               <span className="hidden sm:inline">Actualizar</span>
             </button>
 
-            <button
-              onClick={() => setDarkMode(!darkMode)}
-              className="btn-secondary p-2"
-              title="Cambiar tema"
-            >
-              {darkMode ? <Sun size={15} /> : <Moon size={15} />}
-            </button>
+            <ThemeCustomizerPopover />
 
-            <button
-              onClick={() => setShowPasswordModal(true)}
-              className="btn-secondary p-2"
-              title="Cambiar mi contraseña"
-            >
-              <Key size={15} />
-            </button>
-
-            <button
-              onClick={handleLogout}
-              className="btn-secondary text-xs px-3 py-2 text-rose-600 dark:text-rose-400"
-              title="Cerrar sesión"
-            >
-              <LogOut size={14} />
-              <span className="hidden sm:inline">Salir</span>
-            </button>
+            <UserProfileMenu onChangePasswordClick={() => setShowPasswordModal(true)} />
           </div>
         </div>
       </header>

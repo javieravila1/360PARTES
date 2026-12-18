@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Outlet, useNavigate, Link, useLocation } from 'react-router-dom';
 import { useBusinessStore } from '../store/businessStore';
 import { useAuthStore } from '../store/authStore';
 import apiClient from '../api/client';
+import ThemeCustomizerPopover from './ThemeCustomizerPopover';
+import UserProfileMenu from './UserProfileMenu';
 import {
-  LogOut,
   ChevronDown,
   ChevronRight,
   Store,
@@ -16,8 +17,6 @@ import {
   Truck,
   LayoutDashboard,
   Settings,
-  Sun,
-  Moon,
   Undo2,
   Search,
   Shield,
@@ -68,7 +67,6 @@ export default function Layout() {
   const location = useLocation();
   const currentBusiness = useBusinessStore((state) => state.currentBusiness);
   const setCurrentBusiness = useBusinessStore((state) => state.setCurrentBusiness);
-  const logout = useAuthStore((state) => state.logout);
   const user = useAuthStore((state) => state.user);
   const hasModule = useAuthStore((state) => state.hasModule);
   const fetchMe = useAuthStore((state) => state.fetchMe);
@@ -82,6 +80,7 @@ export default function Layout() {
 
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const bizDropdownRef = useRef<HTMLDivElement | null>(null);
   const [bizSearch, setBizSearch] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -153,23 +152,32 @@ export default function Layout() {
   });
 
   useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    }
-  }, [darkMode]);
-
-  useEffect(() => {
     const syncFromDom = () => {
       const isDarkNow = document.documentElement.classList.contains('dark');
       setDarkMode((prev) => (prev === isDarkNow ? prev : isDarkNow));
     };
+    syncFromDom();
     window.addEventListener('erp-theme-sync', syncFromDom);
     return () => window.removeEventListener('erp-theme-sync', syncFromDom);
   }, []);
+
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (bizDropdownRef.current && !bizDropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDropdownOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [dropdownOpen]);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -209,11 +217,6 @@ export default function Layout() {
     return () => ws.close();
   }, [currentBusiness, navigate, fetchMe]);
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
-
   const handleBusinessSwitch = (business: Business) => {
     setCurrentBusiness(business);
     setDropdownOpen(false);
@@ -230,20 +233,6 @@ export default function Layout() {
   const filteredBusinesses = businesses.filter((b) =>
     b.name.toLowerCase().includes(bizSearch.trim().toLowerCase())
   );
-
-  const userFullName =
-    `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.email || 'Usuario';
-  const userInitials = (() => {
-    const f = user?.first_name?.trim()?.[0] || '';
-    const l = user?.last_name?.trim()?.[0] || '';
-    if (f || l) return `${f}${l}`.toUpperCase();
-    return (user?.email?.substring(0, 2) || 'US').toUpperCase();
-  })();
-  const userRoleLabel = user?.is_superadmin
-    ? 'SuperAdmin'
-    : user?.is_employee || user?.is_staff_only
-      ? 'Encargado'
-      : 'Propietario';
 
   const NavItem = ({
     to,
@@ -487,38 +476,6 @@ export default function Layout() {
     </div>
   );
 
-  const renderUserCard = (expanded: boolean) => (
-    <div className="p-3 border-t border-white/[0.07] shrink-0">
-      <Link
-        to="/my-plan"
-        title={!expanded ? `${userFullName} (${userRoleLabel})` : undefined}
-        className={`flex items-center rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] transition-all duration-150 ${
-          expanded ? 'gap-3 p-2.5' : 'justify-center p-1.5'
-        }`}
-      >
-        <div
-          className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0 border"
-          style={{
-            backgroundColor: `${primaryColor}38`,
-            borderColor: `${primaryColor}70`,
-          }}
-        >
-          {userInitials}
-        </div>
-        {expanded && (
-          <div className="min-w-0 flex-1">
-            <div className="text-[13px] font-semibold text-white truncate leading-tight">
-              {userFullName}
-            </div>
-            <div className="text-[11px] text-slate-400 truncate leading-tight mt-0.5">
-              {userRoleLabel} · {brandName}
-            </div>
-          </div>
-        )}
-      </Link>
-    </div>
-  );
-
   return (
     <div className="flex h-screen overflow-hidden">
       {/* Sidebar Desktop — Estilo acordeón jerárquico con iconos y guía vertical */}
@@ -561,8 +518,6 @@ export default function Layout() {
         <nav className="flex-1 overflow-y-auto overflow-x-hidden py-3 sidebar-scroll">
           {renderNavLinks(sidebarOpen)}
         </nav>
-
-        {renderUserCard(sidebarOpen)}
       </aside>
 
       {/* Drawer Móvil */}
@@ -606,7 +561,6 @@ export default function Layout() {
             <nav className="flex-1 overflow-y-auto overflow-x-hidden py-3 sidebar-scroll">
               {renderNavLinks(true)}
             </nav>
-            {renderUserCard(true)}
           </div>
           <div className="flex-1 bg-black/55 backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)} />
         </div>
@@ -642,30 +596,25 @@ export default function Layout() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              onClick={() => setDarkMode(!darkMode)}
-              className="p-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white transition"
-              title="Cambiar modo claro/oscuro"
-            >
-              {darkMode ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <ThemeCustomizerPopover />
 
             {/* Selector de Negocio con búsqueda integrada */}
-            <div className="relative">
+            <div ref={bizDropdownRef} className="relative">
               <button
+                type="button"
                 onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 hover:border-slate-400 transition text-sm"
+                className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-slate-400 transition text-xs sm:text-[13px] cursor-pointer"
               >
-                <Store size={15} style={{ color: primaryColor }} />
-                <span className="font-medium max-w-[130px] sm:max-w-[200px] truncate">
+                <Store size={14} style={{ color: primaryColor }} className="shrink-0" />
+                <span className="font-medium max-w-[110px] sm:max-w-[175px] truncate">
                   {currentBusiness.name}
                 </span>
-                <ChevronDown size={14} className="text-slate-400" />
+                <ChevronDown size={13} className="text-slate-400 shrink-0" />
               </button>
 
               {dropdownOpen && (
-                <div className="absolute top-full right-0 mt-2 w-72 floating-container py-1.5 z-50">
+                <div className="absolute top-full right-0 mt-2 w-72 floating-container py-1.5 z-50 shadow-2xl">
                   <div className="px-3 py-2 border-b border-slate-200/70 dark:border-slate-800 space-y-2">
                     <div className="text-[10px] font-mono-num uppercase tracking-widest text-slate-400">
                       Cambiar {bizPlural.toLowerCase()}
@@ -719,13 +668,7 @@ export default function Layout() {
               )}
             </div>
 
-            <button
-              onClick={handleLogout}
-              className="p-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-rose-600 hover:border-rose-300 transition"
-              title="Cerrar sesión"
-            >
-              <LogOut size={16} />
-            </button>
+            <UserProfileMenu />
           </div>
         </header>
 
