@@ -6,8 +6,14 @@ import apiClient from '../api/client';
 import ThemeCustomizerPopover from './ThemeCustomizerPopover';
 import UserProfileMenu from './UserProfileMenu';
 import {
+  SidebarBrandHeader,
+  SidebarBusinessAvatar,
+  SidebarPillItem,
+  SidebarTreeGroup,
+} from './SidebarNavPrimitives';
+import {
   ChevronDown,
-  ChevronRight,
+  ChevronUp,
   Store,
   Package,
   ShoppingCart,
@@ -15,19 +21,16 @@ import {
   Tag,
   FolderTree,
   Truck,
-  LayoutDashboard,
+  Home,
   Settings,
   Undo2,
   Search,
   Shield,
   Sliders,
-  PanelLeftClose,
-  PanelLeftOpen,
   Menu,
-  X,
-  BarChart3,
   Layers,
   Briefcase,
+  MoreHorizontal,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
@@ -53,13 +56,13 @@ const ROUTE_TITLES: Record<string, string> = {
   '/config': 'Configuración y Sistema',
 };
 
-type SectionKey = 'operation' | 'inventory' | 'management' | 'system';
+type SectionKey = 'inventory' | 'management' | 'businesses' | 'system';
 
 const DEFAULT_SECTIONS: Record<SectionKey, boolean> = {
-  operation: true,
   inventory: true,
-  management: false,
-  system: false,
+  management: true,
+  businesses: true,
+  system: true,
 };
 
 export default function Layout() {
@@ -82,12 +85,13 @@ export default function Layout() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const bizDropdownRef = useRef<HTMLDivElement | null>(null);
   const [bizSearch, setBizSearch] = useState('');
+  const [showAllSidebarBiz, setShowAllSidebarBiz] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [openSections, setOpenSections] = useState<Record<SectionKey, boolean>>(() => {
     try {
-      const saved = localStorage.getItem('erp_sidebar_sections_v2');
+      const saved = localStorage.getItem('erp_sidebar_sections_v3');
       if (saved) return { ...DEFAULT_SECTIONS, ...JSON.parse(saved) };
     } catch {
       // fallback
@@ -99,7 +103,7 @@ export default function Layout() {
     setOpenSections((prev) => {
       const next = { ...prev, [key]: !prev[key] };
       try {
-        localStorage.setItem('erp_sidebar_sections_v2', JSON.stringify(next));
+        localStorage.setItem('erp_sidebar_sections_v3', JSON.stringify(next));
       } catch {
         // ignore
       }
@@ -108,7 +112,6 @@ export default function Layout() {
   };
 
   const getActiveSection = (pathname: string): SectionKey | null => {
-    if (pathname.startsWith('/dashboard') || pathname.startsWith('/sales')) return 'operation';
     if (
       pathname.startsWith('/products') ||
       pathname.startsWith('/inventory') ||
@@ -234,162 +237,11 @@ export default function Layout() {
     b.name.toLowerCase().includes(bizSearch.trim().toLowerCase())
   );
 
-  const NavItem = ({
-    to,
-    icon: Icon,
-    label,
-    expanded,
-  }: {
-    to: string;
-    icon: any;
-    label: string;
-    expanded: boolean;
-  }) => {
-    const isActive =
-      to === '/products'
-        ? location.pathname.startsWith('/products') || location.pathname.startsWith('/inventory')
-        : location.pathname.startsWith(to);
+  const isRouteActive = (to: string) =>
+    to === '/products'
+      ? location.pathname.startsWith('/products') || location.pathname.startsWith('/inventory')
+      : location.pathname.startsWith(to);
 
-    if (!expanded) {
-      return (
-        <Link
-          to={to}
-          title={label}
-          className={`w-10 h-10 mx-auto rounded-xl flex items-center justify-center transition-all duration-150 ${
-            isActive
-              ? 'text-white shadow-md'
-              : 'text-slate-400 hover:text-white hover:bg-white/[0.06]'
-          }`}
-          style={
-            isActive
-              ? {
-                  backgroundColor: primaryColor,
-                  boxShadow: `0 6px 16px -4px ${primaryColor}80`,
-                }
-              : undefined
-          }
-        >
-          <Icon size={17} strokeWidth={isActive ? 2.1 : 1.8} />
-        </Link>
-      );
-    }
-
-    return (
-      <Link
-        to={to}
-        className={`group flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-all duration-150 ${
-          isActive
-            ? 'text-white font-semibold'
-            : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.05] font-normal'
-        }`}
-        style={
-          isActive
-            ? {
-                backgroundColor: primaryColor,
-                boxShadow: `0 6px 16px -4px ${primaryColor}85`,
-              }
-            : undefined
-        }
-      >
-        <Icon
-          size={15}
-          strokeWidth={isActive ? 2.1 : 1.8}
-          className={`shrink-0 transition-colors ${
-            isActive ? 'text-white' : 'text-slate-500 group-hover:text-slate-200'
-          }`}
-        />
-        <span className="truncate">{label}</span>
-      </Link>
-    );
-  };
-
-  const NavSection = ({
-    sectionKey,
-    title,
-    icon: Icon,
-    children,
-    visible,
-    expanded,
-  }: {
-    sectionKey: SectionKey;
-    title: string;
-    icon: any;
-    children: React.ReactNode;
-    visible: boolean;
-    expanded: boolean;
-  }) => {
-    if (!visible) return null;
-    const isOpen = openSections[sectionKey];
-    const hasActiveChild = activeSection === sectionKey;
-
-    if (!expanded) {
-      return (
-        <div className="py-1.5 space-y-1.5 border-b border-white/[0.07] last:border-b-0">
-          {children}
-        </div>
-      );
-    }
-
-    return (
-      <div className="mb-1">
-        <button
-          type="button"
-          onClick={() => toggleSection(sectionKey)}
-          className={`group w-full px-3 py-2.5 rounded-xl flex items-center justify-between transition-all duration-150 cursor-pointer ${
-            hasActiveChild && !isOpen
-              ? 'bg-white/[0.06] text-white'
-              : 'text-slate-200 hover:bg-white/[0.05] hover:text-white'
-          }`}
-        >
-          <span className="flex items-center gap-3 min-w-0">
-            <Icon
-              size={18}
-              strokeWidth={1.8}
-              className={`shrink-0 transition-colors ${
-                isOpen || hasActiveChild
-                  ? 'text-slate-200'
-                  : 'text-slate-400 group-hover:text-slate-200'
-              }`}
-            />
-            <span
-              className={`text-[13.5px] truncate tracking-[-0.005em] ${
-                isOpen || hasActiveChild ? 'font-semibold text-white' : 'font-medium text-slate-200/90'
-              }`}
-            >
-              {title}
-            </span>
-          </span>
-          <span className="flex items-center gap-1.5 shrink-0">
-            {hasActiveChild && !isOpen && (
-              <span
-                className="w-1.5 h-1.5 rounded-full"
-                style={{ backgroundColor: primaryColor }}
-              />
-            )}
-            {isOpen ? (
-              <ChevronDown
-                size={15}
-                className="text-slate-400 group-hover:text-slate-200 transition-transform"
-              />
-            ) : (
-              <ChevronRight
-                size={15}
-                className="text-slate-500 group-hover:text-slate-300 transition-transform"
-              />
-            )}
-          </span>
-        </button>
-
-        {isOpen && (
-          <div className="ml-[21px] pl-3.5 border-l border-white/[0.11] space-y-1 mt-1 mb-2">
-            {children}
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  const opCount = (hasModule('dashboard') ? 1 : 0) + (hasModule('pos') ? 1 : 0);
   const invCount =
     (hasModule('inventory') ? 1 : 0) +
     (hasModule('availability') ? 1 : 0) +
@@ -401,121 +253,260 @@ export default function Layout() {
     (hasModule('suppliers') ? 1 : 0) +
     (hasModule('returns') ? 1 : 0);
 
+  const visibleSidebarBusinesses = showAllSidebarBiz ? businesses : businesses.slice(0, 5);
+
   const renderNavLinks = (expanded: boolean) => (
     <div className={expanded ? 'px-2.5 space-y-0.5' : 'px-2 space-y-1'}>
-      <NavSection
-        sectionKey="operation"
-        title="Operación"
-        icon={BarChart3}
-        visible={opCount > 0}
-        expanded={expanded}
-      >
-        {hasModule('dashboard') && (
-          <NavItem to="/dashboard" icon={LayoutDashboard} label="Dashboard" expanded={expanded} />
-        )}
-        {hasModule('pos') && (
-          <NavItem to="/sales" icon={ShoppingCart} label="Punto de Venta" expanded={expanded} />
-        )}
-      </NavSection>
+      {/* Accesos principales directos (estilo Principal / Shorts de YouTube) */}
+      {hasModule('dashboard') && (
+        <SidebarPillItem
+          to="/dashboard"
+          icon={Home}
+          label="Principal"
+          active={isRouteActive('/dashboard')}
+          expanded={expanded}
+          primaryColor={primaryColor}
+        />
+      )}
+      {hasModule('pos') && (
+        <SidebarPillItem
+          to="/sales"
+          icon={ShoppingCart}
+          label="Punto de Venta"
+          active={isRouteActive('/sales')}
+          expanded={expanded}
+          primaryColor={primaryColor}
+        />
+      )}
 
-      <NavSection
-        sectionKey="inventory"
-        title="Inventario"
-        icon={Layers}
-        visible={invCount > 0}
-        expanded={expanded}
-      >
-        {hasModule('inventory') && (
-          <NavItem to="/products" icon={Package} label={itemPlural} expanded={expanded} />
-        )}
-        {hasModule('availability') && (
-          <NavItem to="/global-stock" icon={Search} label="Disponibilidad Global" expanded={expanded} />
-        )}
-        {hasModule('categories') && (
-          <NavItem to="/categories" icon={FolderTree} label="Categorías" expanded={expanded} />
-        )}
-        {hasModule('brands') && (
-          <NavItem to="/brands" icon={Tag} label="Marcas" expanded={expanded} />
-        )}
-      </NavSection>
+      {/* Inventario con guía vertical curva */}
+      {invCount > 0 && (
+        <SidebarTreeGroup
+          title="Inventario"
+          icon={Layers}
+          isOpen={openSections.inventory}
+          onToggle={() => toggleSection('inventory')}
+          hasActiveChild={activeSection === 'inventory'}
+          expanded={expanded}
+          primaryColor={primaryColor}
+        >
+          {hasModule('inventory') && (
+            <SidebarPillItem
+              to="/products"
+              icon={Package}
+              label={itemPlural}
+              active={isRouteActive('/products')}
+              expanded={expanded}
+              primaryColor={primaryColor}
+              compact
+            />
+          )}
+          {hasModule('availability') && (
+            <SidebarPillItem
+              to="/global-stock"
+              icon={Search}
+              label="Disponibilidad Global"
+              active={isRouteActive('/global-stock')}
+              expanded={expanded}
+              primaryColor={primaryColor}
+              compact
+            />
+          )}
+          {hasModule('categories') && (
+            <SidebarPillItem
+              to="/categories"
+              icon={FolderTree}
+              label="Categorías"
+              active={isRouteActive('/categories')}
+              expanded={expanded}
+              primaryColor={primaryColor}
+              compact
+            />
+          )}
+          {hasModule('brands') && (
+            <SidebarPillItem
+              to="/brands"
+              icon={Tag}
+              label="Marcas"
+              active={isRouteActive('/brands')}
+              expanded={expanded}
+              primaryColor={primaryColor}
+              compact
+            />
+          )}
+        </SidebarTreeGroup>
+      )}
 
-      <NavSection
-        sectionKey="management"
-        title="Administración"
-        icon={Briefcase}
-        visible={mgmtCount > 0}
-        expanded={expanded}
-      >
-        {(hasModule('purchases_expenses') || hasModule('debts')) && (
-          <NavItem to="/purchases" icon={Truck} label="Compras y Gastos" expanded={expanded} />
-        )}
-        {hasModule('customers') && (
-          <NavItem to="/customers" icon={Users} label="Clientes" expanded={expanded} />
-        )}
-        {hasModule('suppliers') && (
-          <NavItem to="/suppliers" icon={Store} label="Proveedores" expanded={expanded} />
-        )}
-        {hasModule('returns') && (
-          <NavItem to="/returns" icon={Undo2} label="Devoluciones" expanded={expanded} />
-        )}
-      </NavSection>
+      {/* Administración con guía vertical curva */}
+      {mgmtCount > 0 && (
+        <SidebarTreeGroup
+          title="Administración"
+          icon={Briefcase}
+          isOpen={openSections.management}
+          onToggle={() => toggleSection('management')}
+          hasActiveChild={activeSection === 'management'}
+          expanded={expanded}
+          primaryColor={primaryColor}
+        >
+          {(hasModule('purchases_expenses') || hasModule('debts')) && (
+            <SidebarPillItem
+              to="/purchases"
+              icon={Truck}
+              label="Compras y Gastos"
+              active={isRouteActive('/purchases')}
+              expanded={expanded}
+              primaryColor={primaryColor}
+              compact
+            />
+          )}
+          {hasModule('customers') && (
+            <SidebarPillItem
+              to="/customers"
+              icon={Users}
+              label="Clientes"
+              active={isRouteActive('/customers')}
+              expanded={expanded}
+              primaryColor={primaryColor}
+              compact
+            />
+          )}
+          {hasModule('suppliers') && (
+            <SidebarPillItem
+              to="/suppliers"
+              icon={Store}
+              label="Proveedores"
+              active={isRouteActive('/suppliers')}
+              expanded={expanded}
+              primaryColor={primaryColor}
+              compact
+            />
+          )}
+          {hasModule('returns') && (
+            <SidebarPillItem
+              to="/returns"
+              icon={Undo2}
+              label="Devoluciones"
+              active={isRouteActive('/returns')}
+              expanded={expanded}
+              primaryColor={primaryColor}
+              compact
+            />
+          )}
+        </SidebarTreeGroup>
+      )}
 
-      <NavSection
-        sectionKey="system"
-        title="Sistema"
-        icon={Settings}
-        visible={true}
+      {/* Bodegas / Negocios (estilo Suscripciones con avatar circular, punto activo y Mostrar más) */}
+      {expanded && businesses.length > 0 && (
+        <SidebarTreeGroup
+          title={bizPlural}
+          icon={Store}
+          isOpen={openSections.businesses}
+          onToggle={() => toggleSection('businesses')}
+          hasActiveChild={false}
+          expanded={expanded}
+          primaryColor={primaryColor}
+        >
+          {visibleSidebarBusinesses.map((b, idx) => {
+            const isActiveBiz = b.id === currentBusiness.id;
+            return (
+              <SidebarPillItem
+                key={b.id}
+                onClick={() => handleBusinessSwitch(b)}
+                avatar={
+                  <SidebarBusinessAvatar
+                    name={b.name}
+                    active={isActiveBiz}
+                    primaryColor={primaryColor}
+                    index={idx}
+                  />
+                }
+                label={b.name}
+                active={isActiveBiz}
+                expanded={expanded}
+                primaryColor={primaryColor}
+                dotColor={isActiveBiz ? '#38BDF8' : undefined}
+                compact
+              />
+            );
+          })}
+
+          {businesses.length > 5 && (
+            <SidebarPillItem
+              onClick={() => setShowAllSidebarBiz((v) => !v)}
+              icon={showAllSidebarBiz ? ChevronUp : ChevronDown}
+              label={
+                showAllSidebarBiz
+                  ? 'Mostrar menos'
+                  : `Mostrar más (${businesses.length - 5})`
+              }
+              expanded={expanded}
+              primaryColor={primaryColor}
+              compact
+            />
+          )}
+        </SidebarTreeGroup>
+      )}
+
+      {/* Más / Sistema (estilo ⋯ Más ^ de YouTube) */}
+      <SidebarTreeGroup
+        title="Más"
+        icon={MoreHorizontal}
+        isOpen={openSections.system}
+        onToggle={() => toggleSection('system')}
+        hasActiveChild={activeSection === 'system'}
         expanded={expanded}
+        primaryColor={primaryColor}
       >
         {user?.is_superadmin && (
-          <NavItem to="/superadmin" icon={Shield} label="Panel SuperAdmin" expanded={expanded} />
+          <SidebarPillItem
+            to="/superadmin"
+            icon={Shield}
+            label="Panel SuperAdmin"
+            active={isRouteActive('/superadmin')}
+            expanded={expanded}
+            primaryColor={primaryColor}
+            compact
+          />
         )}
-        <NavItem to="/my-plan" icon={Sliders} label="Mi Plan y Apariencia" expanded={expanded} />
-        <NavItem to="/config" icon={Settings} label="Configuración" expanded={expanded} />
-      </NavSection>
+        <SidebarPillItem
+          to="/my-plan"
+          icon={Sliders}
+          label="Mi Plan y Apariencia"
+          active={isRouteActive('/my-plan')}
+          expanded={expanded}
+          primaryColor={primaryColor}
+          compact
+        />
+        <SidebarPillItem
+          to="/config"
+          icon={Settings}
+          label="Configuración"
+          active={isRouteActive('/config')}
+          expanded={expanded}
+          primaryColor={primaryColor}
+          compact
+        />
+      </SidebarTreeGroup>
     </div>
   );
 
   return (
     <div className="flex h-screen overflow-hidden">
-      {/* Sidebar Desktop — Estilo acordeón jerárquico con iconos y guía vertical */}
+      {/* Sidebar Desktop — Estilo YouTube con cápsulas pill y guía de árbol curva */}
       <aside
-        className={`${sidebarOpen ? 'w-[264px]' : 'w-[74px]'} hidden md:flex flex-col h-full shrink-0 border-r border-white/[0.08] transition-all duration-200 select-none`}
+        className={`${sidebarOpen ? 'w-[256px]' : 'w-[72px]'} hidden md:flex flex-col h-full shrink-0 border-r border-white/[0.06] transition-all duration-200 select-none`}
         style={{ backgroundColor: 'var(--erp-sidebar)' }}
       >
-        <div
-          className={`h-[72px] flex items-center border-b border-white/[0.07] shrink-0 ${
-            sidebarOpen ? 'px-4 justify-between' : 'justify-center px-2'
-          }`}
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div
-              className="w-10 h-10 rounded-xl text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden border border-white/15"
-              style={{
-                backgroundColor: primaryColor,
-                boxShadow: `0 6px 18px -4px ${primaryColor}75`,
-              }}
-            >
-              {branding?.logo_url ? (
-                <img src={branding.logo_url} alt={brandName} className="w-full h-full object-cover" />
-              ) : (
-                brandName.substring(0, 3).toUpperCase()
-              )}
-            </div>
-            {sidebarOpen && (
-              <div className="min-w-0">
-                <div className="font-bold text-[15px] text-white truncate tracking-tight leading-tight">
-                  {brandName}
-                </div>
-                <div className="text-[11.5px] text-slate-400 truncate leading-snug mt-0.5">
-                  {brandSub}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+        <SidebarBrandHeader
+          expanded={sidebarOpen}
+          brandName={brandName}
+          brandSubtitle={brandSub}
+          logoUrl={branding?.logo_url}
+          primaryColor={primaryColor}
+          onToggle={() => setSidebarOpen((v) => !v)}
+        />
 
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden py-3 sidebar-scroll">
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden py-1.5 sidebar-scroll">
           {renderNavLinks(sidebarOpen)}
         </nav>
       </aside>
@@ -524,41 +515,19 @@ export default function Layout() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
           <div
-            className="w-[276px] h-full flex flex-col border-r border-white/[0.08] shadow-2xl select-none"
+            className="w-[268px] h-full flex flex-col border-r border-white/[0.06] shadow-2xl select-none"
             style={{ backgroundColor: 'var(--erp-sidebar)' }}
           >
-            <div className="h-[72px] px-4 flex items-center justify-between border-b border-white/[0.07] shrink-0">
-              <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className="w-10 h-10 rounded-xl text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden border border-white/15"
-                  style={{
-                    backgroundColor: primaryColor,
-                    boxShadow: `0 6px 18px -4px ${primaryColor}75`,
-                  }}
-                >
-                  {branding?.logo_url ? (
-                    <img src={branding.logo_url} alt={brandName} className="w-full h-full object-cover" />
-                  ) : (
-                    brandName.substring(0, 3).toUpperCase()
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <div className="font-bold text-[15px] text-white truncate tracking-tight leading-tight">
-                    {brandName}
-                  </div>
-                  <div className="text-[11.5px] text-slate-400 truncate leading-snug mt-0.5">
-                    {brandSub}
-                  </div>
-                </div>
-              </div>
-              <button
-                onClick={() => setMobileMenuOpen(false)}
-                className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/[0.06] transition"
-              >
-                <X size={19} />
-              </button>
-            </div>
-            <nav className="flex-1 overflow-y-auto overflow-x-hidden py-3 sidebar-scroll">
+            <SidebarBrandHeader
+              expanded
+              isMobile
+              brandName={brandName}
+              brandSubtitle={brandSub}
+              logoUrl={branding?.logo_url}
+              primaryColor={primaryColor}
+              onToggle={() => setMobileMenuOpen(false)}
+            />
+            <nav className="flex-1 overflow-y-auto overflow-x-hidden py-1.5 sidebar-scroll">
               {renderNavLinks(true)}
             </nav>
           </div>
@@ -579,17 +548,10 @@ export default function Layout() {
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 md:hidden"
+              className="p-1.5 rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 md:hidden cursor-pointer"
               title="Menú"
             >
               <Menu size={19} />
-            </button>
-            <button
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="p-1.5 rounded-md text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition hidden md:block"
-              title={sidebarOpen ? 'Contraer barra lateral' : 'Expandir barra lateral'}
-            >
-              {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
             </button>
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-semibold tracking-tight truncate">{pageTitle}</h2>

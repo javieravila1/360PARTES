@@ -8,6 +8,12 @@ import { SideDrawer } from '../../components/SideDrawer';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import ThemeCustomizerPopover from '../../components/ThemeCustomizerPopover';
 import UserProfileMenu from '../../components/UserProfileMenu';
+import {
+  SidebarBrandHeader,
+  SidebarBusinessAvatar,
+  SidebarPillItem,
+  SidebarTreeGroup,
+} from '../../components/SidebarNavPrimitives';
 import { toast } from 'react-toastify';
 import {
   Shield,
@@ -37,13 +43,11 @@ import {
   Activity,
   Home,
   ChevronDown,
-  ChevronRight,
-  PanelLeftClose,
-  PanelLeftOpen,
+  ChevronUp,
   Menu,
-  X,
   Sliders,
   ShieldCheck,
+  MoreHorizontal,
 } from 'lucide-react';
 
 interface ModuleMeta {
@@ -134,8 +138,10 @@ export default function SuperAdmin() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moduleSearch, setModuleSearch] = useState('');
-  const [openGroups, setOpenGroups] = useState<{ admin: boolean; ops: boolean }>({
+  const [showAllSidebarBiz, setShowAllSidebarBiz] = useState(false);
+  const [openGroups, setOpenGroups] = useState<{ admin: boolean; businesses: boolean; ops: boolean }>({
     admin: true,
+    businesses: true,
     ops: true,
   });
   const [recentAudit, setRecentAudit] = useState<
@@ -761,236 +767,189 @@ export default function SuperAdmin() {
   const filteredOpsNav = qMod
     ? opsNavItems.filter((i) => i.label.toLowerCase().includes(qMod))
     : opsNavItems;
+  const filteredSidebarBusinesses = qMod
+    ? allBusinesses.filter(
+        (b) =>
+          b.name.toLowerCase().includes(qMod) ||
+          (b.owner_name || '').toLowerCase().includes(qMod)
+      )
+    : allBusinesses;
+  const visibleSidebarBusinesses = showAllSidebarBiz
+    ? filteredSidebarBusinesses
+    : filteredSidebarBusinesses.slice(0, 6);
 
   const renderSidebarInner = (expanded: boolean, isMobile = false) => (
     <>
-      {/* Encabezado de marca + botón contraer */}
-      <div
-        className={`h-14 flex items-center border-b border-white/[0.08] shrink-0 ${
-          expanded ? 'px-3.5 justify-between' : 'justify-center px-2'
-        }`}
-      >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div
-            className="w-9 h-9 rounded-xl text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden border border-white/15"
-            style={{
-              backgroundColor: primaryColor,
-              boxShadow: `0 6px 18px -4px ${primaryColor}75`,
-            }}
-          >
-            {logoUrl ? (
-              <img src={logoUrl} alt={brandName} className="w-full h-full object-cover" />
-            ) : (
-              <Shield size={16} />
-            )}
-          </div>
-          {expanded && (
-            <div className="min-w-0">
-              <div className="font-bold text-[13.5px] text-white truncate tracking-tight leading-tight uppercase">
-                {brandName}
-              </div>
-              <div className="text-[10.5px] text-slate-400 truncate leading-tight mt-0.5">
-                SuperAdmin SaaS
-              </div>
-            </div>
-          )}
-        </div>
+      <SidebarBrandHeader
+        expanded={expanded}
+        isMobile={isMobile}
+        brandName={brandName}
+        brandSubtitle="SuperAdmin SaaS"
+        logoUrl={logoUrl}
+        primaryColor={primaryColor}
+        fallbackIcon={<Shield size={16} />}
+        onToggle={() => (isMobile ? setMobileMenuOpen(false) : setSidebarOpen((v) => !v))}
+      />
 
-        {isMobile ? (
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(false)}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition"
-          >
-            <X size={18} />
-          </button>
-        ) : (
-          expanded && (
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(false)}
-              title="Contraer menú"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition cursor-pointer"
-            >
-              <PanelLeftClose size={16} />
-            </button>
-          )
-        )}
-      </div>
-
-      {/* Buscador de módulos — estilo Imagen 3 */}
+      {/* Buscador de módulos compacto */}
       {expanded && (
-        <div className="px-3 pt-3 pb-2 shrink-0">
+        <div className="px-3 pt-1 pb-2 shrink-0">
           <div className="relative">
-            <Search size={13.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search size={13.5} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={moduleSearch}
               onChange={(e) => setModuleSearch(e.target.value)}
-              placeholder="Buscar módulo..."
-              className="w-full pl-8 pr-3 py-2 text-xs rounded-xl bg-white/[0.05] border border-white/[0.09] text-slate-100 placeholder:text-slate-500 outline-none focus:border-white/25 transition"
+              placeholder="Buscar módulo o sede..."
+              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-full bg-white/[0.06] border border-white/[0.08] text-slate-100 placeholder:text-slate-400 outline-none focus:border-white/25 transition"
             />
           </div>
         </div>
       )}
 
-      {/* Navegación principal */}
-      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-2.5 py-2 space-y-3 sidebar-scroll">
-        {/* Acceso Inicio */}
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('HOME');
-            setMobileMenuOpen(false);
-          }}
-          title={!expanded ? 'Inicio' : undefined}
-          className={`w-full flex items-center rounded-xl transition cursor-pointer ${
-            expanded ? 'gap-2.5 px-3 py-2.5 text-[13px]' : 'justify-center w-10 h-10 mx-auto'
-          } ${
-            activeTab === 'HOME'
-              ? 'text-white font-semibold'
-              : 'text-slate-300 hover:text-white hover:bg-white/[0.06] font-medium'
-          }`}
-          style={
-            activeTab === 'HOME'
-              ? {
-                  backgroundColor: `color-mix(in srgb, ${primaryColor} 32%, transparent)`,
-                  border: `1px solid color-mix(in srgb, ${primaryColor} 65%, transparent)`,
-                }
-              : undefined
-          }
-        >
-          <Home size={16} className="shrink-0" style={activeTab === 'HOME' ? { color: primaryColor } : undefined} />
-          {expanded && <span className="truncate">Inicio</span>}
-        </button>
+      {/* Navegación principal — Estilo YouTube con pills y guías curvas */}
+      <nav className="flex-1 overflow-y-auto overflow-x-hidden py-1.5 sidebar-scroll">
+        <div className={expanded ? 'px-2.5 space-y-0.5' : 'px-2 space-y-1'}>
+          {/* Accesos directos principales */}
+          <SidebarPillItem
+            onClick={() => {
+              setActiveTab('HOME');
+              setMobileMenuOpen(false);
+            }}
+            icon={Home}
+            label="Principal"
+            active={activeTab === 'HOME'}
+            expanded={expanded}
+            primaryColor={primaryColor}
+          />
+          <SidebarPillItem
+            onClick={() => {
+              setActiveTab('OWNERS');
+              setMobileMenuOpen(false);
+            }}
+            icon={Users}
+            label="Dueños"
+            active={activeTab === 'OWNERS'}
+            expanded={expanded}
+            primaryColor={primaryColor}
+            badge={owners.length}
+          />
 
-        {/* Grupo ADMINISTRACIÓN */}
-        {filteredAdminNav.length > 0 && (
-          <div className="space-y-1">
-            {expanded ? (
-              <button
-                type="button"
-                onClick={() => setOpenGroups((g) => ({ ...g, admin: !g.admin }))}
-                className="w-full px-2.5 py-1.5 flex items-center justify-between text-[10.5px] font-bold uppercase tracking-[0.11em] text-slate-400 hover:text-slate-200 transition cursor-pointer"
-              >
-                <span className="flex items-center gap-2">
-                  <Shield size={12} style={{ color: primaryColor }} />
-                  Administración
-                </span>
-                {openGroups.admin ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-              </button>
-            ) : (
-              <div className="h-px bg-white/[0.08] my-1.5" />
-            )}
+          {/* Grupo Administración con guía curva */}
+          {filteredAdminNav.length > 0 && (
+            <SidebarTreeGroup
+              title="Administración"
+              icon={Shield}
+              isOpen={openGroups.admin}
+              onToggle={() => setOpenGroups((g) => ({ ...g, admin: !g.admin }))}
+              hasActiveChild={
+                activeTab === 'OWNERS' ||
+                activeTab === 'BUSINESSES' ||
+                activeTab === 'AUDIT' ||
+                activeTab === 'AI'
+              }
+              expanded={expanded}
+              primaryColor={primaryColor}
+            >
+              {filteredAdminNav.map((item) => (
+                <SidebarPillItem
+                  key={item.key}
+                  onClick={item.onClick}
+                  icon={item.icon}
+                  label={item.label}
+                  active={activeTab === item.key}
+                  expanded={expanded}
+                  primaryColor={primaryColor}
+                  badge={item.badge}
+                  compact
+                />
+              ))}
+            </SidebarTreeGroup>
+          )}
 
-            {(!expanded || openGroups.admin) && (
-              <div className={expanded ? 'space-y-0.5 pl-1' : 'space-y-1.5'}>
-                {filteredAdminNav.map((item) => {
-                  const Icon = item.icon;
-                  const active = activeTab === item.key;
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={item.onClick}
-                      title={!expanded ? item.label : undefined}
-                      className={`w-full flex items-center rounded-xl transition cursor-pointer ${
-                        expanded
-                          ? 'justify-between gap-2 px-3 py-2 text-[12.5px]'
-                          : 'justify-center w-10 h-10 mx-auto'
-                      } ${
-                        active
-                          ? 'text-white font-semibold shadow-sm'
-                          : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.05] font-normal'
-                      }`}
-                      style={
-                        active
-                          ? {
-                              backgroundColor: primaryColor,
-                              boxShadow: `0 6px 16px -4px ${primaryColor}80`,
-                            }
-                          : undefined
-                      }
-                    >
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        <Icon size={15} className="shrink-0" />
-                        {expanded && <span className="truncate">{item.label}</span>}
-                      </span>
-                      {expanded && item.badge !== undefined && (
-                        <span
-                          className={`font-mono-num text-[10px] px-1.5 py-0.5 rounded-md shrink-0 ${
-                            active
-                              ? 'bg-white/20 text-white'
-                              : 'bg-white/[0.07] text-slate-300'
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
+          {/* Grupo Negocios / Sedes (estilo Suscripciones con avatar circular y Mostrar más) */}
+          {expanded && filteredSidebarBusinesses.length > 0 && (
+            <SidebarTreeGroup
+              title="Negocios"
+              icon={Store}
+              isOpen={openGroups.businesses}
+              onToggle={() => setOpenGroups((g) => ({ ...g, businesses: !g.businesses }))}
+              expanded={expanded}
+              primaryColor={primaryColor}
+            >
+              {visibleSidebarBusinesses.map((b, idx) => (
+                <SidebarPillItem
+                  key={b.id}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    enterBusiness(b);
+                  }}
+                  avatar={
+                    <SidebarBusinessAvatar
+                      name={b.name}
+                      active={false}
+                      primaryColor={primaryColor}
+                      index={idx}
+                    />
+                  }
+                  label={b.name}
+                  expanded={expanded}
+                  primaryColor={primaryColor}
+                  dotColor={b.total_stock > 0 ? '#38BDF8' : undefined}
+                  compact
+                />
+              ))}
 
-        {/* Grupo OPERACIÓN GLOBAL */}
-        {filteredOpsNav.length > 0 && (
-          <div className="space-y-1 pt-1 border-t border-white/[0.07]">
-            {expanded ? (
-              <button
-                type="button"
-                onClick={() => setOpenGroups((g) => ({ ...g, ops: !g.ops }))}
-                className="w-full px-2.5 py-1.5 flex items-center justify-between text-[10.5px] font-bold uppercase tracking-[0.11em] text-slate-400 hover:text-slate-200 transition cursor-pointer"
-              >
-                <span className="flex items-center gap-2">
-                  <Store size={12} className="text-emerald-400" />
-                  Operación Global
-                </span>
-                {openGroups.ops ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-              </button>
-            ) : (
-              <div className="h-px bg-white/[0.08] my-1.5" />
-            )}
+              {filteredSidebarBusinesses.length > 6 && (
+                <SidebarPillItem
+                  onClick={() => setShowAllSidebarBiz((v) => !v)}
+                  icon={showAllSidebarBiz ? ChevronUp : ChevronDown}
+                  label={
+                    showAllSidebarBiz
+                      ? 'Mostrar menos'
+                      : `Mostrar más (${filteredSidebarBusinesses.length - 6})`
+                  }
+                  expanded={expanded}
+                  primaryColor={primaryColor}
+                  compact
+                />
+              )}
+            </SidebarTreeGroup>
+          )}
 
-            {(!expanded || openGroups.ops) && (
-              <div className={expanded ? 'space-y-0.5 pl-1' : 'space-y-1.5'}>
-                {filteredOpsNav.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={item.onClick}
-                      title={!expanded ? item.label : undefined}
-                      className={`w-full flex items-center rounded-xl transition cursor-pointer text-slate-400 hover:text-slate-100 hover:bg-white/[0.05] ${
-                        expanded
-                          ? 'justify-between gap-2 px-3 py-2 text-[12.5px]'
-                          : 'justify-center w-10 h-10 mx-auto'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        <Icon size={15} className="shrink-0" />
-                        {expanded && <span className="truncate">{item.label}</span>}
-                      </span>
-                      {expanded && <ArrowUpRight size={12} className="text-slate-500 shrink-0" />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
+          {/* Grupo Más / Operación global */}
+          {filteredOpsNav.length > 0 && (
+            <SidebarTreeGroup
+              title="Más"
+              icon={MoreHorizontal}
+              isOpen={openGroups.ops}
+              onToggle={() => setOpenGroups((g) => ({ ...g, ops: !g.ops }))}
+              expanded={expanded}
+              primaryColor={primaryColor}
+            >
+              {filteredOpsNav.map((item) => (
+                <SidebarPillItem
+                  key={item.key}
+                  onClick={item.onClick}
+                  icon={item.icon}
+                  label={item.label}
+                  expanded={expanded}
+                  primaryColor={primaryColor}
+                  compact
+                />
+              ))}
+            </SidebarTreeGroup>
+          )}
+        </div>
       </nav>
     </>
   );
 
   return (
     <div className="flex h-screen overflow-hidden transition-colors">
-      {/* Sidebar Desktop SuperAdmin — Estilo Consola SaaS (Imagen 3) */}
+      {/* Sidebar Desktop SuperAdmin — Estilo YouTube con cápsulas pill y árbol curvo */}
       <aside
-        className={`${sidebarOpen ? 'w-[264px]' : 'w-[72px]'} hidden md:flex flex-col h-full shrink-0 border-r border-white/[0.08] transition-all duration-200 select-none`}
+        className={`${sidebarOpen ? 'w-[256px]' : 'w-[72px]'} hidden md:flex flex-col h-full shrink-0 border-r border-white/[0.06] transition-all duration-200 select-none`}
         style={{ backgroundColor: 'var(--erp-sidebar)' }}
       >
         {renderSidebarInner(sidebarOpen, false)}
@@ -1000,7 +959,7 @@ export default function SuperAdmin() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
           <div
-            className="w-[274px] h-full flex flex-col border-r border-white/[0.08] shadow-2xl select-none"
+            className="w-[268px] h-full flex flex-col border-r border-white/[0.06] shadow-2xl select-none"
             style={{ backgroundColor: 'var(--erp-sidebar)' }}
           >
             {renderSidebarInner(true, true)}
@@ -1023,21 +982,11 @@ export default function SuperAdmin() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 md:hidden cursor-pointer"
+              className="p-1.5 rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 md:hidden cursor-pointer"
               title="Menú"
             >
               <Menu size={19} />
             </button>
-            {!sidebarOpen && (
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(true)}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 hidden md:block cursor-pointer"
-                title="Expandir barra lateral"
-              >
-                <PanelLeftOpen size={18} />
-              </button>
-            )}
 
             {/* Breadcrumb píldora — estilo Imagen 3 */}
             <div className="flex items-center gap-2 min-w-0 text-xs sm:text-sm">
