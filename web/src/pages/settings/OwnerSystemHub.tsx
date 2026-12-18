@@ -942,6 +942,34 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                     />
                   </button>
                 </div>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-semibold">Reducir transparencia (Liquid Glass)</div>
+                    <p className="text-[11px] text-slate-500">
+                      Convierte las capas cristalinas en superficies sólidas de máxima opacidad.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(personalPrefs.reduce_transparency)}
+                    onClick={() =>
+                      setUserPrefs(userId, { reduce_transparency: !personalPrefs.reduce_transparency })
+                    }
+                    className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer ${
+                      personalPrefs.reduce_transparency ? '' : 'bg-slate-300 dark:bg-slate-700'
+                    }`}
+                    style={
+                      personalPrefs.reduce_transparency ? { backgroundColor: branding.primary_color } : undefined
+                    }
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform mt-0.5 ${
+                        personalPrefs.reduce_transparency ? 'translate-x-[18px]' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1173,6 +1201,35 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                       <span
                         className={`inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform mt-0.5 ${
                           personalPrefs.reduced_motion ? 'translate-x-[18px]' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-200/70 dark:border-slate-800">
+                    <div>
+                      <div className="text-xs font-semibold">Reducir transparencia (Liquid Glass)</div>
+                      <p className="text-[11px] text-slate-500">
+                        Convierte las capas cristalinas en superficies sólidas opacas.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(personalPrefs.reduce_transparency)}
+                      onClick={() =>
+                        setUserPrefs(userId, { reduce_transparency: !personalPrefs.reduce_transparency })
+                      }
+                      className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer ${
+                        personalPrefs.reduce_transparency ? '' : 'bg-slate-300 dark:bg-slate-700'
+                      }`}
+                      style={
+                        personalPrefs.reduce_transparency ? { backgroundColor: branding.primary_color } : undefined
+                      }
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform mt-0.5 ${
+                          personalPrefs.reduce_transparency ? 'translate-x-[18px]' : 'translate-x-0.5'
                         }`}
                       />
                     </button>

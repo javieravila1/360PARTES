@@ -153,17 +153,27 @@ export default function Login() {
         </div>
       </div>
 
-      {/* Panel Derecho de Acceso */}
-      <div className="lg:col-span-5 relative flex items-center justify-center p-6 sm:p-12 bg-[#F4F5F7] dark:bg-[#0D121B] transition-colors">
+      {/* Panel Derecho de Acceso — Liquid Glass */}
+      <div className="lg:col-span-5 relative flex items-center justify-center p-6 sm:p-12 overflow-hidden bg-gradient-to-br from-slate-100 via-sky-50/70 to-indigo-100/60 dark:from-[#060A13] dark:via-[#0A1224] dark:to-[#0C182D] transition-colors">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-20 w-80 h-80 rounded-full blur-3xl opacity-45 dark:opacity-35"
+          style={{ backgroundColor: '#0F4C81' }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full blur-3xl opacity-30 dark:opacity-25"
+          style={{ backgroundColor: '#D97706' }}
+        />
         <button
           type="button"
           onClick={() => setDarkMode((v) => !v)}
           title={darkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-          className="absolute top-5 right-5 p-2 rounded-md border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+          className="absolute top-5 right-5 p-2.5 liquid-glass-pill text-slate-700 dark:text-slate-200 cursor-pointer z-10"
         >
           {darkMode ? <Sun size={16} /> : <Moon size={16} />}
         </button>
-        <div className="w-full max-w-[390px] space-y-7">
+        <div className="relative z-10 w-full max-w-[410px] floating-container p-7 sm:p-8 space-y-6">
           <div className="lg:hidden flex items-center gap-2.5 mb-2">
             <div className="w-9 h-9 rounded-md bg-[#0F4C81] text-white flex items-center justify-center font-mono-num font-semibold text-xs">
               360

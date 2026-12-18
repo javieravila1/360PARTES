@@ -164,24 +164,6 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
   const [showPasswords, setShowPasswords] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
 
-  // Tema oscuro (sincronizado con el DOM global)
-  const [darkMode, setDarkMode] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return document.documentElement.classList.contains('dark') || localStorage.getItem('theme') === 'dark';
-    }
-    return false;
-  });
-
-  useEffect(() => {
-    const syncFromDom = () => {
-      const isDarkNow = document.documentElement.classList.contains('dark');
-      setDarkMode((prev) => (prev === isDarkNow ? prev : isDarkNow));
-    };
-    syncFromDom();
-    window.addEventListener('erp-theme-sync', syncFromDom);
-    return () => window.removeEventListener('erp-theme-sync', syncFromDom);
-  }, []);
-
   const fetchAvailability = async (silent = false) => {
     if (silent) {
       setRefreshing(true);
@@ -441,7 +423,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
     <div className={embedded ? 'space-y-5' : 'min-h-screen transition-colors'}>
       {/* Header superior (solo en vista independiente, oculto cuando se abre dentro del negocio) */}
       {!embedded && (
-      <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800" style={{ backgroundColor: darkMode ? 'var(--erp-surface-dark)' : 'var(--erp-surface)' }}>
+      <header className="sticky top-0 z-30 liquid-glass-bar">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             {!isStaffOnly && (

@@ -235,23 +235,6 @@ export default function SuperAdmin() {
     },
   });
 
-  const [darkMode, setDarkMode] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return document.documentElement.classList.contains('dark') || localStorage.getItem('theme') === 'dark';
-    }
-    return false;
-  });
-
-  useEffect(() => {
-    const syncFromDom = () => {
-      const isDarkNow = document.documentElement.classList.contains('dark');
-      setDarkMode((prev) => (prev === isDarkNow ? prev : isDarkNow));
-    };
-    syncFromDom();
-    window.addEventListener('erp-theme-sync', syncFromDom);
-    return () => window.removeEventListener('erp-theme-sync', syncFromDom);
-  }, []);
-
   const fetchAll = async () => {
     setLoading(true);
     try {
@@ -947,10 +930,9 @@ export default function SuperAdmin() {
 
   return (
     <div className="flex h-screen overflow-hidden transition-colors">
-      {/* Sidebar Desktop SuperAdmin — Estilo YouTube con cápsulas pill y árbol curvo */}
+      {/* Sidebar Desktop SuperAdmin — Liquid Glass + cápsulas pill y árbol curvo */}
       <aside
-        className={`${sidebarOpen ? 'w-[256px]' : 'w-[72px]'} hidden md:flex flex-col h-full shrink-0 border-r border-white/[0.06] transition-all duration-200 select-none`}
-        style={{ backgroundColor: 'var(--erp-sidebar)' }}
+        className={`${sidebarOpen ? 'w-[256px]' : 'w-[72px]'} hidden md:flex flex-col h-full shrink-0 liquid-glass-sidebar transition-all duration-200 select-none`}
       >
         {renderSidebarInner(sidebarOpen, false)}
       </aside>
@@ -958,26 +940,17 @@ export default function SuperAdmin() {
       {/* Drawer Móvil SuperAdmin */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
-          <div
-            className="w-[268px] h-full flex flex-col border-r border-white/[0.06] shadow-2xl select-none"
-            style={{ backgroundColor: 'var(--erp-sidebar)' }}
-          >
+          <div className="w-[268px] h-full flex flex-col liquid-glass-sidebar shadow-2xl select-none">
             {renderSidebarInner(true, true)}
           </div>
-          <div className="flex-1 bg-black/55 backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)} />
+          <div className="flex-1 bg-slate-950/45 backdrop-blur-md" onClick={() => setMobileMenuOpen(false)} />
         </div>
       )}
 
       {/* Área Principal */}
       <div className="flex-1 flex flex-col h-full overflow-hidden">
-        {/* Topbar SuperAdmin — Estilo Imagen 3 */}
-        <header
-          className="h-14 flex items-center justify-between px-4 sm:px-6 border-b shrink-0 z-30 gap-3"
-          style={{
-            backgroundColor: darkMode ? 'var(--erp-surface-dark)' : 'var(--erp-surface)',
-            borderColor: darkMode ? 'var(--erp-border-dark)' : 'var(--erp-border-light)',
-          }}
-        >
+        {/* Topbar SuperAdmin Liquid Glass */}
+        <header className="h-14 flex items-center justify-between px-4 sm:px-6 shrink-0 z-30 gap-3 liquid-glass-bar">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -1015,7 +988,7 @@ export default function SuperAdmin() {
             <button
               type="button"
               onClick={fetchAll}
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+              className="p-2 liquid-glass-pill text-slate-600 dark:text-slate-200 cursor-pointer"
               title="Actualizar datos de plataforma"
             >
               <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
