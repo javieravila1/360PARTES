@@ -172,7 +172,7 @@ export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMe
                 className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <Store size={14} className="text-slate-400" />
-                {user?.is_superadmin ? `Directorio de ${bizPlural}` : `Mis ${bizPlural}`}
+                {user?.is_superadmin ? 'Dueños Contratados' : `Mis ${bizPlural}`}
               </button>
             )}
 

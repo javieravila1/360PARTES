@@ -40,9 +40,22 @@ interface SystemInfoResponse {
   };
   usage: {
     businesses_count: number;
+    owners_count?: number | null;
+    total_platform_businesses?: number | null;
     max_businesses?: number | null;
     staff_count: number;
     max_staff?: number | null;
+    owners?: {
+      id: string;
+      name: string;
+      email: string;
+      is_active: boolean;
+      brand_name: string;
+      primary_color: string;
+      logo_url?: string | null;
+      industry_type: string;
+      businesses_count: number;
+    }[];
     businesses: { id: string; name: string; currency: string }[];
   };
   tenant_config: {
@@ -428,11 +441,13 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="floating-card p-4">
               <div className="flex items-center justify-between text-xs uppercase tracking-wider text-slate-500 mb-2">
-                <span>Negocios activos</span>
-                <Store size={15} />
+                <span>{data.user.is_superadmin ? 'Dueños contratados' : 'Negocios activos'}</span>
+                {data.user.is_superadmin ? <Users size={15} /> : <Store size={15} />}
               </div>
               <div className="text-2xl font-semibold font-mono-num">
-                {data.usage.businesses_count}
+                {data.user.is_superadmin
+                  ? data.usage.owners_count ?? data.usage.businesses_count
+                  : data.usage.businesses_count}
                 <span className="text-sm text-slate-400 font-normal">
                   {' '}/ {data.usage.max_businesses ? data.usage.max_businesses : '∞'}
                 </span>
@@ -441,14 +456,25 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
 
             <div className="floating-card p-4">
               <div className="flex items-center justify-between text-xs uppercase tracking-wider text-slate-500 mb-2">
-                <span>Encargados</span>
-                <Users size={15} />
+                <span>{data.user.is_superadmin ? 'Sedes en plataforma' : 'Encargados'}</span>
+                {data.user.is_superadmin ? <Store size={15} /> : <Users size={15} />}
               </div>
               <div className="text-2xl font-semibold font-mono-num">
-                {data.usage.staff_count}
-                <span className="text-sm text-slate-400 font-normal">
-                  {' '}/ {data.usage.max_staff ? data.usage.max_staff : '∞'}
-                </span>
+                {data.user.is_superadmin ? (
+                  <>
+                    {data.usage.total_platform_businesses ?? 0}
+                    <span className="text-xs text-slate-400 font-normal ml-2">
+                      · {data.usage.staff_count} encargados
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    {data.usage.staff_count}
+                    <span className="text-sm text-slate-400 font-normal">
+                      {' '}/ {data.usage.max_staff ? data.usage.max_staff : '∞'}
+                    </span>
+                  </>
+                )}
               </div>
             </div>
 
@@ -510,23 +536,80 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
             </div>
 
             <div className="floating-card p-5 space-y-3">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-                {branding.business_label_plural || 'Negocios'} asociados ({data.usage.businesses.length})
-              </h3>
-              <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
-                {data.usage.businesses.map((b) => (
-                  <span
-                    key={b.id}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60"
-                  >
-                    <Store size={12} /> {b.name}
-                    <span className="font-mono-num text-[10px] text-slate-400">{b.currency}</span>
-                  </span>
-                ))}
-                {data.usage.businesses.length === 0 && (
-                  <p className="text-xs text-slate-500">Aún no tienes negocios creados.</p>
-                )}
-              </div>
+              {data.user.is_superadmin ? (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+                      Dueños / Admins contratados ({(data.usage.owners || []).length})
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/superadmin')}
+                      className="text-xs font-medium hover:underline cursor-pointer"
+                      style={{ color: branding.primary_color }}
+                    >
+                      Gestionar
+                    </button>
+                  </div>
+                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    {(data.usage.owners || []).map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        onClick={() => navigate('/businesses')}
+                        className="w-full text-left flex items-center justify-between gap-3 p-2.5 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.03] hover:border-[var(--brand-primary)] transition cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div
+                            className="w-8 h-8 rounded-lg text-white flex items-center justify-center font-bold text-[11px] shrink-0 overflow-hidden"
+                            style={{ backgroundColor: o.primary_color || '#0F4C81' }}
+                          >
+                            {o.logo_url ? (
+                              <img src={o.logo_url} alt={o.brand_name} className="w-full h-full object-cover" />
+                            ) : (
+                              (o.brand_name || o.name).slice(0, 2).toUpperCase()
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                              {o.name}
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                              {o.brand_name} · {o.email}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="erp-badge shrink-0 bg-slate-200/70 dark:bg-white/[0.08] text-slate-600 dark:text-slate-300 text-[10px]">
+                          {o.businesses_count} {o.businesses_count === 1 ? 'sede' : 'sedes'}
+                        </span>
+                      </button>
+                    ))}
+                    {(data.usage.owners || []).length === 0 && (
+                      <p className="text-xs text-slate-500">Aún no hay dueños contratados registrados.</p>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+                    {branding.business_label_plural || 'Negocios'} asociados ({data.usage.businesses.length})
+                  </h3>
+                  <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
+                    {data.usage.businesses.map((b) => (
+                      <span
+                        key={b.id}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60"
+                      >
+                        <Store size={12} /> {b.name}
+                        <span className="font-mono-num text-[10px] text-slate-400">{b.currency}</span>
+                      </span>
+                    ))}
+                    {data.usage.businesses.length === 0 && (
+                      <p className="text-xs text-slate-500">Aún no tienes negocios creados.</p>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>

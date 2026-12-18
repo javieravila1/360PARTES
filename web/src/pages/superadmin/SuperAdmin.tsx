@@ -716,7 +716,7 @@ export default function SuperAdmin() {
   const opsNavItems = [
     {
       key: 'go_businesses',
-      label: 'Directorio de Negocios',
+      label: 'Dueños Contratados',
       icon: Store,
       onClick: () => {
         setMobileMenuOpen(false);
@@ -750,16 +750,17 @@ export default function SuperAdmin() {
   const filteredOpsNav = qMod
     ? opsNavItems.filter((i) => i.label.toLowerCase().includes(qMod))
     : opsNavItems;
-  const filteredSidebarBusinesses = qMod
-    ? allBusinesses.filter(
-        (b) =>
-          b.name.toLowerCase().includes(qMod) ||
-          (b.owner_name || '').toLowerCase().includes(qMod)
+  const filteredSidebarOwners = qMod
+    ? owners.filter(
+        (o) =>
+          `${o.first_name} ${o.last_name}`.toLowerCase().includes(qMod) ||
+          o.email.toLowerCase().includes(qMod) ||
+          (o.tenant_config?.branding?.brand_name || '').toLowerCase().includes(qMod)
       )
-    : allBusinesses;
-  const visibleSidebarBusinesses = showAllSidebarBiz
-    ? filteredSidebarBusinesses
-    : filteredSidebarBusinesses.slice(0, 6);
+    : owners;
+  const visibleSidebarOwners = showAllSidebarBiz
+    ? filteredSidebarOwners
+    : filteredSidebarOwners.slice(0, 6);
 
   const renderSidebarInner = (expanded: boolean, isMobile = false) => (
     <>
@@ -783,7 +784,7 @@ export default function SuperAdmin() {
               type="text"
               value={moduleSearch}
               onChange={(e) => setModuleSearch(e.target.value)}
-              placeholder="Buscar módulo o sede..."
+              placeholder="Buscar módulo o dueño..."
               className="w-full pl-9 pr-3 py-1.5 text-xs rounded-full bg-white/[0.06] border border-white/[0.08] text-slate-100 placeholder:text-slate-400 outline-none focus:border-white/25 transition"
             />
           </div>
@@ -850,47 +851,53 @@ export default function SuperAdmin() {
             </SidebarTreeGroup>
           )}
 
-          {/* Grupo Negocios / Sedes (estilo Suscripciones con avatar circular y Mostrar más) */}
-          {expanded && filteredSidebarBusinesses.length > 0 && (
+          {/* Grupo Dueños Contratados (clientes del SaaS) */}
+          {expanded && filteredSidebarOwners.length > 0 && (
             <SidebarTreeGroup
-              title="Negocios"
+              title="Clientes (Dueños)"
               icon={Store}
               isOpen={openGroups.businesses}
               onToggle={() => setOpenGroups((g) => ({ ...g, businesses: !g.businesses }))}
               expanded={expanded}
               primaryColor={primaryColor}
             >
-              {visibleSidebarBusinesses.map((b, idx) => (
-                <SidebarPillItem
-                  key={b.id}
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    enterBusiness(b);
-                  }}
-                  avatar={
-                    <SidebarBusinessAvatar
-                      name={b.name}
-                      active={false}
-                      primaryColor={primaryColor}
-                      index={idx}
-                    />
-                  }
-                  label={b.name}
-                  expanded={expanded}
-                  primaryColor={primaryColor}
-                  dotColor={b.total_stock > 0 ? '#38BDF8' : undefined}
-                  compact
-                />
-              ))}
+              {visibleSidebarOwners.map((owner, idx) => {
+                const fullName = `${owner.first_name} ${owner.last_name}`.trim() || owner.email;
+                const ownerBrandColor = owner.tenant_config?.branding?.primary_color || primaryColor;
+                return (
+                  <SidebarPillItem
+                    key={owner.id}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setActiveTab('OWNERS');
+                      setSearch(owner.email);
+                    }}
+                    avatar={
+                      <SidebarBusinessAvatar
+                        name={owner.tenant_config?.branding?.brand_name || fullName}
+                        active={owner.is_active}
+                        primaryColor={ownerBrandColor}
+                        index={idx}
+                      />
+                    }
+                    label={fullName}
+                    badge={owner.businesses_count}
+                    expanded={expanded}
+                    primaryColor={primaryColor}
+                    dotColor={owner.is_active ? '#38BDF8' : undefined}
+                    compact
+                  />
+                );
+              })}
 
-              {filteredSidebarBusinesses.length > 6 && (
+              {filteredSidebarOwners.length > 6 && (
                 <SidebarPillItem
                   onClick={() => setShowAllSidebarBiz((v) => !v)}
                   icon={showAllSidebarBiz ? ChevronUp : ChevronDown}
                   label={
                     showAllSidebarBiz
                       ? 'Mostrar menos'
-                      : `Mostrar más (${filteredSidebarBusinesses.length - 6})`
+                      : `Mostrar más (${filteredSidebarOwners.length - 6})`
                   }
                   expanded={expanded}
                   primaryColor={primaryColor}
@@ -1185,12 +1192,12 @@ export default function SuperAdmin() {
                         <div>
                           <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                              Directorio de Negocios
+                              Dueños Contratados
                             </h3>
                             <Store size={15} className="text-slate-400 shrink-0" />
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                            Explora todas las sedes agrupadas y filtradas por dueño (tenant) para operarlas.
+                            Visualiza los administradores propietarios contratados e inspecciona sus sedes.
                           </p>
                         </div>
                         <div className="pt-3 flex items-center justify-between text-xs font-medium text-slate-500">

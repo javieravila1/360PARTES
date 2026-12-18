@@ -14,7 +14,9 @@ import {
   Sliders,
   ArrowUpRight,
   Building2,
-  Package,
+  CheckCircle2,
+  Ban,
+  Settings2,
   X,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -38,49 +40,36 @@ interface BusinessResponse {
   role: string;
 }
 
-interface SuperAdminBusinessRecord {
+interface ContractedOwnerRecord {
   id: string;
-  name: string;
-  currency: string;
-  logo?: string | null;
-  owner_id?: string | null;
-  owner_name: string;
-  owner_email?: string | null;
-  products_count: number;
-  total_stock: number;
-}
-
-interface SuperAdminOwnerMeta {
-  id: string;
+  email: string;
   first_name: string;
   last_name: string;
-  email: string;
-  tenant_config?: {
-    branding?: {
-      brand_name?: string;
-      primary_color?: string;
+  phone?: string | null;
+  is_active: boolean;
+  businesses_count: number;
+  staff_count: number;
+  products_count: number;
+  businesses: { id: string; name: string; currency: string }[];
+  tenant_config: {
+    branding: {
+      brand_name: string;
+      brand_subtitle?: string;
       logo_url?: string | null;
+      primary_color: string;
+      industry_type?: string;
+      business_label_plural?: string;
     };
+    enabled_modules: Record<string, boolean>;
+    max_businesses?: number | null;
+    max_staff?: number | null;
   };
-}
-
-interface OwnerGroup {
-  key: string;
-  ownerId: string | null;
-  ownerName: string;
-  ownerEmail?: string | null;
-  brandName?: string;
-  brandColor: string;
-  logoUrl?: string | null;
-  isSelf: boolean;
-  items: SuperAdminBusinessRecord[];
 }
 
 export default function BusinessSelect() {
   const [businesses, setBusinesses] = useState<BusinessResponse[]>([]);
-  const [saBusinesses, setSaBusinesses] = useState<SuperAdminBusinessRecord[]>([]);
-  const [saOwners, setSaOwners] = useState<SuperAdminOwnerMeta[]>([]);
-  const [filterOwnerId, setFilterOwnerId] = useState('');
+  const [owners, setOwners] = useState<ContractedOwnerRecord[]>([]);
+  const [selectedOwnerForBranches, setSelectedOwnerForBranches] = useState<ContractedOwnerRecord | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -101,114 +90,42 @@ export default function BusinessSelect() {
   const [showReportModal, setShowReportModal] = useState(false);
   const [showStaffModal, setShowStaffModal] = useState(false);
 
-  const fetchBusinesses = async () => {
+  const fetchData = async () => {
     try {
       if (isSuperAdmin) {
-        const [bizRes, ownersRes] = await Promise.all([
-          apiClient.get<SuperAdminBusinessRecord[]>('/superadmin/businesses'),
-          apiClient.get<SuperAdminOwnerMeta[]>('/superadmin/owners'),
-        ]);
-        setSaBusinesses(bizRes.data || []);
-        setSaOwners(ownersRes.data || []);
+        const res = await apiClient.get<ContractedOwnerRecord[]>('/superadmin/owners');
+        setOwners(res.data || []);
       } else {
         const response = await apiClient.get<BusinessResponse[]>('/businesses/');
         setBusinesses(response.data || []);
       }
     } catch {
-      toast.error('Error al cargar negocios');
+      toast.error(isSuperAdmin ? 'Error al cargar dueños contratados' : 'Error al cargar negocios');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchBusinesses();
+    fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSuperAdmin]);
 
-  const ownerMetaById = useMemo(() => {
-    const map = new Map<string, SuperAdminOwnerMeta>();
-    for (const o of saOwners) {
-      map.set(o.id, o);
-    }
-    return map;
-  }, [saOwners]);
-
-  const ownerFilterOptions = useMemo(() => {
-    const map = new Map<string, { value: string; label: string; sublabel?: string }>();
-    for (const o of saOwners) {
-      const fullName = `${o.first_name} ${o.last_name}`.trim() || o.email;
-      const brand = o.tenant_config?.branding?.brand_name;
-      map.set(o.id, {
-        value: o.id,
-        label: brand ? `${fullName} · ${brand}` : fullName,
-        sublabel: o.email,
-      });
-    }
-    for (const b of saBusinesses) {
-      const key = b.owner_id || '__unassigned__';
-      if (!map.has(key)) {
-        const isSelf = Boolean(b.owner_id && user?.id && b.owner_id === user.id);
-        map.set(key, {
-          value: key,
-          label: isSelf ? `${b.owner_name} (SuperAdmin)` : b.owner_name || 'Sin dueño asignado',
-          sublabel: b.owner_email || undefined,
-        });
-      }
-    }
-    return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label, 'es'));
-  }, [saOwners, saBusinesses, user?.id]);
-
-  const groupedSuperAdminBusinesses = useMemo<OwnerGroup[]>(() => {
-    if (!isSuperAdmin) return [];
+  const filteredOwners = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const filtered = saBusinesses.filter((b) => {
-      const ownerKey = b.owner_id || '__unassigned__';
-      if (filterOwnerId && ownerKey !== filterOwnerId) return false;
-      if (!q) return true;
-      const meta = b.owner_id ? ownerMetaById.get(b.owner_id) : undefined;
-      const brand = meta?.tenant_config?.branding?.brand_name || '';
+    if (!q) return owners;
+    return owners.filter((o) => {
+      const fullName = `${o.first_name} ${o.last_name}`.toLowerCase();
+      const brand = (o.tenant_config?.branding?.brand_name || '').toLowerCase();
+      const industry = (o.tenant_config?.branding?.industry_type || '').toLowerCase();
       return (
-        b.name.toLowerCase().includes(q) ||
-        (b.owner_name || '').toLowerCase().includes(q) ||
-        (b.owner_email || '').toLowerCase().includes(q) ||
-        brand.toLowerCase().includes(q)
+        fullName.includes(q) ||
+        o.email.toLowerCase().includes(q) ||
+        brand.includes(q) ||
+        industry.includes(q)
       );
     });
-
-    const groups = new Map<string, OwnerGroup>();
-    for (const b of filtered) {
-      const key = b.owner_id || '__unassigned__';
-      const existing = groups.get(key);
-      if (existing) {
-        existing.items.push(b);
-      } else {
-        const meta = b.owner_id ? ownerMetaById.get(b.owner_id) : undefined;
-        const isSelf = Boolean(b.owner_id && user?.id && b.owner_id === user.id);
-        groups.set(key, {
-          key,
-          ownerId: b.owner_id || null,
-          ownerName: isSelf ? `${b.owner_name} (Propio · SuperAdmin)` : b.owner_name || 'Sin dueño asignado',
-          ownerEmail: b.owner_email,
-          brandName: meta?.tenant_config?.branding?.brand_name,
-          brandColor: meta?.tenant_config?.branding?.primary_color || primaryColor,
-          logoUrl: meta?.tenant_config?.branding?.logo_url,
-          isSelf,
-          items: [b],
-        });
-      }
-    }
-
-    return Array.from(groups.values()).sort((a, b) => {
-      if (a.isSelf !== b.isSelf) return a.isSelf ? -1 : 1;
-      return a.ownerName.localeCompare(b.ownerName, 'es');
-    });
-  }, [isSuperAdmin, saBusinesses, filterOwnerId, searchQuery, ownerMetaById, primaryColor, user?.id]);
-
-  const totalDisplayedSaBusinesses = useMemo(
-    () => groupedSuperAdminBusinesses.reduce((acc, g) => acc + g.items.length, 0),
-    [groupedSuperAdminBusinesses]
-  );
+  }, [owners, searchQuery]);
 
   const handleDelete = async () => {
     if (!deletingBusiness) return;
@@ -217,7 +134,7 @@ export default function BusinessSelect() {
       toast.success('Negocio eliminado');
       setShowDeleteModal(false);
       setDeletingBusiness(null);
-      fetchBusinesses();
+      fetchData();
     } catch {
       toast.error('Error al eliminar negocio (solo el dueño puede)');
     }
@@ -231,7 +148,7 @@ export default function BusinessSelect() {
       toast.success('Negocio actualizado');
       setShowEditModal(false);
       setEditingBusiness(null);
-      fetchBusinesses();
+      fetchData();
     } catch {
       toast.error('Error al actualizar negocio (solo el dueño puede)');
     }
@@ -245,7 +162,7 @@ export default function BusinessSelect() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
-        Cargando sedes y permisos...
+        {isSuperAdmin ? 'Cargando clientes y administradores contratados...' : 'Cargando sedes y permisos...'}
       </div>
     );
   }
@@ -270,17 +187,15 @@ export default function BusinessSelect() {
               <div className="text-[11px] font-mono-num uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
                 {branding?.brand_name || '360PARTES'} ·{' '}
                 {isSuperAdmin
-                  ? `${saBusinesses.length} ${bizPlural.toUpperCase()} · ${ownerFilterOptions.length} ${
-                      ownerFilterOptions.length === 1 ? 'DUEÑO' : 'DUEÑOS'
-                    }`
+                  ? `${owners.length} ${owners.length === 1 ? 'DUEÑO CONTRATADO' : 'DUEÑOS CONTRATADOS'}`
                   : `${businesses.length} ${bizPlural.toUpperCase()}`}
               </div>
               <h1 className="text-2xl font-semibold tracking-tight truncate">
-                {isSuperAdmin ? `Directorio de ${bizPlural}` : `Mis ${bizPlural}`}
+                {isSuperAdmin ? 'Dueños y Clientes Contratados' : `Mis ${bizPlural}`}
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {isSuperAdmin
-                  ? 'Vista global agrupada por dueño (tenant). Selecciona una sede para administrarla como SuperAdmin.'
+                  ? 'Administradores propietarios que tienen contratada la plataforma. Abre cualquiera para inspeccionar sus sedes o configurar su plan.'
                   : `Selecciona el ${bizSingular.toLowerCase()} que deseas operar o gestiona tu entorno global.`}
               </p>
             </div>
@@ -300,12 +215,13 @@ export default function BusinessSelect() {
                 <Search size={15} /> Disponibilidad Global
               </button>
             )}
-            {!user?.is_employee && hasModule('staff') && hasPermission('staff', 'view') && (
+            {!user?.is_employee && !isSuperAdmin && hasModule('staff') && hasPermission('staff', 'view') && (
               <button onClick={() => setShowStaffModal(true)} className="btn-secondary text-xs px-3.5 py-2">
                 <Users size={15} /> Encargados
               </button>
             )}
             {!user?.is_employee &&
+              !isSuperAdmin &&
               hasModule('consolidated_report') &&
               hasPermission('reports', 'view_consolidated') && (
                 <button onClick={() => setShowReportModal(true)} className="btn-secondary text-xs px-3.5 py-2">
@@ -317,208 +233,179 @@ export default function BusinessSelect() {
           </div>
         </div>
 
-        {/* Barra de filtros por Dueño / Búsqueda (solo SuperAdmin) */}
-        {isSuperAdmin && (
-          <div className="floating-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="relative flex-1">
-              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar negocio, dueño, correo o marca..."
-                className="input-field pl-9 pr-8 py-2"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                  title="Limpiar búsqueda"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="min-w-[250px]">
-                <SearchableSelect
-                  value={filterOwnerId}
-                  onChange={setFilterOwnerId}
-                  placeholder="Todos los dueños"
-                  emptyLabel="Todos los dueños"
-                  searchPlaceholder="Filtrar por dueño..."
-                  options={ownerFilterOptions}
-                />
-              </div>
-
-              {(filterOwnerId || searchQuery) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilterOwnerId('');
-                    setSearchQuery('');
-                  }}
-                  className="btn-secondary text-xs px-3 py-2"
-                >
-                  Limpiar
-                </button>
-              )}
-
-              <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400 px-1">
-                {totalDisplayedSaBusinesses} {totalDisplayedSaBusinesses === 1 ? 'sede' : 'sedes'}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* VISTA SUPERADMIN: NEGOCIOS AGRUPADOS POR DUEÑO (TENANT) */}
+        {/* VISTA SUPERADMIN: TARJETAS DE DUEÑOS / ADMINS CONTRATADOS */}
         {isSuperAdmin ? (
-          groupedSuperAdminBusinesses.length === 0 ? (
-            <div className="floating-card p-12 text-center space-y-2">
-              <Building2 size={28} className="mx-auto text-slate-400" />
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                No se encontraron negocios con los filtros seleccionados
-              </p>
-              <p className="text-xs text-slate-500">
-                Ajusta el dueño o término de búsqueda, o administra dueños desde la Consola SuperAdmin.
-              </p>
+          <div className="space-y-5">
+            {/* Buscador de dueños */}
+            <div className="floating-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="relative flex-1">
+                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Buscar dueño, marca, industria o correo..."
+                  className="input-field pl-9 pr-8 py-2"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    title="Limpiar"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-2.5">
+                <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400">
+                  {filteredOwners.length} {filteredOwners.length === 1 ? 'cliente' : 'clientes'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => navigate('/superadmin', { state: { openTab: 'OWNERS' } })}
+                  className="btn-primary text-xs px-3.5 py-2"
+                >
+                  <Plus size={14} /> Gestionar Dueños
+                </button>
+              </div>
             </div>
-          ) : (
-            <div className="space-y-6">
-              {groupedSuperAdminBusinesses.map((group) => (
-                <section key={group.key} className="space-y-3">
-                  {/* Cabecera del Dueño / Tenant */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 px-1 pb-2 border-b border-slate-200/70 dark:border-white/[0.08]">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className="w-9 h-9 rounded-xl text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden"
-                        style={{ backgroundColor: group.brandColor }}
-                      >
-                        {group.logoUrl ? (
-                          <img src={group.logoUrl} alt={group.ownerName} className="w-full h-full object-cover" />
-                        ) : (
-                          (group.brandName || group.ownerName).slice(0, 2).toUpperCase()
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white truncate">
-                            {group.ownerName}
-                          </h2>
-                          {group.brandName && (
-                            <span
-                              className="erp-badge text-[10px] border"
-                              style={{
-                                backgroundColor: `color-mix(in srgb, ${group.brandColor} 16%, transparent)`,
-                                borderColor: `color-mix(in srgb, ${group.brandColor} 38%, transparent)`,
-                                color: `color-mix(in srgb, ${group.brandColor} 60%, currentColor)`,
-                              }}
-                            >
-                              {group.brandName}
-                            </span>
-                          )}
-                          <span className="erp-badge bg-slate-200/70 dark:bg-white/[0.08] text-slate-600 dark:text-slate-300 text-[10px]">
-                            {group.items.length} {group.items.length === 1 ? bizSingular.toLowerCase() : bizPlural.toLowerCase()}
-                          </span>
-                        </div>
-                        {group.ownerEmail && (
-                          <div className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400 truncate">
-                            {group.ownerEmail}
+
+            {filteredOwners.length === 0 ? (
+              <div className="floating-card p-12 text-center space-y-2">
+                <Building2 size={28} className="mx-auto text-slate-400" />
+                <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                  No se encontraron dueños contratados
+                </p>
+                <p className="text-xs text-slate-500">
+                  Registra nuevos clientes administradores desde la Consola SuperAdmin.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredOwners.map((owner) => {
+                  const ownerBrand = owner.tenant_config?.branding;
+                  const ownerColor = ownerBrand?.primary_color || primaryColor;
+                  const activeMods = Object.values(owner.tenant_config?.enabled_modules || {}).filter(Boolean).length;
+                  const fullName = `${owner.first_name} ${owner.last_name}`.trim() || owner.email;
+
+                  return (
+                    <div
+                      key={owner.id}
+                      onClick={() => setSelectedOwnerForBranches(owner)}
+                      className="floating-card p-5 cursor-pointer group flex flex-col justify-between gap-4 min-h-[210px]"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0">
+                          <div
+                            className="w-11 h-11 rounded-xl text-white flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden"
+                            style={{ backgroundColor: ownerColor }}
+                          >
+                            {ownerBrand?.logo_url ? (
+                              <img
+                                src={ownerBrand.logo_url}
+                                alt={ownerBrand.brand_name}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              (ownerBrand?.brand_name || fullName).slice(0, 2).toUpperCase()
+                            )}
                           </div>
-                        )}
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <h2 className="text-base font-semibold text-slate-900 dark:text-white truncate">
+                                {fullName}
+                              </h2>
+                              {owner.is_active ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+                                  <CheckCircle2 size={10} /> Activo
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-700 dark:text-rose-400">
+                                  <Ban size={10} /> Suspendido
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                              {owner.email}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                              <span className="erp-badge bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 text-[10px]">
+                                {ownerBrand?.brand_name || 'Sin marca'}
+                              </span>
+                              {ownerBrand?.industry_type && (
+                                <span
+                                  className="erp-badge text-[10px]"
+                                  style={{
+                                    backgroundColor: `color-mix(in srgb, ${ownerColor} 18%, transparent)`,
+                                    color: `color-mix(in srgb, ${ownerColor} 65%, currentColor)`,
+                                  }}
+                                >
+                                  {ownerBrand.industry_type}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate('/superadmin');
+                          }}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition shrink-0 cursor-pointer"
+                          title="Configurar cliente en Consola SuperAdmin"
+                        >
+                          <Settings2 size={15} />
+                        </button>
+                      </div>
+
+                      {/* Métricas del dueño contratado */}
+                      <div className="grid grid-cols-4 gap-2 text-center">
+                        <div className="p-2 rounded-xl bg-slate-100/70 dark:bg-white/[0.04]">
+                          <div className="text-sm font-bold font-mono-num text-slate-900 dark:text-white">
+                            {owner.businesses_count}
+                            {owner.tenant_config?.max_businesses ? `/${owner.tenant_config.max_businesses}` : ''}
+                          </div>
+                          <div className="text-[9.5px] uppercase tracking-wider text-slate-500">Sedes</div>
+                        </div>
+                        <div className="p-2 rounded-xl bg-slate-100/70 dark:bg-white/[0.04]">
+                          <div className="text-sm font-bold font-mono-num text-slate-900 dark:text-white">
+                            {owner.staff_count}
+                          </div>
+                          <div className="text-[9.5px] uppercase tracking-wider text-slate-500">Staff</div>
+                        </div>
+                        <div className="p-2 rounded-xl bg-slate-100/70 dark:bg-white/[0.04]">
+                          <div className="text-sm font-bold font-mono-num text-slate-900 dark:text-white">
+                            {owner.products_count}
+                          </div>
+                          <div className="text-[9.5px] uppercase tracking-wider text-slate-500">Ítems</div>
+                        </div>
+                        <div className="p-2 rounded-xl bg-slate-100/70 dark:bg-white/[0.04]">
+                          <div className="text-sm font-bold font-mono-num text-slate-900 dark:text-white">
+                            {activeMods}
+                          </div>
+                          <div className="text-[9.5px] uppercase tracking-wider text-slate-500">Módulos</div>
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.08] flex items-center justify-between text-xs font-medium">
+                        <span className="text-slate-600 dark:text-slate-300 group-hover:text-[var(--brand-primary)] transition">
+                          Ver sedes del cliente ({owner.businesses.length})
+                        </span>
+                        <ArrowUpRight
+                          size={15}
+                          className="text-slate-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
+                        />
                       </div>
                     </div>
-                  </div>
-
-                  {/* Grilla de negocios pertenecientes a este dueño */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {group.items.map((b) => (
-                      <div
-                        key={b.id}
-                        onClick={() =>
-                          handleSelect({
-                            id: b.id,
-                            name: b.name,
-                            currency: b.currency,
-                            logo: b.logo || undefined,
-                          })
-                        }
-                        className="floating-card p-5 cursor-pointer group flex flex-col justify-between min-h-[154px] relative"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div
-                            className="w-10 h-10 rounded-lg flex items-center justify-center text-white shrink-0"
-                            style={{ backgroundColor: group.brandColor }}
-                          >
-                            <Store size={19} />
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setEditingBusiness({
-                                  id: b.id,
-                                  name: b.name,
-                                  currency: b.currency,
-                                  logo: b.logo || undefined,
-                                });
-                                setShowEditModal(true);
-                              }}
-                              className="p-1.5 rounded text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition"
-                              title="Editar"
-                            >
-                              <Edit2 size={14} />
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setDeletingBusiness({
-                                  id: b.id,
-                                  name: b.name,
-                                  currency: b.currency,
-                                  logo: b.logo || undefined,
-                                });
-                                setShowDeleteModal(true);
-                              }}
-                              className="p-1.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
-                              title="Eliminar"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="mt-4 flex items-end justify-between gap-2">
-                          <div className="min-w-0 space-y-1.5">
-                            <h3 className="text-base font-semibold truncate">{b.name}</h3>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="erp-badge bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 text-[10px]">
-                                {group.isSelf ? 'Propio · SuperAdmin' : `Dueño: ${b.owner_name}`}
-                              </span>
-                              <span className="font-mono-num text-[11px] text-slate-400">{b.currency}</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
-                              <span className="inline-flex items-center gap-1">
-                                <Package size={11} /> {b.products_count} ítems
-                              </span>
-                              <span>·</span>
-                              <span>{Number(b.total_stock || 0).toLocaleString('es-CO')} uds</span>
-                            </div>
-                          </div>
-                          <ArrowUpRight
-                            size={18}
-                            className="text-slate-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0"
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              ))}
-            </div>
-          )
+                  );
+                })}
+              </div>
+            )}
+          </div>
         ) : (
           /* VISTA PROPIETARIO / ENCARGADO: SUS NEGOCIOS ASOCIADOS */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -595,6 +482,83 @@ export default function BusinessSelect() {
           </div>
         )}
       </div>
+
+      {/* Drawer SuperAdmin: Sedes del dueño seleccionado */}
+      <SideDrawer
+        open={Boolean(selectedOwnerForBranches)}
+        onClose={() => setSelectedOwnerForBranches(null)}
+        title={
+          selectedOwnerForBranches
+            ? `Sedes de ${`${selectedOwnerForBranches.first_name} ${selectedOwnerForBranches.last_name}`.trim()}`
+            : 'Sedes del cliente'
+        }
+        subtitle={
+          selectedOwnerForBranches
+            ? `${selectedOwnerForBranches.tenant_config?.branding?.brand_name || ''} · ${selectedOwnerForBranches.email}`
+            : undefined
+        }
+        size="md"
+        footer={
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedOwnerForBranches(null)}
+              className="btn-secondary text-xs"
+            >
+              Cerrar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedOwnerForBranches(null);
+                navigate('/superadmin');
+              }}
+              className="btn-primary text-xs"
+            >
+              <Settings2 size={14} /> Configurar en Consola SuperAdmin
+            </button>
+          </div>
+        }
+      >
+        {selectedOwnerForBranches && (
+          <div className="space-y-3">
+            {selectedOwnerForBranches.businesses.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-500">
+                Este dueño aún no tiene sedes registradas.
+              </div>
+            ) : (
+              selectedOwnerForBranches.businesses.map((b) => (
+                <div
+                  key={b.id}
+                  onClick={() => handleSelect({ id: b.id, name: b.name, currency: b.currency })}
+                  className="floating-card p-3.5 flex items-center justify-between gap-3 cursor-pointer group"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className="w-9 h-9 rounded-lg text-white flex items-center justify-center shrink-0"
+                      style={{
+                        backgroundColor:
+                          selectedOwnerForBranches.tenant_config?.branding?.primary_color || primaryColor,
+                      }}
+                    >
+                      <Store size={16} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                        {b.name}
+                      </div>
+                      <div className="text-[11px] font-mono-num text-slate-500">{b.currency}</div>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 group-hover:text-[var(--brand-primary)] transition shrink-0">
+                    Entrar <ArrowUpRight size={14} />
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </SideDrawer>
 
       <SideDrawer
         open={showEditModal && !!editingBusiness}
@@ -682,18 +646,6 @@ export default function BusinessSelect() {
         isOpen={showReportModal}
         onClose={() => setShowReportModal(false)}
         onSelectBusiness={(businessId) => {
-          if (isSuperAdmin) {
-            const match = saBusinesses.find((b) => b.id === businessId);
-            if (match) {
-              handleSelect({
-                id: match.id,
-                name: match.name,
-                currency: match.currency,
-                logo: match.logo || undefined,
-              });
-            }
-            return;
-          }
           const match = businesses.find((b) => b.business.id === businessId);
           if (match) handleSelect(match.business);
         }}
