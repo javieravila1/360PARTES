@@ -17,6 +17,12 @@ type LoginForm = z.infer<typeof loginSchema>;
 
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
+  const [publicBrand, setPublicBrand] = useState<{
+    brand_name?: string;
+    brand_subtitle?: string;
+    logo_url?: string | null;
+    primary_color?: string;
+  } | null>(null);
   const [darkMode, setDarkMode] = useState(() => {
     const saved = localStorage.getItem('theme');
     if (saved === 'dark') return true;
@@ -29,6 +35,19 @@ export default function Login() {
   const navigate = useNavigate();
   const setAuthenticated = useAuthStore((state) => state.setAuthenticated);
   const fetchMe = useAuthStore((state) => state.fetchMe);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const slug = params.get('org') || params.get('tenant');
+    if (slug) {
+      apiClient
+        .get(`/settings/public/branding?slug=${encodeURIComponent(slug)}`)
+        .then((res) => {
+          if (res.data?.branding) setPublicBrand(res.data.branding);
+        })
+        .catch(() => {});
+    }
+  }, []);
 
   useEffect(() => {
     if (darkMode) {
@@ -93,15 +112,26 @@ export default function Login() {
 
         {/* Marca superior */}
         <div className="relative z-10 flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-md bg-[#0F4C81] border border-white/15 flex items-center justify-center font-mono-num font-semibold text-sm text-white tracking-tight">
-            360
-          </div>
+          {publicBrand?.logo_url ? (
+            <img
+              src={publicBrand.logo_url}
+              alt={publicBrand.brand_name || 'Logo'}
+              className="w-10 h-10 rounded-md object-contain bg-white p-1 border border-white/15"
+            />
+          ) : (
+            <div
+              className="w-10 h-10 rounded-md border border-white/15 flex items-center justify-center font-mono-num font-semibold text-sm text-white tracking-tight"
+              style={{ backgroundColor: publicBrand?.primary_color || '#0F4C81' }}
+            >
+              {(publicBrand?.brand_name || '360').slice(0, 3).toUpperCase()}
+            </div>
+          )}
           <div>
             <div className="text-base font-semibold tracking-tight text-white leading-none">
-              360PARTES
+              {publicBrand?.brand_name || '360PARTES'}
             </div>
             <div className="text-[11px] text-slate-400 font-mono-num tracking-[0.14em] uppercase mt-1">
-              Sistema de Gestión Comercial
+              {publicBrand?.brand_subtitle || 'Sistema de Gestión Comercial'}
             </div>
           </div>
         </div>

@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import apiClient from '../api/client';
 import { useBusinessStore } from './businessStore';
+import { useThemeStore, type PersonalVisualPrefs } from './themeStore';
+import type { OperationalSettings } from '../utils/formatting';
 
 export interface TenantBranding {
   brand_name: string;
@@ -37,9 +39,16 @@ export interface AISubscription {
 }
 
 export interface TenantConfig {
+  slug?: string | null;
+  plan_id?: string | null;
+  plan_status?: string | null;
+  plan_expires_at?: string | null;
+  plan_grace_days?: number | null;
+  has_custom_ai_key?: boolean;
   branding: TenantBranding;
   enabled_modules: Record<string, boolean>;
   permissions_matrix: Record<string, Record<string, boolean>>;
+  settings?: OperationalSettings;
   max_businesses?: number | null;
   max_staff?: number | null;
   ai_subscription?: AISubscription;
@@ -60,6 +69,7 @@ export interface AuthUser {
   can_manage_businesses: boolean;
   roles: string[];
   businesses_count: number;
+  ui_preferences?: PersonalVisualPrefs | null;
   tenant_config?: TenantConfig;
 }
 
@@ -103,6 +113,9 @@ export const useAuthStore = create<AuthState>()(
         try {
           const { data } = await apiClient.get<AuthUser>('/auth/me');
           set({ user: data, isAuthenticated: true, userLoaded: true });
+          if (data?.id && data?.ui_preferences) {
+            useThemeStore.getState().hydrateFromServer(data.id, data.ui_preferences);
+          }
           return data;
         } catch (e: any) {
           if (e?.response?.status === 401) {

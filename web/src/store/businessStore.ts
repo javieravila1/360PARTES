@@ -6,6 +6,11 @@ interface Business {
   name: string;
   logo?: string;
   currency: string;
+  address?: string | null;
+  phone?: string | null;
+  tax_id?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 interface BusinessState {

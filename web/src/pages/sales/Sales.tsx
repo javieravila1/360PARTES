@@ -1,8 +1,10 @@
 
 import { useState, useEffect } from 'react';
 import apiClient from '../../api/client';
-import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, Banknote, Landmark, User, Calendar, History, Receipt, Printer, AlertTriangle, CheckCircle2, Tag, FolderTree } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, Banknote, Landmark, User, Calendar, History, Receipt, Printer, AlertTriangle, CheckCircle2, Tag, FolderTree, Link2, FileText } from 'lucide-react';
 import { useBusinessStore } from '../../store/businessStore';
+import { useAuthStore } from '../../store/authStore';
+import { buildReceiptHtml, formatMoney } from '../../utils/formatting';
 import { toast } from 'react-toastify';
 import { ExcelActions } from '../../components/ExcelActions';
 import { SideDrawer } from '../../components/SideDrawer';
@@ -35,6 +37,12 @@ interface CartItem extends Product {
 export default function Sales() {
   const [activeTab, setActiveTab] = useState<'POS' | 'HISTORY'>('POS');
   const currentBusiness = useBusinessStore((state) => state.currentBusiness);
+  const authUser = useAuthStore((state) => state.user);
+  const hasModule = useAuthStore((state) => state.hasModule);
+  const opSettings = authUser?.tenant_config?.settings;
+  const branding = authUser?.tenant_config?.branding;
+  const [discountAmount, setDiscountAmount] = useState<number>(0);
+  const [creatingLink, setCreatingLink] = useState(false);
 
   // POS States
   const [products, setProducts] = useState<Product[]>([]);
@@ -243,83 +251,96 @@ export default function Sales() {
   };
 
   const subtotal = cart.reduce((acc, item) => acc + (item.selling_price * item.cart_quantity), 0);
-  const total = subtotal;
+  const netAfterDiscount = Math.max(0, subtotal - Math.max(0, discountAmount || 0));
+  const taxEnabled = Boolean(opSettings?.tax?.enabled);
+  const taxRate = Number(opSettings?.tax?.default_rate ?? 19) / 100;
+  const pricesIncludeTax = opSettings?.tax?.prices_include_tax !== false;
+  const taxAmount = taxEnabled
+    ? pricesIncludeTax
+      ? Math.round((netAfterDiscount - netAfterDiscount / (1 + taxRate)) * 100) / 100
+      : Math.round(netAfterDiscount * taxRate * 100) / 100
+    : 0;
+  const total = taxEnabled && !pricesIncludeTax ? Math.round((netAfterDiscount + taxAmount) * 100) / 100 : netAfterDiscount;
 
   const printReceipt = (sale: any) => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
 
     const saleDateStr = sale.sale_date || sale.created_at || new Date().toISOString();
-    const date = new Date(saleDateStr).toLocaleString();
-    const bName = currentBusiness?.name || 'Mi Negocio';
-    const bId = currentBusiness?.id?.substring(0, 8) || '';
-    
-    let itemsHtml = '';
-    sale.details?.forEach((d: any) => {
-      itemsHtml += `
-        <div style="display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 12px;">
-          <span>${d.quantity}x ${d.product_name || 'Producto'}</span>
-          <span>$${(d.quantity * d.unit_price).toLocaleString()}</span>
-        </div>
-      `;
+    const date = new Date(saleDateStr).toLocaleString(opSettings?.localization?.locale || 'es-CO');
+    const html = buildReceiptHtml({
+      invoiceNumber: sale.invoice_number || `#${sale.id?.substring(0, 8).toUpperCase() || 'N/A'}`,
+      dateStr: date,
+      paymentMethod: sale.payment_method || 'EFECTIVO',
+      subtotal: Number(sale.subtotal ?? sale.total ?? 0),
+      discount: Number(sale.discount ?? 0),
+      tax: Number(sale.tax ?? 0),
+      total: Number(sale.total ?? 0),
+      items: (sale.details || []).map((d: any) => ({
+        name: d.product_name || 'Producto',
+        quantity: Number(d.quantity || 1),
+        unit_price: Number(d.unit_price || 0),
+        total: Number(d.quantity || 1) * Number(d.unit_price || 0),
+      })),
+      customerName: sale.customer_name || 'Consumidor Final',
+      businessName: currentBusiness?.name || branding?.brand_name || 'Mi Negocio',
+      businessTaxId: currentBusiness?.tax_id,
+      businessAddress: currentBusiness?.address,
+      businessPhone: currentBusiness?.phone,
+      brandName: branding?.brand_name,
+      logoUrl: branding?.logo_url,
+      settings: opSettings,
     });
 
-    // Try to find customer name from customers list if we just created it, else it should come from API if modified
-    let customerName = sale.customer_name || 'Consumidor Final';
-
-    const html = `
-      <html>
-        <head>
-          <title>Recibo ${sale.id?.substring(0,8) || 'Venta'}</title>
-          <style>
-            body { font-family: monospace; width: 300px; margin: 0 auto; padding: 20px; color: #000; }
-            .text-center { text-align: center; }
-            .font-bold { font-weight: bold; }
-            .text-xl { font-size: 20px; }
-            .border-b { border-bottom: 1px dashed #000; margin-bottom: 10px; padding-bottom: 10px; }
-            .flex-between { display: flex; justify-content: space-between; }
-            .mt-2 { margin-top: 10px; }
-          </style>
-        </head>
-        <body>
-          <div class="text-center border-b">
-            <div class="font-bold text-xl">${bName}</div>
-            <div style="font-size: 12px; margin-top: 5px;">ID: ${bId}</div>
-            <div style="font-size: 12px;">Fecha: ${date}</div>
-          </div>
-          
-          <div class="border-b" style="font-size: 12px;">
-            <div>Cliente: ${customerName}</div>
-            <div>Método: ${sale.payment_method || 'EFECTIVO'}</div>
-            <div>Ticket: #${sale.id?.substring(0,8).toUpperCase() || 'N/A'}</div>
-          </div>
-
-          <div class="border-b">
-            <div class="font-bold flex-between" style="font-size: 12px; margin-bottom: 5px;">
-              <span>CANT DESCRIPCIÓN</span>
-              <span>TOTAL</span>
-            </div>
-            ${itemsHtml}
-          </div>
-
-          <div class="flex-between font-bold" style="font-size: 16px;">
-            <span>TOTAL:</span>
-            <span>$${Number(sale.total).toLocaleString()}</span>
-          </div>
-          
-          <div class="text-center mt-2" style="font-size: 12px; margin-top: 20px;">
-            ¡Gracias por su preferencia!
-          </div>
-
-          <script>
-            window.onload = function() { window.print(); window.close(); }
-          </script>
-        </body>
-      </html>
-    `;
-
-    printWindow.document.write(html);
+    printWindow.document.write(
+      html.replace('</body>', '<script>window.onload = function() { window.print(); window.close(); }</script></body>')
+    );
     printWindow.document.close();
+  };
+
+  const handleGeneratePaymentLink = async () => {
+    if (cart.length === 0) {
+      toast.warning('Agrega productos al carrito para generar un link de pago.');
+      return;
+    }
+    setCreatingLink(true);
+    try {
+      const cust = customers.find((c) => c.id === selectedCustomerId);
+      const { data } = await apiClient.post('/payments/links', {
+        link_type: 'SALE_CART',
+        title: `Pedido ${currentBusiness?.name || ''} (${cart.length} ítem${cart.length > 1 ? 's' : ''})`,
+        customer_id: selectedCustomerId || null,
+        payer_name: cust?.name || undefined,
+        payer_email: cust?.email || undefined,
+        payer_phone: cust?.phone || undefined,
+        discount: Math.max(0, discountAmount || 0),
+        items: cart.map((it) => ({
+          product_id: it.id,
+          name: it.name,
+          quantity: it.cart_quantity,
+          unit_price: it.selling_price,
+        })),
+        base_public_url: window.location.origin,
+      });
+      const url = `${window.location.origin}/pay/${data.code}`;
+      navigator.clipboard?.writeText(url);
+      toast.success(`Link de pago ${data.code} creado y copiado: ${url}`);
+      setCart([]);
+      setDiscountAmount(0);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'No se pudo generar el link de pago.');
+    } finally {
+      setCreatingLink(false);
+    }
+  };
+
+  const handleEmitFiscal = async (saleId: string) => {
+    try {
+      const { data } = await apiClient.post(`/fiscal/documents/emit-sale/${saleId}`);
+      toast.success(`Factura electrónica ${data.full_number} emitida (${data.status}).`);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Configura DIAN Directo o Factus primero en Facturación Electrónica.');
+    }
   };
 
   const onCobrarClick = () => {
@@ -338,6 +359,8 @@ export default function Sales() {
       customer_id: selectedCustomerId || null,
       sale_date: saleDate,
       subtotal,
+      discount: Math.max(0, discountAmount || 0),
+      tax: taxAmount,
       total,
       payment_method: paymentMethod,
       payment_status: 'PAID',
@@ -354,11 +377,12 @@ export default function Sales() {
       await apiClient.post('/sales/', saleData);
       toast.success('Venta registrada con éxito');
       setCart([]);
+      setDiscountAmount(0);
       setSelectedCustomerId('');
       setShowConfirmSaleModal(false);
       fetchData();
-    } catch (error) {
-      toast.error('Error al procesar la venta');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.detail || 'Error al procesar la venta');
     } finally {
       setIsSubmitting(false);
     }
@@ -610,6 +634,30 @@ export default function Sales() {
                 </button>
               </div>
 
+              {/* Descuento e Impuesto */}
+              <div className="mb-3 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500">Descuento:</span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={discountAmount || ''}
+                    onChange={(e) => setDiscountAmount(Math.max(0, Number(e.target.value) || 0))}
+                    placeholder="0"
+                    className="w-28 text-right px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  />
+                </div>
+                {taxEnabled && (
+                  <div className="flex items-center justify-between text-slate-500">
+                    <span>
+                      {opSettings?.tax?.name || 'IVA'} ({opSettings?.tax?.default_rate ?? 19}%
+                      {pricesIncludeTax ? ' incl.' : ''}):
+                    </span>
+                    <span className="font-semibold">{formatMoney(taxAmount, opSettings)}</span>
+                  </div>
+                )}
+              </div>
+
               <button
                 onClick={onCobrarClick}
                 disabled={cart.length === 0 || isSubmitting}
@@ -617,6 +665,17 @@ export default function Sales() {
               >
                 {isSubmitting ? 'Procesando...' : 'COBRAR'}
               </button>
+
+              {hasModule('online_payments') && (
+                <button
+                  type="button"
+                  onClick={handleGeneratePaymentLink}
+                  disabled={cart.length === 0 || creatingLink}
+                  className="mt-2 w-full py-2.5 rounded-xl border border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-sky-500/20 transition disabled:opacity-50"
+                >
+                  <Link2 size={15} /> {creatingLink ? 'Generando...' : 'Generar Link / QR de Pago Online'}
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -715,6 +774,15 @@ export default function Sales() {
                       <td className="px-6 py-4 font-black text-emerald-600 dark:text-emerald-400">${sale.total.toLocaleString()}</td>
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          {hasModule('electronic_invoicing') && (
+                            <button
+                              onClick={() => handleEmitFiscal(sale.id)}
+                              title="Emitir Factura Electrónica (DIAN / Factus)"
+                              className="bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 p-2 rounded-lg transition"
+                            >
+                              <FileText size={16} />
+                            </button>
+                          )}
                           <button 
                             onClick={() => printReceipt(sale)} 
                             className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 p-2 rounded-lg transition"

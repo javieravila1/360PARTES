@@ -7,7 +7,9 @@ import SuperAdminAuditTab from '../../components/SuperAdminAuditTab';
 import { SideDrawer } from '../../components/SideDrawer';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import ThemeCustomizerPopover from '../../components/ThemeCustomizerPopover';
+import NotificationBell from '../../components/NotificationBell';
 import UserProfileMenu from '../../components/UserProfileMenu';
+import { SuperAdminPlansPanel, SuperAdminGeoPanel } from './SuperAdminPlatformExtras';
 import {
   SidebarBrandHeader,
   SidebarBusinessAvatar,
@@ -48,6 +50,8 @@ import {
   Sliders,
   ShieldCheck,
   MoreHorizontal,
+  Crown,
+  Globe,
 } from 'lucide-react';
 
 interface ModuleMeta {
@@ -134,7 +138,7 @@ export default function SuperAdmin() {
   const { user } = useAuthStore();
   const setCurrentBusiness = useBusinessStore((s) => s.setCurrentBusiness);
 
-  const [activeTab, setActiveTab] = useState<'HOME' | 'OWNERS' | 'BUSINESSES' | 'AUDIT' | 'AI'>('HOME');
+  const [activeTab, setActiveTab] = useState<'HOME' | 'OWNERS' | 'BUSINESSES' | 'AUDIT' | 'AI' | 'PLANS' | 'GEO'>('HOME');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moduleSearch, setModuleSearch] = useState('');
@@ -668,6 +672,8 @@ export default function SuperAdmin() {
     BUSINESSES: 'Negocios y Sedes',
     AUDIT: 'Auditoría y Trazabilidad',
     AI: 'Copiloto IA (Groq)',
+    PLANS: 'Planes SaaS',
+    GEO: 'Países y Georreferenciación',
   };
 
   const adminNavItems = [
@@ -708,6 +714,24 @@ export default function SuperAdmin() {
       badge: aiSettings?.configured ? 'ON' : undefined,
       onClick: () => {
         setActiveTab('AI');
+        setMobileMenuOpen(false);
+      },
+    },
+    {
+      key: 'PLANS' as const,
+      label: 'Planes SaaS',
+      icon: Crown,
+      onClick: () => {
+        setActiveTab('PLANS');
+        setMobileMenuOpen(false);
+      },
+    },
+    {
+      key: 'GEO' as const,
+      label: 'Países y Geo',
+      icon: Globe,
+      onClick: () => {
+        setActiveTab('GEO');
         setMobileMenuOpen(false);
       },
     },
@@ -830,7 +854,9 @@ export default function SuperAdmin() {
                 activeTab === 'OWNERS' ||
                 activeTab === 'BUSINESSES' ||
                 activeTab === 'AUDIT' ||
-                activeTab === 'AI'
+                activeTab === 'AI' ||
+                activeTab === 'PLANS' ||
+                activeTab === 'GEO'
               }
               expanded={expanded}
               primaryColor={primaryColor}
@@ -1000,6 +1026,7 @@ export default function SuperAdmin() {
               <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
             </button>
 
+            <NotificationBell />
             <ThemeCustomizerPopover />
 
             <button
@@ -1546,8 +1573,12 @@ export default function SuperAdmin() {
                   </div>
                 )}
 
-                {/* CONTENIDO TAB DUEÑOS / NEGOCIOS / AUDITORIA / GROQ AI */}
-                {activeTab === 'AUDIT' ? (
+                {/* CONTENIDO TAB DUEÑOS / NEGOCIOS / AUDITORIA / GROQ AI / PLANES / GEO */}
+                {activeTab === 'PLANS' ? (
+                  <SuperAdminPlansPanel owners={owners} />
+                ) : activeTab === 'GEO' ? (
+                  <SuperAdminGeoPanel />
+                ) : activeTab === 'AUDIT' ? (
                   <SuperAdminAuditTab owners={owners} businesses={allBusinesses} />
                 ) : activeTab === 'AI' ? (
           <div className="floating-container p-6 max-w-2xl space-y-5">

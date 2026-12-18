@@ -1,0 +1,1216 @@
+import { useEffect, useState } from 'react';
+import {
+  Globe,
+  Receipt,
+  PackageCheck,
+  ListChecks,
+  Sliders,
+  ShieldCheck,
+  BellRing,
+  Sparkles,
+  MapPin,
+  Save,
+  Plus,
+  Trash2,
+  Hash,
+  Eye,
+} from 'lucide-react';
+import { toast } from 'react-toastify';
+import apiClient from '../../api/client';
+import { useAuthStore } from '../../store/authStore';
+import { useBusinessStore } from '../../store/businessStore';
+import {
+  buildReceiptHtml,
+  type CustomFieldDef,
+  type OperationalSettings,
+} from '../../utils/formatting';
+import BranchMapPicker from '../../components/BranchMapPicker';
+
+type SubTab =
+  | 'localization'
+  | 'receipt'
+  | 'sequences'
+  | 'catalogs'
+  | 'rules'
+  | 'custom_fields'
+  | 'roles'
+  | 'ai_notif'
+  | 'branch_geo';
+
+interface CountryOption {
+  iso2: string;
+  name: string;
+  default_currency: string;
+  currency_symbol: string;
+  default_locale: string;
+  default_timezone: string;
+  default_tax_name: string;
+  default_tax_rate: number;
+}
+
+interface SequenceItem {
+  id?: string;
+  doc_type: string;
+  prefix: string;
+  current_number: number;
+  range_from?: number | null;
+  range_to?: number | null;
+  padding: number;
+  resolution_number?: string | null;
+  is_active: boolean;
+}
+
+interface RoleTemplate {
+  id: string;
+  name: string;
+  description?: string;
+  enabled_modules: Record<string, boolean>;
+  permissions_matrix: Record<string, Record<string, boolean>>;
+}
+
+export default function OperationalSettingsPanel() {
+  const user = useAuthStore((s) => s.user);
+  const fetchMe = useAuthStore((s) => s.fetchMe);
+  const activeBusiness = useBusinessStore((s) => s.currentBusiness);
+  const setActiveBusiness = useBusinessStore((s) => s.setCurrentBusiness);
+
+  const [tab, setTab] = useState<SubTab>('localization');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const [settings, setSettings] = useState<OperationalSettings | null>(null);
+  const [slug, setSlug] = useState('');
+  const [aiByokKey, setAiByokKey] = useState('');
+  const [countries, setCountries] = useState<CountryOption[]>([]);
+  const [cities, setCities] = useState<Array<{ code: string; name: string; region_name?: string; latitude?: number; longitude?: number }>>([]);
+  const [sequences, setSequences] = useState<SequenceItem[]>([]);
+  const [roleTemplates, setRoleTemplates] = useState<RoleTemplate[]>([]);
+  const [newRoleName, setNewRoleName] = useState('');
+  const [newRoleDesc, setNewRoleDesc] = useState('');
+
+  // Campos geo de la sede activa
+  const [branchGeo, setBranchGeo] = useState({
+    country_iso2: 'CO',
+    city_dane_code: '11001',
+    formatted_address: '',
+    latitude: null as number | null,
+    longitude: null as number | null,
+    coverage_radius_km: 15,
+  });
+
+  const loadAll = async () => {
+    setLoading(true);
+    try {
+      const [effRes, countriesRes, citiesRes] = await Promise.all([
+        apiClient.get('/settings/effective'),
+        apiClient.get('/geo/countries').catch(() => ({ data: [] })),
+        apiClient.get('/geo/cities?country_iso2=CO').catch(() => ({ data: [] })),
+      ]);
+      setSettings(effRes.data.settings);
+      setSlug(effRes.data.slug || user?.tenant_config?.slug || '');
+      setCountries(countriesRes.data || []);
+      setCities(citiesRes.data || []);
+
+      if (activeBusiness?.id) {
+        const [seqRes, bizRes] = await Promise.all([
+          apiClient.get('/settings/sequences').catch(() => ({ data: [] })),
+          apiClient.get(`/businesses/${activeBusiness.id}`).catch(() => ({ data: null })),
+        ]);
+        setSequences(seqRes.data || []);
+        if (bizRes.data) {
+          setBranchGeo({
+            country_iso2: bizRes.data.country_iso2 || 'CO',
+            city_dane_code: bizRes.data.city_dane_code || '11001',
+            formatted_address: bizRes.data.formatted_address || bizRes.data.address || '',
+            latitude: bizRes.data.latitude != null ? Number(bizRes.data.latitude) : null,
+            longitude: bizRes.data.longitude != null ? Number(bizRes.data.longitude) : null,
+            coverage_radius_km: Number(bizRes.data.coverage_radius_km || 15),
+          });
+        }
+      }
+      const rtRes = await apiClient.get('/settings/role-templates').catch(() => ({ data: [] }));
+      setRoleTemplates(rtRes.data || []);
+    } catch {
+      toast.error('No se pudo cargar la configuración operativa.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAll();
+  }, [activeBusiness?.id]);
+
+  const saveTenantSettings = async () => {
+    if (!settings) return;
+    setSaving(true);
+    try {
+      await apiClient.put('/settings/tenant', {
+        slug: slug.trim() || undefined,
+        localization_config: settings.localization,
+        tax_config: settings.tax,
+        receipt_config: settings.receipt,
+        inventory_rules: settings.inventory_rules,
+        catalogs_config: settings.catalogs,
+        custom_fields_schema: settings.custom_fields_schema,
+        notifications_config: settings.notifications,
+        ai_config: settings.ai_config,
+        maps_config: settings.maps,
+        ai_custom_api_key: aiByokKey.trim() || undefined,
+      });
+      setAiByokKey('');
+      await fetchMe();
+      toast.success('Parametrización guardada y aplicada en todo el sistema.');
+    } catch (e: any) {
+      toast.error(e?.response?.data?.detail || 'Error al guardar configuración.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveSequence = async (seq: SequenceItem) => {
+    try {
+      await apiClient.put('/settings/sequences', seq);
+      toast.success(`Consecutivo ${seq.doc_type} actualizado (${seq.prefix}).`);
+      const res = await apiClient.get('/settings/sequences');
+      setSequences(res.data || []);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.detail || 'Error guardando consecutivo.');
+    }
+  };
+
+  const saveBranchGeo = async () => {
+    if (!activeBusiness?.id) return;
+    setSaving(true);
+    try {
+      const { data } = await apiClient.put(`/businesses/${activeBusiness.id}`, {
+        country_iso2: branchGeo.country_iso2,
+        city_dane_code: branchGeo.city_dane_code,
+        formatted_address: branchGeo.formatted_address,
+        address: branchGeo.formatted_address || activeBusiness.address,
+        latitude: branchGeo.latitude,
+        longitude: branchGeo.longitude,
+        coverage_radius_km: branchGeo.coverage_radius_km,
+      });
+      setActiveBusiness({ ...activeBusiness, ...data });
+      toast.success('Ubicación geográfica de la sede guardada.');
+    } catch (e: any) {
+      toast.error(e?.response?.data?.detail || 'No se pudo guardar la ubicación de la sede.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const applyIndustryPreset = (industry: string) => {
+    const presets: Record<string, CustomFieldDef[]> = {
+      REPUESTOS: [
+        { key: 'oem_code', label: 'Código OEM', type: 'text', searchable: true, show_in_table: true },
+        { key: 'vehicle_compat', label: 'Vehículo / Modelo compatible', type: 'text', searchable: true, show_in_table: true },
+        { key: 'location_bin', label: 'Estante / Ubicación', type: 'text', show_in_table: true },
+      ],
+      FARMACIA: [
+        { key: 'invima', label: 'Registro INVIMA', type: 'text', searchable: true, show_in_table: true },
+        { key: 'active_ingredient', label: 'Principio activo', type: 'text', searchable: true, show_in_table: true },
+        { key: 'expiration_date', label: 'Fecha vencimiento', type: 'date', show_in_table: true },
+      ],
+      MODA: [
+        { key: 'size', label: 'Talla', type: 'select', options: ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Única'], show_in_table: true },
+        { key: 'color', label: 'Color', type: 'text', show_in_table: true },
+      ],
+      TECNOLOGIA: [
+        { key: 'serial_imei', label: 'Serial / IMEI', type: 'text', searchable: true, show_in_table: true, show_in_receipt: true },
+        { key: 'warranty_months', label: 'Garantía (meses)', type: 'number', show_in_table: true, show_in_receipt: true },
+      ],
+    };
+    if (!settings) return;
+    setSettings({ ...settings, custom_fields_schema: presets[industry] || [] });
+    toast.info(`Plantilla de campos "${industry}" cargada. Recuerda guardar.`);
+  };
+
+  const createRoleTemplate = async () => {
+    if (!newRoleName.trim()) return;
+    try {
+      await apiClient.post('/settings/role-templates', {
+        name: newRoleName.trim(),
+        description: newRoleDesc.trim(),
+        enabled_modules: user?.tenant_config?.enabled_modules || {},
+        permissions_matrix: user?.tenant_config?.permissions_matrix || {},
+      });
+      setNewRoleName('');
+      setNewRoleDesc('');
+      const res = await apiClient.get('/settings/role-templates');
+      setRoleTemplates(res.data || []);
+      toast.success('Plantilla de rol creada.');
+    } catch (e: any) {
+      toast.error(e?.response?.data?.detail || 'Error creando plantilla de rol.');
+    }
+  };
+
+  const deleteRoleTemplate = async (id: string) => {
+    try {
+      await apiClient.delete(`/settings/role-templates/${id}`);
+      setRoleTemplates((prev) => prev.filter((r) => r.id !== id));
+      toast.success('Plantilla eliminada.');
+    } catch {
+      toast.error('No se pudo eliminar.');
+    }
+  };
+
+  if (loading || !settings) {
+    return (
+      <div className="floating-container p-8 text-center text-sm text-slate-500">
+        Cargando parametrización operativa...
+      </div>
+    );
+  }
+
+  const tabs: Array<{ id: SubTab; label: string; icon: any }> = [
+    { id: 'localization', label: 'País e Impuestos', icon: Globe },
+    { id: 'receipt', label: 'Ticket / Recibo', icon: Receipt },
+    { id: 'sequences', label: 'Consecutivos', icon: Hash },
+    { id: 'catalogs', label: 'Catálogos', icon: ListChecks },
+    { id: 'rules', label: 'Reglas Stock/Precio', icon: PackageCheck },
+    { id: 'custom_fields', label: 'Campos por Industria', icon: Sliders },
+    { id: 'roles', label: 'Plantillas de Roles', icon: ShieldCheck },
+    { id: 'ai_notif', label: 'Alertas e IA', icon: Sparkles },
+    { id: 'branch_geo', label: 'Ubicación de Sede', icon: MapPin },
+  ];
+
+  const previewHtml = buildReceiptHtml({
+    invoiceNumber: 'FAC-000128',
+    dateStr: new Date().toLocaleString(settings.localization.locale || 'es-CO'),
+    paymentMethod: 'Nequi / QR',
+    subtotal: 100000,
+    discount: 5000,
+    tax: settings.tax.enabled ? Math.round(95000 * ((settings.tax.default_rate || 19) / 100)) : 0,
+    total: settings.tax.enabled
+      ? settings.tax.prices_include_tax
+        ? 95000
+        : Math.round(95000 * (1 + (settings.tax.default_rate || 19) / 100))
+      : 95000,
+    items: [
+      { name: 'Artículo de Demostración', quantity: 2, unit_price: 50000, total: 100000 },
+    ],
+    customerName: 'Cliente Ejemplo',
+    businessName: activeBusiness?.name || user?.tenant_config?.branding?.brand_name || 'Mi Negocio',
+    businessTaxId: activeBusiness?.tax_id || '900123456-7',
+    businessAddress: activeBusiness?.address || 'Calle 10 # 20-30',
+    businessPhone: activeBusiness?.phone || '+57 300 000 0000',
+    logoUrl: user?.tenant_config?.branding?.logo_url,
+    settings,
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5">
+          {tabs.map((t) => {
+            const Icon = t.icon;
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 transition ${
+                  active
+                    ? 'bg-sky-600 text-white shadow'
+                    : 'bg-white/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {tab !== 'sequences' && tab !== 'roles' && tab !== 'branch_geo' && (
+          <button
+            type="button"
+            disabled={saving}
+            onClick={saveTenantSettings}
+            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow"
+          >
+            <Save className="w-4 h-4" /> {saving ? 'Guardando...' : 'Guardar Cambios'}
+          </button>
+        )}
+      </div>
+
+      {/* 1. LOCALIZACIÓN E IMPUESTOS */}
+      {tab === 'localization' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="floating-container p-5 space-y-4">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+              <Globe className="w-4 h-4 text-sky-500" /> Localización, Moneda y Portal White-Label
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="block text-slate-500 mb-1">País base</label>
+                <select
+                  value={settings.localization.country_iso2}
+                  onChange={(e) => {
+                    const c = countries.find((x) => x.iso2 === e.target.value);
+                    setSettings({
+                      ...settings,
+                      localization: {
+                        ...settings.localization,
+                        country_iso2: e.target.value,
+                        currency: c?.default_currency || settings.localization.currency,
+                        currency_symbol: c?.currency_symbol || settings.localization.currency_symbol,
+                        locale: c?.default_locale || settings.localization.locale,
+                        timezone: c?.default_timezone || settings.localization.timezone,
+                      },
+                      tax: {
+                        ...settings.tax,
+                        name: c?.default_tax_name || settings.tax.name,
+                        default_rate: c?.default_tax_rate ?? settings.tax.default_rate,
+                      },
+                    });
+                  }}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                >
+                  {countries.length === 0 && <option value="CO">Colombia (CO)</option>}
+                  {countries.map((c) => (
+                    <option key={c.iso2} value={c.iso2}>
+                      {c.name} ({c.default_currency})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-slate-500 mb-1">Código Moneda (ISO)</label>
+                <input
+                  value={settings.localization.currency}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      localization: { ...settings.localization, currency: e.target.value.toUpperCase() },
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-500 mb-1">Símbolo</label>
+                <input
+                  value={settings.localization.currency_symbol}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      localization: { ...settings.localization, currency_symbol: e.target.value },
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-500 mb-1">Decimales</label>
+                <select
+                  value={settings.localization.decimal_places}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      localization: { ...settings.localization, decimal_places: Number(e.target.value) },
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                >
+                  <option value={0}>0 (ej. $45.000)</option>
+                  <option value={2}>2 (ej. $45.000,00)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-slate-500 mb-1">Zona Horaria (IANA)</label>
+                <input
+                  value={settings.localization.timezone}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      localization: { ...settings.localization, timezone: e.target.value },
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-500 mb-1">Slug White-Label (Login propio)</label>
+                <input
+                  value={slug}
+                  placeholder="mi-empresa"
+                  onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+              </div>
+            </div>
+            {slug && (
+              <p className="text-[11px] text-sky-600 dark:text-sky-400">
+                URL de acceso personalizado para tu equipo: <strong>{window.location.origin}/login?org={slug}</strong>
+              </p>
+            )}
+          </div>
+
+          <div className="floating-container p-5 space-y-4">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Impuestos (IVA / IGV / ITBIS)</h3>
+            <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.tax.enabled}
+                onChange={(e) => setSettings({ ...settings, tax: { ...settings.tax, enabled: e.target.checked } })}
+                className="rounded"
+              />
+              Activar cálculo de impuestos en ventas y links de pago
+            </label>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="block text-slate-500 mb-1">Nombre del impuesto</label>
+                <input
+                  value={settings.tax.name}
+                  onChange={(e) => setSettings({ ...settings, tax: { ...settings.tax, name: e.target.value } })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-500 mb-1">Tarifa por defecto (%)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={settings.tax.default_rate}
+                  onChange={(e) =>
+                    setSettings({ ...settings, tax: { ...settings.tax, default_rate: Number(e.target.value) } })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.tax.prices_include_tax}
+                onChange={(e) =>
+                  setSettings({ ...settings, tax: { ...settings.tax, prices_include_tax: e.target.checked } })
+                }
+                className="rounded"
+              />
+              Los precios de los productos ya incluyen impuesto (IVA incluido)
+            </label>
+          </div>
+        </div>
+      )}
+
+      {/* 2. EDITOR DE TICKET / RECIBO */}
+      {tab === 'receipt' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="floating-container p-5 space-y-4 text-xs">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Plantilla de Comprobante POS</h3>
+            <div>
+              <label className="block text-slate-500 mb-1">Formato de papel</label>
+              <div className="flex gap-2">
+                {['58mm', '80mm', 'A4'].map((w) => (
+                  <button
+                    key={w}
+                    type="button"
+                    onClick={() => setSettings({ ...settings, receipt: { ...settings.receipt, paper_width: w } })}
+                    className={`px-3 py-1.5 rounded-xl border font-medium ${
+                      settings.receipt.paper_width === w
+                        ? 'bg-sky-600 text-white border-sky-600'
+                        : 'border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    {w}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  ['show_logo', 'Mostrar logo'],
+                  ['show_tax_id', 'Mostrar NIT/RUC'],
+                  ['show_address', 'Mostrar dirección'],
+                  ['show_phone', 'Mostrar teléfono'],
+                  ['show_tax_breakdown', 'Desglose impuesto'],
+                  ['show_payment_method', 'Método de pago'],
+                  ['show_qr', 'Mostrar QR'],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean((settings.receipt as any)[key])}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        receipt: { ...settings.receipt, [key]: e.target.checked },
+                      })
+                    }
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <div>
+              <label className="block text-slate-500 mb-1">Texto de cabecera</label>
+              <input
+                value={settings.receipt.header_text || ''}
+                onChange={(e) =>
+                  setSettings({ ...settings, receipt: { ...settings.receipt, header_text: e.target.value } })
+                }
+                placeholder="Ej. Régimen Común · Factura POS"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-500 mb-1">Política de garantía / devolución</label>
+              <textarea
+                rows={2}
+                value={settings.receipt.warranty_text || ''}
+                onChange={(e) =>
+                  setSettings({ ...settings, receipt: { ...settings.receipt, warranty_text: e.target.value } })
+                }
+                placeholder="Garantía de 30 días presentando este comprobante..."
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-500 mb-1">Pie de página</label>
+              <input
+                value={settings.receipt.footer_text || ''}
+                onChange={(e) =>
+                  setSettings({ ...settings, receipt: { ...settings.receipt, footer_text: e.target.value } })
+                }
+                placeholder="¡Gracias por su compra!"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              />
+            </div>
+          </div>
+
+          <div className="floating-container p-5 space-y-3">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+              <Eye className="w-4 h-4 text-sky-500" /> Vista Previa en Vivo ({settings.receipt.paper_width})
+            </h3>
+            <div className="bg-slate-100 dark:bg-slate-950 rounded-xl p-4 flex justify-center overflow-auto max-h-[460px]">
+              <iframe
+                title="Vista previa recibo"
+                srcDoc={previewHtml}
+                className="bg-white rounded-lg shadow border border-slate-200"
+                style={{
+                  width: settings.receipt.paper_width === '58mm' ? '230px' : settings.receipt.paper_width === 'A4' ? '100%' : '310px',
+                  height: '410px',
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3. CONSECUTIVOS ATÓMICOS */}
+      {tab === 'sequences' && (
+        <div className="floating-container p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Consecutivos Secuenciales por Sede ({activeBusiness?.name || 'Selecciona sede'})
+              </h3>
+              <p className="text-xs text-slate-500">
+                Numeración atómica sin saltos ni duplicados bajo concurrencia (`SELECT ... FOR UPDATE`).
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {(['SALE', 'CREDIT_NOTE', 'PURCHASE', 'SUPPORT_DOC'] as const).map((dtype) => {
+              const existing = sequences.find((s) => s.doc_type === dtype) || {
+                doc_type: dtype,
+                prefix: dtype === 'SALE' ? 'FAC-' : dtype === 'CREDIT_NOTE' ? 'NC-' : dtype === 'PURCHASE' ? 'COM-' : 'DS-',
+                current_number: 0,
+                padding: 5,
+                is_active: true,
+              };
+              const updateLocal = (patch: Partial<SequenceItem>) => {
+                setSequences((prev) => {
+                  const idx = prev.findIndex((x) => x.doc_type === dtype);
+                  if (idx >= 0) {
+                    const copy = [...prev];
+                    copy[idx] = { ...copy[idx], ...patch };
+                    return copy;
+                  }
+                  return [...prev, { ...existing, ...patch }];
+                });
+              };
+              return (
+                <div key={dtype} className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-800 dark:text-slate-100">{dtype}</span>
+                    <button
+                      type="button"
+                      onClick={() => saveSequence(existing)}
+                      className="px-3 py-1 rounded-lg bg-sky-600 text-white font-medium hover:bg-sky-700"
+                    >
+                      Guardar
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="text-[11px] text-slate-500">Prefijo</label>
+                      <input
+                        value={existing.prefix}
+                        onChange={(e) => updateLocal({ prefix: e.target.value })}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-500">Actual</label>
+                      <input
+                        type="number"
+                        value={existing.current_number}
+                        onChange={(e) => updateLocal({ current_number: Number(e.target.value) })}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-500">Dígitos</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={10}
+                        value={existing.padding}
+                        onChange={(e) => updateLocal({ padding: Number(e.target.value) })}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Siguiente: <strong>{existing.prefix}{String(existing.current_number + 1).padStart(existing.padding || 5, '0')}</strong>
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* 4. CATÁLOGOS DINÁMICOS */}
+      {tab === 'catalogs' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+          {(
+            [
+              ['payment_methods', 'Métodos de Pago POS'],
+              ['expense_categories', 'Categorías de Gastos'],
+              ['unit_measures', 'Unidades de Medida'],
+            ] as const
+          ).map(([listKey, title]) => {
+            const list = settings.catalogs[listKey] || [];
+            return (
+              <div key={listKey} className="floating-container p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-semibold text-sm text-slate-900 dark:text-white">{title}</h4>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSettings({
+                        ...settings,
+                        catalogs: {
+                          ...settings.catalogs,
+                          [listKey]: [...list, { code: `CUSTOM_${list.length + 1}`, label: 'Nuevo ítem', active: true }],
+                        },
+                      })
+                    }
+                    className="p-1.5 rounded-lg bg-sky-600 text-white hover:bg-sky-700"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <div className="space-y-2 max-h-80 overflow-y-auto">
+                  {list.map((item, idx) => (
+                    <div key={`${item.code}-${idx}`} className="flex items-center gap-1.5">
+                      <input
+                        value={item.code}
+                        onChange={(e) => {
+                          const next = [...list];
+                          next[idx] = { ...item, code: e.target.value.toUpperCase() };
+                          setSettings({ ...settings, catalogs: { ...settings.catalogs, [listKey]: next } });
+                        }}
+                        className="w-24 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-[11px]"
+                      />
+                      <input
+                        value={item.label}
+                        onChange={(e) => {
+                          const next = [...list];
+                          next[idx] = { ...item, label: e.target.value };
+                          setSettings({ ...settings, catalogs: { ...settings.catalogs, [listKey]: next } });
+                        }}
+                        className="flex-1 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = list.filter((_, i) => i !== idx);
+                          setSettings({ ...settings, catalogs: { ...settings.catalogs, [listKey]: next } });
+                        }}
+                        className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 5. REGLAS DE INVENTARIO, PRECIOS Y CRÉDITO */}
+      {tab === 'rules' && (
+        <div className="floating-container p-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div className="space-y-3">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Inventario y Lotes</h3>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.inventory_rules.allow_negative_stock}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    inventory_rules: { ...settings.inventory_rules, allow_negative_stock: e.target.checked },
+                  })
+                }
+              />
+              Permitir ventas con stock negativo
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.inventory_rules.block_sale_below_cost}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    inventory_rules: { ...settings.inventory_rules, block_sale_below_cost: e.target.checked },
+                  })
+                }
+              />
+              Bloquear ventas por debajo del precio de costo
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.inventory_rules.enforce_min_price}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    inventory_rules: { ...settings.inventory_rules, enforce_min_price: e.target.checked },
+                  })
+                }
+              />
+              Respetar precio mínimo de venta configurado por producto
+            </label>
+            <div>
+              <label className="block text-slate-500 mb-1">Estrategia de descuento de lotes</label>
+              <select
+                value={settings.inventory_rules.lot_deduction_strategy}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    inventory_rules: { ...settings.inventory_rules, lot_deduction_strategy: e.target.value },
+                  })
+                }
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              >
+                <option value="FIFO">FIFO (Primero en entrar, primero en salir)</option>
+                <option value="FEFO">FEFO (Primero en vencer, primero en salir)</option>
+                <option value="MANUAL">Manual</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Descuentos, Márgenes y Crédito</h3>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-slate-500 mb-1">Umbral stock bajo</label>
+                <input
+                  type="number"
+                  value={settings.inventory_rules.default_low_stock_threshold}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      inventory_rules: {
+                        ...settings.inventory_rules,
+                        default_low_stock_threshold: Number(e.target.value),
+                      },
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-500 mb-1">Tope descuento encargados (%)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={settings.inventory_rules.max_discount_pct_staff}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      inventory_rules: {
+                        ...settings.inventory_rules,
+                        max_discount_pct_staff: Number(e.target.value),
+                      },
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-500 mb-1">Margen sugerido (%)</label>
+                <input
+                  type="number"
+                  value={settings.inventory_rules.default_target_margin_pct}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      inventory_rules: {
+                        ...settings.inventory_rules,
+                        default_target_margin_pct: Number(e.target.value),
+                      },
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-500 mb-1">Días de crédito estándar</label>
+                <input
+                  type="number"
+                  value={settings.inventory_rules.default_credit_days}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      inventory_rules: {
+                        ...settings.inventory_rules,
+                        default_credit_days: Number(e.target.value),
+                      },
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 6. CAMPOS PERSONALIZADOS POR INDUSTRIA */}
+      {tab === 'custom_fields' && (
+        <div className="floating-container p-5 space-y-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Campos Personalizados de Productos (Multi-Industria)
+              </h3>
+              <p className="text-slate-500">
+                Adapta la ficha de inventario a cualquier negocio sin tocar código.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {['REPUESTOS', 'FARMACIA', 'MODA', 'TECNOLOGIA'].map((ind) => (
+                <button
+                  key={ind}
+                  type="button"
+                  onClick={() => applyIndustryPreset(ind)}
+                  className="px-2.5 py-1 rounded-lg border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-900/30"
+                >
+                  Preset {ind}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() =>
+                  setSettings({
+                    ...settings,
+                    custom_fields_schema: [
+                      ...(settings.custom_fields_schema || []),
+                      { key: `campo_${(settings.custom_fields_schema || []).length + 1}`, label: 'Nuevo Campo', type: 'text', show_in_table: true },
+                    ],
+                  })
+                }
+                className="px-3 py-1 rounded-lg bg-sky-600 text-white font-medium flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" /> Añadir Campo
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {(settings.custom_fields_schema || []).map((cf, idx) => (
+              <div key={`${cf.key}-${idx}`} className="grid grid-cols-12 gap-2 items-center p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                <input
+                  value={cf.key}
+                  placeholder="clave_tecnica"
+                  onChange={(e) => {
+                    const next = [...settings.custom_fields_schema];
+                    next[idx] = { ...cf, key: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') };
+                    setSettings({ ...settings, custom_fields_schema: next });
+                  }}
+                  className="col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
+                />
+                <input
+                  value={cf.label}
+                  placeholder="Etiqueta visible"
+                  onChange={(e) => {
+                    const next = [...settings.custom_fields_schema];
+                    next[idx] = { ...cf, label: e.target.value };
+                    setSettings({ ...settings, custom_fields_schema: next });
+                  }}
+                  className="col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+                <select
+                  value={cf.type}
+                  onChange={(e) => {
+                    const next = [...settings.custom_fields_schema];
+                    next[idx] = { ...cf, type: e.target.value };
+                    setSettings({ ...settings, custom_fields_schema: next });
+                  }}
+                  className="col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                >
+                  <option value="text">Texto</option>
+                  <option value="number">Número</option>
+                  <option value="date">Fecha</option>
+                  <option value="select">Lista desplegable</option>
+                </select>
+                <div className="col-span-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSettings({
+                        ...settings,
+                        custom_fields_schema: settings.custom_fields_schema.filter((_, i) => i !== idx),
+                      })
+                    }
+                    className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 7. PLANTILLAS DE ROLES REUTILIZABLES */}
+      {tab === 'roles' && (
+        <div className="floating-container p-5 space-y-4 text-xs">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Plantillas de Roles de Equipo</h3>
+          <div className="flex flex-wrap gap-2">
+            <input
+              value={newRoleName}
+              onChange={(e) => setNewRoleName(e.target.value)}
+              placeholder="Ej. Cajero Nocturno, Bodeguero, Contador..."
+              className="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+            />
+            <input
+              value={newRoleDesc}
+              onChange={(e) => setNewRoleDesc(e.target.value)}
+              placeholder="Descripción breve"
+              className="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+            />
+            <button
+              type="button"
+              onClick={createRoleTemplate}
+              className="px-4 py-2 rounded-xl bg-sky-600 text-white font-semibold hover:bg-sky-700"
+            >
+              Crear Plantilla
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {roleTemplates.map((rt) => (
+              <div key={rt.id} className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-slate-900 dark:text-white">{rt.name}</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">{rt.description || 'Sin descripción'}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => deleteRoleTemplate(rt.id)}
+                  className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 8. ALERTAS E IA */}
+      {tab === 'ai_notif' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+          <div className="floating-container p-5 space-y-3">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+              <BellRing className="w-4 h-4 text-amber-500" /> Reglas de Notificaciones en Tiempo Real
+            </h3>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.notifications.low_stock_alert}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    notifications: { ...settings.notifications, low_stock_alert: e.target.checked },
+                  })
+                }
+              />
+              Alertar automáticamente cuando un producto llegue a stock crítico
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.notifications.online_payment_alert}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    notifications: { ...settings.notifications, online_payment_alert: e.target.checked },
+                  })
+                }
+              />
+              Notificar al aprobarse pagos online (Wompi / MP / Stripe / QR)
+            </label>
+            <div>
+              <label className="block text-slate-500 mb-1">Alertar ventas destacadas mayores a (opcional)</label>
+              <input
+                type="number"
+                value={settings.notifications.large_sale_alert_amount ?? ''}
+                placeholder="Ej. 1000000"
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    notifications: {
+                      ...settings.notifications,
+                      large_sale_alert_amount: e.target.value ? Number(e.target.value) : null,
+                    },
+                  })
+                }
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              />
+            </div>
+          </div>
+
+          <div className="floating-container p-5 space-y-3">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-violet-500" /> Copiloto IA (Prompt Propio + BYOK)
+            </h3>
+            <div>
+              <label className="block text-slate-500 mb-1">Instrucciones de negocio para el Copiloto IA</label>
+              <textarea
+                rows={4}
+                value={settings.ai_config?.system_instructions || ''}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    ai_config: { ...(settings.ai_config || {}), system_instructions: e.target.value },
+                  })
+                }
+                placeholder="Ej. Prioriza alertas de alta rotación, sugiere compras cuando queden menos de 5 días de stock..."
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-500 mb-1">
+                API Key propia de Groq (BYOK opcional · cifrada con Fernet)
+                {user?.tenant_config?.has_custom_ai_key && (
+                  <span className="ml-2 text-emerald-600 font-semibold">✓ Configurada</span>
+                )}
+              </label>
+              <input
+                type="password"
+                value={aiByokKey}
+                onChange={(e) => setAiByokKey(e.target.value)}
+                placeholder="gsk_... (dejar vacío para usar la global)"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 9. UBICACIÓN GEOGRÁFICA DE LA SEDE */}
+      {tab === 'branch_geo' && (
+        <div className="floating-container p-5 space-y-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Georreferenciación de la Sede: {activeBusiness?.name || 'Sin sede activa'}
+              </h3>
+              <p className="text-slate-500">
+                Ubica esta sede en OpenStreetMap para búsquedas de stock cercano y facturación DIAN/Factus.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={saving || !activeBusiness?.id}
+              onClick={saveBranchGeo}
+              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center gap-1.5"
+            >
+              <Save className="w-4 h-4" /> Guardar Ubicación
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-slate-500 mb-1">Ciudad / Municipio DANE</label>
+              <select
+                value={branchGeo.city_dane_code}
+                onChange={(e) => {
+                  const city = cities.find((c) => c.code === e.target.value);
+                  setBranchGeo({
+                    ...branchGeo,
+                    city_dane_code: e.target.value,
+                    latitude: city?.latitude ?? branchGeo.latitude,
+                    longitude: city?.longitude ?? branchGeo.longitude,
+                  });
+                }}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              >
+                {cities.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name} ({c.code})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-slate-500 mb-1">Dirección formateada</label>
+              <input
+                value={branchGeo.formatted_address}
+                onChange={(e) => setBranchGeo({ ...branchGeo, formatted_address: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-500 mb-1">Radio de cobertura (km)</label>
+              <input
+                type="number"
+                value={branchGeo.coverage_radius_km}
+                onChange={(e) => setBranchGeo({ ...branchGeo, coverage_radius_km: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              />
+            </div>
+          </div>
+          <BranchMapPicker
+            latitude={branchGeo.latitude}
+            longitude={branchGeo.longitude}
+            onSelectLocation={(lat, lng, addr) =>
+              setBranchGeo((prev) => ({
+                ...prev,
+                latitude: lat,
+                longitude: lng,
+                formatted_address: addr || prev.formatted_address,
+              }))
+            }
+          />
+        </div>
+      )}
+    </div>
+  );
+}

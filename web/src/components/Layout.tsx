@@ -4,6 +4,7 @@ import { useBusinessStore } from '../store/businessStore';
 import { useAuthStore } from '../store/authStore';
 import apiClient from '../api/client';
 import ThemeCustomizerPopover from './ThemeCustomizerPopover';
+import NotificationBell from './NotificationBell';
 import UserProfileMenu from './UserProfileMenu';
 import {
   SidebarBrandHeader,
@@ -31,6 +32,9 @@ import {
   Layers,
   Briefcase,
   MoreHorizontal,
+  CreditCard,
+  FileText,
+  MapPin,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
@@ -52,6 +56,9 @@ const ROUTE_TITLES: Record<string, string> = {
   '/customers': 'Directorio de Clientes',
   '/suppliers': 'Directorio de Proveedores',
   '/returns': 'Devoluciones',
+  '/payment-links': 'Pagos Online y Links QR',
+  '/electronic-invoicing': 'Facturación Electrónica (DIAN / Factus)',
+  '/geo-map': 'Mapa de Sedes y Stock Cercano',
   '/my-plan': 'Mi Plan, Permisos y Apariencia',
   '/config': 'Configuración y Sistema',
 };
@@ -125,7 +132,10 @@ export default function Layout() {
       pathname.startsWith('/purchases') ||
       pathname.startsWith('/customers') ||
       pathname.startsWith('/suppliers') ||
-      pathname.startsWith('/returns')
+      pathname.startsWith('/returns') ||
+      pathname.startsWith('/payment-links') ||
+      pathname.startsWith('/electronic-invoicing') ||
+      pathname.startsWith('/geo-map')
     ) {
       return 'management';
     }
@@ -375,6 +385,39 @@ export default function Layout() {
               compact
             />
           )}
+          {hasModule('online_payments') && (
+            <SidebarPillItem
+              to="/payment-links"
+              icon={CreditCard}
+              label="Pagos Online y QR"
+              active={isRouteActive('/payment-links')}
+              expanded={expanded}
+              primaryColor={primaryColor}
+              compact
+            />
+          )}
+          {hasModule('electronic_invoicing') && (
+            <SidebarPillItem
+              to="/electronic-invoicing"
+              icon={FileText}
+              label="Facturación DIAN/Factus"
+              active={isRouteActive('/electronic-invoicing')}
+              expanded={expanded}
+              primaryColor={primaryColor}
+              compact
+            />
+          )}
+          {hasModule('geo_maps') && (
+            <SidebarPillItem
+              to="/geo-map"
+              icon={MapPin}
+              label="Mapa de Sedes"
+              active={isRouteActive('/geo-map')}
+              expanded={expanded}
+              primaryColor={primaryColor}
+              compact
+            />
+          )}
         </SidebarTreeGroup>
       )}
 
@@ -532,6 +575,7 @@ export default function Layout() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <NotificationBell />
             <ThemeCustomizerPopover />
 
             {/* Selector de Negocio con búsqueda integrada */}

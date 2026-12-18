@@ -115,8 +115,9 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
       XLSX.utils.book_append_sheet(wb, wsDetail, 'Detalle por Negocio');
 
       // Sheet 2: Resumen Ejecutivo
+      const brandLabel = (window as any).__ERP_BRAND_NAME__ || document.title.split('—')[0]?.trim() || 'Plataforma ERP';
       const summaryData = [
-        { 'Indicador': 'Empresa / Plataforma', 'Valor': '360PARTES' },
+        { 'Indicador': 'Empresa / Plataforma', 'Valor': brandLabel },
         { 'Indicador': 'Tipo de Informe', 'Valor': 'Informe General Consolidado de Negocios' },
         { 'Indicador': 'Fecha y Hora de Emisión', 'Valor': reportData.period.generated_at },
         { 'Indicador': 'Período Consultado', 'Valor': getPeriodLabel() },
@@ -161,7 +162,8 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
       doc.setFontSize(16);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(255, 255, 255);
-      doc.text('360PARTES - Informe General Consolidado de Negocios', 14, 12);
+      const pdfBrand = (window as any).__ERP_BRAND_NAME__ || document.title.split('—')[0]?.trim() || 'Plataforma ERP';
+      doc.text(`${pdfBrand} - Informe General Consolidado de Negocios`, 14, 12);
 
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');

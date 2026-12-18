@@ -28,6 +28,10 @@ import OwnerSystemHub from './pages/settings/OwnerSystemHub';
 import Maintenance from './pages/Maintenance';
 import Availability from './pages/catalog/Availability';
 import SuperAdmin from './pages/superadmin/SuperAdmin';
+import PaymentLinksPage from './pages/payments/PaymentLinksPage';
+import PublicCheckout from './pages/payments/PublicCheckout';
+import ElectronicInvoicingPage from './pages/fiscal/ElectronicInvoicingPage';
+import GeoMapPage from './pages/geo/GeoMapPage';
 
 import { useState, useEffect } from 'react';
 
@@ -102,6 +106,14 @@ const TenantThemeSync = () => {
 
     window.dispatchEvent(new Event('erp-theme-sync'));
     document.title = b?.brand_name ? `${b.brand_name} — Sistema ERP` : '360PARTES';
+    if (b?.logo_url) {
+      const link: HTMLLinkElement =
+        document.querySelector("link[rel*='icon']") || document.createElement('link');
+      link.type = 'image/png';
+      link.rel = 'shortcut icon';
+      link.href = b.logo_url;
+      if (!link.parentNode) document.head.appendChild(link);
+    }
   }, [user, personalPrefs]);
 
   return null;
@@ -218,6 +230,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/pay/:code" element={<PublicCheckout />} />
 
         {/* Panel SuperAdmin Global */}
         <Route path="/superadmin" element={
@@ -265,6 +278,9 @@ function App() {
           <Route path="customers" element={<ProtectedRoute requiredModule="customers"><Customers /></ProtectedRoute>} />
           <Route path="returns" element={<ProtectedRoute requiredModule="returns"><Returns /></ProtectedRoute>} />
           <Route path="suppliers" element={<ProtectedRoute requiredModule="suppliers"><Suppliers /></ProtectedRoute>} />
+          <Route path="payment-links" element={<ProtectedRoute requiredModule="online_payments"><PaymentLinksPage /></ProtectedRoute>} />
+          <Route path="electronic-invoicing" element={<ProtectedRoute requiredModule="electronic_invoicing"><ElectronicInvoicingPage /></ProtectedRoute>} />
+          <Route path="geo-map" element={<ProtectedRoute requiredModule="geo_maps"><GeoMapPage /></ProtectedRoute>} />
           <Route path="my-plan" element={<OwnerSystemHub embedded />} />
           <Route path="config" element={<Configuration />} />
 

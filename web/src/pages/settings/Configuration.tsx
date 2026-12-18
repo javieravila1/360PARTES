@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import StaffManagementSection from '../../components/StaffManagementSection';
 import OwnerSystemHub from './OwnerSystemHub';
+import OperationalSettingsPanel from './OperationalSettingsPanel';
 import { useAuthStore } from '../../store/authStore';
 
 export default function Configuration() {
@@ -22,7 +23,7 @@ export default function Configuration() {
   const hasModule = useAuthStore((s) => s.hasModule);
   const hasPermission = useAuthStore((s) => s.hasPermission);
 
-  const [section, setSection] = useState<'system' | 'staff' | 'account'>('system');
+  const [section, setSection] = useState<'system' | 'operational' | 'staff' | 'account'>('system');
   const [backendStatus, setBackendStatus] = useState<'checking' | 'online' | 'offline'>('checking');
   const [isMaintenance, setIsMaintenance] = useState(false);
   const [passwords, setPasswords] = useState({ current: '', new: '' });
@@ -118,6 +119,7 @@ export default function Configuration() {
         <div className="flex flex-wrap gap-1.5">
           {[
             { k: 'system', label: 'Mi Plan y Apariencia', icon: Sliders },
+            { k: 'operational', label: 'Parametrización Operativa', icon: Settings2 },
             ...(!user?.is_employee && hasModule('staff') && hasPermission('staff', 'view')
               ? [{ k: 'staff', label: 'Encargados y Permisos', icon: Users }]
               : []),
@@ -144,6 +146,8 @@ export default function Configuration() {
       </div>
 
       {section === 'system' && <OwnerSystemHub embedded />}
+
+      {section === 'operational' && <OperationalSettingsPanel />}
 
       {section === 'staff' && !user?.is_employee && hasModule('staff') && hasPermission('staff', 'view') && (
         <StaffManagementSection />

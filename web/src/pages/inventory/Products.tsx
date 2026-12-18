@@ -3,6 +3,7 @@ import apiClient from '../../api/client';
 import { Plus, Edit, Trash2, Image as ImageIcon, Search, X, Upload, FolderTree, Tag } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useBusinessStore } from '../../store/businessStore';
+import { useAuthStore } from '../../store/authStore';
 import { ExcelActions } from '../../components/ExcelActions';
 import { SideDrawer } from '../../components/SideDrawer';
 import { SearchableSelect } from '../../components/SearchableSelect';
@@ -20,6 +21,7 @@ interface Product {
   category_id?: string;
   image?: string;
   image_url?: string;
+  custom_attributes?: Record<string, any> | null;
 }
 
 interface Brand { id: string; name: string; }
@@ -27,6 +29,7 @@ interface Category { id: string; name: string; }
 
 export default function Products() {
   const { currentBusiness } = useBusinessStore();
+  const customFieldsSchema = useAuthStore((s) => s.user?.tenant_config?.settings?.custom_fields_schema || []);
   const [products, setProducts] = useState<Product[]>([]);
   const [userBusinesses, setUserBusinesses] = useState<any[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -78,9 +81,9 @@ export default function Products() {
   const [costPriceToAdd, setCostPriceToAdd] = useState(0);
   const [sellingPriceToAdd, setSellingPriceToAdd] = useState(0);
   const [formData, setFormData] = useState<{
-    name: string, sku: string, selling_price: number, cost_price: number, current_stock: number, image: string, brand_id: string, category_id: string, extra_business_ids: string[]
+    name: string, sku: string, selling_price: number, cost_price: number, current_stock: number, image: string, brand_id: string, category_id: string, extra_business_ids: string[], custom_attributes: Record<string, any>
   }>({
-    name: '', sku: '', selling_price: 0, cost_price: 0, current_stock: 0, image: '', brand_id: '', category_id: '', extra_business_ids: []
+    name: '', sku: '', selling_price: 0, cost_price: 0, current_stock: 0, image: '', brand_id: '', category_id: '', extra_business_ids: [], custom_attributes: {}
   });
   const [uploadingImage, setUploadingImage] = useState(false);
 
@@ -184,6 +187,7 @@ export default function Products() {
       brand_id: (p as any).brand_id || '',
       category_id: (p as any).category_id || '',
       extra_business_ids: [],
+      custom_attributes: p.custom_attributes || {},
     });
     setShowModal(true);
   };
@@ -233,7 +237,7 @@ export default function Products() {
             className="btn-primary text-xs sm:text-sm"
             onClick={() => {
               setSelectedProductId('');
-              setFormData({ name: '', sku: '', selling_price: 0, cost_price: 0, current_stock: 0, image: '', brand_id: '', category_id: '', extra_business_ids: [] });
+              setFormData({ name: '', sku: '', selling_price: 0, cost_price: 0, current_stock: 0, image: '', brand_id: '', category_id: '', extra_business_ids: [], custom_attributes: {} });
               setShowModal(true);
             }}
           >
@@ -532,6 +536,48 @@ export default function Products() {
               />
             </div>
           </div>
+
+          {customFieldsSchema.length > 0 && (
+            <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800 space-y-3">
+              <label className="label-field mb-0">Atributos Personalizados de Industria</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {customFieldsSchema.map((cf) => (
+                  <div key={cf.key}>
+                    <label className="block text-[11px] font-medium text-slate-500 mb-1">{cf.label}</label>
+                    {cf.type === 'select' && cf.options && cf.options.length > 0 ? (
+                      <select
+                        value={formData.custom_attributes?.[cf.key] ?? ''}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            custom_attributes: { ...prev.custom_attributes, [cf.key]: e.target.value },
+                          }))
+                        }
+                        className="input-field text-xs"
+                      >
+                        <option value="">Seleccionar...</option>
+                        {cf.options.map((opt) => (
+                          <option key={opt} value={opt}>{opt}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type={cf.type === 'number' ? 'number' : cf.type === 'date' ? 'date' : 'text'}
+                        value={formData.custom_attributes?.[cf.key] ?? ''}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            custom_attributes: { ...prev.custom_attributes, [cf.key]: e.target.value },
+                          }))
+                        }
+                        className="input-field text-xs"
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {!selectedProductId && userBusinesses.length > 0 && (
             <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800">
