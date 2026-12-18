@@ -9,7 +9,13 @@ import { SearchableSelect } from '../../components/SearchableSelect';
 import ThemeCustomizerPopover from '../../components/ThemeCustomizerPopover';
 import NotificationBell from '../../components/NotificationBell';
 import UserProfileMenu from '../../components/UserProfileMenu';
-import { SuperAdminPlansPanel, SuperAdminGeoPanel } from './SuperAdminPlatformExtras';
+import {
+  SuperAdminPlansPanel,
+  SuperAdminGeoPanel,
+  SuperAdminPaymentsPanel,
+  SuperAdminFiscalPanel,
+} from './SuperAdminPlatformExtras';
+import OperationalSettingsPanel from '../settings/OperationalSettingsPanel';
 import {
   SidebarBrandHeader,
   SidebarBusinessAvatar,
@@ -52,6 +58,9 @@ import {
   MoreHorizontal,
   Crown,
   Globe,
+  CreditCard,
+  FileText,
+  MapPin,
 } from 'lucide-react';
 
 interface ModuleMeta {
@@ -138,7 +147,21 @@ export default function SuperAdmin() {
   const { user } = useAuthStore();
   const setCurrentBusiness = useBusinessStore((s) => s.setCurrentBusiness);
 
-  const [activeTab, setActiveTab] = useState<'HOME' | 'OWNERS' | 'BUSINESSES' | 'AUDIT' | 'AI' | 'PLANS' | 'GEO'>('HOME');
+  const [activeTab, setActiveTab] = useState<'HOME' | 'OWNERS' | 'BUSINESSES' | 'AUDIT' | 'AI' | 'PLANS' | 'GEO' | 'PAYMENTS' | 'FISCAL' | 'SETTINGS'>('HOME');
+  const [platformSummary, setPlatformSummary] = useState<{
+    plans_count: number;
+    countries_count: number;
+    cities_count: number;
+    total_businesses: number;
+    geolocated_businesses: number;
+    gateways_count: number;
+    payment_links_count: number;
+    paid_links_count: number;
+    online_revenue_total: number;
+    fiscal_configured_count: number;
+    electronic_docs_count: number;
+    electronic_docs_accepted: number;
+  } | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moduleSearch, setModuleSearch] = useState('');
@@ -242,13 +265,14 @@ export default function SuperAdmin() {
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const [schemaRes, overviewRes, ownersRes, bizRes, aiRes, auditRes] = await Promise.all([
+      const [schemaRes, overviewRes, ownersRes, bizRes, aiRes, auditRes, summaryRes] = await Promise.all([
         apiClient.get<SchemaData>('/superadmin/schema'),
         apiClient.get('/superadmin/overview'),
         apiClient.get<OwnerRecord[]>('/superadmin/owners'),
         apiClient.get<GlobalBusinessRecord[]>('/superadmin/businesses'),
         apiClient.get('/superadmin/ai-settings'),
         apiClient.get('/superadmin/audit-logs?limit=4&offset=0').catch(() => ({ data: null })),
+        apiClient.get('/superadmin/platform-modules-summary').catch(() => ({ data: null })),
       ]);
       setSchema(schemaRes.data);
       setOverview(overviewRes.data);
@@ -256,6 +280,7 @@ export default function SuperAdmin() {
       setAllBusinesses(bizRes.data);
       setAiSettings(aiRes.data);
       setGroqModelInput(aiRes.data?.groq_model || 'llama-3.3-70b-versatile');
+      if (summaryRes?.data) setPlatformSummary(summaryRes.data);
       if (auditRes?.data) {
         setRecentAudit(auditRes.data.items || []);
         if (auditRes.data.stats) setAuditStats(auditRes.data.stats);
@@ -673,7 +698,10 @@ export default function SuperAdmin() {
     AUDIT: 'Auditoría y Trazabilidad',
     AI: 'Copiloto IA (Groq)',
     PLANS: 'Planes SaaS',
-    GEO: 'Países y Georreferenciación',
+    GEO: 'Mapa Global de Sedes y Países',
+    PAYMENTS: 'Pasarelas y Pagos Online',
+    FISCAL: 'Facturación DIAN / Factus',
+    SETTINGS: 'Parametrización Operativa',
   };
 
   const adminNavItems = [
@@ -721,6 +749,7 @@ export default function SuperAdmin() {
       key: 'PLANS' as const,
       label: 'Planes SaaS',
       icon: Crown,
+      badge: platformSummary?.plans_count || undefined,
       onClick: () => {
         setActiveTab('PLANS');
         setMobileMenuOpen(false);
@@ -728,10 +757,40 @@ export default function SuperAdmin() {
     },
     {
       key: 'GEO' as const,
-      label: 'Países y Geo',
-      icon: Globe,
+      label: 'Mapa Global y Países',
+      icon: MapPin,
+      badge: platformSummary ? `${platformSummary.geolocated_businesses}/${platformSummary.total_businesses}` : undefined,
       onClick: () => {
         setActiveTab('GEO');
+        setMobileMenuOpen(false);
+      },
+    },
+    {
+      key: 'PAYMENTS' as const,
+      label: 'Pagos y Pasarelas',
+      icon: CreditCard,
+      badge: platformSummary?.gateways_count || undefined,
+      onClick: () => {
+        setActiveTab('PAYMENTS');
+        setMobileMenuOpen(false);
+      },
+    },
+    {
+      key: 'FISCAL' as const,
+      label: 'DIAN / Factus',
+      icon: FileText,
+      badge: platformSummary?.electronic_docs_count || undefined,
+      onClick: () => {
+        setActiveTab('FISCAL');
+        setMobileMenuOpen(false);
+      },
+    },
+    {
+      key: 'SETTINGS' as const,
+      label: 'Parametrización',
+      icon: Sliders,
+      onClick: () => {
+        setActiveTab('SETTINGS');
         setMobileMenuOpen(false);
       },
     },
@@ -856,7 +915,10 @@ export default function SuperAdmin() {
                 activeTab === 'AUDIT' ||
                 activeTab === 'AI' ||
                 activeTab === 'PLANS' ||
-                activeTab === 'GEO'
+                activeTab === 'GEO' ||
+                activeTab === 'PAYMENTS' ||
+                activeTab === 'FISCAL' ||
+                activeTab === 'SETTINGS'
               }
               expanded={expanded}
               primaryColor={primaryColor}
@@ -1174,7 +1236,142 @@ export default function SuperAdmin() {
                     </div>
                   </section>
 
-                  {/* Bloque 2: Operación y accesos rápidos */}
+                  {/* Bloque 2: Fintech, Georreferenciación, Gobierno y Parametrización */}
+                  <section className="space-y-3 pt-2">
+                    <div className="flex items-start gap-2.5">
+                      <Globe size={18} className="text-teal-500 shrink-0 mt-0.5" />
+                      <div>
+                        <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                          Fintech, Georreferenciación, Gobierno y Parametrización
+                        </h2>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Mapa global de todas las sedes, planes SaaS, pasarelas omnicanales (Wompi/MP/Stripe/Bre-B), DIAN Directo + Factus y reglas operativas.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('GEO')}
+                        className="group text-left floating-card p-4 sm:p-5 flex flex-col justify-between min-h-[138px] cursor-pointer"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-teal-500 transition">
+                              Mapa Global de Sedes y Países
+                            </h3>
+                            <MapPin size={16} className="text-teal-500 shrink-0" />
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                            Visualiza y ubica todas las sedes de todos los dueños en OpenStreetMap + catálogo de países y municipios DANE.
+                          </p>
+                        </div>
+                        <div className="pt-4 mt-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+                          <span className="font-mono-num">
+                            {platformSummary ? `${platformSummary.geolocated_businesses}/${platformSummary.total_businesses} sedes en mapa · ${platformSummary.countries_count} países` : `${allBusinesses.length} sedes`}
+                          </span>
+                          <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('PLANS')}
+                        className="group text-left floating-card p-4 sm:p-5 flex flex-col justify-between min-h-[138px] cursor-pointer"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-amber-500 transition">
+                              Planes SaaS Reutilizables
+                            </h3>
+                            <Crown size={16} className="text-amber-500 shrink-0" />
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                            Crea planes comerciales (Starter, Pro, Enterprise) con límites de sedes/IA y asígnalos en un clic.
+                          </p>
+                        </div>
+                        <div className="pt-4 mt-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+                          <span className="font-mono-num">
+                            {platformSummary?.plans_count ?? 0} planes activos
+                          </span>
+                          <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('PAYMENTS')}
+                        className="group text-left floating-card p-4 sm:p-5 flex flex-col justify-between min-h-[138px] cursor-pointer"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-sky-500 transition">
+                              Pasarelas Omnicanales y Links
+                            </h3>
+                            <CreditCard size={16} className="text-sky-500 shrink-0" />
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                            Monitor global de Wompi (PSE/Nequi/Bre-B), Mercado Pago, Stripe, links QR y ventas automáticas online.
+                          </p>
+                        </div>
+                        <div className="pt-4 mt-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+                          <span className="font-mono-num">
+                            {platformSummary ? `${platformSummary.gateways_count} pasarelas · ${platformSummary.payment_links_count} links` : 'Monitor omnicanal'}
+                          </span>
+                          <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('FISCAL')}
+                        className="group text-left floating-card p-4 sm:p-5 flex flex-col justify-between min-h-[138px] cursor-pointer"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-emerald-500 transition">
+                              Facturación Electrónica DIAN &amp; Factus
+                            </h3>
+                            <FileText size={16} className="text-emerald-500 shrink-0" />
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                            Conexión Directa DIAN (UBL 2.1 + XAdES-BES .p12) y Factus API Colombia en todas las sedes.
+                          </p>
+                        </div>
+                        <div className="pt-4 mt-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+                          <span className="font-mono-num">
+                            {platformSummary ? `${platformSummary.fiscal_configured_count} sedes · ${platformSummary.electronic_docs_count} docs` : 'Monitor fiscal'}
+                          </span>
+                          <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('SETTINGS')}
+                        className="group text-left floating-card p-4 sm:p-5 flex flex-col justify-between min-h-[126px] cursor-pointer sm:col-span-2"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-[var(--brand-primary)] transition">
+                              Parametrización Operativa del Sistema
+                            </h3>
+                            <Sliders size={16} style={{ color: primaryColor }} className="shrink-0" />
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                            País, moneda, IVA/impuestos, plantilla de tickets (58mm/80mm/A4), consecutivos atómicos, catálogos, reglas stock/precio, campos por industria, plantillas de roles e IA BYOK.
+                          </p>
+                        </div>
+                        <div className="pt-3 flex items-center justify-between text-xs font-medium" style={{ color: primaryColor }}>
+                          <span>Abrir panel completo de parametrización</span>
+                          <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                        </div>
+                      </button>
+                    </div>
+                  </section>
+
+                  {/* Bloque 3: Operación y accesos rápidos */}
                   <section className="space-y-3 pt-2">
                     <div className="flex items-start gap-2.5">
                       <Store size={18} className="text-emerald-500 shrink-0 mt-0.5" />
@@ -1573,11 +1770,17 @@ export default function SuperAdmin() {
                   </div>
                 )}
 
-                {/* CONTENIDO TAB DUEÑOS / NEGOCIOS / AUDITORIA / GROQ AI / PLANES / GEO */}
+                {/* CONTENIDO TAB DUEÑOS / NEGOCIOS / AUDITORIA / GROQ AI / PLANES / GEO / PAYMENTS / FISCAL / SETTINGS */}
                 {activeTab === 'PLANS' ? (
                   <SuperAdminPlansPanel owners={owners} />
                 ) : activeTab === 'GEO' ? (
                   <SuperAdminGeoPanel />
+                ) : activeTab === 'PAYMENTS' ? (
+                  <SuperAdminPaymentsPanel />
+                ) : activeTab === 'FISCAL' ? (
+                  <SuperAdminFiscalPanel />
+                ) : activeTab === 'SETTINGS' ? (
+                  <OperationalSettingsPanel />
                 ) : activeTab === 'AUDIT' ? (
                   <SuperAdminAuditTab owners={owners} businesses={allBusinesses} />
                 ) : activeTab === 'AI' ? (

@@ -33,6 +33,10 @@ export default function BranchMapPicker({
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const pinRef = useRef<L.CircleMarker | null>(null);
+  const interactiveRef = useRef(interactive);
+  const onSelectRef = useRef(onSelectLocation);
+  interactiveRef.current = interactive;
+  onSelectRef.current = onSelectLocation;
   const [searchText, setSearchText] = useState('');
   const [searching, setSearching] = useState(false);
 
@@ -53,23 +57,22 @@ export default function BranchMapPicker({
       maxZoom: 19,
     }).addTo(map);
 
-    if (interactive) {
-      map.on('click', (e: L.LeafletMouseEvent) => {
-        const { lat, lng } = e.latlng;
-        if (pinRef.current) {
-          pinRef.current.setLatLng([lat, lng]);
-        } else {
-          pinRef.current = L.circleMarker([lat, lng], {
-            radius: 10,
-            color: '#0284c7',
-            fillColor: '#38bdf8',
-            fillOpacity: 0.85,
-            weight: 3,
-          }).addTo(map);
-        }
-        onSelectLocation?.(Number(lat.toFixed(6)), Number(lng.toFixed(6)));
-      });
-    }
+    map.on('click', (e: L.LeafletMouseEvent) => {
+      if (!interactiveRef.current) return;
+      const { lat, lng } = e.latlng;
+      if (pinRef.current) {
+        pinRef.current.setLatLng([lat, lng]);
+      } else {
+        pinRef.current = L.circleMarker([lat, lng], {
+          radius: 10,
+          color: '#0284c7',
+          fillColor: '#38bdf8',
+          fillOpacity: 0.85,
+          weight: 3,
+        }).addTo(map);
+      }
+      onSelectRef.current?.(Number(lat.toFixed(6)), Number(lng.toFixed(6)));
+    });
 
     mapRef.current = map;
     return () => {

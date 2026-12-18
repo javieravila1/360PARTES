@@ -1,9 +1,28 @@
-import { useEffect, useState } from 'react';
-import { Crown, Globe, Plus, Trash2, CheckCircle2, MapPin } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Crown,
+  Globe,
+  Plus,
+  Trash2,
+  CheckCircle2,
+  MapPin,
+  CreditCard,
+  FileText,
+  Save,
+  Crosshair,
+  Building2,
+  AlertTriangle,
+  RefreshCw,
+} from 'lucide-react';
 import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
+import BranchMapPicker, { type MapMarkerItem } from '../../components/BranchMapPicker';
 
-export function SuperAdminPlansPanel({ owners }: { owners: Array<{ id: string; first_name: string; last_name: string; email: string }> }) {
+export function SuperAdminPlansPanel({
+  owners,
+}: {
+  owners: Array<{ id: string; first_name: string; last_name: string; email: string }>;
+}) {
   const [plans, setPlans] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({
@@ -55,7 +74,16 @@ export function SuperAdminPlansPanel({ owners }: { owners: Array<{ id: string; f
         is_active: true,
       });
       toast.success(`Plan SaaS "${form.name}" creado.`);
-      setForm({ code: '', name: '', description: '', price_monthly: 99000, currency: 'COP', max_businesses: 3, max_staff: 10, ai_monthly_limit: 500 });
+      setForm({
+        code: '',
+        name: '',
+        description: '',
+        price_monthly: 99000,
+        currency: 'COP',
+        max_businesses: 3,
+        max_staff: 10,
+        ai_monthly_limit: 500,
+      });
       load();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'Error creando plan.');
@@ -82,7 +110,9 @@ export function SuperAdminPlansPanel({ owners }: { owners: Array<{ id: string; f
           <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <Crown className="w-5 h-5 text-amber-500" /> Planes SaaS Reutilizables
           </h2>
-          <p className="text-slate-500">Define planes (Starter, Pro, Enterprise) y asígnalos en 1 clic a cualquier dueño.</p>
+          <p className="text-slate-500">
+            Define planes (Starter, Pro, Enterprise) y asígnalos en 1 clic a cualquier dueño.
+          </p>
         </div>
         <select
           value={assignOwnerId}
@@ -160,7 +190,10 @@ export function SuperAdminPlansPanel({ owners }: { owners: Array<{ id: string; f
               />
             </div>
           </div>
-          <button type="submit" className="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold flex items-center justify-center gap-1.5">
+          <button
+            type="submit"
+            className="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold flex items-center justify-center gap-1.5"
+          >
             <Plus className="w-4 h-4" /> Crear Plan
           </button>
         </form>
@@ -194,10 +227,12 @@ export function SuperAdminPlansPanel({ owners }: { owners: Array<{ id: string; f
                   <h4 className="text-base font-bold text-slate-900 dark:text-white mt-2">{p.name}</h4>
                   <p className="text-slate-500 mt-0.5">{p.description}</p>
                   <p className="text-xl font-black text-sky-600 mt-2">
-                    ${Number(p.price_monthly || 0).toLocaleString()} <span className="text-xs font-normal">{p.currency}/mes</span>
+                    ${Number(p.price_monthly || 0).toLocaleString()}{' '}
+                    <span className="text-xs font-normal">{p.currency}/mes</span>
                   </p>
                   <p className="text-[11px] text-slate-500 mt-1">
-                    Hasta {p.max_businesses ?? '∞'} sedes · {p.max_staff ?? '∞'} encargados · {p.ai_monthly_limit ?? '∞'} consultas IA
+                    Hasta {p.max_businesses ?? '∞'} sedes · {p.max_staff ?? '∞'} encargados ·{' '}
+                    {p.ai_monthly_limit ?? '∞'} consultas IA
                   </p>
                 </div>
                 <button
@@ -219,26 +254,303 @@ export function SuperAdminPlansPanel({ owners }: { owners: Array<{ id: string; f
 export function SuperAdminGeoPanel() {
   const [countries, setCountries] = useState<any[]>([]);
   const [cities, setCities] = useState<any[]>([]);
+  const [branches, setBranches] = useState<any[]>([]);
   const [selectedIso, setSelectedIso] = useState('CO');
+  const [ownerFilter, setOwnerFilter] = useState('');
+  const [editingBranch, setEditingBranch] = useState<any | null>(null);
+  const [editForm, setEditForm] = useState({
+    country_iso2: 'CO',
+    city_dane_code: '11001',
+    city: '',
+    formatted_address: '',
+    latitude: null as number | null,
+    longitude: null as number | null,
+    coverage_radius_km: 15,
+  });
+  const [savingLoc, setSavingLoc] = useState(false);
+
+  const loadGeoAll = async () => {
+    const [cRes, bRes] = await Promise.all([
+      apiClient.get('/geo/countries').catch(() => ({ data: [] })),
+      apiClient.get('/geo/businesses-map').catch(() => ({ data: [] })),
+    ]);
+    setCountries(cRes.data || []);
+    setBranches(bRes.data || []);
+  };
 
   useEffect(() => {
-    apiClient.get('/geo/countries').then((r) => setCountries(r.data || [])).catch(() => {});
+    loadGeoAll();
   }, []);
 
   useEffect(() => {
-    apiClient.get(`/geo/cities?country_iso2=${selectedIso}`).then((r) => setCities(r.data || [])).catch(() => {});
+    apiClient
+      .get(`/geo/cities?country_iso2=${selectedIso}`)
+      .then((r) => setCities(r.data || []))
+      .catch(() => {});
   }, [selectedIso]);
 
+  const ownerNames = useMemo(() => {
+    const set = new Set<string>();
+    branches.forEach((b) => {
+      if (b.owner_name) set.add(b.owner_name);
+    });
+    return Array.from(set).sort();
+  }, [branches]);
+
+  const filteredBranches = useMemo(
+    () =>
+      branches.filter((b) => {
+        if (ownerFilter && b.owner_name !== ownerFilter) return false;
+        return true;
+      }),
+    [branches, ownerFilter]
+  );
+
+  const markers: MapMarkerItem[] = useMemo(
+    () =>
+      filteredBranches
+        .filter((b) => b.latitude != null && b.longitude != null)
+        .map((b) => ({
+          id: b.id,
+          name: `${b.name} (${b.owner_name})`,
+          lat: Number(b.latitude),
+          lng: Number(b.longitude),
+          subtitle: b.address || b.city || b.country_iso2,
+          badge: `${b.products_count ?? 0} productos · ${Number(b.total_stock ?? 0).toLocaleString()} unid.`,
+        })),
+    [filteredBranches]
+  );
+
+  const geolocatedCount = filteredBranches.filter((b) => b.latitude != null && b.longitude != null).length;
+
+  const startEditBranch = (b: any) => {
+    setEditingBranch(b);
+    setEditForm({
+      country_iso2: b.country_iso2 || 'CO',
+      city_dane_code: b.city_dane_code || '11001',
+      city: b.city || '',
+      formatted_address: b.address || '',
+      latitude: b.latitude != null ? Number(b.latitude) : null,
+      longitude: b.longitude != null ? Number(b.longitude) : null,
+      coverage_radius_km: Number(b.coverage_radius_km || 15),
+    });
+  };
+
+  const saveBranchLocation = async () => {
+    if (!editingBranch) return;
+    setSavingLoc(true);
+    try {
+      await apiClient.put(`/geo/businesses/${editingBranch.id}/location`, editForm);
+      toast.success(`Ubicación de "${editingBranch.name}" guardada y publicada en el mapa global.`);
+      setEditingBranch(null);
+      await loadGeoAll();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'No se pudo guardar la ubicación.');
+    } finally {
+      setSavingLoc(false);
+    }
+  };
+
   return (
-    <div className="space-y-4 text-xs">
-      <div>
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <Globe className="w-5 h-5 text-teal-500" /> Centralización Global de Países, Impuestos y Ciudades DANE
-        </h2>
-        <p className="text-slate-500">
-          Defaults globales de moneda, zona horaria, impuesto (IVA/IGV/ITBIS) y autoridad fiscal por país.
-        </p>
+    <div className="space-y-5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Globe className="w-5 h-5 text-teal-500" /> Mapa Global de Todas las Sedes y Países
+          </h2>
+          <p className="text-slate-500">
+            Visualiza en tiempo real todas las sedes de todos los dueños en OpenStreetMap y asigna coordenadas GPS directamente.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={ownerFilter}
+            onChange={(e) => setOwnerFilter(e.target.value)}
+            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+          >
+            <option value="">Todos los dueños ({branches.length} sedes)</option>
+            {ownerNames.map((name) => (
+              <option key={name} value={name}>
+                Dueño: {name}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={loadGeoAll}
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+            title="Refrescar mapa"
+          >
+            <RefreshCw className="w-4 h-4" />
+          </button>
+        </div>
       </div>
+
+      {/* MAPA GLOBAL DE TODAS LAS SEDES + SELECTOR/EDITOR DE SEDE */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <div className="xl:col-span-8 floating-container p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-1 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300 font-bold">
+                {geolocatedCount} / {filteredBranches.length} sedes en el mapa
+              </span>
+              {editingBranch && (
+                <span className="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300 font-semibold">
+                  Editando: {editingBranch.name} (haz clic en el mapa para fijar pin)
+                </span>
+              )}
+            </div>
+            {editingBranch && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingBranch(null)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={savingLoc}
+                  onClick={saveBranchLocation}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center gap-1"
+                >
+                  <Save className="w-3.5 h-3.5" /> {savingLoc ? 'Guardando...' : 'Guardar GPS'}
+                </button>
+              </div>
+            )}
+          </div>
+
+          <BranchMapPicker
+            interactive={Boolean(editingBranch)}
+            markers={markers}
+            latitude={editingBranch ? editForm.latitude : markers[0]?.lat ?? 4.711}
+            longitude={editingBranch ? editForm.longitude : markers[0]?.lng ?? -74.0721}
+            height="430px"
+            onSelectLocation={(lat, lng, addr) => {
+              if (!editingBranch) return;
+              setEditForm((prev) => ({
+                ...prev,
+                latitude: lat,
+                longitude: lng,
+                formatted_address: addr || prev.formatted_address,
+              }));
+            }}
+          />
+
+          {editingBranch && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <div>
+                <label className="block text-[11px] text-slate-500 mb-1">Ciudad DANE (ubica rápido)</label>
+                <select
+                  value={editForm.city_dane_code}
+                  onChange={(e) => {
+                    const ct = cities.find((x) => x.code === e.target.value);
+                    setEditForm((prev) => ({
+                      ...prev,
+                      city_dane_code: e.target.value,
+                      city: ct?.name || prev.city,
+                      latitude: ct?.latitude ?? prev.latitude,
+                      longitude: ct?.longitude ?? prev.longitude,
+                    }));
+                  }}
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                >
+                  {cities.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name} ({c.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] text-slate-500 mb-1">Dirección</label>
+                <input
+                  value={editForm.formatted_address}
+                  onChange={(e) => setEditForm({ ...editForm, formatted_address: e.target.value })}
+                  placeholder="Dirección de la sede"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <div>
+                  <label className="block text-[11px] text-slate-500 mb-1">Latitud</label>
+                  <input
+                    type="number"
+                    step="0.000001"
+                    value={editForm.latitude ?? ''}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, latitude: e.target.value ? Number(e.target.value) : null })
+                    }
+                    className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-500 mb-1">Longitud</label>
+                  <input
+                    type="number"
+                    step="0.000001"
+                    value={editForm.longitude ?? ''}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, longitude: e.target.value ? Number(e.target.value) : null })
+                    }
+                    className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* LISTADO DE TODAS LAS SEDES DE TODOS LOS NEGOCIOS */}
+        <div className="xl:col-span-4 floating-container p-4 flex flex-col max-h-[540px]">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+              <Building2 className="w-4 h-4 text-sky-500" /> Todas las Sedes ({filteredBranches.length})
+            </h3>
+            <span className="text-[11px] text-slate-500">Clic para ubicar</span>
+          </div>
+          <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 mt-1">
+            {filteredBranches.map((b) => {
+              const hasGeo = b.latitude != null && b.longitude != null;
+              const isSelected = editingBranch?.id === b.id;
+              return (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => startEditBranch(b)}
+                  className={`w-full text-left py-2.5 px-2 rounded-lg transition flex items-start justify-between gap-2 ${
+                    isSelected
+                      ? 'bg-sky-50 dark:bg-sky-900/30 ring-1 ring-sky-500'
+                      : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-900 dark:text-white truncate">{b.name}</div>
+                    <div className="text-[11px] text-slate-500 truncate">
+                      Dueño: {b.owner_name} · {b.products_count ?? 0} ítems
+                    </div>
+                    {b.address && (
+                      <div className="text-[10px] text-slate-400 truncate mt-0.5">{b.address}</div>
+                    )}
+                  </div>
+                  <span
+                    className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      hasGeo
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                        : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+                    }`}
+                  >
+                    <Crosshair className="w-3 h-3" /> {hasGeo ? 'En mapa' : 'Ubicar'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* CENTRALIZACIÓN DE PAÍSES Y MUNICIPIOS DANE */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 floating-container overflow-hidden">
           <table className="w-full">
@@ -281,7 +593,7 @@ export function SuperAdminGeoPanel() {
           <h4 className="font-bold text-sm flex items-center gap-1.5">
             <MapPin className="w-4 h-4 text-teal-500" /> Ciudades / Municipios ({selectedIso}) · {cities.length}
           </h4>
-          <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
             {cities.length === 0 ? (
               <p className="text-slate-500 py-6 text-center">Sin municipios sembrados para {selectedIso}.</p>
             ) : (
@@ -298,6 +610,235 @@ export function SuperAdminGeoPanel() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+export function SuperAdminPaymentsPanel() {
+  const [data, setData] = useState<{ gateways: any[]; links: any[]; transactions: any[] }>({
+    gateways: [],
+    links: [],
+    transactions: [],
+  });
+  const [loading, setLoading] = useState(true);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const res = await apiClient.get('/superadmin/payments-overview');
+      setData(res.data || { gateways: [], links: [], transactions: [] });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  return (
+    <div className="space-y-5 text-xs">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <CreditCard className="w-5 h-5 text-sky-500" /> Monitor Global de Pasarelas Omnicanales y Pagos Online
+          </h2>
+          <p className="text-slate-500">
+            Wompi (PSE, Nequi, QR, Bre-B), Mercado Pago, Stripe y Links de Pago de todos los tenants y sedes.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={load}
+          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center gap-1.5"
+        >
+          <RefreshCw className="w-3.5 h-3.5" /> Actualizar
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="floating-container p-8 text-center text-slate-500">Cargando monitoreo de pagos...</div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="floating-container p-4 space-y-3">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Pasarelas Conectadas ({data.gateways.length})
+            </h3>
+            {data.gateways.length === 0 ? (
+              <p className="text-slate-500 py-6 text-center">
+                Aún ningún dueño ha conectado credenciales de pasarela (pueden activarlas en Pagos Online y QR de su sede).
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {data.gateways.map((g) => (
+                  <div
+                    key={g.id}
+                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2"
+                  >
+                    <div>
+                      <div className="font-bold text-slate-900 dark:text-white">
+                        {g.display_name} · {g.provider}
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        Dueño: {g.owner_name} · Sede: {g.business_name}
+                      </div>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300 font-bold text-[10px]">
+                      {g.environment}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="floating-container p-4 space-y-3">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Links de Pago Recientes ({data.links.length})
+            </h3>
+            {data.links.length === 0 ? (
+              <p className="text-slate-500 py-6 text-center">Aún no se han generado links de pago en la plataforma.</p>
+            ) : (
+              <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                {data.links.map((lk) => (
+                  <div key={lk.id} className="py-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-mono font-bold">
+                        {lk.code} · {lk.title}
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        {lk.business_name} ({lk.provider})
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-bold">${Number(lk.total).toLocaleString()} {lk.currency}</div>
+                      <span className="text-[10px] font-bold text-emerald-600">{lk.status}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SuperAdminFiscalPanel() {
+  const [data, setData] = useState<{ configs: any[]; documents: any[] }>({ configs: [], documents: [] });
+  const [loading, setLoading] = useState(true);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const res = await apiClient.get('/superadmin/fiscal-overview');
+      setData(res.data || { configs: [], documents: [] });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  return (
+    <div className="space-y-5 text-xs">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <FileText className="w-5 h-5 text-emerald-500" /> Monitor Global de Facturación Electrónica (DIAN Directo &amp; Factus)
+          </h2>
+          <p className="text-slate-500">
+            Supervisa qué sedes operan con Conexión Directa DIAN (UBL 2.1 + .p12) o Factus API y audita los documentos emitidos.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={load}
+          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center gap-1.5"
+        >
+          <RefreshCw className="w-3.5 h-3.5" /> Actualizar
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="floating-container p-8 text-center text-slate-500">Cargando estado fiscal...</div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="floating-container p-4 space-y-3">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Sedes Configuradas ({data.configs.length})
+            </h3>
+            {data.configs.length === 0 ? (
+              <p className="text-slate-500 py-6 text-center">
+                Aún no hay sedes con DIAN Directo o Factus configurado. Se configura por sede en <strong>Facturación DIAN/Factus</strong>.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {data.configs.map((c) => (
+                  <div
+                    key={c.id}
+                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2"
+                  >
+                    <div>
+                      <div className="font-bold text-slate-900 dark:text-white">
+                        {c.business_name} · NIT {c.nit || '—'}-{c.dv || ''}
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        {c.provider_mode} ({c.environment}) ·{' '}
+                        {c.provider_mode === 'DIAN_DIRECT'
+                          ? c.has_certificate_p12
+                            ? 'Certificado .p12 ✓'
+                            : 'Sin .p12'
+                          : c.has_factus_credentials
+                          ? 'Factus OAuth2 ✓'
+                          : 'Sin credenciales Factus'}
+                      </div>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        c.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
+                      }`}
+                    >
+                      {c.is_active ? 'ACTIVO' : 'INACTIVO'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="floating-container p-4 space-y-3">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Documentos Electrónicos Emitidos ({data.documents.length})
+            </h3>
+            {data.documents.length === 0 ? (
+              <p className="text-slate-500 py-6 text-center">Aún no se han emitido facturas electrónicas.</p>
+            ) : (
+              <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                {data.documents.map((d) => (
+                  <div key={d.id} className="py-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-mono font-bold">
+                        {d.full_number} ({d.doc_type})
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        {d.business_name} · {d.provider_mode}
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                      {d.status === 'ACCEPTED' ? <CheckCircle2 className="w-3 h-3 text-emerald-600" /> : <AlertTriangle className="w-3 h-3" />}
+                      {d.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
