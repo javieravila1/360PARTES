@@ -74,6 +74,12 @@ const TenantThemeSync = () => {
       root.removeAttribute('data-reduced-motion');
     }
 
+    if (personalPrefs?.reduce_transparency) {
+      root.setAttribute('data-reduce-transparency', 'true');
+    } else {
+      root.removeAttribute('data-reduce-transparency');
+    }
+
     if (effectiveThemeMode === 'dark') {
       root.classList.add('dark');
       localStorage.setItem('theme', 'dark');

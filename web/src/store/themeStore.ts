@@ -8,6 +8,7 @@ export interface PersonalVisualPrefs {
   border_radius?: 'sharp' | 'md' | 'rounded';
   reduced_motion?: boolean;
   reading_guide?: boolean;
+  reduce_transparency?: boolean;
 }
 
 interface ThemeState {
