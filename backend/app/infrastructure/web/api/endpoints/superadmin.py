@@ -794,3 +794,224 @@ async def get_audit_logs(
         },
         "items": items,
     }
+
+
+@router.get("/platform-modules-summary")
+async def get_platform_modules_summary(
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Resumen global de módulos parametrizables SaaS (Planes, Geo/Mapa, Pasarelas, DIAN/Factus) para SuperAdmin."""
+    from app.infrastructure.database.models.saas_platform import SaasPlan
+    from app.infrastructure.database.models.geo import Country, GeoCity
+    from app.infrastructure.database.models.payments import (
+        PaymentGatewayConfig,
+        PaymentLink,
+        PaymentTransaction,
+    )
+    from app.infrastructure.database.models.fiscal import FiscalConfig, ElectronicDocument
+    from app.infrastructure.services.geo_seed import ensure_geo_seeded
+
+    await ensure_geo_seeded(db)
+
+    plans_count = int((await db.execute(select(func.count(SaasPlan.id)))).scalar() or 0)
+    countries_count = int((await db.execute(select(func.count(Country.id)))).scalar() or 0)
+    cities_count = int((await db.execute(select(func.count(GeoCity.id)))).scalar() or 0)
+    total_businesses = int(
+        (await db.execute(select(func.count(Business.id)).where(Business.is_active == True))).scalar() or 0
+    )
+    geolocated_businesses = int(
+        (
+            await db.execute(
+                select(func.count(Business.id)).where(
+                    Business.is_active == True,
+                    Business.latitude.is_not(None),
+                    Business.longitude.is_not(None),
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    gateways_count = int(
+        (await db.execute(select(func.count(PaymentGatewayConfig.id)).where(PaymentGatewayConfig.is_active == True))).scalar()
+        or 0
+    )
+    payment_links_count = int((await db.execute(select(func.count(PaymentLink.id)))).scalar() or 0)
+    paid_links_count = int(
+        (await db.execute(select(func.count(PaymentLink.id)).where(PaymentLink.status == "PAID"))).scalar() or 0
+    )
+    online_revenue_total = float(
+        (
+            await db.execute(
+                select(func.coalesce(func.sum(PaymentTransaction.amount), 0)).where(
+                    PaymentTransaction.status == "APPROVED"
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    fiscal_configured_count = int(
+        (
+            await db.execute(
+                select(func.count(FiscalConfig.id)).where(
+                    FiscalConfig.is_active == True,
+                    FiscalConfig.provider_mode != "NONE",
+                )
+            )
+        ).scalar()
+        or 0
+    )
+    electronic_docs_count = int((await db.execute(select(func.count(ElectronicDocument.id)))).scalar() or 0)
+    electronic_docs_accepted = int(
+        (
+            await db.execute(
+                select(func.count(ElectronicDocument.id)).where(ElectronicDocument.status == "ACCEPTED")
+            )
+        ).scalar()
+        or 0
+    )
+
+    return {
+        "plans_count": plans_count,
+        "countries_count": countries_count,
+        "cities_count": cities_count,
+        "total_businesses": total_businesses,
+        "geolocated_businesses": geolocated_businesses,
+        "gateways_count": gateways_count,
+        "payment_links_count": payment_links_count,
+        "paid_links_count": paid_links_count,
+        "online_revenue_total": online_revenue_total,
+        "fiscal_configured_count": fiscal_configured_count,
+        "electronic_docs_count": electronic_docs_count,
+        "electronic_docs_accepted": electronic_docs_accepted,
+    }
+
+
+@router.get("/payments-overview")
+async def get_superadmin_payments_overview(
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Vista global SuperAdmin de pasarelas omnicanales, links de pago y transacciones de todos los negocios."""
+    from app.infrastructure.database.models.payments import (
+        PaymentGatewayConfig,
+        PaymentLink,
+        PaymentTransaction,
+    )
+
+    biz_rows = (await db.execute(select(Business.id, Business.name))).all()
+    biz_map = {r[0]: r[1] for r in biz_rows}
+    user_rows = (await db.execute(select(User.id, User.first_name, User.last_name, User.email))).all()
+    user_map = {r[0]: (f"{r[1]} {r[2]}".strip() or r[3]) for r in user_rows}
+
+    gateways = (
+        await db.execute(select(PaymentGatewayConfig).order_by(PaymentGatewayConfig.created_at.desc()).limit(100))
+    ).scalars().all()
+    links = (
+        await db.execute(select(PaymentLink).order_by(PaymentLink.created_at.desc()).limit(100))
+    ).scalars().all()
+    txs = (
+        await db.execute(select(PaymentTransaction).order_by(PaymentTransaction.created_at.desc()).limit(100))
+    ).scalars().all()
+
+    return {
+        "gateways": [
+            {
+                "id": str(g.id),
+                "owner_name": user_map.get(g.owner_id, "Dueño"),
+                "business_name": biz_map.get(g.business_id, "Todas las sedes") if g.business_id else "Todas las sedes",
+                "provider": g.provider,
+                "display_name": g.display_name,
+                "environment": g.environment,
+                "is_default": g.is_default,
+                "is_active": g.is_active,
+                "enabled_methods": g.enabled_methods or [],
+            }
+            for g in gateways
+        ],
+        "links": [
+            {
+                "id": str(lk.id),
+                "code": lk.code,
+                "business_name": biz_map.get(lk.business_id, "Sede"),
+                "owner_name": user_map.get(lk.owner_id, "Dueño"),
+                "link_type": lk.link_type,
+                "title": lk.title,
+                "provider": lk.provider,
+                "total": float(lk.total or 0),
+                "currency": lk.currency,
+                "status": lk.status,
+                "created_at": lk.created_at.isoformat() if lk.created_at else None,
+            }
+            for lk in links
+        ],
+        "transactions": [
+            {
+                "id": str(t.id),
+                "business_name": biz_map.get(t.business_id, "Sede"),
+                "provider": t.provider,
+                "provider_tx_id": t.provider_tx_id,
+                "direction": t.direction,
+                "payment_method_type": t.payment_method_type,
+                "amount": float(t.amount or 0),
+                "currency": t.currency,
+                "status": t.status,
+                "created_at": t.created_at.isoformat() if t.created_at else None,
+            }
+            for t in txs
+        ],
+    }
+
+
+@router.get("/fiscal-overview")
+async def get_superadmin_fiscal_overview(
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Vista global SuperAdmin de configuraciones DIAN Directo / Factus y documentos electrónicos de todas las sedes."""
+    from app.infrastructure.database.models.fiscal import FiscalConfig, ElectronicDocument
+
+    biz_rows = (await db.execute(select(Business.id, Business.name))).all()
+    biz_map = {r[0]: r[1] for r in biz_rows}
+
+    configs = (
+        await db.execute(select(FiscalConfig).order_by(FiscalConfig.created_at.desc()).limit(150))
+    ).scalars().all()
+    docs = (
+        await db.execute(select(ElectronicDocument).order_by(ElectronicDocument.created_at.desc()).limit(150))
+    ).scalars().all()
+
+    return {
+        "configs": [
+            {
+                "id": str(c.id),
+                "business_id": str(c.business_id),
+                "business_name": biz_map.get(c.business_id, "Sede"),
+                "country_iso2": c.country_iso2,
+                "provider_mode": c.provider_mode,
+                "environment": c.environment,
+                "nit": c.nit,
+                "dv": c.dv,
+                "business_legal_name": c.business_legal_name,
+                "has_certificate_p12": bool(c.certificate_p12_encrypted),
+                "has_factus_credentials": bool(c.factus_client_id_encrypted),
+                "auto_emit_on_sale": c.auto_emit_on_sale,
+                "is_active": c.is_active,
+            }
+            for c in configs
+        ],
+        "documents": [
+            {
+                "id": str(d.id),
+                "business_name": biz_map.get(d.business_id, "Sede"),
+                "provider_mode": d.provider_mode,
+                "doc_type": d.doc_type,
+                "full_number": d.full_number,
+                "cufe": d.cufe,
+                "status": d.status,
+                "error_message": d.error_message,
+                "created_at": d.created_at.isoformat() if d.created_at else None,
+            }
+            for d in docs
+        ],
+    }

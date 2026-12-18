@@ -190,12 +190,14 @@ async def get_businesses_map(
         ).first()
         owner_row = (
             await db.execute(
-                select(User.first_name, User.last_name, User.email)
+                select(User.id, User.first_name, User.last_name, User.email)
                 .join(BusinessUser, User.id == BusinessUser.user_id)
                 .where(BusinessUser.business_id == b.id, BusinessUser.role == BusinessRole.OWNER)
             )
         ).first()
-        owner_name = f"{owner_row[0]} {owner_row[1]}".strip() if owner_row else "Sin dueño"
+        owner_id = str(owner_row[0]) if owner_row else None
+        owner_name = f"{owner_row[1]} {owner_row[2]}".strip() if owner_row else "Sin dueño"
+        owner_email = owner_row[3] if owner_row else None
         out.append({
             "id": str(b.id),
             "name": b.name,
@@ -203,6 +205,7 @@ async def get_businesses_map(
             "document_id": b.document_id,
             "phone": b.phone,
             "address": b.formatted_address or b.address,
+            "formatted_address": b.formatted_address or b.address,
             "city": b.city,
             "department": b.department,
             "country": b.country,
@@ -211,11 +214,80 @@ async def get_businesses_map(
             "latitude": float(b.latitude) if b.latitude is not None else None,
             "longitude": float(b.longitude) if b.longitude is not None else None,
             "coverage_radius_km": float(b.coverage_radius_km) if b.coverage_radius_km is not None else None,
+            "owner_id": owner_id,
             "owner_name": owner_name,
+            "owner_email": owner_email,
             "products_count": int(prod_stats[0] or 0) if prod_stats else 0,
             "total_stock": float(prod_stats[1] or 0) if prod_stats else 0.0,
         })
     return out
+
+
+class BusinessLocationUpdate(BaseModel):
+    country_iso2: Optional[str] = None
+    city_dane_code: Optional[str] = None
+    city: Optional[str] = None
+    formatted_address: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    coverage_radius_km: Optional[float] = None
+
+
+@router.put("/businesses/{business_id}/location")
+async def update_business_location(
+    business_id: uuid.UUID,
+    payload: BusinessLocationUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Permite al SuperAdmin o al dueño actualizar la ubicación GPS y ciudad DANE de cualquier sede."""
+    biz = (await db.execute(select(Business).where(Business.id == business_id))).scalar_one_or_none()
+    if not biz:
+        raise HTTPException(status_code=404, detail="Sede no encontrada.")
+
+    if current_user.global_role != UserRoleGlobal.SUPERADMIN:
+        bu = (
+            await db.execute(
+                select(BusinessUser).where(
+                    BusinessUser.business_id == business_id,
+                    BusinessUser.user_id == current_user.id,
+                    BusinessUser.role == BusinessRole.OWNER,
+                )
+            )
+        ).scalar_one_or_none()
+        if not bu:
+            raise HTTPException(status_code=403, detail="Solo el SuperAdmin o el dueño puede georreferenciar esta sede.")
+
+    if payload.country_iso2 is not None:
+        biz.country_iso2 = payload.country_iso2.upper()
+    if payload.city_dane_code is not None:
+        biz.city_dane_code = payload.city_dane_code
+    if payload.city is not None:
+        biz.city = payload.city
+    if payload.formatted_address is not None:
+        biz.formatted_address = payload.formatted_address
+        if payload.formatted_address.strip():
+            biz.address = payload.formatted_address
+    if payload.latitude is not None:
+        biz.latitude = payload.latitude
+    if payload.longitude is not None:
+        biz.longitude = payload.longitude
+    if payload.coverage_radius_km is not None:
+        biz.coverage_radius_km = payload.coverage_radius_km
+
+    await db.commit()
+    await db.refresh(biz)
+    return {
+        "id": str(biz.id),
+        "name": biz.name,
+        "country_iso2": biz.country_iso2,
+        "city_dane_code": biz.city_dane_code,
+        "city": biz.city,
+        "address": biz.formatted_address or biz.address,
+        "latitude": float(biz.latitude) if biz.latitude is not None else None,
+        "longitude": float(biz.longitude) if biz.longitude is not None else None,
+        "coverage_radius_km": float(biz.coverage_radius_km) if biz.coverage_radius_km is not None else None,
+    }
 
 
 @router.get("/nearby-stock")
