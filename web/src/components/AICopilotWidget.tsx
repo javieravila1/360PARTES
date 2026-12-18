@@ -403,15 +403,13 @@ export default function AICopilotWidget() {
       {/* Botón flotante Liquid Glass del Copiloto IA */}
       <button
         onClick={() => setOpen((v) => !v)}
-        className="group relative flex items-center gap-2.5 pl-2.5 pr-4 py-2 text-white shadow-2xl transition-all hover:scale-105 active:scale-95 animate-copilot-float cursor-pointer"
+        className="group relative flex items-center gap-2.5 pl-2.5 pr-4 py-2 text-white shadow-xl transition-all hover:scale-[1.03] active:scale-[0.97] animate-copilot-float cursor-pointer"
         style={{
-          backgroundColor: 'color-mix(in srgb, var(--erp-sidebar) 76%, transparent)',
-          backgroundImage:
-            'linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.03) 55%, rgba(0,0,0,0.15) 100%)',
-          backdropFilter: 'blur(22px) saturate(190%)',
-          WebkitBackdropFilter: 'blur(22px) saturate(190%)',
-          border: `1.5px solid color-mix(in srgb, ${primaryColor} 65%, rgba(255,255,255,0.35))`,
-          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.34), 0 16px 36px -10px color-mix(in srgb, ${primaryColor} 50%, rgba(0,0,0,0.55))`,
+          backgroundColor: 'color-mix(in srgb, var(--erp-sidebar) 84%, transparent)',
+          backdropFilter: 'blur(20px) saturate(165%)',
+          WebkitBackdropFilter: 'blur(20px) saturate(165%)',
+          border: `1px solid color-mix(in srgb, ${primaryColor} 55%, rgba(255,255,255,0.18))`,
+          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 28px -10px rgba(0,0,0,0.45)',
           borderRadius: '999px',
         }}
         title="Abrir Copiloto Operativo IA"

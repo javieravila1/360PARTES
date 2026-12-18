@@ -153,16 +153,16 @@ export default function Login() {
         </div>
       </div>
 
-      {/* Panel Derecho de Acceso — Liquid Glass */}
-      <div className="lg:col-span-5 relative flex items-center justify-center p-6 sm:p-12 overflow-hidden bg-gradient-to-br from-slate-100 via-sky-50/70 to-indigo-100/60 dark:from-[#060A13] dark:via-[#0A1224] dark:to-[#0C182D] transition-colors">
+      {/* Panel Derecho de Acceso — Liquid Glass sutil */}
+      <div className="lg:col-span-5 relative flex items-center justify-center p-6 sm:p-12 overflow-hidden bg-[#F3F5F8] dark:bg-[#0A0F1A] transition-colors">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-20 w-80 h-80 rounded-full blur-3xl opacity-45 dark:opacity-35"
+          className="pointer-events-none absolute -top-28 -right-24 w-96 h-96 rounded-full blur-3xl opacity-[0.14] dark:opacity-[0.18]"
           style={{ backgroundColor: '#0F4C81' }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full blur-3xl opacity-30 dark:opacity-25"
+          className="pointer-events-none absolute -bottom-28 -left-20 w-80 h-80 rounded-full blur-3xl opacity-[0.08] dark:opacity-[0.1]"
           style={{ backgroundColor: '#D97706' }}
         />
         <button
