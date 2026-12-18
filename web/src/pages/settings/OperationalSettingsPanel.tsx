@@ -72,6 +72,7 @@ interface RoleTemplate {
 export default function OperationalSettingsPanel() {
   const user = useAuthStore((s) => s.user);
   const fetchMe = useAuthStore((s) => s.fetchMe);
+  const hasModule = useAuthStore((s) => s.hasModule);
   const activeBusiness = useBusinessStore((s) => s.currentBusiness);
   const setActiveBusiness = useBusinessStore((s) => s.setCurrentBusiness);
 
@@ -284,8 +285,8 @@ export default function OperationalSettingsPanel() {
     { id: 'rules', label: 'Reglas Stock/Precio', icon: PackageCheck },
     { id: 'custom_fields', label: 'Campos por Industria', icon: Sliders },
     { id: 'roles', label: 'Plantillas de Roles', icon: ShieldCheck },
-    { id: 'ai_notif', label: 'Alertas e IA', icon: Sparkles },
-    { id: 'branch_geo', label: 'Ubicación de Sede', icon: MapPin },
+    { id: 'ai_notif', label: hasModule('ai_copilot') ? 'Alertas e IA' : 'Alertas', icon: Sparkles },
+    ...(hasModule('geo_maps') ? [{ id: 'branch_geo' as SubTab, label: 'Ubicación de Sede', icon: MapPin }] : []),
   ];
 
   const demoRate = Number(settings.tax.default_rate || 19) / 100;
@@ -1086,19 +1087,21 @@ export default function OperationalSettingsPanel() {
               />
               Alertar automáticamente cuando un producto llegue a stock crítico
             </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={settings.notifications.online_payment_alert}
-                onChange={(e) =>
-                  setSettings({
-                    ...settings,
-                    notifications: { ...settings.notifications, online_payment_alert: e.target.checked },
-                  })
-                }
-              />
-              Notificar al aprobarse pagos online (Wompi / MP / Stripe / QR)
-            </label>
+            {hasModule('online_payments') && (
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.notifications.online_payment_alert}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      notifications: { ...settings.notifications, online_payment_alert: e.target.checked },
+                    })
+                  }
+                />
+                Notificar al aprobarse pagos online (Wompi / MP / Stripe / QR)
+              </label>
+            )}
             <div>
               <label className="block text-slate-500 mb-1">Alertar ventas destacadas mayores a (opcional)</label>
               <input
@@ -1119,6 +1122,7 @@ export default function OperationalSettingsPanel() {
             </div>
           </div>
 
+          {hasModule('ai_copilot') && (
           <div className="floating-container p-5 space-y-3">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-violet-500" /> Copiloto IA (Prompt Propio + BYOK)
@@ -1154,6 +1158,7 @@ export default function OperationalSettingsPanel() {
               />
             </div>
           </div>
+          )}
         </div>
       )}
 

@@ -129,15 +129,22 @@ export const useAuthStore = create<AuthState>()(
       },
       hasModule: (moduleKey: string) => {
         const u = get().user;
-        if (!u) return true;
+        if (!u) return false;
         if (u.is_superadmin) return true;
+        const optInModules = new Set([
+          'ai_copilot',
+          'online_payments',
+          'electronic_invoicing',
+          'geo_maps',
+        ]);
+        const mods = u.tenant_config?.enabled_modules;
         if (moduleKey === 'ai_copilot') {
-          const mods = u.tenant_config?.enabled_modules;
           const subActive = Boolean(u.tenant_config?.ai_subscription?.is_active);
           return Boolean(mods?.ai_copilot) && subActive;
         }
-        const mods = u.tenant_config?.enabled_modules;
-        if (!mods || !(moduleKey in mods)) return true;
+        if (!mods || !(moduleKey in mods)) {
+          return !optInModules.has(moduleKey);
+        }
         return Boolean(mods[moduleKey]);
       },
       hasPermission: (resource: string, action: string) => {
