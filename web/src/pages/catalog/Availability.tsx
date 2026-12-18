@@ -421,10 +421,11 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
 
   return (
     <div className={embedded ? 'space-y-5' : 'min-h-screen transition-colors'}>
-      {/* Header superior (solo en vista independiente, oculto cuando se abre dentro del negocio) */}
+      {/* Header superior flotante Liquid Glass (solo en vista independiente) */}
       {!embedded && (
-      <header className="sticky top-0 z-30 liquid-glass-bar">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="sticky top-2.5 z-30 px-3 sm:px-6 pt-2.5">
+      <header className="relative max-w-7xl mx-auto rounded-full liquid-glass-bar">
+        <div className="px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             {!isStaffOnly && (
               <button
@@ -489,6 +490,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
           </div>
         </div>
       </header>
+      </div>
       )}
 
       <main className={embedded ? 'space-y-5' : 'max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5'}>

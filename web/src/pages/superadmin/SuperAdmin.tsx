@@ -930,27 +930,27 @@ export default function SuperAdmin() {
 
   return (
     <div className="flex h-screen overflow-hidden transition-colors">
-      {/* Sidebar Desktop SuperAdmin — Liquid Glass + cápsulas pill y árbol curvo */}
+      {/* Sidebar Desktop SuperAdmin — Dock flotante Liquid Glass */}
       <aside
-        className={`${sidebarOpen ? 'w-[256px]' : 'w-[72px]'} hidden md:flex flex-col h-full shrink-0 liquid-glass-sidebar transition-all duration-200 select-none`}
+        className={`${sidebarOpen ? 'w-[256px]' : 'w-[72px]'} hidden md:flex flex-col shrink-0 md:my-2.5 md:ml-2.5 md:h-[calc(100vh-1.25rem)] md:rounded-[22px] liquid-glass-sidebar transition-all duration-200 select-none`}
       >
         {renderSidebarInner(sidebarOpen, false)}
       </aside>
 
       {/* Drawer Móvil SuperAdmin */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex">
-          <div className="w-[268px] h-full flex flex-col liquid-glass-sidebar shadow-2xl select-none">
+        <div className="fixed inset-0 z-50 md:hidden flex p-2">
+          <div className="w-[268px] h-full flex flex-col rounded-[22px] liquid-glass-sidebar shadow-2xl select-none">
             {renderSidebarInner(true, true)}
           </div>
           <div className="flex-1 bg-slate-950/45 backdrop-blur-md" onClick={() => setMobileMenuOpen(false)} />
         </div>
       )}
 
-      {/* Área Principal */}
-      <div className="flex-1 flex flex-col h-full overflow-hidden">
-        {/* Topbar SuperAdmin Liquid Glass */}
-        <header className="h-14 flex items-center justify-between px-4 sm:px-6 shrink-0 z-30 gap-3 liquid-glass-bar">
+      {/* Área Principal con scroll continuo detrás de la barra flotante */}
+      <div className="flex-1 h-full overflow-y-auto relative">
+        {/* Topbar SuperAdmin flotante Liquid Glass */}
+        <header className="sticky top-2.5 z-30 mx-3 sm:mx-6 mt-2.5 h-14 rounded-full flex items-center justify-between px-4 sm:px-5 gap-3 liquid-glass-bar">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -961,19 +961,18 @@ export default function SuperAdmin() {
               <Menu size={19} />
             </button>
 
-            {/* Breadcrumb píldora — estilo Imagen 3 */}
+            {/* Breadcrumb píldora Liquid Glass */}
             <div className="flex items-center gap-2 min-w-0 text-xs sm:text-sm">
               <button
                 type="button"
                 onClick={() => setActiveTab('HOME')}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold border transition cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-semibold border transition cursor-pointer shrink-0 text-slate-900 dark:text-white"
                 style={{
-                  backgroundColor: `color-mix(in srgb, ${primaryColor} 14%, transparent)`,
-                  borderColor: `color-mix(in srgb, ${primaryColor} 35%, transparent)`,
-                  color: primaryColor,
+                  backgroundColor: `color-mix(in srgb, ${primaryColor} 22%, transparent)`,
+                  borderColor: `color-mix(in srgb, ${primaryColor} 48%, rgba(255,255,255,0.2))`,
                 }}
               >
-                <Shield size={13} />
+                <Shield size={13} style={{ color: `color-mix(in srgb, ${primaryColor} 55%, #38bdf8)` }} />
                 <span className="hidden sm:inline">{brandName}</span>
                 <span className="sm:hidden">Admin</span>
               </button>
@@ -1008,7 +1007,7 @@ export default function SuperAdmin() {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
+        <main className="px-4 sm:px-6 lg:px-8 py-6">
           <div className="max-w-7xl mx-auto space-y-6">
             {/* VISTA INICIO HUB — Estilo Imagen 3 */}
             {activeTab === 'HOME' ? (
