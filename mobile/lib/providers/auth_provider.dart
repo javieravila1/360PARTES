@@ -61,17 +61,22 @@ class AuthState {
 
   bool hasModule(String moduleKey) {
     if (isSuperAdmin) return true;
+    const optInModules = {
+      'ai_copilot',
+      'online_payments',
+      'electronic_invoicing',
+      'geo_maps',
+    };
+    final mods = tenantConfig['enabled_modules'];
     if (moduleKey == 'ai_copilot') {
-      final mods = tenantConfig['enabled_modules'];
       final modOn = mods is Map && mods['ai_copilot'] == true;
       final subOn = aiSubscription['is_active'] == true;
       return modOn && subOn;
     }
-    final mods = tenantConfig['enabled_modules'];
     if (mods is Map && mods.containsKey(moduleKey)) {
       return mods[moduleKey] == true;
     }
-    return true;
+    return !optInModules.contains(moduleKey);
   }
 
   bool hasPermission(String resource, String action) {
