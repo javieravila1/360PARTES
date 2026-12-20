@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import apiClient from '../../api/client';
 import { useBusinessStore } from '../../store/businessStore';
-import { Plus, Edit, Trash2, Users } from 'lucide-react';
+import { Plus, Edit, Trash2, Users, Search } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { ExcelActions } from '../../components/ExcelActions';
 import { SideDrawer } from '../../components/SideDrawer';
+import TablePagination from '../../components/TablePagination';
 
 interface Customer {
   id: string;
@@ -23,12 +24,23 @@ interface Business {
 export default function Customers() {
   const currentBusiness = useBusinessStore((state) => state.currentBusiness);
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
-  
+
+  const filteredCustomers = customers.filter((c) => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      c.name.toLowerCase().includes(q) ||
+      (c.document_id || '').toLowerCase().includes(q) ||
+      (c.phone || '').toLowerCase().includes(q) ||
+      (c.email || '').toLowerCase().includes(q)
+    );
+  });
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const totalPages = Math.ceil(customers.length / itemsPerPage);
+  const totalPages = Math.ceil(filteredCustomers.length / itemsPerPage);
 
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -127,58 +139,86 @@ export default function Customers() {
         </div>
       </div>
 
-      <div className="table-container">
+      <div className="table-container overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200/70 dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-white/[0.015]">
+          <div className="relative flex-1 min-w-[220px] max-w-sm">
+            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
+              placeholder="Buscar cliente, documento o teléfono..."
+              className="input-field pl-9 py-1.5 text-xs"
+            />
+          </div>
+          <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400">
+            {filteredCustomers.length} clientes
+          </span>
+        </div>
+
+        <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
-          <thead className="bg-slate-50/50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-700 backdrop-blur-sm">
+          <thead>
             <tr>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Nombre</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Documento</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Teléfono</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Email</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">Acciones</th>
+              <th className="px-6 py-3.5">Nombre</th>
+              <th className="px-6 py-3.5">Documento</th>
+              <th className="px-6 py-3.5">Teléfono</th>
+              <th className="px-6 py-3.5">Email</th>
+              <th className="px-6 py-3.5 text-right">Acciones</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={5} className="px-6 py-4 text-center">Cargando...</td></tr>
-            ) : customers.length === 0 ? (
-              <tr><td colSpan={5} className="px-6 py-4 text-center text-slate-500 dark:text-slate-400">No hay clientes registrados</td></tr>
+              <tr><td colSpan={5} className="px-6 py-8 text-center text-sm text-slate-400">Cargando...</td></tr>
+            ) : filteredCustomers.length === 0 ? (
+              <tr><td colSpan={5} className="px-6 py-8 text-center text-sm text-slate-500 dark:text-slate-400">No hay clientes registrados</td></tr>
             ) : (
-              customers.slice(indexOfFirstItem, indexOfLastItem).map(c => (
-                <tr key={c.id} className="border-b border-slate-100 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-                  <td className="px-6 py-4 font-medium text-slate-800 dark:text-slate-100">{c.name}</td>
-                  <td className="px-6 py-4 text-slate-600 dark:text-slate-300">{c.document_id || '-'}</td>
-                  <td className="px-6 py-4 text-slate-600 dark:text-slate-300">{c.phone || '-'}</td>
-                  <td className="px-6 py-4 text-slate-600 dark:text-slate-300">{c.email || '-'}</td>
-                  <td className="px-6 py-4 text-right">
-                    <button 
-                      onClick={() => {
-                        setFormData({ name: c.name, document_id: c.document_id || '', phone: c.phone || '', email: c.email || '' });
-                        setEditingId(c.id);
-                        setSelectedBusinessIds([]);
-                        setShowModal(true);
-                      }}
-                      className="text-blue-600 hover:text-blue-800 mr-3"
-                    >
-                      <Edit size={18} />
-                    </button>
-                    <button onClick={() => setDeleteConfirmId(c.id)} className="text-red-600 hover:text-red-800"><Trash2 size={18} /></button>
+              filteredCustomers.slice(indexOfFirstItem, indexOfLastItem).map(c => (
+                <tr key={c.id}>
+                  <td className="px-6 py-3.5 text-sm font-semibold text-slate-800 dark:text-slate-100">{c.name}</td>
+                  <td className="px-6 py-3.5 text-xs font-mono-num text-slate-500 dark:text-slate-400">{c.document_id || '—'}</td>
+                  <td className="px-6 py-3.5 text-xs font-mono-num text-slate-500 dark:text-slate-400">{c.phone || '—'}</td>
+                  <td className="px-6 py-3.5 text-sm text-slate-500 dark:text-slate-400">{c.email || '—'}</td>
+                  <td className="px-6 py-3.5 text-right">
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        onClick={() => {
+                          setFormData({ name: c.name, document_id: c.document_id || '', phone: c.phone || '', email: c.email || '' });
+                          setEditingId(c.id);
+                          setSelectedBusinessIds([]);
+                          setShowModal(true);
+                        }}
+                        className="p-2 rounded-lg text-slate-400 hover:text-sky-500 hover:bg-sky-500/10 transition cursor-pointer"
+                        title="Editar"
+                      >
+                        <Edit size={16} />
+                      </button>
+                      <button
+                        onClick={() => setDeleteConfirmId(c.id)}
+                        className="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer"
+                        title="Eliminar"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
+        </div>
 
-        {totalPages > 1 && (
-          <div className="flex justify-between items-center px-6 py-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-700 rounded-b-xl">
-            <span className="text-sm text-slate-600 dark:text-slate-300 font-medium">Mostrando {indexOfFirstItem + 1} a {Math.min(indexOfLastItem, customers.length)} de {customers.length}</span>
-            <div className="flex space-x-2">
-              <button onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))} disabled={currentPage === 1} className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 transition-all shadow-sm">Anterior</button>
-              <button onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))} disabled={currentPage === totalPages} className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 transition-all shadow-sm">Siguiente</button>
-            </div>
-          </div>
-        )}
+        <TablePagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={filteredCustomers.length}
+          itemsPerPage={itemsPerPage}
+          onPageChange={setCurrentPage}
+        />
       </div>
 
       {/* Drawer Crear / Editar Cliente */}

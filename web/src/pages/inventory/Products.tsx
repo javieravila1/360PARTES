@@ -7,6 +7,7 @@ import { useAuthStore } from '../../store/authStore';
 import { ExcelActions } from '../../components/ExcelActions';
 import { SideDrawer } from '../../components/SideDrawer';
 import { SearchableSelect } from '../../components/SearchableSelect';
+import TablePagination from '../../components/TablePagination';
 
 interface Product {
   id: string;
@@ -38,6 +39,7 @@ export default function Products() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterBrandId, setFilterBrandId] = useState('');
   const [filterCategoryId, setFilterCategoryId] = useState('');
+  const [stockFilter, setStockFilter] = useState<'all' | 'ok' | 'low' | 'out'>('all');
 
   const [brands, setBrands] = useState<Brand[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -55,10 +57,20 @@ export default function Products() {
           (p.sku && p.sku.toLowerCase().includes(term));
         const matchesBrand = filterBrandId ? p.brand_id === filterBrandId : true;
         const matchesCategory = filterCategoryId ? p.category_id === filterCategoryId : true;
-        return matchesSearch && matchesBrand && matchesCategory;
+        const qty = Number(p.current_stock || 0);
+        const minQty = Number(p.min_stock || 0);
+        const matchesStock =
+          stockFilter === 'all'
+            ? true
+            : stockFilter === 'out'
+              ? qty <= 0
+              : stockFilter === 'low'
+                ? qty > 0 && qty <= minQty
+                : qty > minQty;
+        return matchesSearch && matchesBrand && matchesCategory && matchesStock;
       })
       .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base' }));
-  }, [products, searchTerm, filterBrandId, filterCategoryId]);
+  }, [products, searchTerm, filterBrandId, filterCategoryId, stockFilter]);
 
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
   const indexOfLastItem = currentPage * itemsPerPage;
@@ -300,7 +312,48 @@ export default function Products() {
         </div>
       </div>
 
-      <div className="table-container overflow-x-auto">
+      <div className="table-container overflow-hidden">
+        {/* Barra de estado estilo SaaS moderno (radio-pills) */}
+        <div className="px-5 py-3 border-b border-slate-200/70 dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-white/[0.015]">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-semibold text-slate-500 dark:text-slate-400 mr-1">Mostrar solo:</span>
+            {([
+              { id: 'all', label: 'Todos', count: products.length },
+              { id: 'ok', label: 'En stock', count: products.filter((p) => Number(p.current_stock || 0) > Number(p.min_stock || 0)).length },
+              { id: 'low', label: 'Stock bajo', count: products.filter((p) => Number(p.current_stock || 0) > 0 && Number(p.current_stock || 0) <= Number(p.min_stock || 0)).length },
+              { id: 'out', label: 'Agotados', count: products.filter((p) => Number(p.current_stock || 0) <= 0).length },
+            ] as const).map((opt) => {
+              const active = stockFilter === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setStockFilter(opt.id);
+                    setCurrentPage(1);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-medium transition cursor-pointer ${
+                    active
+                      ? 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30'
+                      : 'text-slate-500 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-white/[0.06] border border-transparent'
+                  }`}
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full border-2 ${
+                      active
+                        ? 'border-sky-500 bg-sky-400'
+                        : 'border-slate-400/60 bg-transparent'
+                    }`}
+                  />
+                  <span>{opt.label}</span>
+                  <span className="text-[10.5px] font-mono-num opacity-75">({opt.count})</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[820px]">
           <thead className="bg-slate-100/70 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
             <tr>
@@ -353,9 +406,34 @@ export default function Products() {
                   </td>
                   <td className="px-4 py-3 text-sm font-mono-num font-semibold text-slate-900 dark:text-white">${Number(p.selling_price).toLocaleString()}</td>
                   <td className="px-4 py-3">
-                    <span className={`erp-badge border ${p.current_stock <= p.min_stock ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25' : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'}`}>
-                      {Number(p.current_stock || 0)}
-                    </span>
+                    {(() => {
+                      const qty = Number(p.current_stock || 0);
+                      const minQty = Math.max(Number(p.min_stock || 1), 1);
+                      const pct = qty <= 0 ? 0 : Math.min(100, Math.round((qty / (minQty * 3)) * 100));
+                      const isOut = qty <= 0;
+                      const isLow = qty > 0 && qty <= minQty;
+                      const barColor = isOut
+                        ? 'bg-rose-500'
+                        : isLow
+                          ? 'bg-amber-400'
+                          : 'bg-emerald-500';
+                      const pillColor = isOut
+                        ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25'
+                        : isLow
+                          ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25'
+                          : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border-emerald-500/25';
+                      return (
+                        <div className="flex items-center gap-2.5 min-w-[110px]">
+                          <div className="flex-1 h-1.5 rounded-full bg-slate-200/80 dark:bg-white/[0.08] overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+                              style={{ width: `${Math.max(pct, isOut ? 0 : 12)}%` }}
+                            />
+                          </div>
+                          <span className={`erp-badge border ${pillColor}`}>{qty}</span>
+                        </div>
+                      );
+                    })()}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex items-center justify-end gap-1.5">
@@ -383,29 +461,15 @@ export default function Products() {
             )}
           </tbody>
         </table>
-
-      {totalPages > 1 && (
-        <div className="flex justify-between items-center px-6 py-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-700 rounded-b-xl">
-          <span className="text-sm text-slate-600 dark:text-slate-300 font-medium">Mostrando {indexOfFirstItem + 1} a {Math.min(indexOfLastItem, filteredProducts.length)} de {filteredProducts.length}</span>
-          <div className="flex space-x-2">
-            <button
-              onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-              disabled={currentPage === 1}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-slate-600 dark:text-slate-300 dark:text-slate-300 font-medium hover:bg-slate-50 disabled:opacity-50 transition-all shadow-sm"
-            >
-              Anterior
-            </button>
-            <button
-              onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-              disabled={currentPage === totalPages}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-slate-600 dark:text-slate-300 dark:text-slate-300 font-medium hover:bg-slate-50 disabled:opacity-50 transition-all shadow-sm"
-            >
-              Siguiente
-            </button>
-          </div>
         </div>
-      )}
 
+        <TablePagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={filteredProducts.length}
+          itemsPerPage={itemsPerPage}
+          onPageChange={setCurrentPage}
+        />
       </div>
 
       {/* Drawer: Crear / Editar Producto */}

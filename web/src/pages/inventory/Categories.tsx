@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import apiClient from '../../api/client';
 import { useBusinessStore } from '../../store/businessStore';
-import { Plus, Edit, Trash2 } from 'lucide-react';
+import { Plus, Edit, Trash2, Search } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { ExcelActions } from '../../components/ExcelActions';
 import { SideDrawer } from '../../components/SideDrawer';
+import TablePagination from '../../components/TablePagination';
 
 interface Category {
   id: string;
@@ -16,13 +17,19 @@ interface Category {
 export default function Categories() {
   const currentBusiness = useBusinessStore((state) => state.currentBusiness);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
-  
+
+  const filteredCategories = categories.filter((c) => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return true;
+    return c.name.toLowerCase().includes(q) || (c.description || '').toLowerCase().includes(q);
+  });
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentItems = categories.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(categories.length / itemsPerPage);
+  const currentItems = filteredCategories.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(filteredCategories.length / itemsPerPage);
 
   const [loading, setLoading] = useState(true);
   
@@ -117,72 +124,88 @@ export default function Categories() {
         </div>
       </div>
 
-      <div className="table-container">
+      <div className="table-container overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200/70 dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-white/[0.015]">
+          <div className="relative flex-1 min-w-[220px] max-w-sm">
+            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
+              placeholder="Buscar categoría..."
+              className="input-field pl-9 py-1.5 text-xs"
+            />
+          </div>
+          <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400">
+            {filteredCategories.length} registros
+          </span>
+        </div>
+
+        <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
-          <thead className="bg-slate-50/50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-700 backdrop-blur-sm">
+          <thead>
             <tr>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Nombre</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Descripción</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Estado</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">Acciones</th>
+              <th className="px-6 py-3.5">Nombre</th>
+              <th className="px-6 py-3.5">Descripción</th>
+              <th className="px-6 py-3.5">Estado</th>
+              <th className="px-6 py-3.5 text-right">Acciones</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={4} className="px-6 py-4 text-center">Cargando...</td></tr>
-            ) : categories.length === 0 ? (
-              <tr><td colSpan={4} className="px-6 py-4 text-center text-slate-500 dark:text-slate-400">No hay categorías registradas</td></tr>
+              <tr><td colSpan={4} className="px-6 py-8 text-center text-sm text-slate-400">Cargando...</td></tr>
+            ) : filteredCategories.length === 0 ? (
+              <tr><td colSpan={4} className="px-6 py-8 text-center text-sm text-slate-500 dark:text-slate-400">No hay categorías registradas</td></tr>
             ) : (
               currentItems.map(category => (
-                <tr key={category.id} className="border-b border-slate-100 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700/80 dark:hover:bg-slate-700/50 transition-colors">
-                  <td className="px-6 py-4 font-medium text-slate-800 dark:text-slate-100">{category.name}</td>
-                  <td className="px-6 py-4 text-slate-600 dark:text-slate-300">{category.description || '-'}</td>
-                  <td className="px-6 py-4">
-                    <span className={`px-2 py-1 rounded-full text-xs font-semibold ${category.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                <tr key={category.id}>
+                  <td className="px-6 py-3.5 text-sm font-semibold text-slate-800 dark:text-slate-100">{category.name}</td>
+                  <td className="px-6 py-3.5 text-sm text-slate-500 dark:text-slate-400">{category.description || '—'}</td>
+                  <td className="px-6 py-3.5">
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${category.is_active ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/25' : 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${category.is_active ? 'bg-emerald-400' : 'bg-rose-400'}`} />
                       {category.is_active ? 'Activo' : 'Inactivo'}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-right">
-                    <button 
-                      onClick={() => {
-                        setFormData({ name: category.name, description: category.description || '' });
-                        setEditingId(category.id);
-                        setShowModal(true);
-                      }}
-                      className="text-blue-600 hover:text-blue-800 mr-3"
-                    >
-                      <Edit size={18} />
-                    </button>
-                    <button onClick={() => setDeleteConfirmId(category.id)} className="text-red-600 hover:text-red-800"><Trash2 size={18} /></button>
+                  <td className="px-6 py-3.5 text-right">
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        onClick={() => {
+                          setFormData({ name: category.name, description: category.description || '' });
+                          setEditingId(category.id);
+                          setShowModal(true);
+                        }}
+                        className="p-2 rounded-lg text-slate-400 hover:text-sky-500 hover:bg-sky-500/10 transition cursor-pointer"
+                        title="Editar"
+                      >
+                        <Edit size={16} />
+                      </button>
+                      <button
+                        onClick={() => setDeleteConfirmId(category.id)}
+                        className="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer"
+                        title="Eliminar"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
-
-      {totalPages > 1 && (
-        <div className="flex justify-between items-center px-6 py-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-700 rounded-b-xl">
-          <span className="text-sm text-slate-600 dark:text-slate-300 font-medium">Mostrando {indexOfFirstItem + 1} a {Math.min(indexOfLastItem, categories.length)} de {categories.length}</span>
-          <div className="flex space-x-2">
-            <button
-              onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-              disabled={currentPage === 1}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-slate-600 dark:text-slate-300 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 transition-all shadow-sm"
-            >
-              Anterior
-            </button>
-            <button
-              onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-              disabled={currentPage === totalPages}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-slate-600 dark:text-slate-300 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 transition-all shadow-sm"
-            >
-              Siguiente
-            </button>
-          </div>
         </div>
-      )}
 
+        <TablePagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={filteredCategories.length}
+          itemsPerPage={itemsPerPage}
+          onPageChange={setCurrentPage}
+        />
       </div>
 
       {/* Drawer Crear / Editar Categoría */}

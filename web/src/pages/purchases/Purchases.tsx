@@ -7,6 +7,7 @@ import { useBusinessStore } from '../../store/businessStore';
 import { ExcelActions } from '../../components/ExcelActions';
 import { SideDrawer } from '../../components/SideDrawer';
 import { SearchableSelect } from '../../components/SearchableSelect';
+import TablePagination from '../../components/TablePagination';
 
 const EXPENSE_CATEGORY_OPTIONS = [
   { value: 'SERVICIOS', label: 'Servicios (Luz, Agua, Internet)' },
@@ -287,75 +288,67 @@ export default function Purchases() {
             </form>
           </div>
 
-          <div className="flex-1 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 p-6 overflow-hidden">
-            <h2 className="text-xl font-bold mb-4 text-slate-800 dark:text-white">Historial de Gastos</h2>
+          <div className="flex-1 table-container overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200/70 dark:border-white/[0.07] flex items-center justify-between bg-slate-50/50 dark:bg-white/[0.015]">
+              <h2 className="text-base font-semibold text-slate-800 dark:text-white">Historial de Gastos</h2>
+              <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400">{expenses.length} registros</span>
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
-                <thead className="bg-slate-50 dark:bg-slate-700/50">
+                <thead>
                   <tr>
-                    <th className="p-4 rounded-tl-xl text-slate-600 dark:text-slate-300 font-semibold text-sm">Fecha</th>
-                    <th className="p-4 text-slate-600 dark:text-slate-300 font-semibold text-sm">Categoría</th>
-                    <th className="p-4 text-slate-600 dark:text-slate-300 font-semibold text-sm">Descripción</th>
-                    <th className="p-4 text-slate-600 dark:text-slate-300 font-semibold text-sm text-right">Monto</th>
-                    <th className="p-4 rounded-tr-xl text-slate-600 dark:text-slate-300 font-semibold text-sm text-center">Acciones</th>
+                    <th className="px-5 py-3.5">Fecha</th>
+                    <th className="px-5 py-3.5">Categoría</th>
+                    <th className="px-5 py-3.5">Descripción</th>
+                    <th className="px-5 py-3.5 text-right">Monto</th>
+                    <th className="px-5 py-3.5 text-center">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
                   {currentItems.map(exp => (
-                    <tr key={exp.id} className="border-b dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700/30 transition">
-                      <td className="p-4 text-slate-700 dark:text-slate-200 dark:text-slate-300 font-medium text-sm">{exp.expense_date}</td>
-                      <td className="p-4 font-bold text-slate-700 dark:text-slate-200 dark:text-slate-300 text-sm">{exp.category}</td>
-                      <td className="p-4 text-slate-700 dark:text-slate-200 dark:text-slate-300 text-sm">{exp.description}</td>
-                      <td className="p-4 text-right text-rose-500 font-black">${Number(exp.amount).toLocaleString()}</td>
-                      <td className="p-4 text-center">
-                        <div className="flex justify-center items-center gap-2">
+                    <tr key={exp.id}>
+                      <td className="px-5 py-3.5 text-slate-600 dark:text-slate-300 font-mono-num text-xs">{exp.expense_date}</td>
+                      <td className="px-5 py-3.5">
+                        <span className="erp-badge bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/[0.10]">
+                          {exp.category}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 text-slate-700 dark:text-slate-200 text-sm">{exp.description}</td>
+                      <td className="px-5 py-3.5 text-right text-rose-500 font-mono-num font-bold text-sm">${Number(exp.amount).toLocaleString()}</td>
+                      <td className="px-5 py-3.5 text-center">
+                        <div className="inline-flex justify-center items-center gap-1">
                           <button
                             type="button"
                             onClick={() => setEditingExpense({ ...exp, amount: String(exp.amount) })}
-                            className="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-lg transition"
+                            className="p-2 text-slate-400 hover:text-sky-500 hover:bg-sky-500/10 rounded-lg transition cursor-pointer"
                             title="Editar gasto"
                           >
-                            <Pencil size={16} />
+                            <Pencil size={15} />
                           </button>
                           <button
                             type="button"
                             onClick={() => setDeletingExpense(exp)}
-                            className="p-1.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-lg transition"
+                            className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition cursor-pointer"
                             title="Eliminar gasto"
                           >
-                            <Trash2 size={16} />
+                            <Trash2 size={15} />
                           </button>
                         </div>
                       </td>
                     </tr>
                   ))}
-                  {expenses.length === 0 && <tr><td colSpan={5} className="p-8 text-center text-slate-400 font-medium">No hay gastos registrados</td></tr>}
+                  {expenses.length === 0 && <tr><td colSpan={5} className="p-8 text-center text-slate-400 text-sm">No hay gastos registrados</td></tr>}
                 </tbody>
               </table>
-
-      {totalPages > 1 && (
-        <div className="flex justify-between items-center px-6 py-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-700 rounded-b-xl">
-          <span className="text-sm text-slate-600 font-medium">Mostrando {indexOfFirstItem + 1} a {Math.min(indexOfLastItem, expenses.length)} de {expenses.length}</span>
-          <div className="flex space-x-2">
-            <button
-              onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-              disabled={currentPage === 1}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white text-slate-600 font-medium hover:bg-slate-50 disabled:opacity-50 transition-all shadow-sm"
-            >
-              Anterior
-            </button>
-            <button
-              onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-              disabled={currentPage === totalPages}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white text-slate-600 font-medium hover:bg-slate-50 disabled:opacity-50 transition-all shadow-sm"
-            >
-              Siguiente
-            </button>
-          </div>
-        </div>
-      )}
-
             </div>
+
+            <TablePagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={expenses.length}
+              itemsPerPage={itemsPerPage}
+              onPageChange={setCurrentPage}
+            />
           </div>
         </div>
       )}
