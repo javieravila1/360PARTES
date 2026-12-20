@@ -71,7 +71,7 @@ const CONTACT_PHONE_TEL = 'tel:+573103690094';
 const WHATSAPP_URL =
   'https://wa.me/573103690094?text=Hola%2C%20quiero%20conocer%20m%C3%A1s%20sobre%20360PARTES%20para%20mi%20negocio.';
 
-const CONTAINER = 'w-full max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-14';
+const CONTAINER = 'w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-[5vw] 2xl:px-14';
 
 const SYSTEM_VIEWS: SystemDemoView[] = [
   {
@@ -402,8 +402,8 @@ export default function LandingPage() {
         <div
           className={`mx-auto transition-all duration-300 ${
             scrolled
-              ? 'max-w-[1480px] rounded-full bg-white/95 backdrop-blur-xl border border-[#D4E3FA] shadow-[0_14px_38px_-14px_rgba(10,34,74,0.24)] px-5 sm:px-7 h-[68px]'
-              : `${CONTAINER} bg-[#F2F7FF]/95 backdrop-blur-md border-b border-[#DCE9FC]/70 h-[78px]`
+              ? 'max-w-[1400px] rounded-full bg-white/95 backdrop-blur-xl border border-[#D4E3FA] shadow-[0_14px_38px_-14px_rgba(10,34,74,0.24)] px-5 sm:px-7 h-[64px]'
+              : `${CONTAINER} bg-[#F2F7FF]/95 backdrop-blur-md border-b border-[#DCE9FC]/70 h-[74px]`
           } flex items-center justify-between gap-4`}
           style={
             scrolled
@@ -520,7 +520,7 @@ export default function LandingPage() {
       {/* ==================== HERO AZUL AMPLIO ==================== */}
       <section
         id="inicio"
-        className="relative overflow-hidden pt-[112px] pb-16 lg:pt-[128px] lg:pb-24 bg-gradient-to-b from-[#EAF2FF] via-[#F2F7FF] to-white"
+        className="relative overflow-hidden pt-[96px] pb-14 lg:pt-[104px] lg:pb-16 2xl:pt-[124px] 2xl:pb-22 bg-gradient-to-b from-[#EAF2FF] via-[#F2F7FF] to-white"
       >
         <div
           aria-hidden="true"
@@ -532,25 +532,25 @@ export default function LandingPage() {
         />
 
         <div className={`relative z-10 ${CONTAINER}`}>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 xl:gap-16 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-14 items-center">
             {/* Columna izquierda */}
-            <div className="lg:col-span-5 xl:col-span-5 space-y-6">
+            <div className="lg:col-span-5 xl:col-span-5 space-y-4 lg:space-y-5">
               <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white border border-[#C5DAFA] shadow-[0_6px_18px_-10px_rgba(29,78,216,0.22)]">
                 <span className="w-2 h-2 rounded-full bg-[#1D4ED8]" />
-                <span className="text-[12.5px] font-semibold text-[#1E3A8A]">
+                <span className="text-[12px] font-semibold text-[#1E3A8A]">
                   Hecho para negocios y distribuidoras en Colombia
                 </span>
               </div>
 
-              <h1 className="font-display text-[2.6rem] sm:text-[3.25rem] xl:text-[3.75rem] font-bold tracking-[-0.03em] leading-[1.05] text-[#0A224A]">
+              <h1 className="font-display text-[2.2rem] sm:text-[2.65rem] lg:text-[2.75rem] xl:text-[3.2rem] 2xl:text-[3.6rem] font-bold tracking-[-0.03em] leading-[1.06] text-[#0A224A]">
                 Controla tu{' '}
-                <span className="inline-block px-3 py-0.5 -mx-1 rounded-2xl bg-[#1D4ED8] text-white shadow-[0_14px_30px_-10px_rgba(29,78,216,0.6)]">
+                <span className="inline-block px-2.5 py-0.5 -mx-0.5 rounded-xl bg-[#1D4ED8] text-white shadow-[0_14px_30px_-10px_rgba(29,78,216,0.6)]">
                   Punto de venta
                 </span>{' '}
                 e inventario sin enredos
               </h1>
 
-              <p className="text-[17px] sm:text-[18px] text-[#3B5278] leading-[1.6] max-w-[540px]">
+              <p className="text-[15.5px] xl:text-[17px] text-[#3B5278] leading-[1.58] max-w-[520px]">
                 Lleva tus ventas, bodegas, clientes y facturas electrónicas DIAN desde un solo
                 sistema en la nube, listo para usar en el computador y en el celular.
               </p>
@@ -666,14 +666,14 @@ export default function LandingPage() {
                       </div>
                       <div className="w-10" />
                     </div>
-                    <div className="rounded-[12px] overflow-hidden border border-blue-400/20 bg-[#071121] min-h-[300px] sm:min-h-[355px]">
+                    <div className="rounded-[12px] overflow-hidden border border-blue-400/20 bg-[#071121] min-h-[260px] xl:min-h-[325px] 2xl:min-h-[355px]">
                       <DemoScreen view="inventario" compact />
                     </div>
                   </div>
                   <div className="mx-auto w-[86%] h-[11px] rounded-b-xl bg-gradient-to-b from-[#B9D0F2] to-[#8FB2E6] shadow-md" />
 
                   {/* Teléfono Android flotante */}
-                  <div className="hidden md:block absolute -left-5 -bottom-6 z-20 w-[198px] rounded-[28px] bg-[#0A1933] p-[6px] border-2 border-[#3B68B4]/60 shadow-[0_28px_55px_-14px_rgba(10,34,74,0.65)] animate-float-gentle-b">
+                  <div className="hidden md:block absolute -left-2 -bottom-4 xl:-left-5 xl:-bottom-6 z-20 w-[158px] xl:w-[186px] 2xl:w-[198px] rounded-[24px] xl:rounded-[28px] bg-[#0A1933] p-[5px] xl:p-[6px] border-2 border-[#3B68B4]/60 shadow-[0_28px_55px_-14px_rgba(10,34,74,0.65)] animate-float-gentle-b">
                     <div className="mx-auto w-14 h-1 rounded-full bg-white/25 mb-1.5" />
                     <div className="rounded-[22px] overflow-hidden aspect-[9/16] bg-[#091529]">
                       <MobileDemoScreen />

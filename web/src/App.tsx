@@ -345,19 +345,30 @@ const SecurityComplianceGate = () => {
   return null;
 };
 
-// Redirige automáticamente a su subdominio propio si un dueño/empleado con slug accede desde el dominio raíz
+// Enruta automáticamente entre subdominio propio (dueños/empleados) y dominio raíz (SuperAdmin)
 const TenantSubdomainEnforcer = () => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const location = useLocation();
 
   useEffect(() => {
-    if (!isAuthenticated || !user || user.is_superadmin) return;
-    const ownerSlug = user.tenant_config?.slug?.trim().toLowerCase();
-    if (!ownerSlug) return;
+    if (!isAuthenticated || !user) return;
     const host = window.location.hostname.toLowerCase();
     const isProdDomain = host === ROOT_DOMAIN || host.endsWith(`.${ROOT_DOMAIN}`);
-    if (isProdDomain && host !== `${ownerSlug}.${ROOT_DOMAIN}`) {
+    if (!isProdDomain) return;
+
+    // SuperAdmin siempre vuelve al dominio raíz 360partes.cloud (nunca queda atrapado en el subdominio de un cliente)
+    if (user.is_superadmin) {
+      if (host !== ROOT_DOMAIN) {
+        window.location.replace(
+          `https://${ROOT_DOMAIN}${location.pathname}${location.search}`,
+        );
+      }
+      return;
+    }
+
+    const ownerSlug = user.tenant_config?.slug?.trim().toLowerCase();
+    if (ownerSlug && host !== `${ownerSlug}.${ROOT_DOMAIN}`) {
       window.location.replace(
         `https://${ownerSlug}.${ROOT_DOMAIN}${location.pathname}${location.search}`,
       );

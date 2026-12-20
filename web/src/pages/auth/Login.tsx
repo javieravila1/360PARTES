@@ -97,10 +97,16 @@ export default function Login() {
             ? '/availability'
             : '/businesses');
 
-      // Redirigir automáticamente al subdominio propio del dueño (ej. pruebadom.360partes.cloud)
-      const ownerSlug = !me?.is_superadmin ? me?.tenant_config?.slug?.trim().toLowerCase() : null;
+      // SuperAdmin siempre opera en el dominio raíz (360partes.cloud), nunca en el subdominio de un cliente
       const host = window.location.hostname.toLowerCase();
       const isProdDomain = host === ROOT_DOMAIN || host.endsWith(`.${ROOT_DOMAIN}`);
+      if (me?.is_superadmin && isProdDomain && host !== ROOT_DOMAIN) {
+        window.location.replace(`https://${ROOT_DOMAIN}${targetPath}`);
+        return;
+      }
+
+      // Redirigir automáticamente al subdominio propio del dueño (ej. pruebadom.360partes.cloud)
+      const ownerSlug = !me?.is_superadmin ? me?.tenant_config?.slug?.trim().toLowerCase() : null;
       if (ownerSlug && isProdDomain && host !== `${ownerSlug}.${ROOT_DOMAIN}`) {
         window.location.replace(`https://${ownerSlug}.${ROOT_DOMAIN}${targetPath}`);
         return;
