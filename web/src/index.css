@@ -195,7 +195,7 @@ html[data-radius="rounded"] {
     background-attachment: fixed;
     color: var(--erp-text);
     font-family:
-      "Instrument Sans",
+      "Plus Jakarta Sans",
       -apple-system,
       BlinkMacSystemFont,
       "SF Pro Display",
@@ -249,9 +249,16 @@ html[data-radius="rounded"] {
   }
 }
 
-.font-mono-num {
-  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+.font-mono-num,
+.font-mono {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+}
+
+.font-display {
+  font-family: "Outfit", "Plus Jakarta Sans", -apple-system, sans-serif;
 }
 
 @layer components {
@@ -564,7 +571,7 @@ html[data-radius="rounded"] {
   box-shadow:
     inset 0 1px 0 0 var(--lg-inner-top),
     var(--lg-shadow-popover) !important;
-  font-family: "Instrument Sans", -apple-system, sans-serif !important;
+  font-family: "Plus Jakarta Sans", -apple-system, sans-serif !important;
   font-size: 0.86rem !important;
   font-weight: 500 !important;
   min-height: 52px !important;
@@ -929,7 +936,10 @@ tbody tr {
    Editorial Serif & 3D Perspective Cyber-Teal Landing Engine
    ============================================================ */
 .font-serif-editorial {
-  font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, sans-serif;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
 @keyframes grid-glide-floor {
@@ -1374,12 +1384,12 @@ button.bg-indigo-600:active {
 
 
 /* ============================================================
-   Editorial Claro (Stripe / Ramp) — Landing & Auth sin estilo IA
+   Landing & Auth Azul Limpio 360PARTES
    ============================================================ */
 .editorial-grid-bg {
   background-image:
-    linear-gradient(to right, rgba(17, 18, 20, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(17, 18, 20, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgba(29, 78, 216, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(29, 78, 216, 0.06) 1px, transparent 1px);
   background-size: 56px 56px;
   mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, #000 35%, transparent 90%);
   -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, #000 35%, transparent 90%);
@@ -1388,9 +1398,9 @@ button.bg-indigo-600:active {
 .editorial-input {
   width: 100%;
   border-radius: 12px;
-  border: 1px solid #d9d6ce;
+  border: 1px solid #cddcf2;
   background-color: #ffffff;
-  color: #111214;
+  color: #0b1f3a;
   padding: 0.72rem 0.95rem;
   font-size: 0.875rem;
   outline: none;
@@ -1398,23 +1408,23 @@ button.bg-indigo-600:active {
 }
 
 .editorial-input::placeholder {
-  color: #9ca0a8;
+  color: #8ba0bf;
 }
 
 .editorial-input:hover {
-  border-color: #b8b4aa;
+  border-color: #9bb8e8;
 }
 
 .editorial-input:focus {
-  border-color: #0d4fb8;
-  box-shadow: 0 0 0 3px rgba(13, 79, 184, 0.12);
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
 }
 
 .editorial-input:-webkit-autofill,
 .editorial-input:-webkit-autofill:hover,
 .editorial-input:-webkit-autofill:focus {
-  -webkit-text-fill-color: #111214 !important;
-  caret-color: #0d4fb8;
+  -webkit-text-fill-color: #0b1f3a !important;
+  caret-color: #1d4ed8;
   -webkit-box-shadow: 0 0 0px 1000px #ffffff inset !important;
   transition: background-color 9999s ease-in-out 0s;
 }

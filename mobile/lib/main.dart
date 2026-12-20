@@ -87,7 +87,7 @@ ThemeData _buildTheme(Brightness brightness, Map<String, dynamic> branding) {
   );
 
   final base = ThemeData(brightness: brightness, useMaterial3: true);
-  final textTheme = GoogleFonts.instrumentSansTextTheme(base.textTheme)
+  final textTheme = GoogleFonts.plusJakartaSansTextTheme(base.textTheme)
       .apply(bodyColor: text, displayColor: text);
 
   OutlineInputBorder inputBorder(Color c, [double w = 1]) => OutlineInputBorder(
@@ -118,7 +118,7 @@ ThemeData _buildTheme(Brightness brightness, Map<String, dynamic> branding) {
       centerTitle: false,
       iconTheme: IconThemeData(color: text),
       shape: Border(bottom: BorderSide(color: border, width: borderWidth)),
-      titleTextStyle: GoogleFonts.instrumentSans(
+      titleTextStyle: GoogleFonts.plusJakartaSans(
         color: text,
         fontSize: 19,
         fontWeight: FontWeight.w600,
@@ -155,7 +155,7 @@ ThemeData _buildTheme(Brightness brightness, Map<String, dynamic> branding) {
         shadowColor: Colors.transparent,
         minimumSize: const Size(0, 48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r)),
-        textStyle: GoogleFonts.instrumentSans(fontSize: 14.5, fontWeight: FontWeight.w600),
+        textStyle: GoogleFonts.plusJakartaSans(fontSize: 14.5, fontWeight: FontWeight.w600),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -164,7 +164,7 @@ ThemeData _buildTheme(Brightness brightness, Map<String, dynamic> branding) {
         foregroundColor: onPrimary,
         minimumSize: const Size(0, 48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r)),
-        textStyle: GoogleFonts.instrumentSans(fontSize: 14.5, fontWeight: FontWeight.w600),
+        textStyle: GoogleFonts.plusJakartaSans(fontSize: 14.5, fontWeight: FontWeight.w600),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -173,7 +173,7 @@ ThemeData _buildTheme(Brightness brightness, Map<String, dynamic> branding) {
         minimumSize: const Size(0, 48),
         side: BorderSide(color: border, width: borderWidth),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r)),
-        textStyle: GoogleFonts.instrumentSans(fontSize: 14.5, fontWeight: FontWeight.w600),
+        textStyle: GoogleFonts.plusJakartaSans(fontSize: 14.5, fontWeight: FontWeight.w600),
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -211,7 +211,7 @@ ThemeData _buildTheme(Brightness brightness, Map<String, dynamic> branding) {
       height: 66,
       indicatorColor: primary.withValues(alpha: 0.14),
       labelTextStyle: WidgetStatePropertyAll(
-        GoogleFonts.instrumentSans(fontSize: 11, fontWeight: FontWeight.w600),
+        GoogleFonts.plusJakartaSans(fontSize: 11, fontWeight: FontWeight.w600),
       ),
     ),
     chipTheme: ChipThemeData(
