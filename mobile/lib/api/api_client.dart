@@ -13,7 +13,15 @@ class ApiClient {
 
   final Dio dio;
 
-  ApiClient() : dio = Dio(BaseOptions(baseUrl: baseUrl)) {
+  ApiClient()
+      : dio = Dio(
+          BaseOptions(
+            baseUrl: baseUrl,
+            connectTimeout: const Duration(seconds: 9),
+            receiveTimeout: const Duration(seconds: 15),
+            sendTimeout: const Duration(seconds: 15),
+          ),
+        ) {
     dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) async {
         final token = memoryAuthToken ?? await storage.read(key: 'auth_token');

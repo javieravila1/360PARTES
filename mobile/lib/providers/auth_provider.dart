@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import '../api/api_client.dart';
+import '../services/offline_engine.dart';
 import 'businesses_provider.dart';
 import 'availability_provider.dart';
 
@@ -65,6 +66,7 @@ class AuthState {
       'ai_copilot',
       'online_payments',
       'electronic_invoicing',
+      'accounting_bridge',
       'geo_maps',
     };
     final mods = tenantConfig['enabled_modules'];
@@ -157,6 +159,27 @@ class AuthNotifier extends StateNotifier<AuthState> {
         return;
       }
       ApiClient.memoryAuthToken = token;
+      // Hidratación instantánea desde caché local para arrancar sin internet sin pantallas vacías
+      final cachedUser = await OfflineStore.loadUserProfile();
+      if (cachedUser != null) {
+        final superAdmin = cachedUser['is_superadmin'] == true;
+        final employee = !superAdmin && cachedUser['is_employee'] == true;
+        final staffOnly = !superAdmin && cachedUser['is_staff_only'] == true;
+        state = state.copyWith(
+          isCheckingAuth: false,
+          isAuthenticated: true,
+          isSuperAdmin: superAdmin,
+          isEmployee: employee,
+          isStaffOnly: staffOnly,
+          user: cachedUser,
+        );
+      }
+      final cachedBiz = await OfflineStore.loadActiveBusiness();
+      if (cachedBiz != null && cachedBiz['id'] != null && ref.read(currentBusinessProvider) == null) {
+        await ref
+            .read(currentBusinessProvider.notifier)
+            .setBusiness(cachedBiz['id'].toString(), cachedBiz);
+      }
       await refreshProfile();
     } catch (_) {
       state = state.copyWith(isCheckingAuth: false);
@@ -167,6 +190,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     try {
       final res = await apiClient.get('/auth/me');
       final data = Map<String, dynamic>.from(res.data as Map);
+      await OfflineStore.saveUserProfile(data);
       final superAdmin = data['is_superadmin'] == true;
       final employee = !superAdmin && data['is_employee'] == true;
       final staffOnly = !superAdmin && data['is_staff_only'] == true;
@@ -186,6 +210,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         ApiClient.memoryBusinessId = null;
         await ApiClient.storage.delete(key: 'auth_token');
         await ApiClient.storage.delete(key: 'business_id');
+        await OfflineStore.clearSessionCaches(keepPendingQueue: true);
         state = state.copyWith(
           isCheckingAuth: false,
           isLoading: false,
@@ -197,10 +222,29 @@ class AuthNotifier extends StateNotifier<AuthState> {
         );
         return false;
       }
-      state = state.copyWith(isCheckingAuth: false, isLoading: false, isAuthenticated: true);
+      // Sin conexión: mantener el perfil cacheado y operar offline con normalidad
+      final cachedUser = state.user ?? await OfflineStore.loadUserProfile();
+      final superAdmin = cachedUser?['is_superadmin'] == true;
+      final employee = !superAdmin && cachedUser?['is_employee'] == true;
+      final staffOnly = !superAdmin && cachedUser?['is_staff_only'] == true;
+      state = state.copyWith(
+        isCheckingAuth: false,
+        isLoading: false,
+        isAuthenticated: true,
+        isSuperAdmin: superAdmin,
+        isEmployee: employee,
+        isStaffOnly: staffOnly,
+        user: cachedUser,
+      );
       return true;
     } catch (_) {
-      state = state.copyWith(isCheckingAuth: false, isLoading: false, isAuthenticated: true);
+      final cachedUser = state.user ?? await OfflineStore.loadUserProfile();
+      state = state.copyWith(
+        isCheckingAuth: false,
+        isLoading: false,
+        isAuthenticated: true,
+        user: cachedUser,
+      );
       return true;
     }
   }
@@ -263,6 +307,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     ApiClient.memoryBusinessId = null;
     await ApiClient.storage.delete(key: 'auth_token');
     await ApiClient.storage.delete(key: 'business_id');
+    await OfflineStore.clearSessionCaches(keepPendingQueue: true);
 
     ref.invalidate(currentBusinessProvider);
     ref.invalidate(availabilityProvider);
