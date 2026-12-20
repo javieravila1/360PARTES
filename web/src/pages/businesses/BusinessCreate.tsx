@@ -214,7 +214,7 @@ export default function BusinessCreate() {
 
           <h1 className="text-4xl xl:text-[3.3rem] font-medium tracking-[-0.035em] leading-[1.07] text-white">
             Lanza nuevas sucursales con{' '}
-            <span className="font-serif-editorial italic font-normal text-[1.1em] bg-gradient-to-b from-white via-cyan-100 to-cyan-300 bg-clip-text text-transparent">
+            <span className="font-display font-bold bg-gradient-to-b from-white via-sky-100 to-blue-300 bg-clip-text text-transparent">
               control total.
             </span>
           </h1>

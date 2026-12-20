@@ -34,9 +34,9 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#FAF9F6] text-[#111214]">
+    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#F4F8FF] text-[#0B1F3A]">
       {/* Panel izquierdo editorial */}
-      <div className="hidden lg:flex lg:col-span-7 flex-col justify-between p-14 xl:p-20 relative overflow-hidden bg-[#F3F1EC] border-r border-[#E4E1DA]">
+      <div className="hidden lg:flex lg:col-span-7 flex-col justify-between p-14 xl:p-20 relative overflow-hidden bg-[#EBF3FF] border-r border-[#D3E2F7]">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 editorial-grid-bg opacity-80"
@@ -50,7 +50,7 @@ export default function ForgotPassword() {
               className="w-12 h-12 object-contain transition-transform group-hover:scale-105"
             />
             <div>
-              <div className="text-base font-bold tracking-[-0.02em] text-[#111214] leading-none">
+              <div className="text-base font-bold tracking-[-0.02em] text-[#0B1F3A] leading-none">
                 360PARTES
               </div>
               <div className="text-[10.5px] text-[#6B707C] font-mono-num tracking-[0.14em] uppercase mt-1">
@@ -61,20 +61,20 @@ export default function ForgotPassword() {
 
           <Link
             to="/login"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-[#FAF9F6] border border-[#DDDAD2] text-xs font-semibold text-[#111214] transition"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-[#F4F8FF] border border-[#C4D7F2] text-xs font-semibold text-[#0B1F3A] transition"
           >
             <ArrowLeft size={13} /> Volver al login
           </Link>
         </div>
 
         <div className="relative z-10 max-w-lg space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E4E1DA] text-[11px] font-mono-num uppercase tracking-[0.14em] text-[#52555E]">
-            <KeyRound size={12} className="text-[#0D4FB8]" /> Verificación por PIN de un solo uso
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#D3E2F7] text-[11px] font-mono-num uppercase tracking-[0.14em] text-[#52555E]">
+            <KeyRound size={12} className="text-[#1D4ED8]" /> Verificación por PIN de un solo uso
           </div>
 
-          <h1 className="text-4xl xl:text-[3.3rem] font-semibold tracking-[-0.04em] leading-[1.06] text-[#111214]">
+          <h1 className="text-4xl xl:text-[3.3rem] font-semibold tracking-[-0.04em] leading-[1.06] text-[#0B1F3A]">
             Recupera el acceso a tu{' '}
-            <span className="font-serif-editorial italic font-normal text-[1.12em] text-[#0D4FB8]">
+            <span className="font-display font-bold text-[#1D4ED8]">
               cuenta corporativa.
             </span>
           </h1>
@@ -84,8 +84,8 @@ export default function ForgotPassword() {
             definir una nueva contraseña segura.
           </p>
 
-          <div className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-[#E4E1DA] max-w-md">
-            <MailCheck size={18} className="text-[#0D4FB8] shrink-0" />
+          <div className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-[#D3E2F7] max-w-md">
+            <MailCheck size={18} className="text-[#1D4ED8] shrink-0" />
             <span className="text-xs text-[#52555E] leading-relaxed">
               El PIN caduca automáticamente y el sistema valida tu historial de contraseñas para
               mantener tu cuenta protegida.
@@ -93,9 +93,9 @@ export default function ForgotPassword() {
           </div>
         </div>
 
-        <div className="relative z-10 flex items-center justify-between text-[11px] font-mono-num tracking-[0.12em] text-[#6B707C] border-t border-[#E4E1DA] pt-5 uppercase">
+        <div className="relative z-10 flex items-center justify-between text-[11px] font-mono-num tracking-[0.12em] text-[#6B707C] border-t border-[#D3E2F7] pt-5 uppercase">
           <span>360PARTES · SEGURIDAD</span>
-          <span className="flex items-center gap-2 text-[#111214]">
+          <span className="flex items-center gap-2 text-[#0B1F3A]">
             <ShieldCheck size={13} className="text-[#15803D]" />
             Protección TLS 1.3 · Ley 1581
           </span>
@@ -103,22 +103,22 @@ export default function ForgotPassword() {
       </div>
 
       {/* Panel derecho */}
-      <div className="lg:col-span-5 relative flex items-center justify-center p-6 sm:p-10 bg-[#FAF9F6]">
+      <div className="lg:col-span-5 relative flex items-center justify-center p-6 sm:p-10 bg-[#F4F8FF]">
         <Link
           to="/login"
-          className="lg:hidden absolute top-5 left-5 px-3.5 py-2 rounded-full bg-white border border-[#E4E1DA] text-xs font-semibold text-[#111214] inline-flex items-center gap-1.5"
+          className="lg:hidden absolute top-5 left-5 px-3.5 py-2 rounded-full bg-white border border-[#D3E2F7] text-xs font-semibold text-[#0B1F3A] inline-flex items-center gap-1.5"
         >
           <ArrowLeft size={14} /> Volver
         </Link>
 
-        <div className="relative w-full max-w-[420px] rounded-[24px] p-7 sm:p-9 bg-white border border-[#E4E1DA] shadow-[0_20px_50px_-24px_rgba(17,18,20,0.12)] space-y-6 animate-modal-in">
+        <div className="relative w-full max-w-[420px] rounded-[24px] p-7 sm:p-9 bg-white border border-[#D3E2F7] shadow-[0_20px_50px_-24px_rgba(17,18,20,0.12)] space-y-6 animate-modal-in">
           <div className="flex items-center gap-3.5">
             <img src="/logo.png" alt="360PARTES" className="w-12 h-12 object-contain shrink-0" />
             <div>
-              <div className="text-[10.5px] font-mono-num uppercase tracking-[0.16em] text-[#0D4FB8] font-semibold">
+              <div className="text-[10.5px] font-mono-num uppercase tracking-[0.16em] text-[#1D4ED8] font-semibold">
                 Restablecimiento
               </div>
-              <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[#111214] leading-tight">
+              <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[#0B1F3A] leading-tight">
                 Recuperar contraseña
               </h2>
             </div>
@@ -148,7 +148,7 @@ export default function ForgotPassword() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-3.5 rounded-full bg-[#111214] hover:bg-[#26282E] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_10px_24px_-12px_rgba(17,18,20,0.45)] active:scale-[0.99] disabled:opacity-60 transition cursor-pointer"
+              className="w-full py-3.5 rounded-full bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_12px_28px_-10px_rgba(29,78,216,0.55)] active:scale-[0.99] disabled:opacity-60 transition cursor-pointer"
             >
               {isSubmitting ? 'Enviando PIN...' : 'Enviar código PIN'}
               {!isSubmitting && <ArrowRight size={15} />}
@@ -156,10 +156,10 @@ export default function ForgotPassword() {
           </form>
 
           <div className="pt-4 border-t border-[#ECEAE4] flex items-center justify-between text-xs">
-            <Link to="/login" className="text-[#52555E] hover:text-[#111214] transition">
+            <Link to="/login" className="text-[#52555E] hover:text-[#0B1F3A] transition">
               Volver al inicio de sesión
             </Link>
-            <Link to="/reset-password" className="font-semibold text-[#0D4FB8] hover:underline">
+            <Link to="/reset-password" className="font-semibold text-[#1D4ED8] hover:underline">
               Ya tengo un PIN →
             </Link>
           </div>
