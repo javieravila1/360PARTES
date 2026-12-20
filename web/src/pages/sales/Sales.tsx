@@ -721,7 +721,7 @@ export default function Sales() {
               <button
                 onClick={onCobrarClick}
                 disabled={cart.length === 0 || isSubmitting}
-                className="w-full bg-[var(--brand-primary)] text-white font-bold py-4 rounded-xl shadow-md hover:bg-blue-700 active:scale-[0.98] transition disabled:opacity-50 disabled:active:scale-100"
+                className="btn-primary w-full py-3.5 text-sm font-semibold tracking-wide"
               >
                 {isSubmitting ? 'Procesando...' : 'COBRAR'}
               </button>
@@ -731,7 +731,7 @@ export default function Sales() {
                   type="button"
                   onClick={handleGeneratePaymentLink}
                   disabled={cart.length === 0 || creatingLink}
-                  className="mt-2 w-full py-2.5 rounded-xl border border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-sky-500/20 transition disabled:opacity-50"
+                  className="mt-2.5 w-full py-2.5 rounded-full border border-sky-400/35 bg-sky-500/12 text-sky-700 dark:text-sky-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 backdrop-blur-md hover:bg-sky-500/20 active:scale-[0.98] transition disabled:opacity-50 cursor-pointer"
                 >
                   <Link2 size={15} /> {creatingLink ? 'Generando...' : 'Generar Link / QR de Pago Online'}
                 </button>

@@ -53,17 +53,18 @@ export function ExcelActions({ data, filename, onImport }: ExcelActionsProps) {
   return (
     <div className="flex gap-2">
       <button
+        type="button"
         onClick={handleExport}
-        className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm"
+        className="btn-success text-xs sm:text-sm px-4 py-2"
         title="Exportar a Excel"
       >
-        <Download size={18} />
+        <Download size={16} />
         Exportar
       </button>
-      
+
       {onImport && (
-        <label className="flex items-center gap-2 bg-[var(--brand-primary)] hover:brightness-110 text-white px-3 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm cursor-pointer">
-          <Upload size={18} />
+        <label className="btn-primary text-xs sm:text-sm px-4 py-2 cursor-pointer">
+          <Upload size={16} />
           Importar
           <input
             type="file"

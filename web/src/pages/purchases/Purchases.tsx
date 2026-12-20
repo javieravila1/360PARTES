@@ -284,7 +284,7 @@ export default function Purchases() {
                 <label className="label-field">Descripción</label>
                 <input type="text" value={expenseForm.description} onChange={e => setExpenseForm({ ...expenseForm, description: e.target.value })} className="input-field" required />
               </div>
-              <button type="submit" className="w-full bg-[var(--brand-primary)] hover:brightness-110 text-white font-bold py-3.5 rounded-xl shadow-md mt-4 transition">Guardar Gasto</button>
+              <button type="submit" className="btn-primary w-full py-3 mt-4">Guardar Gasto</button>
             </form>
           </div>
 

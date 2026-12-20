@@ -230,10 +230,14 @@ export default function Returns() {
                     </div>
                   </div>
                   <div className="flex items-center gap-4">
-                    <div className="font-bold text-xl">${sale.total.toLocaleString()}</div>
-                    <div className="text-slate-400 bg-slate-100 dark:bg-slate-700 p-2 rounded-full">
-                      {expandedSale === sale.id ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
-                    </div>
+                    <div className="font-mono-num font-bold text-lg sm:text-xl">${sale.total.toLocaleString()}</div>
+                    <button
+                      type="button"
+                      aria-label={expandedSale === sale.id ? 'Contraer venta' : 'Ver productos de la venta'}
+                      className="liquid-glass-pill w-9 h-9 flex items-center justify-center text-slate-500 dark:text-slate-300 transition-transform duration-200"
+                    >
+                      {expandedSale === sale.id ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                    </button>
                   </div>
                 </div>
 
@@ -270,19 +274,20 @@ export default function Returns() {
 
                     {sale.details.some((d: any) => d.quantity > 0) && (
                       <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-700">
-                        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Motivo de Devolución (Opcional)</label>
-                        <input 
-                          type="text" 
+                        <label className="label-field">Motivo de Devolución (Opcional)</label>
+                        <input
+                          type="text"
                           value={notes}
                           onChange={(e) => setNotes(e.target.value)}
-                          className="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] focus:ring-2 focus:ring-orange-500 outline-none mb-4"
+                          className="input-field py-2.5 mb-4"
                           placeholder="Ej: Producto dañado, cliente cambió de opinión..."
                         />
-                        <button 
+                        <button
+                          type="button"
                           onClick={() => onInitiateReturn(sale)}
-                          className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 px-4 rounded-xl transition-colors flex justify-center items-center gap-2 shadow-sm"
+                          className="btn-warning w-full py-3"
                         >
-                          <Undo2 size={20} />
+                          <Undo2 size={18} />
                           Procesar Devolución Seleccionada
                         </button>
                       </div>
@@ -327,7 +332,7 @@ export default function Returns() {
               type="button"
               onClick={executeReturn}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-sm font-medium transition flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="btn-warning text-sm px-5 py-2"
             >
               {isSubmitting ? 'Procesando...' : <><CheckCircle2 size={16} /> Confirmar Devolución</>}
             </button>

@@ -129,9 +129,9 @@ export default function Suppliers() {
               setEditingId(null);
               setShowModal(true);
             }}
-            className="bg-[var(--brand-primary)] text-white px-4 py-2 rounded-lg flex items-center hover:bg-indigo-700 transition"
+            className="btn-primary"
           >
-            <Plus size={20} className="mr-2" /> Nuevo Proveedor
+            <Plus size={18} /> Nuevo Proveedor
           </button>
         </div>
       </div>
