@@ -1020,20 +1020,64 @@ async def get_superadmin_fiscal_overview(
     _admin: User = Depends(require_superadmin),
     db: AsyncSession = Depends(get_db),
 ):
-    """Vista global SuperAdmin de configuraciones DIAN Directo / Factus y documentos electrónicos de todas las sedes."""
+    """Vista global SuperAdmin de configuraciones DIAN Directo / Factus, sedes disponibles y documentos electrónicos."""
     from app.infrastructure.database.models.fiscal import FiscalConfig, ElectronicDocument
 
-    biz_rows = (await db.execute(select(Business.id, Business.name))).all()
-    biz_map = {r[0]: r[1] for r in biz_rows}
+    biz_objs = (
+        await db.execute(
+            select(Business).where(Business.is_active == True).order_by(Business.name.asc())
+        )
+    ).scalars().all()
+    biz_map = {b.id: b.name for b in biz_objs}
+
+    # Resolver dueño principal de cada sede
+    owner_links = (
+        await db.execute(
+            select(BusinessUser.business_id, User.first_name, User.last_name, User.email)
+            .join(User, User.id == BusinessUser.user_id)
+            .where(BusinessUser.role == BusinessRole.OWNER)
+        )
+    ).all()
+    owner_by_biz = {
+        row[0]: {
+            "owner_name": f"{row[1] or ''} {row[2] or ''}".strip() or row[3],
+            "owner_email": row[3],
+        }
+        for row in owner_links
+    }
 
     configs = (
-        await db.execute(select(FiscalConfig).order_by(FiscalConfig.created_at.desc()).limit(150))
+        await db.execute(select(FiscalConfig).order_by(FiscalConfig.created_at.desc()).limit(250))
     ).scalars().all()
+    cfg_by_biz = {c.business_id: c for c in configs}
+
     docs = (
         await db.execute(select(ElectronicDocument).order_by(ElectronicDocument.created_at.desc()).limit(150))
     ).scalars().all()
 
     return {
+        "businesses": [
+            {
+                "id": str(b.id),
+                "name": b.name,
+                "tax_id": b.tax_id,
+                "owner_name": owner_by_biz.get(b.id, {}).get("owner_name", "Sin dueño"),
+                "owner_email": owner_by_biz.get(b.id, {}).get("owner_email", ""),
+                "configured": b.id in cfg_by_biz and (cfg_by_biz[b.id].provider_mode or "NONE") != "NONE",
+                "provider_mode": cfg_by_biz[b.id].provider_mode if b.id in cfg_by_biz else "NONE",
+                "environment": cfg_by_biz[b.id].environment if b.id in cfg_by_biz else "SANDBOX",
+                "nit": cfg_by_biz[b.id].nit if b.id in cfg_by_biz else (b.tax_id or ""),
+                "dv": cfg_by_biz[b.id].dv if b.id in cfg_by_biz else "",
+                "has_factus_credentials": bool(
+                    b.id in cfg_by_biz
+                    and cfg_by_biz[b.id].factus_client_id_encrypted
+                    and cfg_by_biz[b.id].factus_client_secret_encrypted
+                ),
+                "has_certificate_p12": bool(b.id in cfg_by_biz and cfg_by_biz[b.id].certificate_p12_encrypted),
+                "is_active": bool(b.id in cfg_by_biz and cfg_by_biz[b.id].is_active),
+            }
+            for b in biz_objs
+        ],
         "configs": [
             {
                 "id": str(c.id),
@@ -1046,7 +1090,7 @@ async def get_superadmin_fiscal_overview(
                 "dv": c.dv,
                 "business_legal_name": c.business_legal_name,
                 "has_certificate_p12": bool(c.certificate_p12_encrypted),
-                "has_factus_credentials": bool(c.factus_client_id_encrypted),
+                "has_factus_credentials": bool(c.factus_client_id_encrypted and c.factus_client_secret_encrypted),
                 "auto_emit_on_sale": c.auto_emit_on_sale,
                 "is_active": c.is_active,
             }
@@ -1055,6 +1099,7 @@ async def get_superadmin_fiscal_overview(
         "documents": [
             {
                 "id": str(d.id),
+                "business_id": str(d.business_id),
                 "business_name": biz_map.get(d.business_id, "Sede"),
                 "provider_mode": d.provider_mode,
                 "doc_type": d.doc_type,

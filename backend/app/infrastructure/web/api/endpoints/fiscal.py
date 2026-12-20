@@ -17,7 +17,7 @@ from app.infrastructure.database.models.fiscal import (
     FiscalConfig,
     FiscalResolution,
 )
-from app.infrastructure.database.models.user import User
+from app.infrastructure.database.models.user import User, UserRoleGlobal
 from app.infrastructure.services.fiscal.factus_adapter import FactusFiscalAdapter
 from app.infrastructure.services.fiscal.service import (
     _runtime_fiscal_config,
@@ -31,6 +31,14 @@ from app.infrastructure.web.api.deps import (
 )
 
 router = APIRouter()
+
+
+def _require_superadmin_for_fiscal_setup(current_user: User) -> None:
+    if current_user.global_role != UserRoleGlobal.SUPERADMIN:
+        raise HTTPException(
+            status_code=403,
+            detail="La configuración técnica de DIAN / Factus es administrada exclusivamente por el SuperAdmin de 360PARTES.",
+        )
 
 
 def _serialize_config(cfg: Optional[FiscalConfig], business_id: uuid.UUID) -> Dict[str, Any]:
@@ -248,8 +256,7 @@ async def test_fiscal_connection(
     db: AsyncSession = Depends(get_db),
 ):
     """Prueba en vivo la conexión con Factus API o valida el certificado .p12 en DIAN Directo."""
-    if is_user_employee(current_user):
-        raise HTTPException(status_code=403, detail="Solo el dueño puede probar la conexión fiscal.")
+    _require_superadmin_for_fiscal_setup(current_user)
 
     cfg = (
         await db.execute(select(FiscalConfig).where(FiscalConfig.business_id == business_id))
@@ -333,8 +340,7 @@ async def save_fiscal_config(
     current_user: User = Depends(require_access("electronic_invoicing")),
     db: AsyncSession = Depends(get_db),
 ):
-    if is_user_employee(current_user):
-        raise HTTPException(status_code=403, detail="Solo el dueño puede modificar la configuración fiscal.")
+    _require_superadmin_for_fiscal_setup(current_user)
 
     cfg = (
         await db.execute(select(FiscalConfig).where(FiscalConfig.business_id == business_id))
@@ -389,8 +395,7 @@ async def upload_dian_certificate(
     db: AsyncSession = Depends(get_db),
 ):
     """Carga y cifra en Fernet el certificado digital PKCS#12 (.p12 / .pfx) para firma XAdES-BES DIAN Directo."""
-    if is_user_employee(current_user):
-        raise HTTPException(status_code=403, detail="Solo el dueño puede cargar certificados digitales.")
+    _require_superadmin_for_fiscal_setup(current_user)
     raw = await file.read()
     if not raw or len(raw) > 2 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="Archivo de certificado inválido o mayor a 2MB.")
@@ -466,8 +471,7 @@ async def create_resolution(
     current_user: User = Depends(require_access("electronic_invoicing")),
     db: AsyncSession = Depends(get_db),
 ):
-    if is_user_employee(current_user):
-        raise HTTPException(status_code=403, detail="Solo el dueño puede crear resoluciones fiscales.")
+    _require_superadmin_for_fiscal_setup(current_user)
     res = FiscalResolution(
         business_id=business_id,
         doc_type=payload.doc_type.upper(),
@@ -495,8 +499,7 @@ async def delete_resolution(
     current_user: User = Depends(require_access("electronic_invoicing")),
     db: AsyncSession = Depends(get_db),
 ):
-    if is_user_employee(current_user):
-        raise HTTPException(status_code=403, detail="Solo el dueño puede eliminar resoluciones.")
+    _require_superadmin_for_fiscal_setup(current_user)
     res = (
         await db.execute(
             select(FiscalResolution).where(
@@ -519,8 +522,7 @@ async def sync_factus_ranges(
     db: AsyncSession = Depends(get_db),
 ):
     """Sincroniza automáticamente los rangos de numeración activos desde la API de Factus."""
-    if is_user_employee(current_user):
-        raise HTTPException(status_code=403, detail="Solo el dueño puede sincronizar rangos Factus.")
+    _require_superadmin_for_fiscal_setup(current_user)
     cfg = (
         await db.execute(select(FiscalConfig).where(FiscalConfig.business_id == business_id))
     ).scalar_one_or_none()

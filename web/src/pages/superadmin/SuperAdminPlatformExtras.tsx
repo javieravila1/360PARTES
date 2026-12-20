@@ -17,6 +17,7 @@ import {
 import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
 import BranchMapPicker, { type MapMarkerItem } from '../../components/BranchMapPicker';
+import ElectronicInvoicingPage from '../fiscal/ElectronicInvoicingPage';
 
 export function SuperAdminPlansPanel({
   owners,
@@ -730,14 +731,28 @@ export function SuperAdminPaymentsPanel() {
 }
 
 export function SuperAdminFiscalPanel() {
-  const [data, setData] = useState<{ configs: any[]; documents: any[] }>({ configs: [], documents: [] });
+  const [data, setData] = useState<{ businesses: any[]; configs: any[]; documents: any[] }>({
+    businesses: [],
+    configs: [],
+    documents: [],
+  });
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [selectedBizId, setSelectedBizId] = useState<string>('');
 
   const load = async () => {
     setLoading(true);
     try {
       const res = await apiClient.get('/superadmin/fiscal-overview');
-      setData(res.data || { configs: [], documents: [] });
+      const payload = res.data || { businesses: [], configs: [], documents: [] };
+      setData({
+        businesses: payload.businesses || [],
+        configs: payload.configs || [],
+        documents: payload.documents || [],
+      });
+      if (!selectedBizId && payload.businesses?.length > 0) {
+        setSelectedBizId(payload.businesses[0].id);
+      }
     } finally {
       setLoading(false);
     }
@@ -747,79 +762,131 @@ export function SuperAdminFiscalPanel() {
     load();
   }, []);
 
+  const filteredBusinesses = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return data.businesses;
+    return data.businesses.filter(
+      (b) =>
+        (b.name || '').toLowerCase().includes(q) ||
+        (b.owner_name || '').toLowerCase().includes(q) ||
+        (b.owner_email || '').toLowerCase().includes(q) ||
+        (b.nit || '').toLowerCase().includes(q),
+    );
+  }, [data.businesses, search]);
+
+  const selectedBiz = useMemo(
+    () => data.businesses.find((b) => b.id === selectedBizId) || null,
+    [data.businesses, selectedBizId],
+  );
+
+  const configuredCount = useMemo(
+    () => data.businesses.filter((b) => b.configured && b.is_active).length,
+    [data.businesses],
+  );
+
   return (
     <div className="space-y-5 text-xs">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <FileText className="w-5 h-5 text-emerald-500" /> Monitor Global de Facturación Electrónica (DIAN Directo &amp; Factus)
+            <FileText className="w-5 h-5 text-emerald-500" /> Centro de Parametrización DIAN / Factus (SuperAdmin)
           </h2>
           <p className="text-slate-500">
-            Supervisa qué sedes operan con Conexión Directa DIAN (UBL 2.1 + .p12) o Factus API y audita los documentos emitidos.
+            Configura las credenciales de Factus API (OAuth2) o Conexión Directa DIAN (.p12) para cualquier sede. Los dueños solo emiten facturas sin tocar llaves técnicas.
           </p>
         </div>
         <button
           type="button"
           onClick={load}
-          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center gap-1.5"
+          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
         >
           <RefreshCw className="w-3.5 h-3.5" /> Actualizar
         </button>
       </div>
 
       {loading ? (
-        <div className="floating-container p-8 text-center text-slate-500">Cargando estado fiscal...</div>
+        <div className="floating-container p-8 text-center text-slate-500">Cargando sedes y estado fiscal...</div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="floating-container p-4 space-y-3">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              Sedes Configuradas ({data.configs.length})
-            </h3>
-            {data.configs.length === 0 ? (
-              <p className="text-slate-500 py-6 text-center">
-                Aún no hay sedes con DIAN Directo o Factus configurado. Se configura por sede en <strong>Facturación DIAN/Factus</strong>.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {data.configs.map((c) => (
-                  <div
-                    key={c.id}
-                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2"
-                  >
-                    <div>
-                      <div className="font-bold text-slate-900 dark:text-white">
-                        {c.business_name} · NIT {c.nit || '—'}-{c.dv || ''}
-                      </div>
-                      <div className="text-[11px] text-slate-500">
-                        {c.provider_mode} ({c.environment}) ·{' '}
-                        {c.provider_mode === 'DIAN_DIRECT'
-                          ? c.has_certificate_p12
-                            ? 'Certificado .p12 ✓'
-                            : 'Sin .p12'
-                          : c.has_factus_credentials
-                          ? 'Factus OAuth2 ✓'
-                          : 'Sin credenciales Factus'}
-                      </div>
-                    </div>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        c.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
-                      }`}
-                    >
-                      {c.is_active ? 'ACTIVO' : 'INACTIVO'}
-                    </span>
-                  </div>
-                ))}
+        <div className="space-y-5">
+          {/* Selector y listado de todas las sedes para parametrizar Factus / DIAN */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            <div className="xl:col-span-4 floating-container p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <Building2 className="w-4 h-4 text-sky-500" />
+                  Sedes ({configuredCount}/{data.businesses.length} activas)
+                </h3>
               </div>
-            )}
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar sede, dueño o NIT..."
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+              />
+              <div className="max-h-[540px] overflow-y-auto space-y-2 pr-1">
+                {filteredBusinesses.length === 0 ? (
+                  <p className="text-slate-500 py-6 text-center">No se encontraron sedes.</p>
+                ) : (
+                  filteredBusinesses.map((b) => {
+                    const isSelected = b.id === selectedBizId;
+                    return (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => setSelectedBizId(b.id)}
+                        className={`w-full text-left p-3 rounded-xl border transition cursor-pointer ${
+                          isSelected
+                            ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30 shadow-sm'
+                            : 'border-slate-200 dark:border-slate-700 hover:border-sky-400 dark:hover:border-sky-600'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-slate-900 dark:text-white truncate">{b.name}</span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                              b.configured && b.is_active
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                            }`}
+                          >
+                            {b.configured ? `${b.provider_mode} · ${b.environment}` : 'SIN CONFIGURAR'}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-1 truncate">
+                          Dueño: {b.owner_name} {b.nit ? `· NIT ${b.nit}${b.dv ? `-${b.dv}` : ''}` : ''}
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* Consola completa de configuración DIAN / Factus para la sede seleccionada */}
+            <div className="xl:col-span-8">
+              {selectedBiz ? (
+                <ElectronicInvoicingPage
+                  key={selectedBiz.id}
+                  managedBusinessId={selectedBiz.id}
+                  managedBusinessName={selectedBiz.name}
+                  defaultTab="config"
+                  onConfigChanged={load}
+                />
+              ) : (
+                <div className="floating-container p-10 text-center text-slate-500">
+                  Selecciona una sede a la izquierda para parametrizar su conexión Factus API o DIAN Directo.
+                </div>
+              )}
+            </div>
           </div>
 
+          {/* Monitor Global de Documentos Emitidos en toda la plataforma */}
           <div className="floating-container p-4 space-y-3">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              Documentos Electrónicos Emitidos ({data.documents.length})
+              Monitor Global de Documentos Electrónicos Emitidos ({data.documents.length})
             </h3>
             {data.documents.length === 0 ? (
-              <p className="text-slate-500 py-6 text-center">Aún no se han emitido facturas electrónicas.</p>
+              <p className="text-slate-500 py-5 text-center">Aún no se han emitido facturas electrónicas en ninguna sede.</p>
             ) : (
               <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
                 {data.documents.map((d) => (
@@ -833,7 +900,11 @@ export function SuperAdminFiscalPanel() {
                       </div>
                     </div>
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                      {d.status === 'ACCEPTED' ? <CheckCircle2 className="w-3 h-3 text-emerald-600" /> : <AlertTriangle className="w-3 h-3" />}
+                      {d.status === 'ACCEPTED' ? (
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                      ) : (
+                        <AlertTriangle className="w-3 h-3" />
+                      )}
                       {d.status}
                     </span>
                   </div>

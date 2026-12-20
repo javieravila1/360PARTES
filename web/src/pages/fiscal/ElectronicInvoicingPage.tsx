@@ -21,9 +21,23 @@ import { formatMoney } from '../../utils/formatting';
 
 type TabKey = 'documents' | 'config' | 'resolutions';
 
-export default function ElectronicInvoicingPage() {
+interface ElectronicInvoicingPageProps {
+  managedBusinessId?: string;
+  managedBusinessName?: string;
+  defaultTab?: TabKey;
+  onConfigChanged?: () => void;
+}
+
+export default function ElectronicInvoicingPage({
+  managedBusinessId,
+  managedBusinessName,
+  defaultTab = 'documents',
+  onConfigChanged,
+}: ElectronicInvoicingPageProps = {}) {
   const settings = useAuthStore((s) => s.user?.tenant_config?.settings);
-  const [tab, setTab] = useState<TabKey>('documents');
+  const isSuperAdmin = Boolean(useAuthStore((s) => s.user?.is_superadmin));
+  const canConfigure = isSuperAdmin;
+  const [tab, setTab] = useState<TabKey>(canConfigure ? defaultTab : 'documents');
   const [config, setConfig] = useState<any>(null);
   const [resolutions, setResolutions] = useState<any[]>([]);
   const [documents, setDocuments] = useState<any[]>([]);
@@ -32,6 +46,9 @@ export default function ElectronicInvoicingPage() {
   const [saving, setSaving] = useState(false);
   const [readiness, setReadiness] = useState<any>(null);
   const [testingConnection, setTestingConnection] = useState(false);
+
+  const bizHeaders = managedBusinessId ? { 'X-Business-ID': managedBusinessId } : undefined;
+  const reqOpts = bizHeaders ? { headers: bizHeaders } : undefined;
 
   // Credenciales sensibles (solo al escribir)
   const [secretsForm, setSecretsForm] = useState({
@@ -60,11 +77,11 @@ export default function ElectronicInvoicingPage() {
     setLoading(true);
     try {
       const [cRes, rRes, dRes, sRes, rdRes] = await Promise.all([
-        apiClient.get('/fiscal/config').catch(() => ({ data: null })),
-        apiClient.get('/fiscal/resolutions').catch(() => ({ data: [] })),
-        apiClient.get('/fiscal/documents').catch(() => ({ data: [] })),
-        apiClient.get('/sales/').catch(() => ({ data: [] })),
-        apiClient.get('/fiscal/readiness').catch(() => ({ data: null })),
+        apiClient.get('/fiscal/config', reqOpts).catch(() => ({ data: null })),
+        apiClient.get('/fiscal/resolutions', reqOpts).catch(() => ({ data: [] })),
+        apiClient.get('/fiscal/documents', reqOpts).catch(() => ({ data: [] })),
+        apiClient.get('/sales/', reqOpts).catch(() => ({ data: [] })),
+        apiClient.get('/fiscal/readiness', reqOpts).catch(() => ({ data: null })),
       ]);
       setConfig(cRes.data);
       setResolutions(rRes.data || []);
@@ -78,21 +95,25 @@ export default function ElectronicInvoicingPage() {
 
   useEffect(() => {
     loadAll();
-  }, []);
+  }, [managedBusinessId]);
 
   const saveConfig = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!config) return;
+    if (!config || !canConfigure) return;
     setSaving(true);
     try {
-      const { data } = await apiClient.put('/fiscal/config', {
-        ...config,
-        software_pin: secretsForm.software_pin || undefined,
-        factus_client_id: secretsForm.factus_client_id || undefined,
-        factus_client_secret: secretsForm.factus_client_secret || undefined,
-        factus_username: secretsForm.factus_username || undefined,
-        factus_password: secretsForm.factus_password || undefined,
-      });
+      const { data } = await apiClient.put(
+        '/fiscal/config',
+        {
+          ...config,
+          software_pin: secretsForm.software_pin || undefined,
+          factus_client_id: secretsForm.factus_client_id || undefined,
+          factus_client_secret: secretsForm.factus_client_secret || undefined,
+          factus_username: secretsForm.factus_username || undefined,
+          factus_password: secretsForm.factus_password || undefined,
+        },
+        reqOpts,
+      );
       setConfig(data);
       setSecretsForm({
         software_pin: '',
@@ -102,6 +123,8 @@ export default function ElectronicInvoicingPage() {
         factus_password: '',
       });
       toast.success('Configuración fiscal guardada con cifrado Fernet.');
+      loadAll();
+      onConfigChanged?.();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'Error guardando configuración fiscal.');
     } finally {
@@ -110,6 +133,7 @@ export default function ElectronicInvoicingPage() {
   };
 
   const uploadCertificate = async () => {
+    if (!canConfigure) return;
     if (!p12File || !p12Password) {
       toast.warning('Selecciona el archivo .p12/.pfx e ingresa su contraseña.');
       return;
@@ -119,23 +143,26 @@ export default function ElectronicInvoicingPage() {
     fd.append('password', p12Password);
     try {
       const { data } = await apiClient.post('/fiscal/config/certificate', fd, {
-        headers: { 'Content-Type': 'multipart/form-data' },
+        headers: { 'Content-Type': 'multipart/form-data', ...(bizHeaders || {}) },
       });
       toast.success(`Certificado ${data.certificate_filename} verificado y cifrado correctamente.`);
       setP12File(null);
       setP12Password('');
       loadAll();
+      onConfigChanged?.();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'Error validando certificado .p12.');
     }
   };
 
   const testFiscalConnection = async () => {
+    if (!canConfigure) return;
     setTestingConnection(true);
     try {
-      const { data } = await apiClient.post('/fiscal/test-connection');
+      const { data } = await apiClient.post('/fiscal/test-connection', {}, reqOpts);
       toast.success(data.message || 'Conexión fiscal verificada con éxito.');
       loadAll();
+      onConfigChanged?.();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'No se pudo validar la conexión fiscal.');
     } finally {
@@ -144,10 +171,12 @@ export default function ElectronicInvoicingPage() {
   };
 
   const syncFactusRanges = async () => {
+    if (!canConfigure) return;
     try {
-      const { data } = await apiClient.post('/fiscal/factus/sync-ranges');
+      const { data } = await apiClient.post('/fiscal/factus/sync-ranges', {}, reqOpts);
       toast.success(`Sincronizados ${data.synced_count} rangos de numeración desde Factus.`);
       loadAll();
+      onConfigChanged?.();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'No se pudieron sincronizar los rangos de Factus.');
     }
@@ -155,14 +184,20 @@ export default function ElectronicInvoicingPage() {
 
   const createResolution = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canConfigure) return;
     try {
-      await apiClient.post('/fiscal/resolutions', {
-        ...resForm,
-        external_range_id: resForm.external_range_id ? Number(resForm.external_range_id) : null,
-        technical_key: resForm.technical_key || undefined,
-      });
+      await apiClient.post(
+        '/fiscal/resolutions',
+        {
+          ...resForm,
+          external_range_id: resForm.external_range_id ? Number(resForm.external_range_id) : null,
+          technical_key: resForm.technical_key || undefined,
+        },
+        reqOpts,
+      );
       toast.success('Resolución fiscal creada.');
       loadAll();
+      onConfigChanged?.();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'Error creando resolución.');
     }
@@ -170,9 +205,10 @@ export default function ElectronicInvoicingPage() {
 
   const emitSale = async (saleId: string) => {
     try {
-      const { data } = await apiClient.post(`/fiscal/documents/emit-sale/${saleId}`);
+      const { data } = await apiClient.post(`/fiscal/documents/emit-sale/${saleId}`, {}, reqOpts);
       toast.success(`Documento ${data.full_number} emitido (${data.status}).`);
       loadAll();
+      onConfigChanged?.();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'No se pudo emitir la factura electrónica.');
     }
@@ -180,9 +216,10 @@ export default function ElectronicInvoicingPage() {
 
   const emitCreditNote = async (saleId: string) => {
     try {
-      const { data } = await apiClient.post(`/fiscal/documents/credit-note/${saleId}`);
+      const { data } = await apiClient.post(`/fiscal/documents/credit-note/${saleId}`, {}, reqOpts);
       toast.success(`Nota Crédito ${data.full_number} emitida (${data.status}).`);
       loadAll();
+      onConfigChanged?.();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'Error emitiendo Nota Crédito.');
     }
@@ -190,9 +227,10 @@ export default function ElectronicInvoicingPage() {
 
   const retryDoc = async (docId: string) => {
     try {
-      const { data } = await apiClient.post(`/fiscal/documents/${docId}/retry`);
+      const { data } = await apiClient.post(`/fiscal/documents/${docId}/retry`, {}, reqOpts);
       toast.info(`Reintento procesado: ${data.full_number} (${data.status}).`);
       loadAll();
+      onConfigChanged?.();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'Error reintentando envío.');
     }
@@ -200,7 +238,10 @@ export default function ElectronicInvoicingPage() {
 
   const downloadXml = async (docId: string, fullNumber: string) => {
     try {
-      const resp = await apiClient.get(`/fiscal/documents/${docId}/xml`, { responseType: 'blob' });
+      const resp = await apiClient.get(`/fiscal/documents/${docId}/xml`, {
+        responseType: 'blob',
+        ...(reqOpts || {}),
+      });
       const url = URL.createObjectURL(resp.data);
       const a = document.createElement('a');
       a.href = url;
@@ -212,27 +253,51 @@ export default function ElectronicInvoicingPage() {
     }
   };
 
+  const downloadPdf = async (docId: string, fullNumber: string) => {
+    try {
+      const resp = await apiClient.get(`/fiscal/documents/${docId}/pdf`, {
+        responseType: 'blob',
+        ...(reqOpts || {}),
+      });
+      const url = URL.createObjectURL(resp.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${fullNumber}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error('PDF no disponible.');
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <FileText className="w-5 h-5 text-emerald-500" /> Facturación Electrónica (DIAN Directo &amp; Factus)
+            <FileText className="w-5 h-5 text-emerald-500" />
+            {managedBusinessName
+              ? `Configuración DIAN / Factus · ${managedBusinessName}`
+              : 'Facturación Electrónica (DIAN Directo & Factus)'}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Emisión UBL 2.1 + CUFE SHA-384 + XAdES-BES (.p12) directa a la DIAN o vía Factus API Colombia (FE, Notas Crédito, Doc. Soporte).
+            {canConfigure
+              ? 'Parametrización centralizada de credenciales Factus API (OAuth2) o DIAN Directo (.p12), rangos de numeración y pruebas en vivo.'
+              : 'Emite facturas electrónicas, notas crédito y descarga PDF/XML. La configuración técnica es administrada por 360PARTES.'}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={testingConnection}
-            onClick={testFiscalConnection}
-            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            {testingConnection ? 'Probando...' : 'Probar conexión'}
-          </button>
+          {canConfigure && (
+            <button
+              type="button"
+              disabled={testingConnection}
+              onClick={testFiscalConnection}
+              className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              {testingConnection ? 'Probando...' : 'Probar conexión'}
+            </button>
+          )}
           <button
             type="button"
             onClick={loadAll}
@@ -243,8 +308,34 @@ export default function ElectronicInvoicingPage() {
         </div>
       </div>
 
-      {/* Checklist de Alistamiento para Producción DIAN / Factus */}
-      {readiness && (
+      {/* Aviso de integración gestionada para dueños normales */}
+      {!canConfigure && (
+        <div className="floating-container p-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-emerald-500">
+          <div className="space-y-0.5">
+            <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-500" />
+              Integración Fiscal Administrada por 360PARTES
+            </div>
+            <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
+              {readiness?.ready_for_emission
+                ? `Conexión activa vía ${config?.provider_mode === 'FACTUS' ? 'Factus API' : 'DIAN Directo'} (${config?.environment}) · Emisor NIT ${config?.nit || '—'}${config?.dv ? `-${config.dv}` : ''}. Ya puedes emitir facturas con un clic.`
+                : 'Tu conexión de facturación electrónica (Factus / DIAN) está pendiente de activación por el equipo administrador de 360PARTES. No necesitas configurar llaves técnicas.'}
+            </p>
+          </div>
+          <span
+            className={`px-3 py-1 rounded-full text-[11px] font-bold ${
+              readiness?.ready_for_emission
+                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+                : 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
+            }`}
+          >
+            {readiness?.ready_for_emission ? 'Activa y lista' : 'Pendiente de activación'}
+          </span>
+        </div>
+      )}
+
+      {/* Checklist de Alistamiento para Producción DIAN / Factus (completo para SuperAdmin) */}
+      {canConfigure && readiness && (
         <div className="floating-container p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -300,12 +391,16 @@ export default function ElectronicInvoicingPage() {
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ['documents', `Monitor de Documentos (${documents.length})`, FileText],
-            ['config', `Conexión DIAN / Factus (${config?.provider_mode || 'NONE'})`, ShieldCheck],
-            ['resolutions', `Resoluciones y Rangos (${resolutions.length})`, Building2],
-          ] as const
+        {(canConfigure
+          ? ([
+              ['config', `Conexión DIAN / Factus (${config?.provider_mode || 'NONE'})`, ShieldCheck],
+              ['resolutions', `Resoluciones y Rangos (${resolutions.length})`, Building2],
+              ['documents', `Monitor de Documentos (${documents.length})`, FileText],
+            ] as const)
+          : ([
+              ['documents', `Monitor de Documentos (${documents.length})`, FileText],
+              ['resolutions', `Resoluciones Activas (${resolutions.length})`, Building2],
+            ] as const)
         ).map(([k, label, Icon]) => (
           <button
             key={k}
@@ -416,7 +511,7 @@ export default function ElectronicInvoicingPage() {
                                 <Download className="w-3 h-3" /> XML
                               </button>
                             )}
-                            {d.pdf_url && (
+                            {d.pdf_url ? (
                               <a
                                 href={d.pdf_url}
                                 target="_blank"
@@ -425,7 +520,15 @@ export default function ElectronicInvoicingPage() {
                               >
                                 <Download className="w-3 h-3" /> PDF
                               </a>
-                            )}
+                            ) : d.provider_mode === 'FACTUS' ? (
+                              <button
+                                type="button"
+                                onClick={() => downloadPdf(d.id, d.full_number)}
+                                className="px-2 py-1 rounded-lg border border-sky-200 dark:border-sky-800 text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-900/30 flex items-center gap-1 cursor-pointer"
+                              >
+                                <Download className="w-3 h-3" /> PDF
+                              </button>
+                            ) : null}
                             {d.sale_id && d.doc_type === 'INVOICE' && (
                               <button
                                 type="button"
@@ -456,8 +559,8 @@ export default function ElectronicInvoicingPage() {
         </div>
       )}
 
-      {/* TAB 2: CONFIGURACIÓN DIAN DIRECTO Y FACTUS */}
-      {tab === 'config' && config && (
+      {/* TAB 2: CONFIGURACIÓN DIAN DIRECTO Y FACTUS (EXCLUSIVO SUPERADMIN) */}
+      {canConfigure && tab === 'config' && config && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 text-xs">
           <form onSubmit={saveConfig} className="lg:col-span-2 floating-container p-5 space-y-4">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -698,7 +801,8 @@ export default function ElectronicInvoicingPage() {
 
       {/* TAB 3: RESOLUCIONES */}
       {tab === 'resolutions' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
+        <div className={`grid grid-cols-1 ${canConfigure ? 'lg:grid-cols-2' : ''} gap-5 text-xs`}>
+          {canConfigure && (
           <form onSubmit={createResolution} className="floating-container p-5 space-y-3">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">Nueva Resolución / Rango</h3>
             <div className="grid grid-cols-2 gap-3">
@@ -778,8 +882,14 @@ export default function ElectronicInvoicingPage() {
               <Plus className="w-4 h-4" /> Guardar Resolución
             </button>
           </form>
+          )}
 
           <div className="space-y-3">
+            {resolutions.length === 0 && (
+              <div className="floating-container p-6 text-center text-slate-500">
+                Aún no hay resoluciones o rangos sincronizados para esta sede.
+              </div>
+            )}
             {resolutions.map((r) => (
               <div key={r.id} className="floating-container p-4 flex items-start justify-between gap-2">
                 <div>
@@ -791,16 +901,19 @@ export default function ElectronicInvoicingPage() {
                     Resolución: {r.resolution_number} · Rango {r.range_from} – {r.range_to} (Actual: {r.current_number})
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await apiClient.delete(`/fiscal/resolutions/${r.id}`);
-                    loadAll();
-                  }}
-                  className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                {canConfigure && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await apiClient.delete(`/fiscal/resolutions/${r.id}`, reqOpts);
+                      loadAll();
+                      onConfigChanged?.();
+                    }}
+                    className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             ))}
           </div>
