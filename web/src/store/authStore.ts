@@ -162,6 +162,7 @@ export const useAuthStore = create<AuthState>()(
           "ai_copilot",
           "online_payments",
           "electronic_invoicing",
+          "accounting_bridge",
           "geo_maps",
         ]);
         const mods = u.tenant_config?.enabled_modules;

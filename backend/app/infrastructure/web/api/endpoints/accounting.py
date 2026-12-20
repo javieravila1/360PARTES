@@ -221,7 +221,7 @@ async def get_accounting_summary(
     start_date: Optional[str] = Query(default=None),
     end_date: Optional[str] = Query(default=None),
     business_id: uuid.UUID = Depends(get_current_business_id),
-    _perm: User = Depends(require_access("dashboard", "sales", "view")),
+    _perm: User = Depends(require_access("accounting_bridge", "sales", "view")),
     db: AsyncSession = Depends(get_db),
 ):
     """Resumen tributario y contable del período para el dueño y su contador."""
@@ -247,7 +247,7 @@ async def export_accounting_book(
     start_date: Optional[str] = Query(default=None),
     end_date: Optional[str] = Query(default=None),
     business_id: uuid.UUID = Depends(get_current_business_id),
-    _perm: User = Depends(require_access("dashboard", "sales", "view")),
+    _perm: User = Depends(require_access("accounting_bridge", "sales", "view")),
     db: AsyncSession = Depends(get_db),
 ):
     """Exporta libros contables en formato CSV (UTF-8 BOM) o JSON estructurado para Excel (.xlsx)."""

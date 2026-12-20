@@ -692,7 +692,7 @@ function App() {
           <Route path="pagos-online" element={<ProtectedRoute requiredModule="online_payments"><PaymentLinksPage /></ProtectedRoute>} />
           <Route path="facturacion-dian" element={<ProtectedRoute requiredModule="electronic_invoicing"><ElectronicInvoicingPage /></ProtectedRoute>} />
           <Route path="mapa-sedes" element={<ProtectedRoute requiredModule="geo_maps"><GeoMapPage /></ProtectedRoute>} />
-          <Route path="contabilidad" element={<ProtectedRoute requiredModule="dashboard"><AccountingBridgePage /></ProtectedRoute>} />
+          <Route path="contabilidad" element={<ProtectedRoute requiredModule="accounting_bridge"><AccountingBridgePage /></ProtectedRoute>} />
           <Route path="mi-plan" element={<OwnerSystemHub embedded />} />
           <Route path="configuracion" element={<Configuration />} />
         </Route>

@@ -69,6 +69,7 @@ export function SuperAdminPlansPanel({
           returns: true,
           online_payments: true,
           electronic_invoicing: true,
+          accounting_bridge: true,
           geo_maps: true,
           ai_copilot: form.ai_monthly_limit > 0,
         },

@@ -245,7 +245,11 @@ export default function Layout() {
     (hasModule('purchases_expenses') || hasModule('debts') ? 1 : 0) +
     (hasModule('customers') ? 1 : 0) +
     (hasModule('suppliers') ? 1 : 0) +
-    (hasModule('returns') ? 1 : 0);
+    (hasModule('returns') ? 1 : 0) +
+    (hasModule('online_payments') ? 1 : 0) +
+    (hasModule('electronic_invoicing') ? 1 : 0) +
+    (hasModule('geo_maps') ? 1 : 0) +
+    (hasModule('accounting_bridge') ? 1 : 0);
 
   const visibleSidebarBusinesses = showAllSidebarBiz ? businesses : businesses.slice(0, 5);
 
@@ -304,7 +308,7 @@ export default function Layout() {
           {hasModule('geo_maps') && (
             <SidebarPillItem to={navTo('mapa-sedes')} icon={MapPin} label="Mapa de Sedes" active={isRouteActive('mapa-sedes')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
-          {hasModule('dashboard') && (
+          {hasModule('accounting_bridge') && (
             <SidebarPillItem to={navTo('contabilidad')} icon={FileText} label="Puente Contable" active={isRouteActive('contabilidad')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
         </SidebarTreeGroup>

@@ -33,6 +33,7 @@ MODULES_CATALOG = [
     {"key": "spare_parts_fields", "label": "Campos de Repuestos (OEM/Modelo)", "category": "Personalización", "description": "Campos especializados de repuestos automotrices/moto", "default": True},
     {"key": "online_payments", "label": "Pasarelas y Links de Pago Online", "category": "Pagos y Comercio", "description": "Cobro omnicanal (Wompi, Mercado Pago, Stripe, PSE, Nequi, Bre-B) y auto-registro de ventas/compras", "default": False},
     {"key": "electronic_invoicing", "label": "Facturación Electrónica (DIAN / Factus)", "category": "Gobierno y Fiscal", "description": "Emisión de facturas electrónicas, notas crédito y documentos soporte (DIAN Directo UBL 2.1 o Factus API)", "default": False},
+    {"key": "accounting_bridge", "label": "Puente Contable (Siigo / Alegra / World Office)", "category": "Gobierno y Fiscal", "description": "Resumen de IVA/utilidad y exportación de libros contables en Excel/CSV compatibles con software contable", "default": False},
     {"key": "geo_maps", "label": "Georreferenciación y Mapa de Sedes", "category": "Operación", "description": "Centralización de países, ciudades DANE, ubicación exacta de sedes y stock por cercanía", "default": False},
     {"key": "ai_copilot", "label": "Copiloto IA (Suscripción Mensual)", "category": "Inteligencia Artificial", "description": "Asistente IA flotante con Groq para consultar y operar el sistema en lenguaje natural", "default": False},
 ]
@@ -272,6 +273,7 @@ IN_BUSINESS_MODULE_KEYS = {
     "customers",
     "suppliers",
     "returns",
+    "accounting_bridge",
 }
 
 STAFF_ROLE_PRESETS = [
@@ -288,6 +290,7 @@ STAFF_ROLE_PRESETS = [
             "customers": True,
             "suppliers": True,
             "electronic_invoicing": True,
+            "accounting_bridge": True,
         },
         "permissions_matrix": {
             "sales": {"view": True},
