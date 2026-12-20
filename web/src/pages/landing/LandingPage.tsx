@@ -10,8 +10,11 @@ import {
   FileText,
   Layers,
   Lock,
+  Mail,
   MapPin,
+  MessageCircle,
   Package,
+  Phone,
   Play,
   ShieldCheck,
   ShoppingCart,
@@ -417,6 +420,7 @@ export default function LandingPage() {
               { id: 'industrias', label: 'Industrias' },
               { id: 'seguridad', label: 'Seguridad' },
               { id: 'faq', label: 'Preguntas' },
+              { id: 'contacto', label: 'Contacto' },
             ].map((item) => (
               <button
                 key={item.id}
@@ -1038,8 +1042,97 @@ export default function LandingPage() {
           </div>
         </div>
 
+        {/* ===================== CONTACTO DIRECTO ===================== */}
+        <div id="contacto" className="scroll-mt-24 max-w-5xl mx-auto mt-24">
+          <Reveal className="text-center max-w-xl mx-auto mb-10">
+            <div className="text-[11px] font-mono-num uppercase tracking-[0.22em] text-cyan-300 mb-2">
+              Atención Comercial y Soporte
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-white">
+              Habla directo con{' '}
+              <span className="font-serif-editorial italic text-cyan-200">nuestro equipo</span>
+            </h2>
+            <p className="mt-3 text-sm text-slate-400">
+              ¿Quieres activar 360PARTES para tu empresa, agendar una demostración o resolver dudas de integración? Contáctanos por tu canal preferido.
+            </p>
+          </Reveal>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Reveal delay={0}>
+              <a
+                href="https://wa.me/573103690094?text=Hola%2C%20me%20interesa%20conocer%20m%C3%A1s%20sobre%20360PARTES%20para%20mi%20negocio."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group block h-full p-6 rounded-3xl bg-white/[0.025] border border-white/[0.08] hover:border-emerald-400/40 hover:bg-emerald-500/[0.06] transition-all duration-300 hover:-translate-y-1"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300 mb-4">
+                  <MessageCircle size={20} />
+                </div>
+                <div className="text-[11px] font-mono-num uppercase tracking-[0.16em] text-emerald-300/90 mb-1">
+                  WhatsApp Directo
+                </div>
+                <div className="text-base font-semibold text-white font-mono-num">
+                  +57 310 369 0094
+                </div>
+                <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                  Respuesta inmediata para cotizaciones, demos y activación de planes.
+                </p>
+                <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 group-hover:translate-x-0.5 transition">
+                  Escribir por WhatsApp <ArrowRight size={13} />
+                </div>
+              </a>
+            </Reveal>
+
+            <Reveal delay={80}>
+              <a
+                href="tel:+573103690094"
+                className="group block h-full p-6 rounded-3xl bg-white/[0.025] border border-white/[0.08] hover:border-cyan-400/40 hover:bg-cyan-500/[0.06] transition-all duration-300 hover:-translate-y-1"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300 mb-4">
+                  <Phone size={20} />
+                </div>
+                <div className="text-[11px] font-mono-num uppercase tracking-[0.16em] text-cyan-300/90 mb-1">
+                  Teléfono Comercial
+                </div>
+                <div className="text-base font-semibold text-white font-mono-num">
+                  310 369 0094
+                </div>
+                <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                  Asesoría telefónica directa para implementación multi-sede en Colombia.
+                </p>
+                <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300 group-hover:translate-x-0.5 transition">
+                  Llamar ahora <ArrowRight size={13} />
+                </div>
+              </a>
+            </Reveal>
+
+            <Reveal delay={160}>
+              <a
+                href="mailto:alfredojoseperezmeza124@gmail.com?subject=Informaci%C3%B3n%20360PARTES%20ERP"
+                className="group block h-full p-6 rounded-3xl bg-white/[0.025] border border-white/[0.08] hover:border-sky-400/40 hover:bg-sky-500/[0.06] transition-all duration-300 hover:-translate-y-1"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300 mb-4">
+                  <Mail size={20} />
+                </div>
+                <div className="text-[11px] font-mono-num uppercase tracking-[0.16em] text-sky-300/90 mb-1">
+                  Correo Electrónico
+                </div>
+                <div className="text-sm font-semibold text-white break-all">
+                  alfredojoseperezmeza124@gmail.com
+                </div>
+                <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                  Envíanos tus requerimientos técnicos, módulos o integración DIAN/Factus.
+                </p>
+                <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300 group-hover:translate-x-0.5 transition">
+                  Enviar correo <ArrowRight size={13} />
+                </div>
+              </a>
+            </Reveal>
+          </div>
+        </div>
+
         {/* CTA Final sobre brillo cyan */}
-        <Reveal delay={100} className="max-w-5xl mx-auto mt-24">
+        <Reveal delay={100} className="max-w-5xl mx-auto mt-20">
           <div className="relative rounded-[30px] overflow-hidden border border-cyan-300/20 bg-gradient-to-b from-[#071828] to-[#030911] p-10 sm:p-14 text-center">
             <div
               aria-hidden="true"
@@ -1056,15 +1149,23 @@ export default function LandingPage() {
                 <span className="font-serif-editorial italic text-cyan-200">siguiente nivel</span>
               </h2>
               <p className="text-sm text-slate-300/85">
-                Ingresa ahora a tu consola 360PARTES en la nube o sincroniza tus sedes desde la app móvil.
+                Ingresa ahora a tu consola 360PARTES en la nube o escríbenos por WhatsApp para una demostración personalizada.
               </p>
-              <div className="pt-2">
+              <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                 <Link
                   to="/login"
                   className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-white text-[#04101D] font-semibold text-sm shadow-[0_0_36px_-6px_rgba(103,232,249,0.75)] hover:scale-[1.02] transition"
                 >
                   Ingresar a 360PARTES <ArrowRight size={15} />
                 </Link>
+                <a
+                  href="https://wa.me/573103690094?text=Hola%2C%20deseo%20una%20demo%20de%20360PARTES."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-emerald-500/18 hover:bg-emerald-500/28 text-emerald-200 font-semibold text-sm border border-emerald-400/35 backdrop-blur-md transition"
+                >
+                  <MessageCircle size={16} /> Hablar por WhatsApp
+                </a>
               </div>
             </div>
           </div>
@@ -1073,8 +1174,8 @@ export default function LandingPage() {
 
       {/* ===================== FOOTER ===================== */}
       <footer className="border-t border-white/[0.07] py-8 px-5 sm:px-8 text-xs text-slate-500">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5 text-slate-300">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 text-slate-300">
             <img
               src="/logo.png"
               alt="360PARTES"
@@ -1082,9 +1183,23 @@ export default function LandingPage() {
             />
             <span className="font-semibold">360PARTES</span>
             <span className="text-slate-600">·</span>
-            <span className="text-slate-500">ERP Comercial Multi-Sede · Colombia</span>
+            <a href="tel:+573103690094" className="text-slate-400 hover:text-cyan-300 transition font-mono-num">
+              +57 310 369 0094
+            </a>
+            <span className="text-slate-600">·</span>
+            <a href="mailto:alfredojoseperezmeza124@gmail.com" className="text-slate-400 hover:text-cyan-300 transition">
+              alfredojoseperezmeza124@gmail.com
+            </a>
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center justify-center gap-5">
+            <a
+              href="https://wa.me/573103690094?text=Hola%2C%20me%20interesa%20360PARTES."
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-emerald-400 hover:text-emerald-300 transition inline-flex items-center gap-1"
+            >
+              <MessageCircle size={13} /> WhatsApp
+            </a>
             <button
               type="button"
               onClick={() => setShowPrivacy(true)}
@@ -1099,6 +1214,18 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
+
+      {/* Botón flotante de WhatsApp Liquid Glass */}
+      <a
+        href="https://wa.me/573103690094?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20360PARTES."
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Chatear por WhatsApp"
+        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-emerald-500/90 hover:bg-emerald-400 text-[#03120D] font-semibold text-xs shadow-[0_12px_32px_-6px_rgba(16,185,129,0.75)] border border-emerald-200/40 backdrop-blur-xl hover:scale-[1.04] active:scale-[0.97] transition"
+      >
+        <MessageCircle size={17} />
+        <span className="hidden sm:inline">WhatsApp</span>
+      </a>
 
       <PrivacyPolicyModal
         open={showPrivacy}
