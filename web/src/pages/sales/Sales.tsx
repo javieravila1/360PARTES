@@ -10,6 +10,7 @@ import QRCode from 'qrcode';
 import { ExcelActions } from '../../components/ExcelActions';
 import { SideDrawer } from '../../components/SideDrawer';
 import { SearchableSelect } from '../../components/SearchableSelect';
+import TablePagination from '../../components/TablePagination';
 
 interface ProductBatch {
   id: string;
@@ -26,6 +27,8 @@ interface Product {
   current_stock: number;
   brand_id?: string;
   category_id?: string;
+  image?: string;
+  image_url?: string;
   batches?: ProductBatch[];
 }
 
@@ -48,6 +51,8 @@ export default function Sales() {
   // POS States
   const [products, setProducts] = useState<Product[]>([]);
   const itemsPerPage = 10;
+  const posItemsPerPage = 18;
+  const [posPage, setPosPage] = useState(1);
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [paymentMethod, setPaymentMethod] = useState('EFECTIVO');
@@ -194,6 +199,12 @@ export default function Sales() {
     const matchesCategory = filterCategoryId ? p.category_id === filterCategoryId : true;
     return matchesSearch && matchesBrand && matchesCategory;
   });
+
+  const posTotalPages = Math.ceil(filteredProducts.length / posItemsPerPage);
+  const posCurrentProducts = filteredProducts.slice(
+    (posPage - 1) * posItemsPerPage,
+    posPage * posItemsPerPage
+  );
 
   const updatePrice = (cart_key: string, newPrice: number) => {
     setCart(prev => prev.map(item => item.cart_key === cart_key ? { ...item, selling_price: newPrice } : item));
@@ -466,7 +477,10 @@ export default function Sales() {
                   type="text"
                   placeholder="Buscar por nombre, SKU o escanear código de barras..."
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPosPage(1);
+                  }}
                   className="input-field pl-10 py-2.5"
                   autoFocus
                 />
@@ -474,7 +488,10 @@ export default function Sales() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <SearchableSelect
                   value={filterBrandId}
-                  onChange={setFilterBrandId}
+                  onChange={(val) => {
+                    setFilterBrandId(val);
+                    setPosPage(1);
+                  }}
                   options={brands.map(b => ({ value: b.id, label: b.name }))}
                   placeholder={`Todas las marcas (${brands.length})`}
                   emptyLabel={`Todas las marcas (${brands.length})`}
@@ -483,7 +500,10 @@ export default function Sales() {
                 />
                 <SearchableSelect
                   value={filterCategoryId}
-                  onChange={setFilterCategoryId}
+                  onChange={(val) => {
+                    setFilterCategoryId(val);
+                    setPosPage(1);
+                  }}
                   options={categories.map(c => ({ value: c.id, label: c.name }))}
                   placeholder={`Todas las categorías (${categories.length})`}
                   emptyLabel={`Todas las categorías (${categories.length})`}
@@ -494,22 +514,28 @@ export default function Sales() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-4">
+              {posCurrentProducts.length === 0 ? (
+                <div className="h-48 flex items-center justify-center text-sm text-slate-400">
+                  No se encontraron productos con estos filtros.
+                </div>
+              ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                {filteredProducts.map(p => {
+                {posCurrentProducts.map(p => {
                   const isOut = p.current_stock === 0;
                   const isLow = p.current_stock > 0 && p.current_stock <= 5;
                   const railColor = isOut ? '#EF4444' : isLow ? '#F59E0B' : '#10B981';
                   const stockBadgeCls = isOut
                     ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25'
                     : isLow
-                      ? 'bg-amber-500/12 text-amber-700 dark:text-amber-400 border-amber-500/25'
+                      ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25'
                       : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border-emerald-500/25';
+                  const thumb = p.image || p.image_url;
 
                   return (
                     <div
                       key={p.id}
                       onClick={() => addToCart(p)}
-                      className={`floating-card relative overflow-hidden p-3.5 pl-4 cursor-pointer flex flex-col justify-between min-h-[104px] transition ${
+                      className={`floating-card relative overflow-hidden p-3.5 pl-4 cursor-pointer flex flex-col justify-between min-h-[108px] transition ${
                         isOut ? 'opacity-65' : 'hover:border-slate-400 dark:hover:border-slate-500'
                       }`}
                     >
@@ -518,7 +544,7 @@ export default function Sales() {
                         style={{ backgroundColor: railColor }}
                       />
                       <div>
-                        <div className="flex items-center justify-between gap-2 mb-1">
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
                           <span className="text-[11px] font-mono-num text-slate-400 truncate">
                             {p.sku || 'SIN CÓDIGO'}
                           </span>
@@ -526,9 +552,18 @@ export default function Sales() {
                             {isOut ? 'AGOTADO' : `${p.current_stock} UN`}
                           </span>
                         </div>
-                        <h3 className="font-semibold text-sm leading-snug text-slate-900 dark:text-slate-100 line-clamp-2">
-                          {p.name}
-                        </h3>
+                        <div className="flex items-start gap-2.5">
+                          {thumb && (
+                            <img
+                              src={thumb}
+                              alt={p.name}
+                              className="w-10 h-10 rounded-lg object-cover border border-slate-200/70 dark:border-white/10 shrink-0"
+                            />
+                          )}
+                          <h3 className="font-semibold text-sm leading-snug text-slate-900 dark:text-slate-100 line-clamp-2">
+                            {p.name}
+                          </h3>
+                        </div>
                       </div>
                       <div className="mt-3 pt-2 border-t border-slate-200/60 dark:border-slate-800/80 flex items-baseline justify-between">
                         <span className="text-[10px] uppercase tracking-wider text-slate-400 font-medium">
@@ -542,7 +577,16 @@ export default function Sales() {
                   );
                 })}
               </div>
+              )}
             </div>
+
+            <TablePagination
+              currentPage={posPage}
+              totalPages={posTotalPages}
+              totalItems={filteredProducts.length}
+              itemsPerPage={posItemsPerPage}
+              onPageChange={setPosPage}
+            />
           </div>
 
           {/* Carrito POS */}
@@ -820,27 +864,13 @@ export default function Sales() {
                 </tbody>
               </table>
               
-              {historyTotalPages > 1 && (
-                <div className="flex justify-between items-center px-6 py-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-700 rounded-b-xl">
-                  <span className="text-sm text-slate-600 font-medium">Mostrando {(historyPage - 1) * itemsPerPage + 1} a {Math.min(historyPage * itemsPerPage, filteredHistory.length)} de {filteredHistory.length}</span>
-                  <div className="flex space-x-2">
-                    <button
-                      onClick={() => setHistoryPage(prev => Math.max(prev - 1, 1))}
-                      disabled={historyPage === 1}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-50 disabled:opacity-50 transition-all shadow-sm"
-                    >
-                      Anterior
-                    </button>
-                    <button
-                      onClick={() => setHistoryPage(prev => Math.min(prev + 1, historyTotalPages))}
-                      disabled={historyPage === historyTotalPages}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-50 disabled:opacity-50 transition-all shadow-sm"
-                    >
-                      Siguiente
-                    </button>
-                  </div>
-                </div>
-              )}
+              <TablePagination
+                currentPage={historyPage}
+                totalPages={historyTotalPages}
+                totalItems={filteredHistory.length}
+                itemsPerPage={itemsPerPage}
+                onPageChange={setHistoryPage}
+              />
               </>
               )}
             </div>

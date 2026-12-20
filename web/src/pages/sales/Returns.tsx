@@ -5,6 +5,7 @@ import { Search, Undo2, ChevronDown, ChevronUp, AlertTriangle, Calendar, CheckCi
 import { toast } from 'react-toastify';
 import { ExcelActions } from '../../components/ExcelActions';
 import { SideDrawer } from '../../components/SideDrawer';
+import TablePagination from '../../components/TablePagination';
 
 export default function Returns() {
   const currentBusiness = useBusinessStore((state) => state.currentBusiness);
@@ -14,6 +15,8 @@ export default function Returns() {
   const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({});
   const [notes, setNotes] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   // Filtro de rango de fechas (Desde - Hasta)
   const [startDate, setStartDate] = useState<string>('');
@@ -109,6 +112,12 @@ export default function Returns() {
     return true;
   });
 
+  const totalPages = Math.ceil(filteredSales.length / itemsPerPage);
+  const paginatedSales = filteredSales.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -134,7 +143,10 @@ export default function Returns() {
               placeholder="Buscar por ID de venta o factura..." 
               className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none text-sm transition-shadow dark:text-white"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
             />
           </div>
 
@@ -149,7 +161,10 @@ export default function Returns() {
                   id="returns-start-date"
                   type="date"
                   value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
+                  onChange={(e) => {
+                    setStartDate(e.target.value);
+                    setCurrentPage(1);
+                  }}
                   className="bg-transparent border-none outline-none text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer focus:ring-0 p-1 dark:[color-scheme:dark]"
                 />
               </div>
@@ -163,7 +178,10 @@ export default function Returns() {
                   type="date"
                   value={endDate}
                   min={startDate || undefined}
-                  onChange={(e) => setEndDate(e.target.value)}
+                  onChange={(e) => {
+                    setEndDate(e.target.value);
+                    setCurrentPage(1);
+                  }}
                   className="bg-transparent border-none outline-none text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer focus:ring-0 p-1 dark:[color-scheme:dark]"
                 />
               </div>
@@ -197,7 +215,7 @@ export default function Returns() {
           <div className="p-12 text-center text-slate-400">No hay ventas que coincidan con la búsqueda</div>
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
-            {filteredSales.map((sale) => (
+            {paginatedSales.map((sale) => (
               <div key={sale.id} className="p-4 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors">
                 <div 
                   className="flex justify-between items-center cursor-pointer"
@@ -275,6 +293,17 @@ export default function Returns() {
             ))}
           </div>
         )}
+
+        <TablePagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={filteredSales.length}
+          itemsPerPage={itemsPerPage}
+          onPageChange={(p) => {
+            setCurrentPage(p);
+            setExpandedSale(null);
+          }}
+        />
       </div>
 
       {/* Drawer Confirmación de Devolución */}

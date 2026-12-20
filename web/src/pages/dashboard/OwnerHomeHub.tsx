@@ -482,7 +482,7 @@ export default function OwnerHomeHub() {
                       {item.name}
                     </span>
                     <span className="font-mono-num font-bold text-amber-500 shrink-0">
-                      {item.current_stock} UN
+                      {item.stock ?? item.current_stock ?? 0} UN
                     </span>
                   </div>
                 ))}
