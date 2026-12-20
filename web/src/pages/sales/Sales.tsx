@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import apiClient from '../../api/client';
-import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, Banknote, Landmark, User, History, Receipt, Printer, AlertTriangle, CheckCircle2, Tag, FolderTree, Link2, FileText, Package, X } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, Banknote, Landmark, User, History, Receipt, Printer, AlertTriangle, CheckCircle2, Tag, FolderTree, Link2, FileText, Package, X, WifiOff, RefreshCw, CloudUpload } from 'lucide-react';
 import { useBusinessStore } from '../../store/businessStore';
 import { useAuthStore } from '../../store/authStore';
 import { buildReceiptHtml, formatMoney } from '../../utils/formatting';
@@ -12,6 +12,16 @@ import { ExcelActions } from '../../components/ExcelActions';
 import { SideDrawer } from '../../components/SideDrawer';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import TablePagination from '../../components/TablePagination';
+import {
+  enqueueOfflineSale,
+  getOfflineSalesQueue,
+  isNetworkOfflineError,
+  loadPosCatalogCache,
+  markOfflineSaleError,
+  removeOfflineSale,
+  savePosCatalogCache,
+  type PendingOfflineSale,
+} from '../../utils/offlinePosQueue';
 
 interface ProductBatch {
   id: string;
@@ -123,6 +133,89 @@ export default function Sales() {
   const [saleToDelete, setSaleToDelete] = useState<any | null>(null);
   const [isDeletingSale, setIsDeletingSale] = useState(false);
 
+  // POS Offline-First State
+  const [isOnline, setIsOnline] = useState<boolean>(
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+  const [pendingOfflineSales, setPendingOfflineSales] = useState<PendingOfflineSale[]>([]);
+  const [syncingOffline, setSyncingOffline] = useState(false);
+  const [usingCachedCatalog, setUsingCachedCatalog] = useState(false);
+
+  useEffect(() => {
+    if (currentBusiness?.id) {
+      setPendingOfflineSales(getOfflineSalesQueue(currentBusiness.id));
+    } else {
+      setPendingOfflineSales([]);
+    }
+  }, [currentBusiness?.id]);
+
+  const syncOfflineSales = async (silent = false) => {
+    if (!currentBusiness?.id || syncingOffline) return;
+    const queue = getOfflineSalesQueue(currentBusiness.id);
+    if (queue.length === 0) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      if (!silent) toast.warning('Aún sin conexión a internet. Las ventas siguen seguras en cola.');
+      return;
+    }
+
+    setSyncingOffline(true);
+    let syncedCount = 0;
+    let failedCount = 0;
+
+    for (const item of queue) {
+      try {
+        await apiClient.post('/sales/', {
+          ...item.payload,
+          notes: `[POS Offline ${item.localId} · ${new Date(item.createdAt).toLocaleString('es-CO')}]`,
+        });
+        const remaining = removeOfflineSale(currentBusiness.id, item.localId);
+        setPendingOfflineSales(remaining);
+        syncedCount += 1;
+      } catch (err: any) {
+        if (isNetworkOfflineError(err)) {
+          setIsOnline(false);
+          break;
+        }
+        const msg = err?.response?.data?.detail || 'Error al sincronizar venta offline';
+        setPendingOfflineSales(markOfflineSaleError(currentBusiness.id, item.localId, String(msg)));
+        failedCount += 1;
+      }
+    }
+
+    setSyncingOffline(false);
+    if (syncedCount > 0) {
+      toast.success(
+        `${syncedCount} ${syncedCount === 1 ? 'venta offline sincronizada' : 'ventas offline sincronizadas'} con el servidor.`
+      );
+      fetchData();
+      if (activeTab === 'HISTORY') fetchHistory();
+      window.dispatchEvent(new Event('db_updated'));
+    }
+    if (failedCount > 0 && !silent) {
+      toast.error(`${failedCount} ventas pendientes requieren revisión.`);
+    }
+  };
+
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true);
+      setUsingCachedCatalog(false);
+      syncOfflineSales(true);
+      fetchData();
+    };
+    const onOffline = () => {
+      setIsOnline(false);
+      toast.info('Sin internet: POS operando en modo Offline. Tus ventas se guardarán localmente.');
+    };
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentBusiness?.id, activeTab]);
+
   useEffect(() => {
     if (currentBusiness) {
       fetchData();
@@ -142,6 +235,7 @@ export default function Sales() {
   }, [activeTab, currentBusiness]);
 
   const fetchData = async () => {
+    if (!currentBusiness?.id) return;
     try {
       const [prodRes, custRes, brandRes, catRes] = await Promise.all([
         apiClient.get('/products/'),
@@ -149,16 +243,37 @@ export default function Sales() {
         apiClient.get('/brands/'),
         apiClient.get('/categories/')
       ]);
-      setProducts(prodRes.data.map((p: any) => ({
+      const mappedProducts = prodRes.data.map((p: any) => ({
         ...p,
         selling_price: Number(p.sale_price || p.selling_price || 0),
         current_stock: Number(p.current_stock || 0),
-      })));
+      }));
+      setProducts(mappedProducts);
       setCustomers(custRes.data);
       setBrands(brandRes.data);
       setCategories(catRes.data);
+      setUsingCachedCatalog(false);
+      setIsOnline(true);
+      savePosCatalogCache(currentBusiness.id, {
+        products: mappedProducts,
+        customers: custRes.data,
+        brands: brandRes.data,
+        categories: catRes.data,
+      });
     } catch (error: any) {
       if (error?.code === 'ERR_CANCELED' || error?.response?.status === 401) return;
+      if (isNetworkOfflineError(error)) {
+        setIsOnline(false);
+        const cached = loadPosCatalogCache(currentBusiness.id);
+        if (cached) {
+          setProducts(cached.products || []);
+          setCustomers(cached.customers || []);
+          setBrands(cached.brands || []);
+          setCategories(cached.categories || []);
+          setUsingCachedCatalog(true);
+          return;
+        }
+      }
       toast.error('Error al cargar datos');
     }
   };
@@ -459,6 +574,48 @@ export default function Sales() {
       }))
     };
 
+    const persistAsOfflineSale = () => {
+      if (!currentBusiness?.id) return;
+      const customerObj = customers.find((c) => c.id === selectedCustomerId);
+      const queued = enqueueOfflineSale(currentBusiness.id, {
+        total,
+        paymentMethod,
+        customerName: customerObj?.name || 'Consumidor Final',
+        itemsCount: cart.reduce((acc, it) => acc + it.cart_quantity, 0),
+        payload: saleData,
+      });
+      setPendingOfflineSales(getOfflineSalesQueue(currentBusiness.id));
+
+      // Descontar visualmente el stock local para evitar sobreventa mientras vuelve la red
+      const updatedProducts = products.map((p) => {
+        const soldQty = cart
+          .filter((it) => it.id === p.id)
+          .reduce((acc, it) => acc + it.cart_quantity, 0);
+        return soldQty > 0 ? { ...p, current_stock: Math.max(0, p.current_stock - soldQty) } : p;
+      });
+      setProducts(updatedProducts);
+      savePosCatalogCache(currentBusiness.id, {
+        products: updatedProducts,
+        customers,
+        brands,
+        categories,
+      });
+
+      toast.info(
+        `Venta ${queued.localId} guardada en modo Offline. Se sincronizará automáticamente al volver internet.`
+      );
+      setCart([]);
+      setDiscountAmount(0);
+      setSelectedCustomerId('');
+      setShowConfirmSaleModal(false);
+    };
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      persistAsOfflineSale();
+      setIsSubmitting(false);
+      return;
+    }
+
     try {
       await apiClient.post('/sales/', saleData);
       toast.success('Venta registrada con éxito');
@@ -468,7 +625,12 @@ export default function Sales() {
       setShowConfirmSaleModal(false);
       fetchData();
     } catch (error: any) {
-      toast.error(error?.response?.data?.detail || 'Error al procesar la venta');
+      if (isNetworkOfflineError(error)) {
+        setIsOnline(false);
+        persistAsOfflineSale();
+      } else {
+        toast.error(error?.response?.data?.detail || 'Error al procesar la venta');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -493,6 +655,55 @@ export default function Sales() {
 
   return (
     <div className="flex flex-col h-full">
+      {/* Banner de Modo POS Offline / Cola de Sincronización */}
+      {(!isOnline || pendingOfflineSales.length > 0) && (
+        <div
+          className={`mb-3 px-4 py-2.5 rounded-2xl border flex flex-wrap items-center justify-between gap-3 text-xs ${
+            !isOnline
+              ? 'bg-amber-500/12 border-amber-500/35 text-amber-800 dark:text-amber-200'
+              : 'bg-sky-500/12 border-sky-500/35 text-sky-900 dark:text-sky-200'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            {!isOnline ? (
+              <WifiOff size={16} className="text-amber-500 shrink-0" />
+            ) : (
+              <CloudUpload size={16} className="text-sky-500 shrink-0" />
+            )}
+            <div className="min-w-0">
+              <span className="font-bold">
+                {!isOnline ? 'Modo POS Offline activo' : 'Ventas offline listas para sincronizar'}
+              </span>
+              <span className="opacity-85 ml-2">
+                {!isOnline
+                  ? usingCachedCatalog
+                    ? 'Operando con catálogo local en caché. Puedes seguir vendiendo con normalidad.'
+                    : 'Sin conexión a internet. Las ventas se guardarán en tu dispositivo.'
+                  : `${pendingOfflineSales.length} ${
+                      pendingOfflineSales.length === 1 ? 'venta pendiente' : 'ventas pendientes'
+                    } por subir al servidor.`}
+              </span>
+              {pendingOfflineSales.length > 0 && !isOnline && (
+                <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-500/20 font-bold">
+                  {pendingOfflineSales.length} en cola
+                </span>
+              )}
+            </div>
+          </div>
+
+          {pendingOfflineSales.length > 0 && (
+            <button
+              type="button"
+              disabled={!isOnline || syncingOffline}
+              onClick={() => syncOfflineSales(false)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-semibold transition cursor-pointer shrink-0"
+            >
+              <RefreshCw size={13} className={syncingOffline ? 'animate-spin' : ''} />
+              {syncingOffline ? 'Sincronizando...' : `Sincronizar (${pendingOfflineSales.length})`}
+            </button>
+          )}
+        </div>
+      )}
       {/* Cabecera compacta estilo Liquid Glass */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="inline-flex p-1 rounded-full border border-slate-200/80 dark:border-white/[0.10] bg-slate-100/80 dark:bg-white/[0.04] backdrop-blur-md">
