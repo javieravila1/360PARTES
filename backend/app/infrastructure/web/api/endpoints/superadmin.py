@@ -1060,13 +1060,13 @@ async def get_superadmin_fiscal_overview(
             {
                 "id": str(b.id),
                 "name": b.name,
-                "tax_id": b.tax_id,
+                "tax_id": b.document_id,
                 "owner_name": owner_by_biz.get(b.id, {}).get("owner_name", "Sin dueño"),
                 "owner_email": owner_by_biz.get(b.id, {}).get("owner_email", ""),
                 "configured": b.id in cfg_by_biz and (cfg_by_biz[b.id].provider_mode or "NONE") != "NONE",
                 "provider_mode": cfg_by_biz[b.id].provider_mode if b.id in cfg_by_biz else "NONE",
                 "environment": cfg_by_biz[b.id].environment if b.id in cfg_by_biz else "SANDBOX",
-                "nit": cfg_by_biz[b.id].nit if b.id in cfg_by_biz else (b.tax_id or ""),
+                "nit": cfg_by_biz[b.id].nit if b.id in cfg_by_biz else (b.document_id or ""),
                 "dv": cfg_by_biz[b.id].dv if b.id in cfg_by_biz else "",
                 "has_factus_credentials": bool(
                     b.id in cfg_by_biz

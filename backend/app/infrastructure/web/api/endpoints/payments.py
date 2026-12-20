@@ -769,7 +769,7 @@ async def get_public_payment_link(code: str, db: AsyncSession = Depends(get_db))
             "logo": biz.logo if biz else None,
             "phone": biz.phone if biz else None,
             "address": biz.address if biz else None,
-            "tax_id": biz.tax_id if biz else None,
+            "tax_id": biz.document_id if biz else None,
         },
         "branding": {
             "brand_name": branding.get("brand_name") or (biz.name if biz else "Comercio"),

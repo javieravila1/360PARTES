@@ -754,6 +754,8 @@ export function SuperAdminFiscalPanel() {
       if (!selectedBizId && payload.businesses?.length > 0) {
         setSelectedBizId(payload.businesses[0].id);
       }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'No se pudieron cargar las sedes fiscales.');
     } finally {
       setLoading(false);
     }
