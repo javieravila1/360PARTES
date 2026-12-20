@@ -146,7 +146,11 @@ if IS_PROD:
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_origin_regex=None if IS_PROD else r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_origin_regex=(
+        r"^https://([a-z0-9-]+\.)?360partes\.cloud$"
+        if IS_PROD
+        else r"^https?://(localhost|127\.0\.0\.1|[a-z0-9-]+\.localhost)(:\d+)?$"
+    ),
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Business-ID", "x-business-id", "Accept", "Origin"],

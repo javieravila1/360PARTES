@@ -74,12 +74,42 @@ class AISettingsPayload(BaseModel):
     groq_model: Optional[str] = None
 
 
+import re
+from app.infrastructure.web.api.endpoints.settings_ops import RESERVED_SUBDOMAINS
+
+
+async def _validate_owner_slug(
+    db: AsyncSession, raw_slug: Optional[str], exclude_owner_id: Optional[uuid.UUID] = None
+) -> Optional[str]:
+    clean = (raw_slug or "").strip().lower()
+    if not clean:
+        return None
+    if clean in RESERVED_SUBDOMAINS:
+        raise HTTPException(
+            status_code=400,
+            detail="Ese subdominio está reservado por la plataforma. Elige otro.",
+        )
+    if not re.match(r"^[a-z0-9][a-z0-9\-]{1,48}[a-z0-9]$", clean):
+        raise HTTPException(
+            status_code=400,
+            detail="El subdominio debe tener entre 3 y 50 caracteres (minúsculas, números y guiones, ej. automax)",
+        )
+    stmt = select(TenantConfig).where(TenantConfig.slug == clean)
+    if exclude_owner_id:
+        stmt = stmt.where(TenantConfig.owner_id != exclude_owner_id)
+    dup = (await db.execute(stmt)).scalar_one_or_none()
+    if dup:
+        raise HTTPException(status_code=400, detail=f"El subdominio '{clean}.360partes.cloud' ya está en uso")
+    return clean
+
+
 class OwnerCreatePayload(BaseModel):
     email: EmailStr
     password: Optional[str] = Field(default=None)
     first_name: str = Field(..., min_length=1)
     last_name: str = Field(..., min_length=1)
     phone: Optional[str] = None
+    slug: Optional[str] = None
     initial_business_name: Optional[str] = None
     initial_business_currency: str = "COP"
     branding: Optional[BrandingPayload] = None
@@ -95,6 +125,7 @@ class OwnerUpdatePayload(BaseModel):
     first_name: Optional[str] = None
     last_name: Optional[str] = None
     phone: Optional[str] = None
+    slug: Optional[str] = None
     is_active: Optional[bool] = None
     new_password: Optional[str] = Field(default=None, min_length=6)
     branding: Optional[BrandingPayload] = None
@@ -337,9 +368,12 @@ async def create_owner(
     await db.flush()
     await record_password_history(db, owner.id, initial_hash)
 
+    validated_slug = await _validate_owner_slug(db, payload.slug)
+
     b_data = payload.branding or BrandingPayload()
     cfg = TenantConfig(
         owner_id=owner.id,
+        slug=validated_slug,
         enabled_modules=merge_modules(payload.enabled_modules),
         permissions_matrix=merge_permissions(payload.permissions_matrix),
         max_businesses=payload.max_businesses if payload.max_businesses and payload.max_businesses > 0 else None,
@@ -424,6 +458,8 @@ async def update_owner(
         cfg.enabled_modules = merge_modules(payload.enabled_modules)
     if payload.permissions_matrix is not None:
         cfg.permissions_matrix = merge_permissions(payload.permissions_matrix)
+    if "slug" in payload.model_fields_set:
+        cfg.slug = await _validate_owner_slug(db, payload.slug, exclude_owner_id=owner.id)
     if "max_businesses" in payload.model_fields_set:
         cfg.max_businesses = payload.max_businesses if payload.max_businesses and payload.max_businesses > 0 else None
     if "max_staff" in payload.model_fields_set:
@@ -432,8 +468,9 @@ async def update_owner(
     await db.commit()
     await db.refresh(owner)
     detail = await _serialize_owner_detail(db, owner)
-    detail["temporary_password"] = temp_password
-    detail["must_change_password"] = True
+    if payload.new_password:
+        detail["temporary_password"] = payload.new_password
+        detail["must_change_password"] = True
     return detail
 
 

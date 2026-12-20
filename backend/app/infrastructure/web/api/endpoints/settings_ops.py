@@ -108,13 +108,33 @@ class AssignPlanPayload(BaseModel):
     status: str = "active"
 
 
+RESERVED_SUBDOMAINS = {
+    "www", "api", "app", "admin", "superadmin", "mail", "ftp", "cdn", "static",
+    "assets", "status", "blog", "docs", "support", "soporte", "billing", "pay",
+    "checkout", "staging", "dev", "test", "demo", "ns1", "ns2", "smtp", "imap",
+}
+
+
+def _extract_subdomain_from_host(host: Optional[str]) -> Optional[str]:
+    if not host:
+        return None
+    clean_host = host.split(":")[0].strip().lower()
+    if clean_host.endswith(".360partes.cloud"):
+        sub = clean_host[: -len(".360partes.cloud")]
+        if sub and "." not in sub and sub not in RESERVED_SUBDOMAINS:
+            return sub
+    return None
+
+
 @router.get("/public/branding")
 async def get_public_branding(
     slug: Optional[str] = Query(default=None),
+    host: Optional[str] = Header(default=None, alias="Host"),
     db: AsyncSession = Depends(get_db),
 ):
-    """Devuelve identidad visual pública para pantallas de Login y Checkout White-Label."""
-    if not slug:
+    """Devuelve identidad visual pública para pantallas de Login, Subdominio propio y Checkout White-Label."""
+    resolved_slug = (slug or "").strip().lower() or _extract_subdomain_from_host(host)
+    if not resolved_slug:
         return {
             "found": False,
             "branding": {
@@ -125,7 +145,7 @@ async def get_public_branding(
                 "accent_color": "#D97706",
             },
         }
-    clean = slug.strip().lower()
+    clean = resolved_slug
     cfg = (
         await db.execute(select(TenantConfig).where(TenantConfig.slug == clean))
     ).scalar_one_or_none()
@@ -192,10 +212,15 @@ async def update_tenant_operational_settings(
     if "slug" in data:
         raw_slug = (data["slug"] or "").strip().lower()
         if raw_slug:
+            if raw_slug in RESERVED_SUBDOMAINS:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Ese subdominio está reservado por el sistema. Elige otro nombre.",
+                )
             if not re.match(r"^[a-z0-9][a-z0-9\-]{1,48}[a-z0-9]$", raw_slug):
                 raise HTTPException(
                     status_code=400,
-                    detail="El slug debe tener entre 3 y 50 caracteres alfanuméricos o guiones (ej. mi-empresa)",
+                    detail="El subdominio debe tener entre 3 y 50 caracteres en minúscula, números o guiones (ej. automax)",
                 )
             dup = (
                 await db.execute(
