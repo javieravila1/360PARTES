@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../api/api_client.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/form_widgets.dart';
+import '../widgets/privacy_policy_modal.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -19,6 +20,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscure = true;
   bool _remember = true;
+  bool _acceptedPrivacy = false;
   String? _error;
 
   static const _rememberKey = 'remember_email';
@@ -63,9 +65,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _error = null);
     if (!_formKey.currentState!.validate()) return;
+    if (!_acceptedPrivacy) {
+      setState(() {
+        _error =
+            'Debes leer y aceptar la Política de Tratamiento de Datos Personales (Ley 1581 de 2012) para ingresar.';
+      });
+      return;
+    }
 
     final email = _emailController.text.trim();
-    final success = await ref.read(authProvider.notifier).login(email, _passwordController.text);
+    final success = await ref.read(authProvider.notifier).login(
+          email,
+          _passwordController.text,
+          acceptedPrivacy: _acceptedPrivacy,
+        );
 
     try {
       if (_remember) {
@@ -224,7 +237,80 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 26),
+            const SizedBox(height: 16),
+
+            // Política de Tratamiento de Datos Personales (Ley 1581 de 2012)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: c.isDark
+                    ? Colors.white.withValues(alpha: 0.04)
+                    : const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: _acceptedPrivacy
+                      ? const Color(0xFF0EA5E9).withValues(alpha: 0.45)
+                      : c.border,
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: Checkbox(
+                      value: _acceptedPrivacy,
+                      onChanged: (v) =>
+                          setState(() => _acceptedPrivacy = v ?? false),
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          'He leído y acepto la ',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: c.muted,
+                            height: 1.4,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () async {
+                            final ok = await showPrivacyPolicyModal(
+                              context,
+                              brandName: '360PARTES',
+                            );
+                            if (ok == true && mounted) {
+                              setState(() => _acceptedPrivacy = true);
+                            }
+                          },
+                          child: const Text(
+                            'Política de Privacidad y Datos Personales (Ley 1581)',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Color(0xFF0EA5E9),
+                              fontWeight: FontWeight.w700,
+                              decoration: TextDecoration.underline,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
 
             AppButton(
               label: 'Iniciar sesión',

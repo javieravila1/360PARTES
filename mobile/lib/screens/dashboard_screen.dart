@@ -1,32 +1,70 @@
 import 'package:flutter/material.dart';
-import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../providers/dashboard_provider.dart';
-import '../providers/businesses_provider.dart';
-import '../providers/inventory_provider.dart';
-import '../api/api_client.dart';
+import 'package:go_router/go_router.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import '../api/api_client.dart';
+import '../providers/auth_provider.dart';
+import '../providers/businesses_provider.dart';
+import '../providers/dashboard_provider.dart';
+import '../providers/inventory_provider.dart';
 import '../providers/navigation_provider.dart';
+import '../screens/availability_screen.dart';
+import '../screens/electronic_invoicing_screen.dart';
 import '../screens/entity_list_screen.dart';
+import '../screens/geo_map_screen.dart';
+import '../screens/payment_links_screen.dart';
+import '../screens/returns_screen.dart';
 import '../screens/statistics_screen.dart';
 import '../widgets/form_widgets.dart';
+import '../widgets/notifications_sheet.dart';
+
+class _HubTileData {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final String? badge;
+  final VoidCallback onTap;
+
+  const _HubTileData({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    this.badge,
+    required this.onTap,
+  });
+}
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
+  String _fmtMoney(num val) {
+    final s = val.round().toString();
+    final neg = s.startsWith('-');
+    final digits = neg ? s.substring(1) : s;
+    final buf = StringBuffer();
+    for (int i = 0; i < digits.length; i++) {
+      final revIdx = digits.length - i;
+      buf.write(digits[i]);
+      if (revIdx > 1 && revIdx % 3 == 1) buf.write('.');
+    }
+    return '${neg ? '-' : ''}\$$buf';
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentBusiness = ref.watch(currentBusinessProvider);
+    final authState = ref.watch(authProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // Inicializar el negocio actual si no está seteado
     ref.listen(businessesProvider, (previous, next) {
       if (next.hasValue && ref.read(currentBusinessProvider) == null) {
         ref.read(currentBusinessProvider.notifier).init(next.value!);
       }
     });
 
-    // Si no hay negocio seleccionado, mostrar cargando y forzar inicialización
     if (currentBusiness == null) {
       final businessesAsync = ref.watch(businessesProvider);
       return Scaffold(
@@ -39,7 +77,10 @@ class DashboardScreen extends ConsumerWidget {
               children: [
                 const Icon(PhosphorIconsRegular.warning, size: 48, color: Color(0xFFB45309)),
                 const SizedBox(height: 12),
-                Text('Error al cargar negocios', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.w600)),
+                Text(
+                  'Error al cargar negocios',
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.w600),
+                ),
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: () => ref.invalidate(businessesProvider),
@@ -49,7 +90,6 @@ class DashboardScreen extends ConsumerWidget {
             ),
           ),
           data: (businesses) {
-            // Forzar inicialización si aún no se ha hecho
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (ref.read(currentBusinessProvider) == null && businesses.isNotEmpty) {
                 ref.read(currentBusinessProvider.notifier).init(businesses);
@@ -68,40 +108,47 @@ class DashboardScreen extends ConsumerWidget {
       body: dashboardAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(PhosphorIconsRegular.warning, size: 48, color: Color(0xFFB45309)),
-              const SizedBox(height: 12),
-              Text('Error al cargar el dashboard', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 8),
-              Text('$error', style: TextStyle(color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), fontSize: 12), textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () => ref.invalidate(dashboardProvider),
-                child: const Text('Reintentar'),
-              ),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(PhosphorIconsRegular.warning, size: 48, color: Color(0xFFB45309)),
+                const SizedBox(height: 12),
+                Text(
+                  'Error al cargar el panel principal',
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '$error',
+                  style: TextStyle(color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), fontSize: 12),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () => ref.invalidate(dashboardProvider),
+                  child: const Text('Reintentar'),
+                ),
+              ],
+            ),
           ),
         ),
         data: (metrics) {
           final lowStock = metrics['low_stock'] as List<dynamic>? ?? [];
-
           return RefreshIndicator(
-            onRefresh: () async {
-              return await ref.refresh(dashboardProvider.future);
-            },
+            onRefresh: () async => ref.refresh(dashboardProvider.future),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildHeaderCard(metrics, isDark, context, ref),
-                  const SizedBox(height: 24),
+                  _buildEditorialHero(metrics, authState, isDark, context, ref),
+                  const SizedBox(height: 20),
+                  _buildOwnerModulesHub(metrics, authState, isDark, context, ref),
+                  const SizedBox(height: 22),
                   _buildInventoryCostSection(metrics, isDark, context, ref),
-                  const SizedBox(height: 24),
-                  _buildQuickActions(isDark, context),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 22),
                   _buildLowStockSection(lowStock, isDark),
                   const SizedBox(height: 40),
                 ],
@@ -113,82 +160,179 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _sectionTitle(String text, {Widget? trailing}) {
+  Widget _sectionTitle(String text, {String? subtitle, Widget? trailing}) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
-        const Spacer(),
-        trailing ?? const SizedBox.shrink(),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                text,
+                style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, letterSpacing: -0.3),
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (trailing != null) trailing,
       ],
     );
   }
 
-  Widget _buildHeaderCard(Map<String, dynamic> metrics, bool isDark, BuildContext context, WidgetRef ref) {
+  Widget _buildEditorialHero(
+    Map<String, dynamic> metrics,
+    AuthState authState,
+    bool isDark,
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final currentBusiness = ref.watch(currentBusinessProvider);
-    final businessName = currentBusiness?['name'] ?? 'Mi Negocio';
-    final borderColor = isDark ? const Color(0xFF273244) : const Color(0xFFE2E8F0);
-    final cardColor = isDark ? const Color(0xFF111827) : Colors.white;
+    final businessName = currentBusiness?['name']?.toString() ?? 'Mi Negocio';
+    final firstName = (authState.user?['first_name']?.toString() ?? '').trim();
+    final greeting = firstName.isNotEmpty ? 'Hola, $firstName' : 'Hola, ${authState.displayName}';
+    final borderColor = isDark ? Colors.white.withValues(alpha: 0.10) : const Color(0xFFE2E8F0);
+    final cardColor = isDark ? const Color(0xFF0E1728) : Colors.white;
     final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final totalSales = (metrics['total_sales'] as num? ?? 0);
+    final totalProfit = (metrics['total_profit'] as num? ?? 0);
+    final totalExpenses = (metrics['total_expenses'] as num? ?? 0);
+    final netBalance = (metrics['profit_after_expenses'] as num?) ?? (totalSales - totalExpenses);
 
     return Stack(
       clipBehavior: Clip.none,
       children: [
         Container(
-          height: 250,
+          height: 248,
           width: double.infinity,
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF111827) : const Color(0xFF1E293B),
-            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF050E1C), Color(0xFF0A1C32), Color(0xFF071324)],
+            ),
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
           ),
-          child: Padding(
-            padding: const EdgeInsets.only(top: 64, left: 24, right: 16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 12, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Text('Negocio', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1.2)),
-                      const SizedBox(height: 6),
-                      InkWell(
-                        borderRadius: BorderRadius.circular(8),
-                        onTap: () => _showBusinessSelector(context, ref),
-                        child: Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                businessName,
-                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 28, letterSpacing: -0.8),
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                      Container(
+                        width: 36,
+                        height: 36,
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(11),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF22D3EE).withValues(alpha: 0.35),
+                              blurRadius: 16,
                             ),
-                            const SizedBox(width: 6),
-                            Icon(PhosphorIconsBold.caretDown, color: Colors.white.withValues(alpha: 0.7), size: 16),
                           ],
                         ),
+                        child: Image.asset('lib/public/image.png', fit: BoxFit.contain),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () => _showBusinessSelector(context, ref),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(PhosphorIconsRegular.storefront, size: 14, color: Color(0xFF38BDF8)),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    businessName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(PhosphorIconsBold.caretDown, size: 12, color: Colors.white.withValues(alpha: 0.7)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const NotificationBellButton(iconColor: Colors.white),
+                      IconButton(
+                        tooltip: 'Mi Plan y Apariencia',
+                        icon: Icon(PhosphorIconsRegular.slidersHorizontal, color: Colors.white.withValues(alpha: 0.85), size: 20),
+                        onPressed: () => context.push('/my-system'),
                       ),
                     ],
                   ),
-                ),
-                IconButton(
-                  icon: Icon(PhosphorIconsRegular.bell, color: Colors.white.withValues(alpha: 0.85)),
-                  onPressed: () {},
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  Text(
+                    'PRINCIPAL · PANEL OPERATIVO',
+                    style: TextStyle(
+                      color: const Color(0xFF67E8F9).withValues(alpha: 0.85),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    greeting,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 26,
+                      letterSpacing: -0.7,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
 
-        // Tarjeta de métricas
+        // Resumen financiero compacto + acceso a Analítica BI
         Container(
-          margin: const EdgeInsets.only(top: 148, left: 16, right: 16),
-          padding: const EdgeInsets.all(22),
+          margin: const EdgeInsets.only(top: 174, left: 16, right: 16),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: cardColor,
             borderRadius: BorderRadius.circular(22),
             border: Border.all(color: borderColor),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 16, offset: const Offset(0, 6))],
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.06),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -196,74 +340,88 @@ class DashboardScreen extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Ventas totales', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: muted)),
+                  Text('Resumen financiero', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: muted)),
                   _buildTimeFilterDropdown(ref),
                 ],
               ),
               const SizedBox(height: 8),
-              Text(
-                '\$${(metrics['total_sales'] as num? ?? 0).toStringAsFixed(0)}',
-                style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF0F172A), letterSpacing: -1.5),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 18),
-                child: Divider(color: borderColor, height: 1),
-              ),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Ganancia neta', style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 4),
-                        Text('\$${(metrics['total_profit'] as num? ?? 0).toStringAsFixed(0)}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Color(0xFF059669), letterSpacing: -0.5)),
+                        Text(
+                          _fmtMoney(totalSales),
+                          style: TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.w800,
+                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                            letterSpacing: -1.1,
+                          ),
+                        ),
+                        Text('Ventas totales del periodo', style: TextStyle(color: muted, fontSize: 11.5)),
                       ],
                     ),
                   ),
-                  Container(width: 1, height: 36, color: borderColor),
-                  const SizedBox(width: 20),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Gastos', style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 4),
-                        Text('\$${(metrics['total_expenses'] as num? ?? 0).toStringAsFixed(0)}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Color(0xFFB91C1C), letterSpacing: -0.5)),
-                      ],
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StatisticsScreen())),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0EA5E9).withValues(alpha: isDark ? 0.16 : 0.10),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.32)),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(PhosphorIconsRegular.chartLineUp, size: 15, color: Color(0xFF0EA5E9)),
+                          SizedBox(width: 5),
+                          Text(
+                            'Analítica BI',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF0EA5E9)),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: const EdgeInsets.symmetric(vertical: 14),
                 child: Divider(color: borderColor, height: 1),
               ),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Ganancias Después de gastos', style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w600)),
-                      Text('Ventas totales - Gastos totales', style: TextStyle(color: muted.withValues(alpha: 0.7), fontSize: 10)),
-                    ],
+                  Expanded(
+                    child: _miniMetric('Utilidad', _fmtMoney(totalProfit), const Color(0xFF10B981), muted),
                   ),
-                  Text(
-                    '\$${((metrics['profit_after_expenses'] as num?) ?? ((metrics['total_sales'] as num? ?? 0) - (metrics['total_expenses'] as num? ?? 0))).toStringAsFixed(0)}',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF0D9488), letterSpacing: -0.5),
+                  Container(width: 1, height: 30, color: borderColor),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _miniMetric('Gastos', _fmtMoney(totalExpenses), const Color(0xFFEF4444), muted),
+                  ),
+                  Container(width: 1, height: 30, color: borderColor),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _miniMetric('Balance', _fmtMoney(netBalance), const Color(0xFF38BDF8), muted),
                   ),
                 ],
               ),
-              const SizedBox(height: 22),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () => ref.read(navigationIndexProvider.notifier).state = 2,
-                  icon: const Icon(PhosphorIconsBold.shoppingCart, size: 18),
-                  label: const Text('Registrar nueva venta'),
+              if (authState.hasModule('pos')) ...[
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () => ref.read(navigationIndexProvider.notifier).state = 2,
+                    icon: const Icon(PhosphorIconsBold.shoppingCart, size: 18),
+                    label: const Text('Abrir Punto de Venta (POS)'),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -271,15 +429,233 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildInventoryCostSection(Map<String, dynamic> metrics, bool isDark, BuildContext context, WidgetRef ref) {
-    final borderColor = isDark ? const Color(0xFF273244) : const Color(0xFFE2E8F0);
-    final cardColor = isDark ? const Color(0xFF111827) : Colors.white;
+  Widget _miniMetric(String label, String value, Color valueColor, Color muted) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(color: muted, fontSize: 11, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 3),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(value, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: valueColor)),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOwnerModulesHub(
+    Map<String, dynamic> metrics,
+    AuthState authState,
+    bool isDark,
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    void open(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+
+    final lowStockCount = (metrics['low_stock'] as List<dynamic>? ?? []).length;
+
+    final primaryModules = <_HubTileData>[
+      if (authState.hasModule('dashboard'))
+        _HubTileData(
+          title: 'Analítica BI',
+          subtitle: 'Gráficas, márgenes y finanzas',
+          icon: PhosphorIconsRegular.chartPieSlice,
+          color: const Color(0xFF0EA5E9),
+          onTap: () => open(const StatisticsScreen()),
+        ),
+      if (authState.hasModule('inventory'))
+        _HubTileData(
+          title: 'Inventario',
+          subtitle: 'Artículos, lotes y stock',
+          icon: PhosphorIconsRegular.package,
+          color: const Color(0xFF10B981),
+          badge: lowStockCount > 0 ? '$lowStockCount bajos' : null,
+          onTap: () => ref.read(navigationIndexProvider.notifier).state = 1,
+        ),
+      if (authState.hasModule('availability'))
+        _HubTileData(
+          title: 'Stock Global',
+          subtitle: 'Consulta en todas las sedes',
+          icon: PhosphorIconsRegular.magnifyingGlass,
+          color: const Color(0xFF6366F1),
+          onTap: () => open(const AvailabilityScreen()),
+        ),
+      if (authState.hasModule('purchases_expenses') || authState.hasModule('debts'))
+        _HubTileData(
+          title: 'Compras y Caja',
+          subtitle: 'Egresos, compras y deudas',
+          icon: PhosphorIconsRegular.wallet,
+          color: const Color(0xFFF59E0B),
+          onTap: () => ref.read(navigationIndexProvider.notifier).state = 3,
+        ),
+      if (authState.hasModule('customers'))
+        _HubTileData(
+          title: 'Clientes',
+          subtitle: 'Directorio y cartera',
+          icon: PhosphorIconsRegular.users,
+          color: const Color(0xFF14B8A6),
+          onTap: () => open(const EntityListScreen(entityType: EntityType.customers)),
+        ),
+      if (authState.hasModule('suppliers'))
+        _HubTileData(
+          title: 'Proveedores',
+          subtitle: 'Aliados y abastecimiento',
+          icon: PhosphorIconsRegular.truck,
+          color: const Color(0xFF8B5CF6),
+          onTap: () => open(const EntityListScreen(entityType: EntityType.suppliers)),
+        ),
+      if (authState.hasModule('returns'))
+        _HubTileData(
+          title: 'Devoluciones',
+          subtitle: 'Reversión de ventas y stock',
+          icon: PhosphorIconsRegular.arrowUUpLeft,
+          color: const Color(0xFFEC4899),
+          onTap: () => open(const ReturnsScreen()),
+        ),
+      if (authState.hasModule('online_payments'))
+        _HubTileData(
+          title: 'Pagos Online y QR',
+          subtitle: 'Wompi, MP, Stripe y Bre-B',
+          icon: PhosphorIconsRegular.creditCard,
+          color: const Color(0xFF06B6D4),
+          badge: 'Fintech',
+          onTap: () => open(const PaymentLinksScreen()),
+        ),
+      if (authState.hasModule('electronic_invoicing'))
+        _HubTileData(
+          title: 'DIAN / Factus',
+          subtitle: 'Factura electrónica UBL 2.1',
+          icon: PhosphorIconsRegular.fileText,
+          color: const Color(0xFF3B82F6),
+          badge: 'Fiscal',
+          onTap: () => open(const ElectronicInvoicingScreen()),
+        ),
+      if (authState.hasModule('geo_maps'))
+        _HubTileData(
+          title: 'Mapa de Sedes',
+          subtitle: 'Geolocalización y stock cercano',
+          icon: PhosphorIconsRegular.mapPin,
+          color: const Color(0xFF22C55E),
+          badge: 'GPS',
+          onTap: () => open(const GeoMapScreen()),
+        ),
+    ];
+
+    final cardColor = isDark ? const Color(0xFF0E1728) : Colors.white;
+    final borderColor = isDark ? Colors.white.withValues(alpha: 0.09) : const Color(0xFFE2E8F0);
+    final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionTitle(
+            'Módulos de tu negocio',
+            subtitle: 'Accesos habilitados para tu plan y rol',
+          ),
+          const SizedBox(height: 12),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: primaryModules.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 11,
+              crossAxisSpacing: 11,
+              childAspectRatio: 1.38,
+            ),
+            itemBuilder: (_, idx) {
+              final m = primaryModules[idx];
+              return Material(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: m.onTap,
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: borderColor),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: m.color.withValues(alpha: isDark ? 0.16 : 0.10),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: Icon(m.icon, size: 19, color: m.color),
+                            ),
+                            if (m.badge != null)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                                decoration: BoxDecoration(
+                                  color: m.color.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  m.badge!,
+                                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: m.color),
+                                ),
+                              )
+                            else
+                              Icon(PhosphorIconsRegular.arrowRight, size: 14, color: muted),
+                          ],
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              m.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              m.subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 11, color: muted),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInventoryCostSection(
+    Map<String, dynamic> metrics,
+    bool isDark,
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    final borderColor = isDark ? Colors.white.withValues(alpha: 0.09) : const Color(0xFFE2E8F0);
+    final cardColor = isDark ? const Color(0xFF0E1728) : Colors.white;
     final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     final currentBusiness = ref.watch(currentBusinessProvider);
     final currentBizId = currentBusiness?['id']?.toString();
     final invCost = (metrics['inventory_cost'] as num? ?? 0).toDouble();
     final invRetail = (metrics['inventory_value'] as num? ?? 0).toDouble();
-    final potentialProfit = (metrics['potential_profit'] as num? ?? (invRetail > invCost ? invRetail - invCost : 0)).toDouble();
+    final potentialProfit =
+        (metrics['potential_profit'] as num? ?? (invRetail > invCost ? invRetail - invCost : 0)).toDouble();
     final bizInvList = metrics['businesses_inventory'] as List<dynamic>? ?? [];
 
     return Padding(
@@ -288,9 +664,8 @@ class DashboardScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: cardColor,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: borderColor),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 16, offset: const Offset(0, 4))],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -300,100 +675,76 @@ class DashboardScreen extends ConsumerWidget {
                 const Icon(PhosphorIconsRegular.storefront, color: Color(0xFF0D9488), size: 18),
                 const SizedBox(width: 8),
                 Text(
-                  'Inventario actual disponible',
+                  'Valoración de inventario',
                   style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
                     color: isDark ? Colors.white : const Color(0xFF0F172A),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 12),
-
-            // Dos cards separadas con espacio elegante y tipografía equilibrada (no negrillas gigantes)
             Row(
               children: [
-                // Card Costo
                 Expanded(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E293B).withValues(alpha: 0.4) : const Color(0xFFF8FAFC),
+                      color: isDark ? Colors.white.withValues(alpha: 0.03) : const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: borderColor),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Costo stock',
-                              style: TextStyle(color: muted, fontSize: 11, fontWeight: FontWeight.w600),
+                        Text('Costo stock', style: TextStyle(color: muted, fontSize: 11, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 5),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            _fmtMoney(invCost),
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: isDark ? Colors.white : const Color(0xFF0F172A),
                             ),
-                            Text(
-                              'costo×cant',
-                              style: TextStyle(color: muted.withValues(alpha: 0.7), fontSize: 9),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '\$${invCost.toStringAsFixed(0)}',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: isDark ? Colors.white : const Color(0xFF0F172A),
-                            letterSpacing: -0.3,
                           ),
                         ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                // Card Valor Comercial
+                const SizedBox(width: 10),
                 Expanded(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0284C7).withValues(alpha: isDark ? 0.1 : 0.05),
+                      color: const Color(0xFF0284C7).withValues(alpha: isDark ? 0.12 : 0.06),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.2)),
+                      border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.25)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Valor venta',
-                              style: TextStyle(
-                                color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              'pvp×cant',
-                              style: TextStyle(
-                                color: (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7)).withValues(alpha: 0.7),
-                                fontSize: 9,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
                         Text(
-                          '\$${invRetail.toStringAsFixed(0)}',
+                          'Valor venta',
                           style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
                             color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
-                            letterSpacing: -0.3,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            _fmtMoney(invRetail),
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                            ),
                           ),
                         ),
                       ],
@@ -402,27 +753,26 @@ class DashboardScreen extends ConsumerWidget {
                 ),
               ],
             ),
-
             if (potentialProfit > 0) ...[
               const SizedBox(height: 10),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF059669).withValues(alpha: isDark ? 0.12 : 0.07),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFF059669).withValues(alpha: 0.2)),
+                  color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.12 : 0.07),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.22)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Row(
                       children: [
-                        const Icon(PhosphorIconsRegular.sparkle, size: 13, color: Color(0xFF059669)),
-                        const SizedBox(width: 5),
+                        const Icon(PhosphorIconsRegular.sparkle, size: 13, color: Color(0xFF10B981)),
+                        const SizedBox(width: 6),
                         Text(
-                          'Margen proyectado:',
+                          'Margen proyectado',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w600,
                             color: isDark ? const Color(0xFF34D399) : const Color(0xFF065F46),
                           ),
@@ -430,7 +780,7 @@ class DashboardScreen extends ConsumerWidget {
                       ],
                     ),
                     Text(
-                      '+\$${potentialProfit.toStringAsFixed(0)} ${invRetail > 0 ? "(${((potentialProfit / invRetail) * 100).round()}%)" : ""}',
+                      '+${_fmtMoney(potentialProfit)} ${invRetail > 0 ? "(${((potentialProfit / invRetail) * 100).round()}%)" : ""}',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -441,124 +791,62 @@ class DashboardScreen extends ConsumerWidget {
                 ),
               ),
             ],
-
             if (bizInvList.length > 1) ...[
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 child: Divider(color: borderColor, height: 1),
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Inventario por sede',
-                    style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
-                  Text(
-                    'Costo vs Venta',
-                    style: TextStyle(color: muted, fontSize: 11, fontWeight: FontWeight.w500),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
+              Text('Sedes activas', style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
               ...bizInvList.map((biz) {
                 final bId = biz['business_id']?.toString();
                 final isCur = bId == currentBizId || biz['is_current'] == true;
-                final bCost = (biz['inventory_cost'] as num? ?? 0).toDouble();
                 final bVal = (biz['inventory_value'] as num? ?? 0).toDouble();
                 final bProds = (biz['total_products'] as num? ?? 0).toInt();
-                final bStock = (biz['total_stock'] as num? ?? bProds).toInt();
 
                 return InkWell(
                   borderRadius: BorderRadius.circular(12),
-                  onTap: isCur ? null : () async {
-                    final businessesAsync = ref.read(businessesProvider);
-                    final allB = businessesAsync.value ?? [];
-                    final target = allB.firstWhere(
-                      (item) => item['business']['id']?.toString() == bId,
-                      orElse: () => {'business': {'id': bId, 'name': biz['business_name']}},
-                    )['business'];
-
-                    await ref.read(currentBusinessProvider.notifier).setBusiness(bId!, target);
-                    ref.invalidate(dashboardProvider);
-                    ref.invalidate(inventoryProvider);
-                  },
+                  onTap: isCur
+                      ? null
+                      : () async {
+                          final businessesAsync = ref.read(businessesProvider);
+                          final allB = businessesAsync.value ?? [];
+                          final target = allB.firstWhere(
+                            (item) => item['business']['id']?.toString() == bId,
+                            orElse: () => {'business': {'id': bId, 'name': biz['business_name']}},
+                          )['business'];
+                          await ref.read(currentBusinessProvider.notifier).setBusiness(bId!, target);
+                          ref.invalidate(dashboardProvider);
+                          ref.invalidate(inventoryProvider);
+                        },
                   child: Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    margin: const EdgeInsets.only(bottom: 7),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                     decoration: BoxDecoration(
                       color: isCur
-                          ? const Color(0xFF0D9488).withValues(alpha: isDark ? 0.12 : 0.06)
-                          : (isDark ? const Color(0xFF1E293B).withValues(alpha: 0.4) : const Color(0xFFF8FAFC)),
+                          ? const Color(0xFF0EA5E9).withValues(alpha: isDark ? 0.14 : 0.08)
+                          : (isDark ? Colors.white.withValues(alpha: 0.025) : const Color(0xFFF8FAFC)),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: isCur ? const Color(0xFF0D9488).withValues(alpha: 0.3) : borderColor,
+                        color: isCur ? const Color(0xFF38BDF8).withValues(alpha: 0.35) : borderColor,
                       ),
                     ),
                     child: Row(
                       children: [
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      biz['business_name'] ?? 'Negocio',
-                                      style: TextStyle(
-                                        fontWeight: isCur ? FontWeight.w700 : FontWeight.w600,
-                                        fontSize: 13,
-                                        color: isDark ? Colors.white : const Color(0xFF1E293B),
-                                      ),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  if (isCur) ...[
-                                    const SizedBox(width: 6),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF0D9488).withValues(alpha: 0.2),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: const Text(
-                                        'Actual',
-                                        style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Color(0xFF0D9488)),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '$bProds ref. · $bStock und. en stock',
-                                style: TextStyle(color: muted, fontSize: 11),
-                              ),
-                            ],
+                          child: Text(
+                            '${biz['business_name'] ?? 'Sede'} · $bProds ref.',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: isCur ? FontWeight.w700 : FontWeight.w600,
+                              fontSize: 12.5,
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              'C: \$${bCost.toStringAsFixed(0)}',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: isDark ? Colors.white70 : const Color(0xFF334155),
-                              ),
-                            ),
-                            Text(
-                              'V: \$${bVal.toStringAsFixed(0)}',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF0284C7),
-                              ),
-                            ),
-                          ],
+                        Text(
+                          _fmtMoney(bVal),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8)),
                         ),
                       ],
                     ),
@@ -572,130 +860,74 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildQuickActions(bool isDark, BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _sectionTitle('Accesos rápidos'),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(child: _actionCard('Estadísticas', PhosphorIconsRegular.chartPieSlice, isDark, onTap: () {
-                Navigator.push(context, MaterialPageRoute(builder: (_) => const StatisticsScreen()));
-              })),
-              const SizedBox(width: 12),
-              Expanded(child: _actionCard('Clientes', PhosphorIconsRegular.users, isDark, onTap: () {
-                Navigator.push(context, MaterialPageRoute(builder: (_) => const EntityListScreen(entityType: EntityType.customers)));
-              })),
-              const SizedBox(width: 12),
-              Expanded(child: _actionCard('Proveedores', PhosphorIconsRegular.truck, isDark, onTap: () {
-                Navigator.push(context, MaterialPageRoute(builder: (_) => const EntityListScreen(entityType: EntityType.suppliers)));
-              })),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _actionCard(String title, IconData icon, bool isDark, {required VoidCallback onTap}) {
-    return Material(
-      color: isDark ? const Color(0xFF111827) : Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: isDark ? const Color(0xFF273244) : const Color(0xFFE2E8F0)),
-          ),
-          child: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1F2A3D) : const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(icon, color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF334155), size: 24),
-              ),
-              const SizedBox(height: 10),
-              Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildLowStockSection(List<dynamic> lowStock, bool isDark) {
-    final borderColor = isDark ? const Color(0xFF273244) : const Color(0xFFE2E8F0);
+    final borderColor = isDark ? Colors.white.withValues(alpha: 0.09) : const Color(0xFFE2E8F0);
+    final cardColor = isDark ? const Color(0xFF0E1728) : Colors.white;
     final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('Próximos a agotarse'),
-          const SizedBox(height: 14),
+          _sectionTitle('Stock crítico (${lowStock.length})'),
+          const SizedBox(height: 12),
           if (lowStock.isEmpty)
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF111827) : Colors.white,
+                color: cardColor,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: borderColor),
               ),
               child: Row(
                 children: [
-                  const Icon(PhosphorIconsRegular.checkCircle, color: Color(0xFF059669)),
+                  const Icon(PhosphorIconsRegular.checkCircle, color: Color(0xFF10B981)),
                   const SizedBox(width: 12),
-                  Text('Todo el stock está en orden.', style: TextStyle(color: muted, fontWeight: FontWeight.w500)),
+                  Text('Todo el inventario está en niveles óptimos.', style: TextStyle(color: muted, fontWeight: FontWeight.w500)),
                 ],
               ),
             ),
-          ...lowStock.map((item) {
+          ...lowStock.take(6).map((item) {
             final stock = ((item['stock'] as num?) ?? 0).toInt();
             final isOut = stock == 0;
-            final accent = isOut ? const Color(0xFFB91C1C) : const Color(0xFFB45309);
+            final accent = isOut ? const Color(0xFFEF4444) : const Color(0xFFF59E0B);
             return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(14),
+              margin: const EdgeInsets.only(bottom: 9),
+              padding: const EdgeInsets.all(13),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF111827) : Colors.white,
+                color: cardColor,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: borderColor),
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: 4,
-                    height: 40,
-                    decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(2)),
-                  ),
-                  const SizedBox(width: 14),
+                  Container(width: 4, height: 34, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(2))),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(item['name'] ?? 'Desconocido', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-                        const SizedBox(height: 2),
-                        Text('$stock unidades restantes', style: TextStyle(color: muted, fontSize: 13)),
+                        Text(
+                          item['name']?.toString() ?? 'Producto',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                        ),
+                        Text('$stock unidades restantes', style: TextStyle(color: muted, fontSize: 12)),
                       ],
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.1),
+                      color: accent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Text(isOut ? 'Agotado' : 'Stock bajo', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent)),
+                    child: Text(
+                      isOut ? 'Agotado' : 'Bajo',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent),
+                    ),
                   ),
                 ],
               ),
@@ -712,55 +944,51 @@ class DashboardScreen extends ConsumerWidget {
 
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (context) {
-        return Container(
-          padding: const EdgeInsets.all(16),
-          height: 400,
-          child: Column(
-            children: [
-              const Text('Cambiar de Negocio', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 16),
-              Expanded(
-                child: businessesAsync.when(
-                  loading: () => const Center(child: CircularProgressIndicator()),
-                  error: (err, stack) => Center(child: Text('Error: $err')),
-                  data: (businesses) {
-                    return ListView.builder(
-                      itemCount: businesses.length + 1,
-                      itemBuilder: (context, index) {
-                        if (index == businesses.length) {
-                          return ListTile(
-                            leading: const Icon(PhosphorIconsRegular.plusCircle),
-                            title: const Text('Crear nuevo negocio', style: TextStyle(fontWeight: FontWeight.bold)),
-                            onTap: () {
-                              Navigator.pop(context);
-                              _showCreateBusinessDialog(context, ref);
-                            },
-                          );
-                        }
-                        final b = businesses[index]['business'];
-                        final isSelected = currentBusiness?['id'] == b['id'];
-                        return ListTile(
-                          leading: const Icon(PhosphorIconsRegular.storefront),
-                          title: Text(b['name'], style: TextStyle(fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
-                          trailing: isSelected ? const Icon(PhosphorIconsBold.check) : null,
-                          onTap: () async {
-                            Navigator.pop(context);
-                            await ref.read(currentBusinessProvider.notifier).setBusiness(b['id'].toString(), b);
-                            ref.invalidate(dashboardProvider); // Refresca métricas
-                            ref.invalidate(inventoryProvider); // Refresca inventario
-                          },
-                        );
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(16),
+        height: 400,
+        child: Column(
+          children: [
+            const Text('Cambiar de sede / negocio', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 14),
+            Expanded(
+              child: businessesAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, stack) => Center(child: Text('Error: $err')),
+                data: (businesses) => ListView.builder(
+                  itemCount: businesses.length + 1,
+                  itemBuilder: (context, index) {
+                    if (index == businesses.length) {
+                      return ListTile(
+                        leading: const Icon(PhosphorIconsRegular.plusCircle),
+                        title: const Text('Crear nuevo negocio', style: TextStyle(fontWeight: FontWeight.w700)),
+                        onTap: () {
+                          Navigator.pop(context);
+                          _showCreateBusinessDialog(context, ref);
+                        },
+                      );
+                    }
+                    final b = businesses[index]['business'];
+                    final isSelected = currentBusiness?['id'] == b['id'];
+                    return ListTile(
+                      leading: const Icon(PhosphorIconsRegular.storefront),
+                      title: Text(b['name'], style: TextStyle(fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500)),
+                      trailing: isSelected ? const Icon(PhosphorIconsBold.check, color: Color(0xFF0EA5E9)) : null,
+                      onTap: () async {
+                        Navigator.pop(context);
+                        await ref.read(currentBusinessProvider.notifier).setBusiness(b['id'].toString(), b);
+                        ref.invalidate(dashboardProvider);
+                        ref.invalidate(inventoryProvider);
                       },
                     );
                   },
                 ),
               ),
-            ],
-          ),
-        );
-      },
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -771,75 +999,78 @@ class DashboardScreen extends ConsumerWidget {
     showFormSheet(
       context: context,
       title: 'Nuevo Negocio',
-      builder: (c, setState) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppField(
-              label: 'Nombre del negocio',
-              controller: controller,
-              required: true,
-              icon: PhosphorIconsRegular.storefront,
-            ),
-            const SizedBox(height: 24),
-            AppButton(
-              label: 'Crear',
-              loading: isSaving,
-              onPressed: () async {
-                if (controller.text.trim().isEmpty) return;
-                setState(() => isSaving = true);
-                try {
-                  await apiClient.post('/businesses/', data: {"name": controller.text.trim()});
-                  ref.invalidate(businessesProvider);
-                  
-                  if (c.mounted) {
-                    Navigator.pop(c);
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Negocio creado')));
-                  }
-                } catch (e) {
-                  if (c.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
-                  }
-                } finally {
-                  if (c.mounted) setState(() => isSaving = false);
+      builder: (c, setState) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppField(
+            label: 'Nombre del negocio',
+            controller: controller,
+            required: true,
+            icon: PhosphorIconsRegular.storefront,
+          ),
+          const SizedBox(height: 20),
+          AppButton(
+            label: 'Crear',
+            loading: isSaving,
+            onPressed: () async {
+              if (controller.text.trim().isEmpty) return;
+              setState(() => isSaving = true);
+              try {
+                await apiClient.post('/businesses/', data: {'name': controller.text.trim()});
+                ref.invalidate(businessesProvider);
+                if (c.mounted) {
+                  Navigator.pop(c);
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Negocio creado')));
                 }
-              },
-            ),
-          ],
-        );
-      },
+              } catch (e) {
+                if (c.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                }
+              } finally {
+                if (c.mounted) setState(() => isSaving = false);
+              }
+            },
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildTimeFilterDropdown(WidgetRef ref) {
-    final currentFilter = ref.read(dashboardTimeFilterProvider);
-    
+    final currentFilter = ref.watch(dashboardTimeFilterProvider);
     String getLabel(String val) {
       switch (val) {
-        case 'today': return 'Hoy';
-        case 'this_week': return 'Semana';
-        case 'this_month': return 'Mes';
-        case 'this_semester': return 'Semestre';
-        case 'this_year': return 'Año';
-        case 'all_time': return 'Todo';
-        default: return 'Hoy';
+        case 'today':
+          return 'Hoy';
+        case 'this_week':
+          return 'Semana';
+        case 'this_month':
+          return 'Mes';
+        case 'this_semester':
+          return 'Semestre';
+        case 'this_year':
+          return 'Año';
+        case 'all_time':
+          return 'Todo';
+        default:
+          return 'Hoy';
       }
     }
 
     return PopupMenuButton<String>(
       onSelected: (val) => ref.read(dashboardTimeFilterProvider.notifier).state = val,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
         decoration: BoxDecoration(
-          color: const Color(0xFF64748B).withValues(alpha: 0.12),
+          color: const Color(0xFF64748B).withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(getLabel(currentFilter), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+            Text(getLabel(currentFilter), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
             const SizedBox(width: 4),
-            const Icon(PhosphorIconsRegular.caretDown, size: 14),
+            const Icon(PhosphorIconsRegular.caretDown, size: 13),
           ],
         ),
       ),

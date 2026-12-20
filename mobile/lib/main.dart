@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'providers/auth_provider.dart';
 import 'router/app_router.dart';
 import 'widgets/ai_copilot_overlay.dart';
+import 'widgets/force_change_password_dialog.dart';
+import 'widgets/privacy_policy_modal.dart';
 
 void main() {
   runApp(const ProviderScope(child: MyApp()));
@@ -59,9 +61,9 @@ ThemeData _buildTheme(Brightness brightness, Map<String, dynamic> branding) {
   final r = _radiusValue(branding['border_radius']?.toString());
 
   final bg = _parseHexColor(isDark ? branding['dark_background_color']?.toString() : branding['background_color']?.toString()) ??
-      (isDark ? const Color(0xFF0B0F17) : const Color(0xFFF4F5F7));
+      (isDark ? const Color(0xFF070C16) : const Color(0xFFF3F5F9));
   final surface = _parseHexColor(isDark ? branding['dark_surface_color']?.toString() : branding['surface_color']?.toString()) ??
-      (isDark ? const Color(0xFF131A26) : Colors.white);
+      (isDark ? const Color(0xFF101827) : Colors.white);
   final text = _parseHexColor(isDark ? branding['dark_text_color']?.toString() : branding['text_color']?.toString()) ??
       (isDark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A));
   final primary = _parseHexColor(branding['primary_color']?.toString()) ?? const Color(0xFF0F4C81);
@@ -99,6 +101,15 @@ ThemeData _buildTheme(Brightness brightness, Map<String, dynamic> branding) {
     textTheme: textTheme,
     dividerColor: border,
     splashFactory: InkRipple.splashFactory,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+      },
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
@@ -231,9 +242,27 @@ class MyApp extends ConsumerWidget {
       routerConfig: router,
       builder: (context, child) {
         final media = MediaQuery.of(context);
+        final showForcePassword =
+            authState.isAuthenticated && authState.mustChangePassword;
+        final showPrivacyGate = authState.isAuthenticated &&
+            !showForcePassword &&
+            !authState.privacyPolicyAccepted;
+
         return MediaQuery(
           data: media.copyWith(textScaler: TextScaler.linear(textScale)),
-          child: AICopilotOverlay(child: child ?? const SizedBox.shrink()),
+          child: Stack(
+            children: [
+              AICopilotOverlay(child: child ?? const SizedBox.shrink()),
+              if (showForcePassword) const ForceChangePasswordOverlay(),
+              if (showPrivacyGate)
+                PrivacyPolicyGateOverlay(
+                  brandName: brandName,
+                  onAccept: () async {
+                    await ref.read(authProvider.notifier).acceptPrivacyPolicy();
+                  },
+                ),
+            ],
+          ),
         );
       },
     );

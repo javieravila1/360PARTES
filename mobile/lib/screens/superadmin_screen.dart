@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -9,6 +10,10 @@ import '../api/api_client.dart';
 import '../providers/auth_provider.dart';
 import '../providers/businesses_provider.dart';
 import '../widgets/form_widgets.dart';
+import '../widgets/notifications_sheet.dart';
+import 'electronic_invoicing_screen.dart';
+import 'geo_map_screen.dart';
+import 'payment_links_screen.dart';
 
 const _brandPalette = [
   '#4F46E5',
@@ -377,6 +382,7 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
           ],
         ),
         actions: [
+          const NotificationBellButton(),
           IconButton(
             tooltip: 'Disponibilidad Global',
             icon: const Icon(PhosphorIconsRegular.magnifyingGlass),
@@ -427,6 +433,35 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                       const SizedBox(width: 8),
                       _kpiBox('Ítems', '${_overview['total_products'] ?? 0}', const Color(0xFFD97706), isDark),
                     ],
+                  ),
+                ),
+
+                // Accesos rápidos globales (Mapa, Pagos, DIAN)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        ActionChip(
+                          avatar: const Icon(PhosphorIconsRegular.mapPin, size: 15, color: Color(0xFF10B981)),
+                          label: const Text('Mapa Global', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GeoMapScreen())),
+                        ),
+                        const SizedBox(width: 8),
+                        ActionChip(
+                          avatar: const Icon(PhosphorIconsRegular.creditCard, size: 15, color: Color(0xFF0EA5E9)),
+                          label: const Text('Pagos Online', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PaymentLinksScreen())),
+                        ),
+                        const SizedBox(width: 8),
+                        ActionChip(
+                          avatar: const Icon(PhosphorIconsRegular.fileText, size: 15, color: Color(0xFF6366F1)),
+                          label: const Text('DIAN / Factus', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ElectronicInvoicingScreen())),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
 
@@ -1054,9 +1089,9 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
       _tabs.animateTo(0);
       return;
     }
-    if (!_isEdit && _passwordCtrl.text.trim().length < 6) {
+    if (!_isEdit && _passwordCtrl.text.trim().isNotEmpty && _passwordCtrl.text.trim().length < 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('La contraseña inicial debe tener al menos 6 caracteres')),
+        const SnackBar(content: Text('Si escribes una contraseña manual, debe tener al menos 6 caracteres')),
       );
       _tabs.animateTo(0);
       return;
@@ -1111,12 +1146,11 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
         }
         await apiClient.put('/superadmin/owners/${widget.owner!['id']}', data: payload);
       } else {
-        await apiClient.post('/superadmin/owners', data: {
+        final createPayload = <String, dynamic>{
           'first_name': _firstNameCtrl.text.trim(),
           'last_name': _lastNameCtrl.text.trim(),
           'email': _emailCtrl.text.trim(),
           'phone': _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
-          'password': _passwordCtrl.text.trim(),
           'initial_business_name': _initBizCtrl.text.trim().isEmpty ? null : _initBizCtrl.text.trim(),
           'initial_business_currency': 'COP',
           'branding': brandingPayload,
@@ -1125,7 +1159,58 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
           'ai_subscription': aiSubPayload,
           'max_businesses': maxBiz,
           'max_staff': maxStaff,
-        });
+        };
+        if (_passwordCtrl.text.trim().isNotEmpty) {
+          createPayload['password'] = _passwordCtrl.text.trim();
+        }
+        final res = await apiClient.post('/superadmin/owners', data: createPayload);
+        final tempPass = (res.data is Map ? res.data['temporary_password']?.toString() : null) ?? '360Partes.2026*';
+        if (mounted) {
+          await showDialog(
+            context: context,
+            builder: (dCtx) => AlertDialog(
+              title: const Row(
+                children: [
+                  Icon(PhosphorIconsRegular.shieldCheck, color: Color(0xFF10B981)),
+                  SizedBox(width: 8),
+                  Expanded(child: Text('Dueño registrado', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Se asignó la contraseña temporal genérica. Al iniciar sesión por primera vez, el sistema le pedirá cambiarla obligatoriamente:',
+                    style: TextStyle(fontSize: 13),
+                  ),
+                  const SizedBox(height: 12),
+                  SelectableText('Correo: ${_emailCtrl.text.trim()}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                  const SizedBox(height: 4),
+                  SelectableText('Clave temporal: $tempPass', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Color(0xFF0EA5E9))),
+                ],
+              ),
+              actions: [
+                TextButton.icon(
+                  icon: const Icon(PhosphorIconsRegular.copy, size: 16),
+                  label: const Text('Copiar'),
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(
+                      text: 'Acceso 360PARTES\nCorreo: ${_emailCtrl.text.trim()}\nContraseña temporal: $tempPass\n(Deberás cambiarla al primer ingreso)',
+                    ));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Credenciales copiadas al portapapeles')),
+                    );
+                  },
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dCtx),
+                  child: const Text('Listo'),
+                ),
+              ],
+            ),
+          );
+        }
       }
 
       if (mounted) {
@@ -1199,10 +1284,11 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
               AppField(label: 'Teléfono', controller: _phoneCtrl, keyboardType: TextInputType.phone),
               const SizedBox(height: 12),
               AppField(
-                label: _isEdit ? 'Nueva contraseña (opcional)' : 'Contraseña inicial',
+                label: _isEdit ? 'Nueva contraseña (opcional)' : 'Contraseña temporal (vacío = 360Partes.2026*)',
+                hint: _isEdit ? 'Dejar vacío para no cambiar' : 'Automática: 360Partes.2026* (cambio obligatorio)',
                 controller: _passwordCtrl,
                 obscure: _obscure,
-                required: !_isEdit,
+                required: false,
                 suffix: IconButton(
                   icon: Icon(_obscure ? PhosphorIconsRegular.eye : PhosphorIconsRegular.eyeSlash, size: 20),
                   onPressed: () => setState(() => _obscure = !_obscure),

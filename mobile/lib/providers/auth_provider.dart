@@ -97,6 +97,20 @@ class AuthState {
     return hasModule('ai_copilot') && hasPermission('ai_copilot', 'view');
   }
 
+  bool get mustChangePassword => user?['must_change_password'] == true;
+
+  bool get privacyPolicyAccepted => user?['privacy_policy_accepted'] != false;
+
+  String get privacyPolicyVersion =>
+      user?['privacy_policy_version']?.toString() ?? '2026.1';
+
+  String get displayName {
+    final full =
+        '${user?['first_name'] ?? ''} ${user?['last_name'] ?? ''}'.trim();
+    if (full.isNotEmpty) return full;
+    return user?['email']?.toString() ?? 'Usuario';
+  }
+
   AuthState copyWith({
     bool? isLoading,
     bool? isCheckingAuth,
@@ -191,7 +205,21 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  Future<bool> login(String email, String password) async {
+  Future<bool> acceptPrivacyPolicy() async {
+    try {
+      await apiClient.post('/auth/accept-privacy');
+      await refreshProfile();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> login(
+    String email,
+    String password, {
+    bool acceptedPrivacy = false,
+  }) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final formData = FormData.fromMap({
@@ -207,6 +235,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
       ApiClient.memoryBusinessId = null;
       await ApiClient.storage.delete(key: 'business_id');
       ref.invalidate(currentBusinessProvider);
+
+      if (acceptedPrivacy) {
+        try {
+          await apiClient.post('/auth/accept-privacy');
+        } catch (_) {}
+      }
 
       await refreshProfile();
       return true;

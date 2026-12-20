@@ -85,7 +85,7 @@ class MoreScreen extends ConsumerWidget {
             _sectionLabel('REPORTES', muted),
             _buildCardGroup(isDark: isDark, children: [
               if (authState.hasModule('dashboard'))
-                _item(context, isDark, icon: PhosphorIconsRegular.chartPieSlice, title: 'Estadísticas', subtitle: 'Resumen y análisis de tu negocio', onTap: () => open(const StatisticsScreen())),
+                _item(context, isDark, icon: PhosphorIconsRegular.chartPieSlice, title: 'Analítica BI', subtitle: 'Gráficas, márgenes y finanzas del negocio', onTap: () => open(const StatisticsScreen())),
               if (authState.hasModule('dashboard') && authState.hasModule('pos')) _divider(isDark),
               if (authState.hasModule('pos'))
                 _item(context, isDark, icon: PhosphorIconsRegular.receipt, title: 'Historial de ventas', subtitle: 'Consulta ventas realizadas', onTap: () => open(const SalesHistoryScreen())),
