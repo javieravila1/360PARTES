@@ -1418,3 +1418,59 @@ button.bg-indigo-600:active {
   -webkit-box-shadow: 0 0 0px 1000px #ffffff inset !important;
   transition: background-color 9999s ease-in-out 0s;
 }
+
+
+/* ============================================================
+   Visual Power Utilities — Studio Shadows, Marquee & Float
+   ============================================================ */
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes float-gentle-a {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes float-gentle-b {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, 7px, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 28s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+.animate-float-gentle-a {
+  animation: float-gentle-a 5.5s ease-in-out infinite;
+}
+
+.animate-float-gentle-b {
+  animation: float-gentle-b 6.4s ease-in-out infinite;
+}
+
+.studio-device-shadow {
+  box-shadow:
+    0 2px 4px rgba(17, 18, 20, 0.06),
+    0 22px 48px -18px rgba(13, 79, 184, 0.22),
+    0 42px 90px -28px rgba(17, 18, 20, 0.34);
+}
