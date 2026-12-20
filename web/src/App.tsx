@@ -8,6 +8,7 @@ import ResetPassword from "./pages/auth/ResetPassword";
 import BusinessSelect from "./pages/businesses/BusinessSelect";
 import BusinessCreate from "./pages/businesses/BusinessCreate";
 import Dashboard from "./pages/dashboard/Dashboard";
+import OwnerHomeHub from "./pages/dashboard/OwnerHomeHub";
 import Brands from "./pages/inventory/Brands";
 import Categories from "./pages/inventory/Categories";
 import Products from "./pages/inventory/Products";
@@ -134,21 +135,6 @@ const TenantThemeSync = () => {
   }, [user, personalPrefs]);
 
   return null;
-};
-
-// Redirige al primer módulo habilitado dentro del negocio (útil para encargados con permisos personalizados)
-const FirstAllowedBusinessRoute = () => {
-  const hasModule = useAuthStore((s) => s.hasModule);
-  if (hasModule("dashboard")) return <Navigate to="/dashboard" replace />;
-  if (hasModule("pos")) return <Navigate to="/sales" replace />;
-  if (hasModule("inventory")) return <Navigate to="/products" replace />;
-  if (hasModule("purchases_expenses") || hasModule("debts"))
-    return <Navigate to="/purchases" replace />;
-  if (hasModule("customers")) return <Navigate to="/customers" replace />;
-  if (hasModule("suppliers")) return <Navigate to="/suppliers" replace />;
-  if (hasModule("categories")) return <Navigate to="/categories" replace />;
-  if (hasModule("brands")) return <Navigate to="/brands" replace />;
-  return <Navigate to="/availability" replace />;
 };
 
 // Guardia global de cumplimiento: cambio obligatorio de contraseña temporal + política de privacidad Ley 1581
@@ -379,6 +365,14 @@ function App() {
         >
           <Route
             path="dashboard"
+            element={
+              <ProtectedRoute requiredModule="dashboard">
+                <OwnerHomeHub />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="analytics"
             element={
               <ProtectedRoute requiredModule="dashboard">
                 <Dashboard />

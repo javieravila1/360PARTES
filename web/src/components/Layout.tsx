@@ -35,6 +35,7 @@ import {
   CreditCard,
   FileText,
   MapPin,
+  BarChart3,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
@@ -45,7 +46,8 @@ interface Business {
 }
 
 const ROUTE_TITLES: Record<string, string> = {
-  '/dashboard': 'Panel de Control',
+  '/dashboard': 'Inicio',
+  '/analytics': 'Analítica BI y Finanzas',
   '/sales': 'Punto de Venta y Facturación',
   '/products': 'Inventario y Catálogo',
   '/inventory': 'Inventario y Catálogo',
@@ -257,6 +259,16 @@ export default function Layout() {
           icon={Home}
           label="Principal"
           active={isRouteActive('/dashboard')}
+          expanded={expanded}
+          primaryColor={primaryColor}
+        />
+      )}
+      {hasModule('dashboard') && (
+        <SidebarPillItem
+          to="/analytics"
+          icon={BarChart3}
+          label="Analítica BI"
+          active={isRouteActive('/analytics')}
           expanded={expanded}
           primaryColor={primaryColor}
         />
