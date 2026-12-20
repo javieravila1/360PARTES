@@ -732,27 +732,37 @@ export function SuperAdminPaymentsPanel() {
 }
 
 export function SuperAdminFiscalPanel() {
-  const [data, setData] = useState<{ businesses: any[]; configs: any[]; documents: any[] }>({
+  const [data, setData] = useState<{
+    owners: any[];
+    businesses: any[];
+    configs: any[];
+    documents: any[];
+  }>({
+    owners: [],
     businesses: [],
     configs: [],
     documents: [],
   });
   const [loading, setLoading] = useState(true);
+  const [ownerFilter, setOwnerFilter] = useState<string>('ALL');
   const [search, setSearch] = useState('');
   const [selectedBizId, setSelectedBizId] = useState<string>('');
+  const [checkedIds, setCheckedIds] = useState<string[]>([]);
 
   const load = async () => {
     setLoading(true);
     try {
       const res = await apiClient.get('/superadmin/fiscal-overview');
-      const payload = res.data || { businesses: [], configs: [], documents: [] };
+      const payload = res.data || { owners: [], businesses: [], configs: [], documents: [] };
+      const businesses = payload.businesses || [];
       setData({
-        businesses: payload.businesses || [],
+        owners: payload.owners || [],
+        businesses,
         configs: payload.configs || [],
         documents: payload.documents || [],
       });
-      if (!selectedBizId && payload.businesses?.length > 0) {
-        setSelectedBizId(payload.businesses[0].id);
+      if (!selectedBizId && businesses.length > 0) {
+        setSelectedBizId(businesses[0].id);
       }
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'No se pudieron cargar las sedes fiscales.');
@@ -767,24 +777,63 @@ export function SuperAdminFiscalPanel() {
 
   const filteredBusinesses = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return data.businesses;
-    return data.businesses.filter(
-      (b) =>
+    return data.businesses.filter((b) => {
+      if (ownerFilter !== 'ALL' && b.owner_id !== ownerFilter) return false;
+      if (!q) return true;
+      return (
         (b.name || '').toLowerCase().includes(q) ||
         (b.owner_name || '').toLowerCase().includes(q) ||
         (b.owner_email || '').toLowerCase().includes(q) ||
-        (b.nit || '').toLowerCase().includes(q),
-    );
-  }, [data.businesses, search]);
+        (b.owner_brand || '').toLowerCase().includes(q) ||
+        (b.nit || '').toLowerCase().includes(q)
+      );
+    });
+  }, [data.businesses, ownerFilter, search]);
+
+  // Mantener una sede activa dentro del filtro de dueño actual
+  useEffect(() => {
+    if (filteredBusinesses.length > 0 && !filteredBusinesses.some((b) => b.id === selectedBizId)) {
+      setSelectedBizId(filteredBusinesses[0].id);
+    }
+  }, [filteredBusinesses, selectedBizId]);
 
   const selectedBiz = useMemo(
-    () => data.businesses.find((b) => b.id === selectedBizId) || null,
-    [data.businesses, selectedBizId],
+    () =>
+      filteredBusinesses.find((b) => b.id === selectedBizId) ||
+      data.businesses.find((b) => b.id === selectedBizId) ||
+      null,
+    [filteredBusinesses, data.businesses, selectedBizId],
+  );
+
+  const visibleIds = useMemo(() => filteredBusinesses.map((b) => b.id), [filteredBusinesses]);
+  const allVisibleChecked =
+    visibleIds.length > 0 && visibleIds.every((id) => checkedIds.includes(id));
+
+  const toggleSelectAllVisible = () => {
+    if (allVisibleChecked) {
+      setCheckedIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
+    } else {
+      setCheckedIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
+      if (filteredBusinesses.length > 0 && !selectedBizId) {
+        setSelectedBizId(filteredBusinesses[0].id);
+      }
+    }
+  };
+
+  const toggleChecked = (bizId: string) => {
+    setCheckedIds((prev) =>
+      prev.includes(bizId) ? prev.filter((id) => id !== bizId) : [...prev, bizId],
+    );
+  };
+
+  const checkedBusinessNames = useMemo(
+    () => data.businesses.filter((b) => checkedIds.includes(b.id)).map((b) => b.name),
+    [data.businesses, checkedIds],
   );
 
   const configuredCount = useMemo(
-    () => data.businesses.filter((b) => b.configured && b.is_active).length,
-    [data.businesses],
+    () => filteredBusinesses.filter((b) => b.configured && b.is_active).length,
+    [filteredBusinesses],
   );
 
   return (
@@ -795,7 +844,7 @@ export function SuperAdminFiscalPanel() {
             <FileText className="w-5 h-5 text-emerald-500" /> Centro de Parametrización DIAN / Factus (SuperAdmin)
           </h2>
           <p className="text-slate-500">
-            Configura las credenciales de Factus API (OAuth2) o Conexión Directa DIAN (.p12) para cualquier sede. Los dueños solo emiten facturas sin tocar llaves técnicas.
+            Filtra por dueño, selecciona una o todas sus sedes y configura Factus API (OAuth2) o DIAN Directo (.p12) en bloque o individualmente.
           </p>
         </div>
         <button
@@ -811,73 +860,150 @@ export function SuperAdminFiscalPanel() {
         <div className="floating-container p-8 text-center text-slate-500">Cargando sedes y estado fiscal...</div>
       ) : (
         <div className="space-y-5">
-          {/* Selector y listado de todas las sedes para parametrizar Factus / DIAN */}
+          {/* Selector por dueño + selección múltiple de sedes */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
             <div className="xl:col-span-4 floating-container p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                   <Building2 className="w-4 h-4 text-sky-500" />
-                  Sedes ({configuredCount}/{data.businesses.length} activas)
+                  Sedes ({configuredCount}/{filteredBusinesses.length} activas)
                 </h3>
+                {checkedIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setCheckedIds([])}
+                    className="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
+                  >
+                    Limpiar ({checkedIds.length})
+                  </button>
+                )}
               </div>
+
+              {/* Filtro por Dueño */}
+              <div className="space-y-1">
+                <label className="block text-[11px] font-semibold text-slate-500">
+                  Filtrar por Dueño / Empresa
+                </label>
+                <select
+                  value={ownerFilter}
+                  onChange={(e) => {
+                    setOwnerFilter(e.target.value);
+                    setCheckedIds([]);
+                  }}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium"
+                >
+                  <option value="ALL">
+                    Todos los dueños ({data.businesses.length} sedes)
+                  </option>
+                  {data.owners.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.name}
+                      {o.brand_name && o.brand_name !== o.name ? ` · ${o.brand_name}` : ''} (
+                      {o.businesses_count} {o.businesses_count === 1 ? 'sede' : 'sedes'})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar sede, dueño o NIT..."
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
               />
-              <div className="max-h-[540px] overflow-y-auto space-y-2 pr-1">
+
+              {/* Barra Seleccionar todas */}
+              {filteredBusinesses.length > 0 && (
+                <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.08]">
+                  <label className="flex items-center gap-2 cursor-pointer select-none font-semibold text-slate-700 dark:text-slate-200">
+                    <input
+                      type="checkbox"
+                      checked={allVisibleChecked}
+                      onChange={toggleSelectAllVisible}
+                    />
+                    <span>
+                      Seleccionar todas ({filteredBusinesses.length})
+                    </span>
+                  </label>
+                  <span className="text-[10.5px] text-slate-500">
+                    {checkedIds.length > 0 ? `${checkedIds.length} marcadas` : 'Individual'}
+                  </span>
+                </div>
+              )}
+
+              <div className="max-h-[520px] overflow-y-auto space-y-2 pr-1">
                 {filteredBusinesses.length === 0 ? (
                   <p className="text-slate-500 py-6 text-center">No se encontraron sedes.</p>
                 ) : (
                   filteredBusinesses.map((b) => {
                     const isSelected = b.id === selectedBizId;
+                    const isChecked = checkedIds.includes(b.id);
                     return (
-                      <button
+                      <div
                         key={b.id}
-                        type="button"
-                        onClick={() => setSelectedBizId(b.id)}
-                        className={`w-full text-left p-3 rounded-xl border transition cursor-pointer ${
-                          isSelected
-                            ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30 shadow-sm'
-                            : 'border-slate-200 dark:border-slate-700 hover:border-sky-400 dark:hover:border-sky-600'
+                        className={`p-3 rounded-xl border transition flex items-start gap-2.5 ${
+                          isChecked
+                            ? 'border-sky-500 bg-sky-50/50 dark:bg-sky-950/25'
+                            : isSelected
+                              ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30 shadow-sm'
+                              : 'border-slate-200 dark:border-slate-700 hover:border-sky-400 dark:hover:border-sky-600'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-slate-900 dark:text-white truncate">{b.name}</span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                              b.configured && b.is_active
-                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                            }`}
-                          >
-                            {b.configured ? `${b.provider_mode} · ${b.environment}` : 'SIN CONFIGURAR'}
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-slate-500 mt-1 truncate">
-                          Dueño: {b.owner_name} {b.nit ? `· NIT ${b.nit}${b.dv ? `-${b.dv}` : ''}` : ''}
-                        </div>
-                      </button>
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => toggleChecked(b.id)}
+                          aria-label={`Seleccionar ${b.name}`}
+                          className="mt-0.5 shrink-0"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setSelectedBizId(b.id)}
+                          className="flex-1 min-w-0 text-left cursor-pointer"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-slate-900 dark:text-white truncate">
+                              {b.name}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                b.configured && b.is_active
+                                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                  : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                              }`}
+                            >
+                              {b.configured ? `${b.provider_mode} · ${b.environment}` : 'SIN CONFIGURAR'}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-slate-500 mt-1 truncate">
+                            Dueño: {b.owner_name}
+                            {b.owner_brand && b.owner_brand !== b.owner_name ? ` (${b.owner_brand})` : ''}
+                            {b.nit ? ` · NIT ${b.nit}${b.dv ? `-${b.dv}` : ''}` : ''}
+                          </div>
+                        </button>
+                      </div>
                     );
                   })
                 )}
               </div>
             </div>
 
-            {/* Consola completa de configuración DIAN / Factus para la sede seleccionada */}
+            {/* Consola completa de configuración DIAN / Factus (individual o masiva) */}
             <div className="xl:col-span-8">
               {selectedBiz ? (
                 <ElectronicInvoicingPage
                   key={selectedBiz.id}
                   managedBusinessId={selectedBiz.id}
                   managedBusinessName={selectedBiz.name}
+                  bulkBusinessIds={checkedIds.length > 1 ? checkedIds : undefined}
+                  bulkBusinessNames={checkedIds.length > 1 ? checkedBusinessNames : undefined}
+                  onClearBulk={() => setCheckedIds([])}
                   defaultTab="config"
                   onConfigChanged={load}
                 />
               ) : (
                 <div className="floating-container p-10 text-center text-slate-500">
-                  Selecciona una sede a la izquierda para parametrizar su conexión Factus API o DIAN Directo.
+                  Selecciona una o varias sedes a la izquierda para parametrizar su conexión Factus API o DIAN Directo.
                 </div>
               )}
             </div>

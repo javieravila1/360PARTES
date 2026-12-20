@@ -24,6 +24,9 @@ type TabKey = 'documents' | 'config' | 'resolutions';
 interface ElectronicInvoicingPageProps {
   managedBusinessId?: string;
   managedBusinessName?: string;
+  bulkBusinessIds?: string[];
+  bulkBusinessNames?: string[];
+  onClearBulk?: () => void;
   defaultTab?: TabKey;
   onConfigChanged?: () => void;
 }
@@ -31,12 +34,16 @@ interface ElectronicInvoicingPageProps {
 export default function ElectronicInvoicingPage({
   managedBusinessId,
   managedBusinessName,
+  bulkBusinessIds,
+  bulkBusinessNames,
+  onClearBulk,
   defaultTab = 'documents',
   onConfigChanged,
 }: ElectronicInvoicingPageProps = {}) {
   const settings = useAuthStore((s) => s.user?.tenant_config?.settings);
   const isSuperAdmin = Boolean(useAuthStore((s) => s.user?.is_superadmin));
   const canConfigure = isSuperAdmin;
+  const isBulkMode = Boolean(canConfigure && bulkBusinessIds && bulkBusinessIds.length > 1);
   const [tab, setTab] = useState<TabKey>(canConfigure ? defaultTab : 'documents');
   const [config, setConfig] = useState<any>(null);
   const [resolutions, setResolutions] = useState<any[]>([]);
@@ -102,19 +109,27 @@ export default function ElectronicInvoicingPage({
     if (!config || !canConfigure) return;
     setSaving(true);
     try {
-      const { data } = await apiClient.put(
-        '/fiscal/config',
-        {
-          ...config,
-          software_pin: secretsForm.software_pin || undefined,
-          factus_client_id: secretsForm.factus_client_id || undefined,
-          factus_client_secret: secretsForm.factus_client_secret || undefined,
-          factus_username: secretsForm.factus_username || undefined,
-          factus_password: secretsForm.factus_password || undefined,
-        },
-        reqOpts,
-      );
-      setConfig(data);
+      const payload = {
+        ...config,
+        software_pin: secretsForm.software_pin || undefined,
+        factus_client_id: secretsForm.factus_client_id || undefined,
+        factus_client_secret: secretsForm.factus_client_secret || undefined,
+        factus_username: secretsForm.factus_username || undefined,
+        factus_password: secretsForm.factus_password || undefined,
+      };
+      if (isBulkMode && bulkBusinessIds) {
+        const { data } = await apiClient.post('/superadmin/fiscal/bulk-config', {
+          ...payload,
+          business_ids: bulkBusinessIds,
+        });
+        toast.success(
+          `Configuración fiscal aplicada a ${data.updated_count} sedes con cifrado Fernet.`,
+        );
+      } else {
+        const { data } = await apiClient.put('/fiscal/config', payload, reqOpts);
+        setConfig(data);
+        toast.success('Configuración fiscal guardada con cifrado Fernet.');
+      }
       setSecretsForm({
         software_pin: '',
         factus_client_id: '',
@@ -122,7 +137,6 @@ export default function ElectronicInvoicingPage({
         factus_username: '',
         factus_password: '',
       });
-      toast.success('Configuración fiscal guardada con cifrado Fernet.');
       loadAll();
       onConfigChanged?.();
     } catch (err: any) {
@@ -142,10 +156,20 @@ export default function ElectronicInvoicingPage({
     fd.append('file', p12File);
     fd.append('password', p12Password);
     try {
-      const { data } = await apiClient.post('/fiscal/config/certificate', fd, {
-        headers: { 'Content-Type': 'multipart/form-data', ...(bizHeaders || {}) },
-      });
-      toast.success(`Certificado ${data.certificate_filename} verificado y cifrado correctamente.`);
+      if (isBulkMode && bulkBusinessIds) {
+        fd.append('business_ids', bulkBusinessIds.join(','));
+        const { data } = await apiClient.post('/superadmin/fiscal/bulk-certificate', fd, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        toast.success(
+          `Certificado ${data.certificate_filename} aplicado y cifrado en ${data.updated_count} sedes.`,
+        );
+      } else {
+        const { data } = await apiClient.post('/fiscal/config/certificate', fd, {
+          headers: { 'Content-Type': 'multipart/form-data', ...(bizHeaders || {}) },
+        });
+        toast.success(`Certificado ${data.certificate_filename} verificado y cifrado correctamente.`);
+      }
       setP12File(null);
       setP12Password('');
       loadAll();
@@ -173,8 +197,17 @@ export default function ElectronicInvoicingPage({
   const syncFactusRanges = async () => {
     if (!canConfigure) return;
     try {
-      const { data } = await apiClient.post('/fiscal/factus/sync-ranges', {}, reqOpts);
-      toast.success(`Sincronizados ${data.synced_count} rangos de numeración desde Factus.`);
+      if (isBulkMode && bulkBusinessIds) {
+        const { data } = await apiClient.post('/superadmin/fiscal/bulk-sync-ranges', {
+          business_ids: bulkBusinessIds,
+        });
+        toast.success(
+          `Sincronizados ${data.ranges_per_business} rangos Factus en ${data.synced_businesses} sedes.`,
+        );
+      } else {
+        const { data } = await apiClient.post('/fiscal/factus/sync-ranges', {}, reqOpts);
+        toast.success(`Sincronizados ${data.synced_count} rangos de numeración desde Factus.`);
+      }
       loadAll();
       onConfigChanged?.();
     } catch (err: any) {
@@ -276,9 +309,11 @@ export default function ElectronicInvoicingPage({
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <FileText className="w-5 h-5 text-emerald-500" />
-            {managedBusinessName
-              ? `Configuración DIAN / Factus · ${managedBusinessName}`
-              : 'Facturación Electrónica (DIAN Directo & Factus)'}
+            {isBulkMode
+              ? `Configuración Masiva DIAN / Factus (${bulkBusinessIds?.length} sedes)`
+              : managedBusinessName
+                ? `Configuración DIAN / Factus · ${managedBusinessName}`
+                : 'Facturación Electrónica (DIAN Directo & Factus)'}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {canConfigure
@@ -307,6 +342,32 @@ export default function ElectronicInvoicingPage({
           </button>
         </div>
       </div>
+
+      {/* Banner de edición masiva cuando hay múltiples sedes marcadas en SuperAdmin */}
+      {isBulkMode && bulkBusinessIds && (
+        <div className="floating-container p-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-sky-500 bg-sky-50/40 dark:bg-sky-950/20">
+          <div className="space-y-1 min-w-0">
+            <div className="text-xs font-bold text-sky-900 dark:text-sky-200">
+              Modo masivo activo · Los cambios se aplicarán a {bulkBusinessIds.length} sedes a la vez
+            </div>
+            <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate max-w-2xl">
+              {(bulkBusinessNames || []).slice(0, 6).join(', ')}
+              {(bulkBusinessNames || []).length > 6
+                ? ` y ${(bulkBusinessNames || []).length - 6} más`
+                : ''}
+            </div>
+          </div>
+          {onClearBulk && (
+            <button
+              type="button"
+              onClick={onClearBulk}
+              className="px-3 py-1.5 rounded-xl border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 text-[11px] font-semibold hover:bg-sky-100 dark:hover:bg-sky-900/40 cursor-pointer"
+            >
+              Volver a edición individual
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Aviso de integración gestionada para dueños normales */}
       {!canConfigure && (
@@ -704,9 +765,11 @@ export default function ElectronicInvoicingPage({
                   <button
                     type="button"
                     onClick={syncFactusRanges}
-                    className="px-3 py-1 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700"
+                    className="px-3 py-1 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 cursor-pointer"
                   >
-                    Sincronizar Rangos Factus
+                    {isBulkMode
+                      ? `Sincronizar Rangos (${bulkBusinessIds?.length} sedes)`
+                      : 'Sincronizar Rangos Factus'}
                   </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -756,9 +819,13 @@ export default function ElectronicInvoicingPage({
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow"
+              className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow cursor-pointer"
             >
-              {saving ? 'Guardando...' : 'Guardar Configuración Fiscal'}
+              {saving
+                ? 'Guardando...'
+                : isBulkMode
+                  ? `Guardar Configuración Fiscal en ${bulkBusinessIds?.length} sedes`
+                  : 'Guardar Configuración Fiscal'}
             </button>
           </form>
 
@@ -791,9 +858,12 @@ export default function ElectronicInvoicingPage({
             <button
               type="button"
               onClick={uploadCertificate}
-              className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold flex items-center justify-center gap-1.5"
+              className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Upload className="w-4 h-4" /> Subir y Verificar .p12
+              <Upload className="w-4 h-4" />{' '}
+              {isBulkMode
+                ? `Subir .p12 a ${bulkBusinessIds?.length} sedes`
+                : 'Subir y Verificar .p12'}
             </button>
           </div>
         </div>

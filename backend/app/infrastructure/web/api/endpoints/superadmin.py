@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Request
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select, func, or_, cast, String
@@ -1030,21 +1030,42 @@ async def get_superadmin_fiscal_overview(
     ).scalars().all()
     biz_map = {b.id: b.name for b in biz_objs}
 
-    # Resolver dueño principal de cada sede
+    # Resolver dueño principal de cada sede + marca corporativa
     owner_links = (
         await db.execute(
-            select(BusinessUser.business_id, User.first_name, User.last_name, User.email)
+            select(
+                BusinessUser.business_id,
+                User.id,
+                User.first_name,
+                User.last_name,
+                User.email,
+                TenantConfig.brand_name,
+            )
             .join(User, User.id == BusinessUser.user_id)
+            .outerjoin(TenantConfig, TenantConfig.owner_id == User.id)
             .where(BusinessUser.role == BusinessRole.OWNER)
         )
     ).all()
-    owner_by_biz = {
-        row[0]: {
-            "owner_name": f"{row[1] or ''} {row[2] or ''}".strip() or row[3],
-            "owner_email": row[3],
+    owner_by_biz = {}
+    owners_agg: dict[str, dict] = {}
+    for row in owner_links:
+        biz_id, oid, fn, ln, email, brand_name = row
+        oid_str = str(oid)
+        owner_name = f"{fn or ''} {ln or ''}".strip() or email
+        owner_by_biz[biz_id] = {
+            "owner_id": oid_str,
+            "owner_name": owner_name,
+            "owner_email": email,
+            "owner_brand": brand_name or owner_name,
         }
-        for row in owner_links
-    }
+        if oid_str not in owners_agg:
+            owners_agg[oid_str] = {
+                "id": oid_str,
+                "name": owner_name,
+                "email": email,
+                "brand_name": brand_name or owner_name,
+                "businesses_count": 0,
+            }
 
     configs = (
         await db.execute(select(FiscalConfig).order_by(FiscalConfig.created_at.desc()).limit(250))
@@ -1055,14 +1076,20 @@ async def get_superadmin_fiscal_overview(
         await db.execute(select(ElectronicDocument).order_by(ElectronicDocument.created_at.desc()).limit(150))
     ).scalars().all()
 
-    return {
-        "businesses": [
+    business_items = []
+    for b in biz_objs:
+        oinfo = owner_by_biz.get(b.id)
+        if oinfo and oinfo["owner_id"] in owners_agg:
+            owners_agg[oinfo["owner_id"]]["businesses_count"] += 1
+        business_items.append(
             {
                 "id": str(b.id),
                 "name": b.name,
                 "tax_id": b.document_id,
-                "owner_name": owner_by_biz.get(b.id, {}).get("owner_name", "Sin dueño"),
-                "owner_email": owner_by_biz.get(b.id, {}).get("owner_email", ""),
+                "owner_id": oinfo["owner_id"] if oinfo else "unassigned",
+                "owner_name": oinfo["owner_name"] if oinfo else "Sin dueño",
+                "owner_email": oinfo["owner_email"] if oinfo else "",
+                "owner_brand": oinfo["owner_brand"] if oinfo else "",
                 "configured": b.id in cfg_by_biz and (cfg_by_biz[b.id].provider_mode or "NONE") != "NONE",
                 "provider_mode": cfg_by_biz[b.id].provider_mode if b.id in cfg_by_biz else "NONE",
                 "environment": cfg_by_biz[b.id].environment if b.id in cfg_by_biz else "SANDBOX",
@@ -1076,8 +1103,13 @@ async def get_superadmin_fiscal_overview(
                 "has_certificate_p12": bool(b.id in cfg_by_biz and cfg_by_biz[b.id].certificate_p12_encrypted),
                 "is_active": bool(b.id in cfg_by_biz and cfg_by_biz[b.id].is_active),
             }
-            for b in biz_objs
-        ],
+        )
+
+    owners_list = sorted(owners_agg.values(), key=lambda x: (x["name"] or "").lower())
+
+    return {
+        "owners": owners_list,
+        "businesses": business_items,
         "configs": [
             {
                 "id": str(c.id),
@@ -1111,4 +1143,275 @@ async def get_superadmin_fiscal_overview(
             }
             for d in docs
         ],
+    }
+
+
+class BulkFiscalConfigPayload(BaseModel):
+    business_ids: list[str]
+    country_iso2: str = "CO"
+    provider_mode: str = "DIAN_DIRECT"
+    environment: str = "SANDBOX"
+    nit: Optional[str] = None
+    dv: Optional[str] = None
+    business_legal_name: Optional[str] = None
+    tax_regime: Optional[str] = "RESPONSABLE_IVA"
+    fiscal_responsibilities: list[str] = Field(default_factory=lambda: ["R-99-PN"])
+    municipality_dane_code: Optional[str] = "11001"
+    factus_municipality_id: Optional[int] = 980
+    fiscal_email: Optional[str] = None
+    software_id: Optional[str] = None
+    software_pin: Optional[str] = None
+    test_set_id: Optional[str] = None
+    factus_client_id: Optional[str] = None
+    factus_client_secret: Optional[str] = None
+    factus_username: Optional[str] = None
+    factus_password: Optional[str] = None
+    auto_emit_on_sale: bool = False
+    is_active: bool = True
+
+
+@router.post("/fiscal/bulk-config")
+async def bulk_save_fiscal_config(
+    payload: BulkFiscalConfigPayload,
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Aplica la misma configuración DIAN Directo / Factus a múltiples sedes seleccionadas en un solo paso."""
+    from app.core.secrets import encrypt_secret
+    from app.infrastructure.database.models.fiscal import FiscalConfig
+
+    valid_uuids: list[uuid.UUID] = []
+    for raw_id in payload.business_ids:
+        try:
+            valid_uuids.append(uuid.UUID(str(raw_id)))
+        except ValueError:
+            continue
+    if not valid_uuids:
+        raise HTTPException(status_code=400, detail="Selecciona al menos una sede válida.")
+
+    active_biz_ids = (
+        await db.execute(
+            select(Business.id).where(Business.id.in_(valid_uuids), Business.is_active == True)
+        )
+    ).scalars().all()
+    if not active_biz_ids:
+        raise HTTPException(status_code=404, detail="No se encontraron sedes activas.")
+
+    existing_cfgs = (
+        await db.execute(select(FiscalConfig).where(FiscalConfig.business_id.in_(active_biz_ids)))
+    ).scalars().all()
+    cfg_map = {c.business_id: c for c in existing_cfgs}
+
+    for biz_id in active_biz_ids:
+        cfg = cfg_map.get(biz_id)
+        if not cfg:
+            cfg = FiscalConfig(business_id=biz_id)
+            db.add(cfg)
+        cfg.country_iso2 = payload.country_iso2.upper()
+        cfg.provider_mode = payload.provider_mode.upper()
+        cfg.environment = payload.environment.upper()
+        cfg.nit = payload.nit
+        cfg.dv = payload.dv
+        cfg.business_legal_name = payload.business_legal_name
+        cfg.tax_regime = payload.tax_regime
+        cfg.fiscal_responsibilities = payload.fiscal_responsibilities
+        cfg.municipality_dane_code = payload.municipality_dane_code
+        cfg.factus_municipality_id = payload.factus_municipality_id
+        cfg.fiscal_email = payload.fiscal_email
+        if payload.software_id is not None:
+            cfg.software_id = payload.software_id
+        if payload.software_pin:
+            cfg.software_pin_encrypted = encrypt_secret(payload.software_pin)
+        if payload.test_set_id is not None:
+            cfg.test_set_id = payload.test_set_id
+        if payload.factus_client_id:
+            cfg.factus_client_id_encrypted = encrypt_secret(payload.factus_client_id)
+        if payload.factus_client_secret:
+            cfg.factus_client_secret_encrypted = encrypt_secret(payload.factus_client_secret)
+        if payload.factus_username:
+            cfg.factus_username_encrypted = encrypt_secret(payload.factus_username)
+        if payload.factus_password:
+            cfg.factus_password_encrypted = encrypt_secret(payload.factus_password)
+            cfg.factus_access_token_encrypted = None
+            cfg.factus_refresh_token_encrypted = None
+            cfg.factus_token_expires_at = None
+        cfg.auto_emit_on_sale = payload.auto_emit_on_sale
+        cfg.is_active = payload.is_active
+
+    await db.commit()
+    return {
+        "updated_count": len(active_biz_ids),
+        "business_ids": [str(bid) for bid in active_biz_ids],
+    }
+
+
+class BulkBusinessIdsPayload(BaseModel):
+    business_ids: list[str]
+
+
+@router.post("/fiscal/bulk-sync-ranges")
+async def bulk_sync_factus_ranges(
+    payload: BulkBusinessIdsPayload,
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Sincroniza rangos de numeración de Factus en todas las sedes seleccionadas."""
+    from app.core.secrets import encrypt_secret
+    from app.infrastructure.database.models.fiscal import FiscalConfig, FiscalResolution
+    from app.infrastructure.services.fiscal.factus_adapter import FactusFiscalAdapter
+    from app.infrastructure.services.fiscal.service import _runtime_fiscal_config
+
+    valid_uuids: list[uuid.UUID] = []
+    for raw_id in payload.business_ids:
+        try:
+            valid_uuids.append(uuid.UUID(str(raw_id)))
+        except ValueError:
+            continue
+    if not valid_uuids:
+        raise HTTPException(status_code=400, detail="Selecciona al menos una sede válida.")
+
+    cfgs = (
+        await db.execute(select(FiscalConfig).where(FiscalConfig.business_id.in_(valid_uuids)))
+    ).scalars().all()
+    if not cfgs:
+        raise HTTPException(status_code=400, detail="Guarda primero las credenciales de Factus en las sedes seleccionadas.")
+
+    adapter = FactusFiscalAdapter()
+    # Autenticar y consultar rangos una vez usando la primera sede con credenciales Factus
+    source_cfg = next(
+        (c for c in cfgs if c.factus_client_id_encrypted and c.factus_client_secret_encrypted),
+        None,
+    )
+    if not source_cfg:
+        raise HTTPException(status_code=400, detail="Ninguna sede seleccionada tiene credenciales OAuth2 de Factus.")
+
+    try:
+        synced = await adapter.sync_numbering_ranges(_runtime_fiscal_config(source_cfg))
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    tok = synced.get("tokens") or {}
+    items = synced.get("data") or []
+    total_ranges = 0
+
+    for cfg in cfgs:
+        if tok.get("access_token"):
+            cfg.factus_access_token_encrypted = encrypt_secret(tok["access_token"])
+            if tok.get("refresh_token"):
+                cfg.factus_refresh_token_encrypted = encrypt_secret(tok["refresh_token"])
+            cfg.factus_token_expires_at = tok.get("expires_at")
+
+        for item in items:
+            doc_name = str(item.get("document") or "").lower()
+            if "crédito" in doc_name or "credito" in doc_name:
+                doc_type = "CREDIT_NOTE"
+            elif "débito" in doc_name or "debito" in doc_name:
+                doc_type = "DEBIT_NOTE"
+            elif "soporte" in doc_name:
+                doc_type = "SUPPORT_DOC"
+            else:
+                doc_type = "INVOICE"
+
+            ext_id = item.get("id")
+            existing = (
+                await db.execute(
+                    select(FiscalResolution).where(
+                        FiscalResolution.business_id == cfg.business_id,
+                        FiscalResolution.external_range_id == ext_id,
+                    )
+                )
+            ).scalar_one_or_none()
+            if not existing:
+                existing = FiscalResolution(
+                    business_id=cfg.business_id,
+                    doc_type=doc_type,
+                    external_range_id=ext_id,
+                    resolution_number=str(item.get("resolution_number") or "FACTUS"),
+                    prefix=str(item.get("prefix") or "FE"),
+                    range_from=int(item.get("from") or 1),
+                    range_to=int(item.get("to") or 5000),
+                    current_number=int(item.get("current") or 0),
+                    is_active=bool(item.get("is_active", True)),
+                )
+                db.add(existing)
+            else:
+                existing.current_number = int(item.get("current") or existing.current_number)
+                existing.is_active = bool(item.get("is_active", True))
+            total_ranges += 1
+
+    await db.commit()
+    return {
+        "synced_businesses": len(cfgs),
+        "ranges_per_business": len(items),
+        "total_ranges_synced": total_ranges,
+    }
+
+
+@router.post("/fiscal/bulk-certificate")
+async def bulk_upload_dian_certificate(
+    file: UploadFile = File(...),
+    password: str = Form(...),
+    business_ids: str = Form(...),
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Carga y cifra el certificado digital .p12/.pfx en múltiples sedes seleccionadas."""
+    from cryptography.hazmat.primitives.serialization import pkcs12
+    from app.core.secrets import encrypt_bytes, encrypt_secret
+    from app.infrastructure.database.models.fiscal import FiscalConfig
+
+    raw = await file.read()
+    if not raw or len(raw) > 2 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Archivo de certificado inválido o mayor a 2MB.")
+
+    try:
+        key, cert, _ = pkcs12.load_key_and_certificates(raw, password.encode("utf-8"))
+        if key is None or cert is None:
+            raise ValueError("El archivo no contiene clave privada y certificado X.509.")
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"No se pudo abrir el certificado .p12 con esa clave: {exc}")
+
+    valid_uuids: list[uuid.UUID] = []
+    for part in business_ids.split(","):
+        cleaned = part.strip()
+        if not cleaned:
+            continue
+        try:
+            valid_uuids.append(uuid.UUID(cleaned))
+        except ValueError:
+            continue
+    if not valid_uuids:
+        raise HTTPException(status_code=400, detail="Selecciona al menos una sede válida.")
+
+    active_biz_ids = (
+        await db.execute(
+            select(Business.id).where(Business.id.in_(valid_uuids), Business.is_active == True)
+        )
+    ).scalars().all()
+    if not active_biz_ids:
+        raise HTTPException(status_code=404, detail="No se encontraron sedes activas.")
+
+    existing_cfgs = (
+        await db.execute(select(FiscalConfig).where(FiscalConfig.business_id.in_(active_biz_ids)))
+    ).scalars().all()
+    cfg_map = {c.business_id: c for c in existing_cfgs}
+
+    enc_raw = encrypt_bytes(raw)
+    enc_pwd = encrypt_secret(password)
+    fname = file.filename or "certificado.p12"
+
+    for biz_id in active_biz_ids:
+        cfg = cfg_map.get(biz_id)
+        if not cfg:
+            cfg = FiscalConfig(business_id=biz_id, provider_mode="DIAN_DIRECT")
+            db.add(cfg)
+        cfg.certificate_p12_encrypted = enc_raw
+        cfg.certificate_password_encrypted = enc_pwd
+        cfg.certificate_filename = fname
+
+    await db.commit()
+    return {
+        "ok": True,
+        "updated_count": len(active_biz_ids),
+        "certificate_filename": fname,
     }
