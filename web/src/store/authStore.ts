@@ -119,6 +119,7 @@ export const useAuthStore = create<AuthState>()(
       fetchMe: async () => {
         try {
           const { data } = await apiClient.get<AuthUser>("/auth/me");
+          finishLogoutSession();
           set({ user: data, isAuthenticated: true, userLoaded: true });
           if (data?.id && data?.ui_preferences) {
             useThemeStore

@@ -89,15 +89,24 @@ export default function Login() {
       setAuthenticated(true);
       const me = await fetchMe();
       toast.success('Sesión iniciada correctamente');
-      if (nextUrl) {
-        navigate(nextUrl, { replace: true });
-      } else if (me?.is_superadmin) {
-        navigate('/superadmin', { replace: true });
-      } else if (me?.is_staff_only) {
-        navigate('/availability', { replace: true });
-      } else {
-        navigate('/businesses', { replace: true });
+      const targetPath =
+        nextUrl ||
+        (me?.is_superadmin
+          ? '/superadmin'
+          : me?.is_staff_only
+            ? '/availability'
+            : '/businesses');
+
+      // Redirigir automáticamente al subdominio propio del dueño (ej. pruebadom.360partes.cloud)
+      const ownerSlug = !me?.is_superadmin ? me?.tenant_config?.slug?.trim().toLowerCase() : null;
+      const host = window.location.hostname.toLowerCase();
+      const isProdDomain = host === ROOT_DOMAIN || host.endsWith(`.${ROOT_DOMAIN}`);
+      if (ownerSlug && isProdDomain && host !== `${ownerSlug}.${ROOT_DOMAIN}`) {
+        window.location.replace(`https://${ownerSlug}.${ROOT_DOMAIN}${targetPath}`);
+        return;
       }
+
+      navigate(targetPath, { replace: true });
     } catch (error: any) {
       toast.error(error.response?.data?.detail || 'Error al iniciar sesión');
     }

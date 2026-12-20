@@ -93,6 +93,13 @@ def _client_ip(request: Request) -> str:
     )
 
 
+def _resolve_cookie_domain(request: Request) -> Optional[str]:
+    host = (request.headers.get("host") or "").split(":")[0].strip().lower()
+    if host == "360partes.cloud" or host.endswith(".360partes.cloud"):
+        return ".360partes.cloud"
+    return None
+
+
 @router.post("/login", response_model=Token)
 async def login(
     request: Request,
@@ -142,12 +149,18 @@ async def login(
     )
 
     is_secure = _is_https_request(request)
+    cookie_domain = _resolve_cookie_domain(request)
+    if cookie_domain:
+        # Limpiar posible cookie antigua host-only para evitar duplicados al pasar a subdominios
+        response.delete_cookie(key="access_token", path="/", samesite="lax", secure=is_secure)
     response.set_cookie(
         key="access_token",
         value=access_token,
         httponly=True,
         max_age=settings.JWT_ACCESS_EXPIRE * 60,
         expires=settings.JWT_ACCESS_EXPIRE * 60,
+        path="/",
+        domain=cookie_domain,
         samesite="lax",
         secure=is_secure,
     )
@@ -157,11 +170,17 @@ async def login(
 
 @router.post("/logout")
 async def logout(request: Request, response: Response):
-    response.delete_cookie(
-        key="access_token",
-        samesite="lax",
-        secure=_is_https_request(request),
-    )
+    is_secure = _is_https_request(request)
+    cookie_domain = _resolve_cookie_domain(request)
+    response.delete_cookie(key="access_token", path="/", samesite="lax", secure=is_secure)
+    if cookie_domain:
+        response.delete_cookie(
+            key="access_token",
+            path="/",
+            domain=cookie_domain,
+            samesite="lax",
+            secure=is_secure,
+        )
     return {"message": "Logged out successfully"}
 
 

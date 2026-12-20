@@ -83,7 +83,9 @@ apiClient.interceptors.response.use(
     }
 
     if (error.response && error.response.status === 401) {
-      if (loggingOut) {
+      // Si /auth/me falla durante la verificación silenciosa de cookie en subdominio, no forzar recarga
+      const reqUrl = String(error.config?.url || '');
+      if (loggingOut || (reqUrl.includes('/auth/me') && !useAuthStore.getState().isAuthenticated)) {
         return Promise.reject(error);
       }
       beginLogoutSession();

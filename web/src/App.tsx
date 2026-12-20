@@ -45,6 +45,7 @@ import {
   extractModuleSlugFromPath,
   getTenantSubdomain,
   MODULE_SLUG_TITLES,
+  ROOT_DOMAIN,
 } from "./utils/routes";
 
 import { useState, useEffect } from "react";
@@ -343,11 +344,49 @@ const SecurityComplianceGate = () => {
   return null;
 };
 
+// Redirige automáticamente a su subdominio propio si un dueño/empleado con slug accede desde el dominio raíz
+const TenantSubdomainEnforcer = () => {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
+  const location = useLocation();
+
+  useEffect(() => {
+    if (!isAuthenticated || !user || user.is_superadmin) return;
+    const ownerSlug = user.tenant_config?.slug?.trim().toLowerCase();
+    if (!ownerSlug) return;
+    const host = window.location.hostname.toLowerCase();
+    const isProdDomain = host === ROOT_DOMAIN || host.endsWith(`.${ROOT_DOMAIN}`);
+    if (isProdDomain && host !== `${ownerSlug}.${ROOT_DOMAIN}`) {
+      window.location.replace(
+        `https://${ownerSlug}.${ROOT_DOMAIN}${location.pathname}${location.search}`,
+      );
+    }
+  }, [isAuthenticated, user, location.pathname, location.search]);
+
+  return null;
+};
+
 // Decide entre Landing Page pública (dominio raíz), Login White-Label (subdominio de cliente) o panel del usuario autenticado
 const RootEntry = () => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
+  const userLoaded = useAuthStore((s) => s.userLoaded);
+  const fetchMe = useAuthStore((s) => s.fetchMe);
   const tenantSubdomain = getTenantSubdomain();
+
+  useEffect(() => {
+    if (tenantSubdomain && !isAuthenticated && !userLoaded && !isLoggingOut()) {
+      fetchMe();
+    }
+  }, [tenantSubdomain, isAuthenticated, userLoaded, fetchMe]);
+
+  if (tenantSubdomain && !isAuthenticated && !userLoaded && !isLoggingOut()) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
+        Verificando sesión...
+      </div>
+    );
+  }
   if (!isAuthenticated) {
     return tenantSubdomain ? <Login /> : <LandingPage />;
   }
@@ -376,12 +415,22 @@ const ProtectedRoute = ({
   const fetchMe = useAuthStore((state) => state.fetchMe);
   const hasModule = useAuthStore((state) => state.hasModule);
   const location = useLocation();
+  const tenantSubdomain = getTenantSubdomain();
 
   useEffect(() => {
-    if (isAuthenticated && !userLoaded) {
+    // Hidrata sesión automáticamente si viene redirigido con cookie .360partes.cloud hacia un subdominio
+    if (!userLoaded && !isLoggingOut() && (isAuthenticated || tenantSubdomain)) {
       fetchMe();
     }
-  }, [isAuthenticated, userLoaded, fetchMe]);
+  }, [isAuthenticated, userLoaded, fetchMe, tenantSubdomain]);
+
+  if (!isAuthenticated && tenantSubdomain && !userLoaded && !isLoggingOut()) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
+        Conectando con tu portal...
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     if (isLoggingOut()) {
@@ -470,6 +519,7 @@ function App() {
   return (
     <BrowserRouter>
       <TenantThemeSync />
+      <TenantSubdomainEnforcer />
       <RouteTitleSync />
       <SecurityComplianceGate />
       <ReadingGuideOverlay />
