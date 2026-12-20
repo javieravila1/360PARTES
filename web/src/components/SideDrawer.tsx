@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 
 export type DrawerSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
@@ -27,8 +27,8 @@ interface SideDrawerProps {
 }
 
 /**
- * Panel lateral derecho de altura completa con fondo translúcido unificado
- * para todos los formularios (registro/edición) y modales de información del ERP.
+ * Panel lateral derecho de altura completa con animaciones suaves de apertura y cierre
+ * para todos los formularios (registro/edición) y paneles de detalle del ERP.
  */
 export function SideDrawer({
   isOpen,
@@ -45,6 +45,24 @@ export function SideDrawer({
   bodyClassName = 'p-6',
 }: SideDrawerProps) {
   const visible = Boolean(isOpen ?? open);
+  const [mounted, setMounted] = useState(visible);
+  const [closing, setClosing] = useState(false);
+
+  useEffect(() => {
+    if (visible) {
+      setMounted(true);
+      setClosing(false);
+      return;
+    }
+    if (mounted) {
+      setClosing(true);
+      const timer = setTimeout(() => {
+        setMounted(false);
+        setClosing(false);
+      }, 215);
+      return () => clearTimeout(timer);
+    }
+  }, [visible, mounted]);
 
   useEffect(() => {
     if (!visible) return;
@@ -60,17 +78,21 @@ export function SideDrawer({
     };
   }, [visible, onClose]);
 
-  if (!visible) return null;
+  if (!mounted) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/45 backdrop-blur-md animate-fade-in"
+      className={`fixed inset-0 z-50 flex justify-end bg-slate-950/45 backdrop-blur-md ${
+        closing ? 'animate-fade-out pointer-events-none' : 'animate-fade-in'
+      }`}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
     >
       <div
-        className={`relative w-full ${SIZE_CLASSES[size]} h-full flex flex-col liquid-glass-drawer text-slate-900 dark:text-slate-100 animate-drawer-in`}
+        className={`relative w-full ${SIZE_CLASSES[size]} h-full flex flex-col liquid-glass-drawer text-slate-900 dark:text-slate-100 ${
+          closing ? 'animate-drawer-out' : 'animate-drawer-in'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {!hideHeader && (
@@ -91,7 +113,7 @@ export function SideDrawer({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0 cursor-pointer"
+                className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 hover:rotate-90 transition-all duration-200 shrink-0 cursor-pointer"
                 title="Cerrar (Esc)"
               >
                 <X size={17} />

@@ -651,9 +651,11 @@ export default function Layout() {
           </div>
         </header>
 
-        {/* Contenido */}
+        {/* Contenido con animación suave al cambiar de vista */}
         <main className="p-4 sm:p-6 pt-5">
-          <Outlet />
+          <div key={location.pathname} className="animate-page-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>
