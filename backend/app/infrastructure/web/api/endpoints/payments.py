@@ -193,6 +193,119 @@ async def create_or_update_gateway(
     return _serialize_gateway(gw)
 
 
+@router.post("/gateways/{gateway_id}/test")
+async def test_payment_gateway(
+    gateway_id: uuid.UUID,
+    request: Request,
+    current_user: User = Depends(require_access("online_payments")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Prueba conectividad en vivo con Wompi, Mercado Pago o Stripe y devuelve la URL oficial del Webhook."""
+    if is_user_employee(current_user):
+        raise HTTPException(status_code=403, detail="Solo el dueño puede probar pasarelas de pago.")
+    gw = (
+        await db.execute(
+            select(PaymentGatewayConfig).where(
+                PaymentGatewayConfig.id == gateway_id,
+                PaymentGatewayConfig.owner_id == current_user.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not gw:
+        raise HTTPException(status_code=404, detail="Pasarela no encontrada")
+
+    provider = (gw.provider or "").upper()
+    env = (gw.environment or "SANDBOX").upper()
+    secret = decrypt_secret(gw.secret_key_encrypted) if gw.secret_key_encrypted else ""
+    has_webhook_secret = bool(gw.webhook_secret_encrypted)
+    has_integrity_secret = bool(gw.integrity_secret_encrypted)
+    scheme = request.headers.get("x-forwarded-proto") or request.url.scheme or "https"
+    host = request.headers.get("host") or "360partes.cloud"
+    webhook_url = f"{scheme}://{host}/api/v1/payments/webhooks/{provider.lower()}"
+
+    import httpx
+
+    if provider == "MANUAL_QR":
+        return {
+            "ok": True,
+            "provider": provider,
+            "environment": env,
+            "webhook_url": webhook_url,
+            "message": "Pasarela QR Manual activa. No requiere llaves externas.",
+        }
+
+    try:
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            if provider == "WOMPI":
+                if not gw.public_key:
+                    raise ValueError("Falta configurar la Llave Pública (pub_test_... o pub_prod_...) de Wompi.")
+                base = "https://production.wompi.co/v1" if env == "PRODUCTION" else "https://sandbox.wompi.co/v1"
+                r = await client.get(f"{base}/merchants/{gw.public_key.strip()}")
+                if r.status_code != 200:
+                    raise ValueError(f"Wompi rechazó la llave pública (HTTP {r.status_code}). Verifica ambiente {env}.")
+                merchant = (r.json().get("data") or {}).get("name") or "Comercio Wompi"
+                warnings = []
+                if not has_integrity_secret:
+                    warnings.append("Falta Secreto de Integridad")
+                if not has_webhook_secret:
+                    warnings.append("Falta Secreto de Eventos (Webhooks)")
+                return {
+                    "ok": True,
+                    "provider": provider,
+                    "environment": env,
+                    "merchant_name": merchant,
+                    "webhook_url": webhook_url,
+                    "warnings": warnings,
+                    "message": f"Conectado correctamente con Wompi ({env}) · {merchant}.",
+                }
+
+            if provider == "MERCADOPAGO":
+                if not secret:
+                    raise ValueError("Falta Access Token privado de Mercado Pago.")
+                r = await client.get(
+                    "https://api.mercadopago.com/users/me",
+                    headers={"Authorization": f"Bearer {secret}"},
+                )
+                if r.status_code != 200:
+                    raise ValueError(f"Mercado Pago rechazó el Access Token (HTTP {r.status_code}).")
+                nick = r.json().get("nickname") or r.json().get("email") or "Cuenta Mercado Pago"
+                return {
+                    "ok": True,
+                    "provider": provider,
+                    "environment": env,
+                    "merchant_name": nick,
+                    "webhook_url": webhook_url,
+                    "warnings": [] if has_webhook_secret else ["Configura el secreto de Webhook para validar firmas"],
+                    "message": f"Conectado correctamente con Mercado Pago ({nick}).",
+                }
+
+            if provider == "STRIPE":
+                if not secret:
+                    raise ValueError("Falta Secret Key (sk_test_... o sk_live_...) de Stripe.")
+                r = await client.get(
+                    "https://api.stripe.com/v1/account",
+                    headers={"Authorization": f"Bearer {secret}"},
+                )
+                if r.status_code != 200:
+                    raise ValueError(f"Stripe rechazó la Secret Key (HTTP {r.status_code}).")
+                acct = r.json().get("email") or r.json().get("id") or "Cuenta Stripe"
+                return {
+                    "ok": True,
+                    "provider": provider,
+                    "environment": env,
+                    "merchant_name": acct,
+                    "webhook_url": webhook_url,
+                    "warnings": [] if has_webhook_secret else ["Configura Signing Secret (whsec_...) en Webhooks"],
+                    "message": f"Conectado correctamente con Stripe ({acct}).",
+                }
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"No se pudo conectar con {provider}: {exc}")
+
+    raise HTTPException(status_code=400, detail=f"Pasarela no soportada: {provider}")
+
+
 @router.put("/gateways/{gateway_id}")
 async def update_gateway(
     gateway_id: uuid.UUID,
@@ -259,26 +372,6 @@ async def delete_gateway(
     await db.delete(gw)
     await db.commit()
     return {"deleted": True}
-
-
-@router.post("/gateways/{gateway_id}/test")
-async def test_gateway(
-    gateway_id: uuid.UUID,
-    current_user: User = Depends(require_access("online_payments")),
-    db: AsyncSession = Depends(get_db),
-):
-    owner_id = await resolve_owner_id_for_user(db, current_user)
-    q = await db.execute(
-        select(PaymentGatewayConfig).where(
-            PaymentGatewayConfig.id == gateway_id,
-            PaymentGatewayConfig.owner_id == owner_id,
-        )
-    )
-    gw = q.scalar_one_or_none()
-    if not gw:
-        raise HTTPException(status_code=404, detail="Pasarela no encontrada")
-    adapter = get_payment_adapter(gw.provider)
-    return await adapter.test_connection(_runtime_gateway_config(gw))
 
 
 # ---------------------------------------------------------------------------

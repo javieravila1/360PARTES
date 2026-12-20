@@ -30,6 +30,8 @@ export default function ElectronicInvoicingPage() {
   const [recentSales, setRecentSales] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [readiness, setReadiness] = useState<any>(null);
+  const [testingConnection, setTestingConnection] = useState(false);
 
   // Credenciales sensibles (solo al escribir)
   const [secretsForm, setSecretsForm] = useState({
@@ -57,16 +59,18 @@ export default function ElectronicInvoicingPage() {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [cRes, rRes, dRes, sRes] = await Promise.all([
+      const [cRes, rRes, dRes, sRes, rdRes] = await Promise.all([
         apiClient.get('/fiscal/config').catch(() => ({ data: null })),
         apiClient.get('/fiscal/resolutions').catch(() => ({ data: [] })),
         apiClient.get('/fiscal/documents').catch(() => ({ data: [] })),
         apiClient.get('/sales/').catch(() => ({ data: [] })),
+        apiClient.get('/fiscal/readiness').catch(() => ({ data: null })),
       ]);
       setConfig(cRes.data);
       setResolutions(rRes.data || []);
       setDocuments(dRes.data || []);
       setRecentSales((sRes.data || []).slice(0, 15));
+      setReadiness(rdRes.data);
     } finally {
       setLoading(false);
     }
@@ -123,6 +127,19 @@ export default function ElectronicInvoicingPage() {
       loadAll();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'Error validando certificado .p12.');
+    }
+  };
+
+  const testFiscalConnection = async () => {
+    setTestingConnection(true);
+    try {
+      const { data } = await apiClient.post('/fiscal/test-connection');
+      toast.success(data.message || 'Conexión fiscal verificada con éxito.');
+      loadAll();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'No se pudo validar la conexión fiscal.');
+    } finally {
+      setTestingConnection(false);
     }
   };
 
@@ -206,14 +223,80 @@ export default function ElectronicInvoicingPage() {
             Emisión UBL 2.1 + CUFE SHA-384 + XAdES-BES (.p12) directa a la DIAN o vía Factus API Colombia (FE, Notas Crédito, Doc. Soporte).
           </p>
         </div>
-        <button
-          type="button"
-          onClick={loadAll}
-          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
-        >
-          <RefreshCw className="w-3.5 h-3.5" /> Actualizar
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={testingConnection}
+            onClick={testFiscalConnection}
+            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            {testingConnection ? 'Probando...' : 'Probar conexión'}
+          </button>
+          <button
+            type="button"
+            onClick={loadAll}
+            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Actualizar
+          </button>
+        </div>
       </div>
+
+      {/* Checklist de Alistamiento para Producción DIAN / Factus */}
+      {readiness && (
+        <div className="floating-container p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <span>Alistamiento de Producción ({readiness.provider_mode} · {readiness.environment})</span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    readiness.ready_for_emission
+                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+                      : 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
+                  }`}
+                >
+                  {readiness.ready_for_emission ? 'Listo para emitir' : `${readiness.score_percent}% completado`}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Verifica cada requisito antes de pasar tu facturación electrónica a producción.
+              </p>
+            </div>
+            <div className="w-36 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all ${
+                  readiness.ready_for_emission ? 'bg-emerald-500' : 'bg-sky-500'
+                }`}
+                style={{ width: `${readiness.score_percent}%` }}
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+            {(readiness.checks || []).map((chk: any) => (
+              <div
+                key={chk.key}
+                className="flex items-start gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] text-[11px]"
+              >
+                {chk.ok ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                ) : (
+                  <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                )}
+                <div className="min-w-0">
+                  <div className="font-semibold text-slate-800 dark:text-slate-200 leading-snug">
+                    {chk.label}
+                  </div>
+                  <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
+                    {chk.detail}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-2">

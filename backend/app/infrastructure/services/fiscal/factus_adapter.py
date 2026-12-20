@@ -223,12 +223,38 @@ class FactusFiscalAdapter(FiscalProviderAdapter):
                 return []
             return r.json().get("data") or []
 
-    async def download_bill_pdf(self, number: str, config: Dict[str, Any]) -> Optional[bytes]:
+    @staticmethod
+    def _download_prefix(doc_type: str) -> str:
+        dt = (doc_type or "INVOICE").upper()
+        if dt == "CREDIT_NOTE":
+            return "credit-notes"
+        if dt == "SUPPORT_DOC":
+            return "support-documents"
+        return "bills"
+
+    async def test_connection(self, config: Dict[str, Any]) -> Dict[str, Any]:
+        """Prueba autenticación OAuth2 y conectividad viva contra Factus Sandbox o Producción."""
+        env = str(config.get("environment") or "SANDBOX").upper()
+        synced = await self.sync_numbering_ranges(config)
+        ranges = synced.get("data") or []
+        return {
+            "ok": True,
+            "provider_mode": "FACTUS",
+            "environment": env,
+            "ranges_count": len(ranges),
+            "message": f"Conexión exitosa con Factus ({env}). Se detectaron {len(ranges)} rangos de numeración activos.",
+            "tokens": synced.get("tokens"),
+        }
+
+    async def download_bill_pdf(
+        self, number: str, config: Dict[str, Any], doc_type: str = "INVOICE"
+    ) -> Optional[bytes]:
         env = str(config.get("environment") or "SANDBOX").upper()
         tok = await self.ensure_token(config)
+        prefix = self._download_prefix(doc_type)
         async with httpx.AsyncClient(timeout=20.0) as client:
             r = await client.get(
-                f"{self.base_url(env)}/v1/bills/download-pdf/{number}",
+                f"{self.base_url(env)}/v1/{prefix}/download-pdf/{number}",
                 headers={"Authorization": f"Bearer {tok['access_token']}", "Accept": "application/json"},
             )
             if r.status_code == 200:
@@ -237,12 +263,15 @@ class FactusFiscalAdapter(FiscalProviderAdapter):
                     return base64.b64decode(b64)
         return None
 
-    async def download_bill_xml(self, number: str, config: Dict[str, Any]) -> Optional[str]:
+    async def download_bill_xml(
+        self, number: str, config: Dict[str, Any], doc_type: str = "INVOICE"
+    ) -> Optional[str]:
         env = str(config.get("environment") or "SANDBOX").upper()
         tok = await self.ensure_token(config)
+        prefix = self._download_prefix(doc_type)
         async with httpx.AsyncClient(timeout=20.0) as client:
             r = await client.get(
-                f"{self.base_url(env)}/v1/bills/download-xml/{number}",
+                f"{self.base_url(env)}/v1/{prefix}/download-xml/{number}",
                 headers={"Authorization": f"Bearer {tok['access_token']}", "Accept": "application/json"},
             )
             if r.status_code == 200:

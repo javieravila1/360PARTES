@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.permissions import is_user_employee
-from app.core.secrets import decrypt_secret, encrypt_bytes, encrypt_secret
+from app.core.secrets import decrypt_bytes, decrypt_secret, encrypt_bytes, encrypt_secret
 from app.infrastructure.database.models.fiscal import (
     ElectronicDocument,
     FiscalConfig,
@@ -149,6 +149,169 @@ class FiscalConfigIn(BaseModel):
     factus_password: Optional[str] = None
     auto_emit_on_sale: bool = False
     is_active: bool = True
+
+
+@router.get("/readiness")
+async def get_fiscal_readiness(
+    business_id: uuid.UUID = Depends(get_current_business_id),
+    _perm: User = Depends(require_access("electronic_invoicing", "settings", "view")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Checklist de alistamiento para emisión real ante DIAN Directo o Factus API."""
+    cfg = (
+        await db.execute(select(FiscalConfig).where(FiscalConfig.business_id == business_id))
+    ).scalar_one_or_none()
+    resolutions = (
+        await db.execute(
+            select(FiscalResolution).where(
+                FiscalResolution.business_id == business_id,
+                FiscalResolution.is_active == True,
+            )
+        )
+    ).scalars().all()
+
+    provider = (cfg.provider_mode if cfg else "NONE").upper()
+    has_identity = bool(cfg and (cfg.nit or "").strip() and (cfg.business_legal_name or "").strip())
+    has_invoice_res = any(r.doc_type == "INVOICE" and r.current_number < r.range_to for r in resolutions)
+    has_cn_res = any(r.doc_type == "CREDIT_NOTE" for r in resolutions)
+
+    checks: List[Dict[str, Any]] = [
+        {
+            "key": "provider",
+            "label": "Proveedor fiscal seleccionado (Factus o DIAN Directo)",
+            "ok": provider in {"FACTUS", "DIAN_DIRECT"},
+            "detail": f"Modo actual: {provider}",
+        },
+        {
+            "key": "identity",
+            "label": "NIT, DV y Razón Social configurados",
+            "ok": has_identity,
+            "detail": f"{cfg.nit}-{cfg.dv} · {cfg.business_legal_name}" if has_identity and cfg else "Completa NIT y razón social",
+        },
+    ]
+
+    if provider == "FACTUS":
+        has_creds = bool(cfg and cfg.factus_client_id_encrypted and cfg.factus_client_secret_encrypted)
+        checks.append({
+            "key": "credentials",
+            "label": "Credenciales OAuth2 de Factus (Client ID, Secret, Usuario y Clave)",
+            "ok": has_creds,
+            "detail": "Cifradas con Fernet" if has_creds else "Ingresa las credenciales de tu cuenta Factus",
+        })
+    elif provider == "DIAN_DIRECT":
+        has_sw = bool(cfg and (cfg.software_id or "").strip() and cfg.software_pin_encrypted)
+        has_p12 = bool(cfg and cfg.certificate_p12_encrypted and cfg.certificate_password_encrypted)
+        checks.append({
+            "key": "dian_software",
+            "label": "Software ID y PIN DIAN configurados",
+            "ok": has_sw,
+            "detail": f"Software ID: {cfg.software_id}" if has_sw and cfg else "Registra Software ID y PIN del portal MUISCA",
+        })
+        checks.append({
+            "key": "certificate",
+            "label": "Certificado digital .p12/.pfx vigente cargado",
+            "ok": has_p12,
+            "detail": cfg.certificate_filename if has_p12 and cfg else "Sube tu certificado de firma digital (.p12)",
+        })
+
+    checks.append({
+        "key": "invoice_resolution",
+        "label": "Resolución / rango activo de Factura Electrónica con consecutivos disponibles",
+        "ok": has_invoice_res,
+        "detail": "Rango activo listo" if has_invoice_res else "Sincroniza rangos de Factus o crea una resolución INVOICE",
+    })
+    checks.append({
+        "key": "credit_note_resolution",
+        "label": "Resolución de Nota Crédito (recomendado para devoluciones/anulaciones)",
+        "ok": has_cn_res,
+        "detail": "Rango NC configurado" if has_cn_res else "Opcional pero recomendado para emitir notas crédito",
+    })
+
+    required_checks = [c for c in checks if c["key"] != "credit_note_resolution"]
+    passed_req = sum(1 for c in required_checks if c["ok"])
+    score = int(round((sum(1 for c in checks if c["ok"]) / max(1, len(checks))) * 100))
+
+    return {
+        "provider_mode": provider,
+        "environment": (cfg.environment if cfg else "SANDBOX").upper(),
+        "is_active": bool(cfg and cfg.is_active),
+        "ready_for_emission": passed_req == len(required_checks),
+        "score_percent": score,
+        "checks": checks,
+    }
+
+
+@router.post("/test-connection")
+async def test_fiscal_connection(
+    business_id: uuid.UUID = Depends(get_current_business_id),
+    current_user: User = Depends(require_access("electronic_invoicing")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Prueba en vivo la conexión con Factus API o valida el certificado .p12 en DIAN Directo."""
+    if is_user_employee(current_user):
+        raise HTTPException(status_code=403, detail="Solo el dueño puede probar la conexión fiscal.")
+
+    cfg = (
+        await db.execute(select(FiscalConfig).where(FiscalConfig.business_id == business_id))
+    ).scalar_one_or_none()
+    if not cfg or cfg.provider_mode == "NONE":
+        raise HTTPException(status_code=400, detail="Selecciona y guarda primero Factus API o DIAN Directo.")
+
+    mode = (cfg.provider_mode or "NONE").upper()
+    if mode == "FACTUS":
+        adapter = FactusFiscalAdapter()
+        try:
+            res = await adapter.test_connection(_runtime_fiscal_config(cfg))
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        tok = res.get("tokens") or {}
+        if tok.get("access_token"):
+            cfg.factus_access_token_encrypted = encrypt_secret(tok["access_token"])
+            if tok.get("refresh_token"):
+                cfg.factus_refresh_token_encrypted = encrypt_secret(tok["refresh_token"])
+            cfg.factus_token_expires_at = tok.get("expires_at")
+            await db.commit()
+        return {
+            "ok": True,
+            "provider_mode": "FACTUS",
+            "environment": res["environment"],
+            "ranges_count": res["ranges_count"],
+            "message": res["message"],
+        }
+
+    if mode == "DIAN_DIRECT":
+        if not cfg.certificate_p12_encrypted or not cfg.certificate_password_encrypted:
+            raise HTTPException(status_code=400, detail="Falta cargar el certificado digital .p12/.pfx.")
+        from cryptography.hazmat.primitives.serialization import pkcs12
+
+        try:
+            raw_p12 = decrypt_bytes(cfg.certificate_p12_encrypted)
+            pwd = decrypt_secret(cfg.certificate_password_encrypted)
+            key, cert, _ = pkcs12.load_key_and_certificates(raw_p12, pwd.encode("utf-8"))
+            if key is None or cert is None:
+                raise ValueError("El archivo .p12 no contiene llave privada válida.")
+            valid_until = getattr(cert, "not_valid_after_utc", None)
+            now_utc = datetime.now(timezone.utc)
+            if valid_until and valid_until < now_utc:
+                raise ValueError(f"El certificado digital venció el {valid_until.date().isoformat()}.")
+            days_left = (valid_until - now_utc).days if valid_until else None
+            return {
+                "ok": True,
+                "provider_mode": "DIAN_DIRECT",
+                "environment": (cfg.environment or "SANDBOX").upper(),
+                "certificate_subject": cert.subject.rfc4514_string(),
+                "valid_until": valid_until.isoformat() if valid_until else None,
+                "days_left": days_left,
+                "message": (
+                    f"Certificado .p12 válido ({days_left} días restantes) y listo para firma UBL 2.1."
+                    if days_left is not None
+                    else "Certificado .p12 válido y listo para firma UBL 2.1."
+                ),
+            }
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"Validación DIAN fallida: {exc}")
+
+    raise HTTPException(status_code=400, detail=f"Modo fiscal no soportado: {mode}")
 
 
 @router.get("/config")
@@ -555,7 +718,9 @@ async def download_electronic_document_xml(
             await db.execute(select(FiscalConfig).where(FiscalConfig.business_id == business_id))
         ).scalar_one_or_none()
         if cfg:
-            xml_str = await FactusFiscalAdapter().download_bill_xml(edoc.full_number, _runtime_fiscal_config(cfg))
+            xml_str = await FactusFiscalAdapter().download_bill_xml(
+                edoc.full_number, _runtime_fiscal_config(cfg), doc_type=edoc.doc_type
+            )
             if xml_str:
                 edoc.xml_content = xml_str
                 await db.commit()
@@ -592,7 +757,9 @@ async def download_electronic_document_pdf(
             await db.execute(select(FiscalConfig).where(FiscalConfig.business_id == business_id))
         ).scalar_one_or_none()
         if cfg:
-            pdf_bytes = await FactusFiscalAdapter().download_bill_pdf(edoc.full_number, _runtime_fiscal_config(cfg))
+            pdf_bytes = await FactusFiscalAdapter().download_bill_pdf(
+                edoc.full_number, _runtime_fiscal_config(cfg), doc_type=edoc.doc_type
+            )
             if pdf_bytes:
                 return Response(
                     content=pdf_bytes,

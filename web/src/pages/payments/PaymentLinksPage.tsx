@@ -195,10 +195,16 @@ export default function PaymentLinksPage() {
   const handleTestGateway = async (id: string) => {
     try {
       const { data } = await apiClient.post(`/payments/gateways/${id}/test`);
-      if (data.ok) toast.success(data.message);
-      else toast.warning(data.message);
-    } catch {
-      toast.error('Error probando conexión.');
+      if (data.ok) {
+        toast.success(data.message);
+        if (Array.isArray(data.warnings) && data.warnings.length > 0) {
+          toast.warning(`Pendiente para producción: ${data.warnings.join(' · ')}`);
+        }
+      } else {
+        toast.warning(data.message);
+      }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Error probando conexión con la pasarela.');
     }
   };
 
@@ -549,10 +555,23 @@ export default function PaymentLinksPage() {
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-500 mt-1 font-mono break-all">
-                        Webhook: {window.location.origin}
-                        {g.webhook_url}
-                      </p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <p className="text-[11px] text-slate-500 font-mono break-all">
+                          Webhook: {window.location.origin}
+                          {g.webhook_url}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const fullWebhook = `${window.location.origin}${g.webhook_url}`;
+                            navigator.clipboard?.writeText(fullWebhook);
+                            toast.success('URL de Webhook copiada');
+                          }}
+                          className="text-[10.5px] font-semibold text-sky-600 dark:text-sky-400 hover:underline shrink-0 cursor-pointer"
+                        >
+                          Copiar
+                        </button>
+                      </div>
                     </div>
                     <div className="flex items-center gap-1">
                       <button
