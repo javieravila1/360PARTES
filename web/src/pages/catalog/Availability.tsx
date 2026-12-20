@@ -136,7 +136,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
       return;
     }
     if (currentBusiness) {
-      navigate('/');
+      navigate('/dashboard');
       return;
     }
     navigate(user?.is_superadmin ? '/superadmin' : '/businesses');

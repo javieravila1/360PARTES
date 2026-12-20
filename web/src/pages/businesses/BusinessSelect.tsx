@@ -156,7 +156,7 @@ export default function BusinessSelect() {
 
   const handleSelect = (business: Business) => {
     setCurrentBusiness(business);
-    navigate('/');
+    navigate('/dashboard');
   };
 
   if (loading) {
@@ -173,13 +173,11 @@ export default function BusinessSelect() {
         {/* Encabezado arquitectónico */}
         <div className="floating-container p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div
-              className="w-12 h-12 rounded-xl bg-white border border-slate-200/80 dark:border-white/15 flex items-center justify-center shrink-0 overflow-hidden shadow-sm p-1"
-            >
+            <div className="w-14 h-14 flex items-center justify-center shrink-0">
               <img
                 src={branding?.logo_url || '/logo.png'}
                 alt={branding?.brand_name || '360PARTES'}
-                className="w-full h-full object-contain"
+                className="w-full h-full object-contain drop-shadow-[0_4px_14px_rgba(34,211,238,0.4)]"
               />
             </div>
             <div className="min-w-0">

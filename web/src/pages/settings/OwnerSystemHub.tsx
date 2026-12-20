@@ -131,7 +131,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
       return;
     }
     if (currentBusiness) {
-      navigate('/');
+      navigate('/dashboard');
       return;
     }
     navigate(authUser?.is_superadmin ? '/superadmin' : '/businesses');
