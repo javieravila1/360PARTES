@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../providers/sales_provider.dart';
+import '../widgets/liquid_glass.dart';
 
 class SalesHistoryScreen extends ConsumerStatefulWidget {
   const SalesHistoryScreen({super.key});
@@ -234,15 +235,26 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                     separatorBuilder: (c, i) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final sale = sales[index];
+                      final isOfflinePending = sale['_isOfflinePending'] == true;
                       final dateStr = _formatDate(sale['sale_date'] ?? sale['created_at']);
-                      final total = sale['total'] ?? 0.0;
+                      final total = (sale['total'] is num)
+                          ? (sale['total'] as num).toDouble()
+                          : double.tryParse(sale['total']?.toString() ?? '0') ?? 0.0;
                       final items = sale['details'] as List<dynamic>? ?? [];
+                      final invNum = sale['invoice_number']?.toString();
+                      final badgeColor = isOfflinePending
+                          ? const Color(0xFFD97706)
+                          : const Color(0xFF059669);
 
                       return Container(
                         decoration: BoxDecoration(
                           color: isDark ? const Color(0xFF1E293B) : Colors.white,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: border),
+                          border: Border.all(
+                            color: isOfflinePending
+                                ? const Color(0xFFD97706).withValues(alpha: 0.5)
+                                : border,
+                          ),
                         ),
                         child: Theme(
                           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -252,39 +264,81 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                             leading: Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF059669).withValues(alpha: 0.1),
+                                color: badgeColor.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: const Icon(
-                                PhosphorIconsRegular.receipt,
-                                color: Color(0xFF059669),
+                              child: Icon(
+                                isOfflinePending
+                                    ? PhosphorIconsFill.cloudArrowUp
+                                    : PhosphorIconsRegular.receipt,
+                                color: badgeColor,
                                 size: 20,
                               ),
                             ),
-                            title: Text(
-                              '\$${total.toStringAsFixed(2)}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 16,
-                              ),
+                            title: Row(
+                              children: [
+                                Text(
+                                  '\$${total.toStringAsFixed(0)}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                if (isOfflinePending) ...[
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFD97706).withValues(alpha: 0.16),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      'OFFLINE · ${invNum ?? ''}',
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFFD97706),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                             subtitle: Text(
-                              dateStr,
+                              '${invNum != null && !isOfflinePending ? '$invNum · ' : ''}$dateStr · ${sale['payment_method'] ?? 'EFECTIVO'}',
                               style: TextStyle(color: muted, fontSize: 12),
                             ),
-                            children: items.map((item) {
-                              final pName = item['product_name'] ?? 'Producto';
-                              final qty = item['quantity'] ?? 1;
-                              final price = item['unit_price'] ?? 0.0;
-                              return ListTile(
-                                dense: true,
-                                title: Text('$qty x $pName'),
-                                trailing: Text(
-                                  '\$${(qty * price).toStringAsFixed(2)}',
-                                  style: const TextStyle(fontWeight: FontWeight.w600),
+                            children: [
+                              ...items.map((item) {
+                                final pName = item['product_name'] ?? 'Producto';
+                                final qty = (item['quantity'] is num)
+                                    ? (item['quantity'] as num).toDouble()
+                                    : double.tryParse(item['quantity']?.toString() ?? '1') ?? 1.0;
+                                final price = (item['unit_price'] is num)
+                                    ? (item['unit_price'] as num).toDouble()
+                                    : double.tryParse(item['unit_price']?.toString() ?? '0') ?? 0.0;
+                                return ListTile(
+                                  dense: true,
+                                  title: Text('${qty.toStringAsFixed(0)} x $pName'),
+                                  trailing: Text(
+                                    '\$${(qty * price).toStringAsFixed(0)}',
+                                    style: const TextStyle(fontWeight: FontWeight.w600),
+                                  ),
+                                );
+                              }),
+                              if (isOfflinePending)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    child: OutlinedButton.icon(
+                                      onPressed: () => showOfflineSyncQueueSheet(context),
+                                      icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 15),
+                                      label: const Text('Gestionar sincronización'),
+                                    ),
+                                  ),
                                 ),
-                              );
-                            }).toList(),
+                            ],
                           ),
                         ),
                       );

@@ -5,6 +5,8 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../providers/expenses_provider.dart';
 import '../providers/suppliers_provider.dart';
 import '../providers/businesses_provider.dart';
+import '../providers/offline_provider.dart';
+import '../services/offline_engine.dart';
 import '../api/api_client.dart';
 import '../widgets/form_widgets.dart';
 
@@ -89,20 +91,45 @@ class _GeneralExpensesViewState extends ConsumerState<_GeneralExpensesView> {
     }
 
     setState(() => _isSaving = true);
+    final payload = {
+      "category": _category,
+      "description": _descController.text.trim(),
+      "amount": amount,
+      "expense_date": _date.toUtc().toIso8601String().split('T')[0],
+      "payment_method": "TRANSFER"
+    };
+    final currentBiz = ref.read(currentBusinessProvider);
+    final bizId = currentBiz?['id']?.toString() ?? ApiClient.memoryBusinessId ?? '';
+    final bizName = currentBiz?['name']?.toString() ?? 'Mi Negocio';
+
     try {
-      await apiClient.post('/cash/expenses', data: {
-        "category": _category,
-        "description": _descController.text.trim(),
-        "amount": amount,
-        "expense_date": _date.toUtc().toIso8601String().split('T')[0],
-        "payment_method": "TRANSFER"
-      });
+      await apiClient.post('/cash/expenses', data: payload);
       ref.invalidate(expensesProvider);
       _amountController.clear();
       _descController.clear();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gasto registrado')));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      if (OfflineStore.isNetworkError(e)) {
+        final op = await ref.read(offlineSyncProvider.notifier).enqueueExpense(
+              businessId: bizId,
+              businessName: bizName,
+              payload: payload,
+              total: amount,
+              summary: '${_descController.text.trim()} ($_category)',
+            );
+        _amountController.clear();
+        _descController.clear();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Gasto ${op.localCode} guardado offline. Se sincronizará al volver internet.'),
+              backgroundColor: const Color(0xFFD97706),
+            ),
+          );
+        }
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

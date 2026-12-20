@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../providers/auth_provider.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/dashboard_provider.dart';
@@ -11,7 +14,10 @@ import '../providers/categories_provider.dart';
 import '../providers/brands_provider.dart';
 import '../providers/sales_provider.dart';
 import '../providers/businesses_provider.dart';
+import '../providers/offline_provider.dart';
+import '../services/offline_engine.dart';
 import '../api/api_client.dart';
+import '../widgets/branded_qr_widget.dart';
 import '../widgets/form_widgets.dart';
 
 class PosScreen extends ConsumerStatefulWidget {
@@ -32,6 +38,76 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _openBarcodeScanner(BuildContext context, List<dynamic> products) {
+    bool handled = false;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SizedBox(
+        height: MediaQuery.of(ctx).size.height * 0.58,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Escanear código de barras / QR',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                  IconButton(
+                    icon: const Icon(PhosphorIconsRegular.x),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: MobileScanner(
+                  onDetect: (capture) {
+                    if (handled) return;
+                    final code = capture.barcodes.firstOrNull?.rawValue?.trim();
+                    if (code == null || code.isEmpty) return;
+                    handled = true;
+                    Navigator.pop(ctx);
+                    final lower = code.toLowerCase();
+                    Map<String, dynamic>? match;
+                    for (final item in products) {
+                      if (item is! Map) continue;
+                      final sku = (item['sku'] ?? '').toString().toLowerCase();
+                      final barcode = (item['barcode'] ?? '').toString().toLowerCase();
+                      final oem = (item['oem_code'] ?? '').toString().toLowerCase();
+                      if (sku == lower || barcode == lower || oem == lower) {
+                        match = Map<String, dynamic>.from(item);
+                        break;
+                      }
+                    }
+                    if (match != null) {
+                      _handleAddToCart(context, ref, match);
+                    } else {
+                      _searchController.text = code;
+                      setState(() => _searchQuery = lower);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Buscando código: $code')),
+                      );
+                    }
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    );
   }
 
   void _showCartBottomSheet(BuildContext context, WidgetRef ref) {
@@ -187,15 +263,27 @@ class _PosScreenState extends ConsumerState<PosScreen> {
               decoration: InputDecoration(
                 hintText: 'Buscar repuesto...',
                 prefixIcon: const Icon(PhosphorIconsRegular.magnifyingGlass),
-                suffixIcon: _searchQuery.isEmpty
-                    ? null
-                    : IconButton(
+                suffixIcon: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_searchQuery.isNotEmpty)
+                      IconButton(
                         icon: const Icon(PhosphorIconsRegular.x, size: 18),
                         onPressed: () {
                           _searchController.clear();
                           setState(() => _searchQuery = '');
                         },
                       ),
+                    IconButton(
+                      icon: const Icon(PhosphorIconsRegular.barcode, size: 20),
+                      tooltip: 'Escanear código de barras',
+                      onPressed: () => _openBarcodeScanner(
+                        context,
+                        inventoryAsync.valueOrNull ?? [],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -393,7 +481,12 @@ class _CartBottomSheet extends ConsumerStatefulWidget {
 
 class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleTickerProviderStateMixin {
   bool _isProcessing = false;
+  bool _creatingLink = false;
   bool _success = false;
+  bool _savedOffline = false;
+  String? _completedCode;
+  String _paymentMethod = 'EFECTIVO';
+  final TextEditingController _discountCtrl = TextEditingController();
   String? _selectedCustomerId;
   String? _selectedCustomerName;
   DateTime _saleDate = DateTime.now();
@@ -411,61 +504,213 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
   @override
   void dispose() {
     _animController.dispose();
+    _discountCtrl.dispose();
     super.dispose();
+  }
+
+  double _discountValue(double subtotal) {
+    final raw = double.tryParse(_discountCtrl.text.replaceAll(',', '.')) ?? 0.0;
+    if (raw < 0) return 0.0;
+    return raw > subtotal ? subtotal : raw;
   }
 
   Future<void> _processSale() async {
     final cartItems = ref.read(cartProvider);
-    final total = ref.read(cartProvider.notifier).total;
-    
+    final subtotal = ref.read(cartProvider.notifier).total;
+    final discount = _discountValue(subtotal);
+    final total = (subtotal - discount).clamp(0.0, double.infinity);
+    final currentBiz = ref.read(currentBusinessProvider);
+    final bizId = currentBiz?['id']?.toString() ?? ApiClient.memoryBusinessId ?? '';
+    final bizName = currentBiz?['name']?.toString() ?? 'Mi Negocio';
+    final offlineState = ref.read(offlineSyncProvider);
+
     setState(() => _isProcessing = true);
 
-    try {
-      final details = cartItems.map((item) {
-        return {
-          "product_id": item.product['id'],
-          "batch_id": item.batch?['id'],
-          "quantity": item.quantity,
-          "unit_price": item.unitPrice,
-          "discount": 0
-        };
-      }).toList();
-
-      final payload = {
-        "customer_id": _selectedCustomerId,
-        "subtotal": total,
-        "discount": 0,
-        "tax": 0,
-        "total": total,
-        "payment_method": "EFECTIVO",
-        "payment_status": "PAGADO",
-        "notes": "Venta desde App Móvil",
-        "sale_date": _saleDate.toUtc().toIso8601String(),
-        "details": details
+    final details = cartItems.map((item) {
+      return {
+        "product_id": item.product['id'],
+        "product_name": item.product['name'],
+        "batch_id": item.batch?['id'],
+        "quantity": item.quantity,
+        "unit_price": item.unitPrice,
+        "discount": 0
       };
+    }).toList();
 
-      await apiClient.post('/sales/', data: payload);
-      
+    final payload = {
+      "customer_id": _selectedCustomerId,
+      "subtotal": subtotal,
+      "discount": discount,
+      "tax": 0,
+      "total": total,
+      "payment_method": _paymentMethod,
+      "payment_status": _paymentMethod == 'CREDITO' ? "PENDIENTE" : "PAGADO",
+      "notes": "Venta desde App Móvil",
+      "sale_date": _saleDate.toUtc().toIso8601String(),
+      "details": details
+    };
+
+    final summaryText =
+        '${cartItems.length} producto${cartItems.length == 1 ? '' : 's'} · $_paymentMethod';
+
+    // Si estamos explícitamente sin señal, encolar de inmediato sin esperar timeout
+    if (!offlineState.isOnline) {
+      final op = await ref.read(offlineSyncProvider.notifier).enqueueSale(
+            businessId: bizId,
+            businessName: bizName,
+            payload: payload,
+            total: total,
+            summary: summaryText,
+          );
+      ref.read(cartProvider.notifier).clear();
+      if (mounted) {
+        setState(() {
+          _isProcessing = false;
+          _success = true;
+          _savedOffline = true;
+          _completedCode = op.localCode;
+        });
+        _animController.forward();
+      }
+      return;
+    }
+
+    try {
+      final resp = await apiClient.post('/sales/', data: payload);
+      final invNum = resp.data is Map ? resp.data['invoice_number']?.toString() : null;
+
       ref.read(cartProvider.notifier).clear();
       ref.invalidate(dashboardProvider);
       ref.invalidate(inventoryProvider);
       ref.invalidate(salesProvider);
 
-      setState(() {
-        _isProcessing = false;
-        _success = true;
-      });
-      _animController.forward();
-      
-      await Future.delayed(const Duration(seconds: 2));
-      
-      if (mounted) Navigator.pop(context);
-
-    } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+        setState(() {
+          _isProcessing = false;
+          _success = true;
+          _savedOffline = false;
+          _completedCode = invNum ?? 'VENTA-OK';
+        });
+        _animController.forward();
+      }
+    } catch (e) {
+      if (OfflineStore.isNetworkError(e)) {
+        // Fallback automático a cola Offline-First sin perder la venta
+        final op = await ref.read(offlineSyncProvider.notifier).enqueueSale(
+              businessId: bizId,
+              businessName: bizName,
+              payload: payload,
+              total: total,
+              summary: summaryText,
+            );
+        ref.read(cartProvider.notifier).clear();
+        if (mounted) {
+          setState(() {
+            _isProcessing = false;
+            _success = true;
+            _savedOffline = true;
+            _completedCode = op.localCode;
+          });
+          _animController.forward();
+        }
+        return;
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al procesar venta: $e'), backgroundColor: Colors.red),
+        );
       }
       setState(() => _isProcessing = false);
+    }
+  }
+
+  Future<void> _generatePaymentLinkFromCart() async {
+    final cartItems = ref.read(cartProvider);
+    if (cartItems.isEmpty) return;
+    final subtotal = ref.read(cartProvider.notifier).total;
+    final discount = _discountValue(subtotal);
+    final currentBiz = ref.read(currentBusinessProvider);
+    setState(() => _creatingLink = true);
+    try {
+      final res = await apiClient.post('/payments/links', data: {
+        'link_type': 'SALE_CART',
+        'title': 'Pedido ${currentBiz?['name'] ?? ''} (${cartItems.length} ítem${cartItems.length == 1 ? '' : 's'})',
+        'customer_id': _selectedCustomerId,
+        'discount': discount,
+        'items': cartItems
+            .map((it) => {
+                  'product_id': it.product['id'],
+                  'name': it.product['name'],
+                  'quantity': it.quantity,
+                  'unit_price': it.unitPrice,
+                })
+            .toList(),
+      });
+      final code = res.data?['code']?.toString() ?? '';
+      final url = '${ApiClient.baseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '')}/pay/$code';
+      ref.read(cartProvider.notifier).clear();
+      if (!mounted) return;
+      final auth = ref.read(authProvider);
+      final primary = Theme.of(context).colorScheme.primary;
+      Navigator.pop(context);
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        builder: (ctx) => Padding(
+          padding: const EdgeInsets.fromLTRB(24, 18, 24, 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Link de Pago Generado',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Escanea el QR para cobrar · $code',
+                style: const TextStyle(fontSize: 12.5, color: Colors.grey),
+              ),
+              const SizedBox(height: 16),
+              BrandedQrWidget(
+                data: url,
+                size: 210,
+                primaryColor: primary,
+                logoUrl: currentBiz?['logo']?.toString() ?? auth.branding['logo_url']?.toString(),
+                brandName: currentBiz?['name']?.toString() ?? auth.branding['brand_name']?.toString() ?? '360PARTES',
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(ctx);
+                    await Clipboard.setData(ClipboardData(text: url));
+                    if (ctx.mounted) {
+                      Navigator.pop(ctx);
+                      messenger.showSnackBar(
+                        const SnackBar(content: Text('Enlace de pago copiado')),
+                      );
+                    }
+                  },
+                  icon: const Icon(PhosphorIconsRegular.copy, size: 17),
+                  label: const Text('Copiar enlace y compartir'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No se pudo generar link online: $e'), backgroundColor: Colors.red),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _creatingLink = false);
     }
   }
 
@@ -505,29 +750,76 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
   Widget build(BuildContext context) {
     final cartItems = ref.watch(cartProvider);
     final cartNotifier = ref.read(cartProvider.notifier);
-    final total = cartNotifier.total;
+    final subtotal = cartNotifier.total;
+    final discount = _discountValue(subtotal);
+    final total = (subtotal - discount).clamp(0.0, double.infinity);
     final customersAsync = ref.watch(customersProvider);
+    final authState = ref.watch(authProvider);
+    final offlineState = ref.watch(offlineSyncProvider);
+    final currentBiz = ref.watch(currentBusinessProvider);
 
     return DraggableScrollableSheet(
-      initialChildSize: _success ? 0.4 : 0.8,
-      minChildSize: 0.4,
-      maxChildSize: 0.95,
+      initialChildSize: _success ? 0.62 : 0.86,
+      minChildSize: 0.45,
+      maxChildSize: 0.96,
       expand: false,
       builder: (context, scrollController) {
         if (_success) {
-          return Container(
-            height: 300,
-            alignment: Alignment.center,
-            child: ScaleTransition(
-              scale: _scaleAnimation,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: const [
-                  Icon(PhosphorIconsFill.checkCircle, color: Colors.green, size: 100),
-                  SizedBox(height: 16),
-                  Text('¡Venta Exitosa!', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.green)),
-                ],
-              ),
+          final accentColor = _savedOffline ? const Color(0xFFD97706) : const Color(0xFF059669);
+          final verifyUrl =
+              'https://360partes.cloud/sales?doc=${Uri.encodeComponent(_completedCode ?? '')}';
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ScaleTransition(
+                  scale: _scaleAnimation,
+                  child: Icon(
+                    _savedOffline
+                        ? PhosphorIconsFill.cloudArrowUp
+                        : PhosphorIconsFill.checkCircle,
+                    color: accentColor,
+                    size: 72,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  _savedOffline ? 'Venta Guardada Offline' : '¡Venta Exitosa!',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: accentColor,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _savedOffline
+                      ? 'Comprobante ${_completedCode ?? ''} seguro en el dispositivo.\nSe sincronizará automáticamente al volver internet.'
+                      : 'Comprobante ${_completedCode ?? ''} registrado en la nube.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 13, color: Colors.grey),
+                ),
+                const SizedBox(height: 18),
+                BrandedQrWidget(
+                  data: verifyUrl,
+                  size: 165,
+                  primaryColor: Theme.of(context).colorScheme.primary,
+                  logoUrl: currentBiz?['logo']?.toString() ??
+                      authState.branding['logo_url']?.toString(),
+                  brandName: currentBiz?['name']?.toString() ??
+                      authState.branding['brand_name']?.toString() ??
+                      '360PARTES',
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Continuar vendiendo'),
+                  ),
+                ),
+              ],
             ),
           );
         }
@@ -655,27 +947,114 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
                   ),
                 ),
               const Divider(),
+              // Selector de método de pago y descuento
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: const [
+                  ('EFECTIVO', 'Efectivo'),
+                  ('TRANSFERENCIA', 'Transferencia'),
+                  ('NEQUI', 'Nequi / QR'),
+                  ('TARJETA', 'Tarjeta'),
+                  ('CREDITO', 'Crédito'),
+                ].map((pair) {
+                  return ChoiceChip(
+                    label: Text(pair.$2, style: const TextStyle(fontSize: 11.5)),
+                    selected: _paymentMethod == pair.$1,
+                    onSelected: (_) => setState(() => _paymentMethod = pair.$1),
+                    visualDensity: VisualDensity.compact,
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 10),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Total a cobrar:', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  Text('\$${total.toStringAsFixed(0)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.blue)),
+                  Expanded(
+                    child: TextField(
+                      controller: _discountCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(
+                        labelText: 'Descuento (\$)',
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text('Total a cobrar', style: TextStyle(fontSize: 11.5, color: Colors.grey)),
+                      Text(
+                        '\$${total.toStringAsFixed(0)}',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: cartItems.isEmpty || _isProcessing ? null : _processSale,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  if (authState.hasModule('online_payments') && offlineState.isOnline) ...[
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: cartItems.isEmpty || _isProcessing || _creatingLink
+                            ? null
+                            : _generatePaymentLinkFromCart,
+                        icon: _creatingLink
+                            ? const SizedBox(
+                                width: 15,
+                                height: 15,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(PhosphorIconsRegular.qrCode, size: 18),
+                        label: const Text('Link QR'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton.icon(
+                      onPressed: cartItems.isEmpty || _isProcessing ? null : _processSale,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor:
+                            offlineState.isOnline ? const Color(0xFF059669) : const Color(0xFFD97706),
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      icon: _isProcessing
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                            )
+                          : Icon(
+                              offlineState.isOnline
+                                  ? PhosphorIconsFill.checkCircle
+                                  : PhosphorIconsFill.cloudArrowUp,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                      label: Text(
+                        offlineState.isOnline ? 'Cobrar ahora' : 'Guardar Offline',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
                   ),
-                  child: _isProcessing
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text('Cobrar', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                ),
+                ],
               ),
             ],
           ),

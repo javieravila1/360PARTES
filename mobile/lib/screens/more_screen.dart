@@ -4,7 +4,9 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/auth_provider.dart';
 import '../providers/businesses_provider.dart';
+import '../providers/offline_provider.dart';
 import '../api/api_client.dart';
+import 'accounting_bridge_screen.dart';
 import 'entity_list_screen.dart';
 import 'sales_history_screen.dart';
 import 'returns_screen.dart';
@@ -15,6 +17,7 @@ import 'payment_links_screen.dart';
 import 'electronic_invoicing_screen.dart';
 import 'geo_map_screen.dart';
 import '../widgets/form_widgets.dart';
+import '../widgets/liquid_glass.dart';
 
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
@@ -25,6 +28,7 @@ class MoreScreen extends ConsumerWidget {
     final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     final business = ref.watch(currentBusinessProvider);
     final authState = ref.watch(authProvider);
+    final offlineState = ref.watch(offlineSyncProvider);
     final businessName = business?['name'] ?? 'Mi Negocio';
     final roleLabel = authState.isSuperAdmin
         ? 'SuperAdmin Global'
@@ -120,22 +124,36 @@ class MoreScreen extends ConsumerWidget {
             ]),
             const SizedBox(height: 24),
           ],
-          if (authState.hasModule('online_payments') || authState.hasModule('electronic_invoicing') || authState.hasModule('geo_maps')) ...[
-            _sectionLabel('PAGOS, DIAN Y MAPAS', muted),
+          if (authState.hasModule('online_payments') || authState.hasModule('electronic_invoicing') || authState.hasModule('accounting_bridge') || authState.hasModule('geo_maps')) ...[
+            _sectionLabel('PAGOS, DIAN Y CONTABILIDAD', muted),
             _buildCardGroup(isDark: isDark, children: [
               if (authState.hasModule('online_payments'))
-                _item(context, isDark, icon: PhosphorIconsRegular.creditCard, title: 'Pagos Online y Links QR', subtitle: 'Wompi, Mercado Pago, Stripe y QR Bre-B', onTap: () => open(const PaymentLinksScreen())),
+                _item(context, isDark, icon: PhosphorIconsRegular.creditCard, title: 'Pagos Online y Links QR', subtitle: 'Wompi, Mercado Pago, Stripe y QR con tu logo', onTap: () => open(const PaymentLinksScreen())),
               if (authState.hasModule('online_payments') && authState.hasModule('electronic_invoicing')) _divider(isDark),
               if (authState.hasModule('electronic_invoicing'))
-                _item(context, isDark, icon: PhosphorIconsRegular.fileText, title: 'Facturación DIAN / Factus', subtitle: 'Documentos electrónicos, CUFE y reintentos', onTap: () => open(const ElectronicInvoicingScreen())),
-              if ((authState.hasModule('online_payments') || authState.hasModule('electronic_invoicing')) && authState.hasModule('geo_maps')) _divider(isDark),
+                _item(context, isDark, icon: PhosphorIconsRegular.fileText, title: 'Facturación DIAN / Factus', subtitle: 'Emisión electrónica, Notas Crédito y CUFE', onTap: () => open(const ElectronicInvoicingScreen())),
+              if ((authState.hasModule('online_payments') || authState.hasModule('electronic_invoicing')) && authState.hasModule('accounting_bridge')) _divider(isDark),
+              if (authState.hasModule('accounting_bridge'))
+                _item(context, isDark, icon: PhosphorIconsRegular.bookOpen, title: 'Puente Contable', subtitle: 'IVA, utilidad y exportación Siigo / Alegra / World Office', onTap: () => open(const AccountingBridgeScreen())),
+              if ((authState.hasModule('online_payments') || authState.hasModule('electronic_invoicing') || authState.hasModule('accounting_bridge')) && authState.hasModule('geo_maps')) _divider(isDark),
               if (authState.hasModule('geo_maps'))
                 _item(context, isDark, icon: PhosphorIconsRegular.mapPin, title: 'Sedes y Stock Cercano', subtitle: 'Georreferenciación y búsqueda por km', onTap: () => open(const GeoMapScreen())),
             ]),
             const SizedBox(height: 24),
           ],
-          _sectionLabel('EQUIPO Y SEGURIDAD', muted),
+          _sectionLabel('EQUIPO, OFFLINE Y SEGURIDAD', muted),
           _buildCardGroup(isDark: isDark, children: [
+            _item(
+              context,
+              isDark,
+              icon: offlineState.isOnline ? PhosphorIconsRegular.cloudCheck : PhosphorIconsRegular.wifiSlash,
+              title: 'Centro Offline y Sincronización',
+              subtitle: offlineState.totalQueued > 0
+                  ? '${offlineState.totalQueued} operación(es) pendientes en el dispositivo'
+                  : (offlineState.isOnline ? 'En línea · Todo sincronizado' : 'Sin conexión · Modo local activo'),
+              onTap: () => showOfflineSyncQueueSheet(context),
+            ),
+            _divider(isDark),
             _item(context, isDark, icon: PhosphorIconsRegular.slidersHorizontal, title: 'Mi Plan, Permisos y Apariencia', subtitle: 'Consulta módulos, permisos y personaliza colores/letra', onTap: () => context.push('/my-system')),
             _divider(isDark),
             if (!authState.isEmployee && authState.hasModule('staff') && authState.hasPermission('staff', 'view')) ...[
@@ -203,16 +221,30 @@ class MoreScreen extends ConsumerWidget {
   Widget _divider(bool isDark) => Divider(height: 1, indent: 70, color: isDark ? const Color(0xFF273244) : const Color(0xFFF1F5F9));
 
   void _showLogoutDialog(BuildContext context, WidgetRef ref) {
+    final pendingCount = ref.read(offlineSyncProvider).totalQueued;
     showFormSheet(
       context: context,
       title: 'Cerrar sesión',
-      subtitle: '¿Estás seguro de que deseas cerrar sesión?',
+      subtitle: pendingCount > 0
+          ? 'Tienes $pendingCount operación(es) offline pendientes. Recomendamos sincronizarlas antes de salir (se conservarán guardadas en el dispositivo).'
+          : '¿Estás seguro de que deseas cerrar sesión?',
       builder: (c, setState) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (pendingCount > 0) ...[
+              AppButton(
+                label: 'Ver cola offline ($pendingCount)',
+                onPressed: () {
+                  Navigator.pop(c);
+                  showOfflineSyncQueueSheet(context);
+                },
+                icon: PhosphorIconsRegular.cloudArrowUp,
+              ),
+              const SizedBox(height: 10),
+            ],
             AppButton(
-              label: 'Cerrar sesión',
+              label: 'Cerrar sesión de todas formas',
               onPressed: () {
                 Navigator.pop(c);
                 ref.read(authProvider.notifier).logout();

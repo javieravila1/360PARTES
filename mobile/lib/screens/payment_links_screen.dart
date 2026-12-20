@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../api/api_client.dart';
 import '../providers/auth_provider.dart';
+import '../providers/businesses_provider.dart';
+import '../widgets/branded_qr_widget.dart';
 
 class PaymentLinksScreen extends ConsumerStatefulWidget {
   const PaymentLinksScreen({super.key});
@@ -218,6 +220,88 @@ class _PaymentLinksScreenState extends ConsumerState<PaymentLinksScreen> {
     );
   }
 
+  void _showQrModal(Map<String, dynamic> lk) {
+    final code = lk['code']?.toString() ?? '';
+    final url = _publicUrlFor(code);
+    final total = (lk['total'] as num?)?.toDouble() ?? 0;
+    final auth = ref.read(authProvider);
+    final biz = ref.read(currentBusinessProvider);
+    final branding = auth.branding;
+    final primaryHex = branding['primary_color']?.toString();
+    Color primaryColor = Theme.of(context).colorScheme.primary;
+    if (primaryHex != null && primaryHex.startsWith('#') && primaryHex.length == 7) {
+      final parsed = int.tryParse('FF${primaryHex.substring(1)}', radix: 16);
+      if (parsed != null) primaryColor = Color(parsed);
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              lk['title']?.toString() ?? 'Cobro QR',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '\$${total.toStringAsFixed(0)} ${lk['currency'] ?? 'COP'} · $code',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: primaryColor),
+            ),
+            const SizedBox(height: 18),
+            BrandedQrWidget(
+              data: url,
+              size: 210,
+              primaryColor: primaryColor,
+              logoUrl: biz?['logo']?.toString() ?? branding['logo_url']?.toString(),
+              brandName: biz?['name']?.toString() ?? branding['brand_name']?.toString() ?? '360PARTES',
+            ),
+            const SizedBox(height: 14),
+            Text(
+              url,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  await Clipboard.setData(ClipboardData(text: url));
+                  if (ctx.mounted) {
+                    Navigator.pop(ctx);
+                    messenger.showSnackBar(
+                      const SnackBar(content: Text('Enlace de pago copiado')),
+                    );
+                  }
+                },
+                icon: const Icon(PhosphorIconsRegular.copy, size: 17),
+                label: const Text('Copiar enlace de pago'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = ref.watch(authProvider).operationalSettings['localization'];
@@ -252,7 +336,7 @@ class _PaymentLinksScreenState extends ConsumerState<PaymentLinksScreen> {
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
                     itemCount: _links.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (_, i) {
                       final lk = _links[i] as Map<String, dynamic>;
                       final status = lk['status']?.toString() ?? 'ACTIVE';
@@ -284,8 +368,15 @@ class _PaymentLinksScreenState extends ConsumerState<PaymentLinksScreen> {
                                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.blue),
                               ),
                               const SizedBox(height: 10),
-                              Row(
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
                                 children: [
+                                  FilledButton.tonalIcon(
+                                    onPressed: () => _showQrModal(lk),
+                                    icon: const Icon(PhosphorIconsRegular.qrCode, size: 16),
+                                    label: const Text('Ver QR'),
+                                  ),
                                   OutlinedButton.icon(
                                     onPressed: () async {
                                       await Clipboard.setData(ClipboardData(text: _publicUrlFor(code)));
@@ -296,9 +387,8 @@ class _PaymentLinksScreenState extends ConsumerState<PaymentLinksScreen> {
                                       }
                                     },
                                     icon: const Icon(PhosphorIconsRegular.copy, size: 16),
-                                    label: const Text('Copiar Link'),
+                                    label: const Text('Copiar'),
                                   ),
-                                  const SizedBox(width: 8),
                                   if (status == 'ACTIVE')
                                     ElevatedButton.icon(
                                       onPressed: () => _confirmManual(lk['id'].toString()),
