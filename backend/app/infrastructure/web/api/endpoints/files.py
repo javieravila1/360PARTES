@@ -113,6 +113,15 @@ async def upload_brand_logo(
         raise HTTPException(status_code=500, detail=f"Error subiendo logo: {str(e)}")
 
 
+EXT_TO_MIME = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+}
+
+
 @router.get("/media/{filename}")
 async def serve_media(filename: str):
     """
@@ -121,7 +130,8 @@ async def serve_media(filename: str):
     file_path = storage_service.get_local_file_path(filename)
     if not file_path:
         raise HTTPException(status_code=404, detail="Archivo no encontrado")
-    media_type = mimetypes.guess_type(str(file_path))[0] or "application/octet-stream"
+    ext = file_path.suffix.lower()
+    media_type = EXT_TO_MIME.get(ext) or mimetypes.guess_type(str(file_path))[0] or "application/octet-stream"
     if media_type not in ALLOWED_IMAGE_MIMES:
         media_type = "application/octet-stream"
     return FileResponse(
