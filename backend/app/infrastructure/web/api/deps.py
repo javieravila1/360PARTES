@@ -35,7 +35,11 @@ async def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
 
-    actual_token = request.cookies.get("access_token") or token
+    actual_token = (
+        request.cookies.get("session_token")
+        or request.cookies.get("access_token")
+        or token
+    )
     if not actual_token:
         raise credentials_exception
 

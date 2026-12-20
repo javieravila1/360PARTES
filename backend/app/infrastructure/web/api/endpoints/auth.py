@@ -150,11 +150,19 @@ async def login(
 
     is_secure = _is_https_request(request)
     cookie_domain = _resolve_cookie_domain(request)
+    # Limpiar cookies heredadas host-only / access_token para impedir shadowing entre subdominios y dominio raíz
+    response.delete_cookie(key="access_token", path="/", samesite="lax", secure=is_secure)
     if cookie_domain:
-        # Limpiar posible cookie antigua host-only para evitar duplicados al pasar a subdominios
-        response.delete_cookie(key="access_token", path="/", samesite="lax", secure=is_secure)
+        response.delete_cookie(
+            key="access_token",
+            path="/",
+            domain=cookie_domain,
+            samesite="lax",
+            secure=is_secure,
+        )
+        response.delete_cookie(key="session_token", path="/", samesite="lax", secure=is_secure)
     response.set_cookie(
-        key="access_token",
+        key="session_token",
         value=access_token,
         httponly=True,
         max_age=settings.JWT_ACCESS_EXPIRE * 60,
@@ -172,23 +180,39 @@ async def login(
 async def logout(request: Request, response: Response):
     is_secure = _is_https_request(request)
     cookie_domain = _resolve_cookie_domain(request)
-    response.delete_cookie(key="access_token", path="/", samesite="lax", secure=is_secure)
-    if cookie_domain:
-        response.delete_cookie(
-            key="access_token",
-            path="/",
-            domain=cookie_domain,
-            samesite="lax",
-            secure=is_secure,
-        )
+    for cookie_name in ("session_token", "access_token"):
+        response.delete_cookie(key=cookie_name, path="/", samesite="lax", secure=is_secure)
+        if cookie_domain:
+            response.delete_cookie(
+                key=cookie_name,
+                path="/",
+                domain=cookie_domain,
+                samesite="lax",
+                secure=is_secure,
+            )
     return {"message": "Logged out successfully"}
 
 
 @router.get("/me")
 async def read_current_user(
+    request: Request,
+    response: Response,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    # Limpiar automáticamente cookie legada access_token si ya existe session_token compartida
+    if request.cookies.get("session_token") and request.cookies.get("access_token"):
+        is_secure = _is_https_request(request)
+        cookie_domain = _resolve_cookie_domain(request)
+        response.delete_cookie(key="access_token", path="/", samesite="lax", secure=is_secure)
+        if cookie_domain:
+            response.delete_cookie(
+                key="access_token",
+                path="/",
+                domain=cookie_domain,
+                samesite="lax",
+                secure=is_secure,
+            )
     is_superadmin = current_user.global_role == UserRoleGlobal.SUPERADMIN
     if is_superadmin:
         total_biz = (await db.execute(select(func.count(Business.id)).where(Business.is_active == True))).scalar() or 0

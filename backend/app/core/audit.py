@@ -34,6 +34,7 @@ SENSITIVE_KEYS = {
     "reset_password_pin",
     "reset_password_expires",
     "access_token",
+    "session_token",
 }
 
 UUID_RE = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
@@ -284,7 +285,7 @@ class AuditMiddleware(BaseHTTPMiddleware):
         # Resolver usuario actual antes de la llamada
         auth_header = request.headers.get("authorization") or ""
         bearer = auth_header.split(" ", 1)[1].strip() if auth_header.lower().startswith("bearer ") else None
-        cookie_token = request.cookies.get("access_token")
+        cookie_token = request.cookies.get("session_token") or request.cookies.get("access_token")
         user_id = _decode_user_id_from_token(cookie_token or bearer)
 
         biz_header = request.headers.get("x-business-id") or request.headers.get("X-Business-ID")
