@@ -6,7 +6,8 @@ import { useNavigate, Link } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { toast } from 'react-toastify';
-import { Eye, EyeOff, ArrowRight, Sun, Moon } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, Sun, Moon, ShieldCheck, ArrowLeft } from 'lucide-react';
+import PrivacyPolicyModal from '../../components/PrivacyPolicyModal';
 
 const loginSchema = z.object({
   email: z.string().email('Correo inválido'),
@@ -17,6 +18,8 @@ type LoginForm = z.infer<typeof loginSchema>;
 
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [publicBrand, setPublicBrand] = useState<{
     brand_name?: string;
     brand_subtitle?: string;
@@ -68,6 +71,11 @@ export default function Login() {
   });
 
   const onSubmit = async (data: LoginForm) => {
+    if (!acceptedPrivacy) {
+      toast.warning('Debes aceptar la Política de Tratamiento de Datos Personales para iniciar sesión.');
+      setShowPrivacyModal(true);
+      return;
+    }
     try {
       const formData = new URLSearchParams();
       formData.append('username', data.email.trim());
@@ -77,6 +85,7 @@ export default function Login() {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       });
       setAuthenticated(true);
+      await apiClient.post('/auth/accept-privacy').catch(() => {});
       const me = await fetchMe();
       toast.success('Sesión iniciada correctamente');
       if (me?.is_superadmin) {
@@ -195,6 +204,12 @@ export default function Login() {
           className="pointer-events-none absolute -bottom-28 -left-20 w-80 h-80 rounded-full blur-3xl opacity-[0.08] dark:opacity-[0.1]"
           style={{ backgroundColor: '#D97706' }}
         />
+        <Link
+          to="/"
+          className="absolute top-5 left-5 px-3 py-2 liquid-glass-pill text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 z-10 hover:brightness-110 transition"
+        >
+          <ArrowLeft size={14} /> Inicio
+        </Link>
         <button
           type="button"
           onClick={() => setDarkMode((v) => !v)}
@@ -203,7 +218,7 @@ export default function Login() {
         >
           {darkMode ? <Sun size={16} /> : <Moon size={16} />}
         </button>
-        <div className="relative z-10 w-full max-w-[410px] floating-container p-7 sm:p-8 space-y-6">
+        <div className="relative z-10 w-full max-w-[420px] floating-container p-7 sm:p-8 space-y-6 animate-modal-in">
           <div className="lg:hidden flex items-center gap-2.5 mb-2">
             <div className="w-9 h-9 rounded-md bg-[#0F4C81] text-white flex items-center justify-center font-mono-num font-semibold text-xs">
               360
@@ -271,6 +286,27 @@ export default function Login() {
               )}
             </div>
 
+            {/* Aceptación obligatoria Política de Tratamiento de Datos (Ley 1581 de 2012) */}
+            <div className="rounded-xl border border-slate-200/80 dark:border-slate-700/70 bg-slate-50/70 dark:bg-slate-900/50 p-3 flex items-start gap-2.5">
+              <input
+                id="accept-privacy"
+                type="checkbox"
+                checked={acceptedPrivacy}
+                onChange={(e) => setAcceptedPrivacy(e.target.checked)}
+                className="mt-0.5 w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer shrink-0"
+              />
+              <label htmlFor="accept-privacy" className="text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-300 cursor-pointer">
+                Acepto la{' '}
+                <button
+                  type="button"
+                  onClick={() => setShowPrivacyModal(true)}
+                  className="font-semibold text-[#0F4C81] dark:text-sky-400 hover:underline inline-flex items-center gap-1"
+                >
+                  <ShieldCheck size={12} className="inline" /> Política de Tratamiento de Datos Personales (Ley 1581 de 2012)
+                </button>
+              </label>
+            </div>
+
             <button
               type="submit"
               disabled={isSubmitting}
@@ -282,6 +318,17 @@ export default function Login() {
           </form>
         </div>
       </div>
+
+      <PrivacyPolicyModal
+        open={showPrivacyModal}
+        onClose={() => setShowPrivacyModal(false)}
+        brandName={publicBrand?.brand_name || '360PARTES'}
+        onAccept={() => {
+          setAcceptedPrivacy(true);
+          setShowPrivacyModal(false);
+          toast.success('Política de datos personales aceptada.');
+        }}
+      />
     </div>
   );
 }

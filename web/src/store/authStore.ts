@@ -1,9 +1,9 @@
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
-import apiClient from '../api/client';
-import { useBusinessStore } from './businessStore';
-import { useThemeStore, type PersonalVisualPrefs } from './themeStore';
-import type { OperationalSettings } from '../utils/formatting';
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import apiClient from "../api/client";
+import { useBusinessStore } from "./businessStore";
+import { useThemeStore, type PersonalVisualPrefs } from "./themeStore";
+import type { OperationalSettings } from "../utils/formatting";
 
 export interface TenantBranding {
   brand_name: string;
@@ -18,10 +18,10 @@ export interface TenantBranding {
   dark_background_color?: string;
   dark_surface_color?: string;
   dark_text_color?: string;
-  contrast_level?: 'soft' | 'standard' | 'high' | string;
-  font_scale?: 'sm' | 'md' | 'lg' | 'xl' | string;
-  border_radius?: 'sharp' | 'md' | 'rounded' | string;
-  theme_mode?: 'system' | 'light' | 'dark' | string;
+  contrast_level?: "soft" | "standard" | "high" | string;
+  font_scale?: "sm" | "md" | "lg" | "xl" | string;
+  border_radius?: "sharp" | "md" | "rounded" | string;
+  theme_mode?: "system" | "light" | "dark" | string;
   industry_type: string;
   item_label_singular: string;
   item_label_plural: string;
@@ -30,7 +30,7 @@ export interface TenantBranding {
 }
 
 export interface AISubscription {
-  status: 'inactive' | 'trial' | 'active' | 'expired' | string;
+  status: "inactive" | "trial" | "active" | "expired" | string;
   is_active: boolean;
   expires_at?: string | null;
   monthly_limit?: number | null;
@@ -70,6 +70,10 @@ export interface AuthUser {
   roles: string[];
   businesses_count: number;
   ui_preferences?: PersonalVisualPrefs | null;
+  must_change_password?: boolean;
+  privacy_policy_accepted?: boolean;
+  privacy_policy_accepted_at?: string | null;
+  privacy_policy_version?: string | null;
   tenant_config?: TenantConfig;
 }
 
@@ -111,10 +115,12 @@ export const useAuthStore = create<AuthState>()(
       },
       fetchMe: async () => {
         try {
-          const { data } = await apiClient.get<AuthUser>('/auth/me');
+          const { data } = await apiClient.get<AuthUser>("/auth/me");
           set({ user: data, isAuthenticated: true, userLoaded: true });
           if (data?.id && data?.ui_preferences) {
-            useThemeStore.getState().hydrateFromServer(data.id, data.ui_preferences);
+            useThemeStore
+              .getState()
+              .hydrateFromServer(data.id, data.ui_preferences);
           }
           return data;
         } catch (e: any) {
@@ -132,14 +138,16 @@ export const useAuthStore = create<AuthState>()(
         if (!u) return false;
         if (u.is_superadmin) return true;
         const optInModules = new Set([
-          'ai_copilot',
-          'online_payments',
-          'electronic_invoicing',
-          'geo_maps',
+          "ai_copilot",
+          "online_payments",
+          "electronic_invoicing",
+          "geo_maps",
         ]);
         const mods = u.tenant_config?.enabled_modules;
-        if (moduleKey === 'ai_copilot') {
-          const subActive = Boolean(u.tenant_config?.ai_subscription?.is_active);
+        if (moduleKey === "ai_copilot") {
+          const subActive = Boolean(
+            u.tenant_config?.ai_subscription?.is_active,
+          );
           return Boolean(mods?.ai_copilot) && subActive;
         }
         if (!mods || !(moduleKey in mods)) {
@@ -152,7 +160,8 @@ export const useAuthStore = create<AuthState>()(
         if (!u) return true;
         if (u.is_superadmin) return true;
         const perms = u.tenant_config?.permissions_matrix;
-        if (!perms || !perms[resource] || !(action in perms[resource])) return true;
+        if (!perms || !perms[resource] || !(action in perms[resource]))
+          return true;
         return Boolean(perms[resource][action]);
       },
       canUseCopilot: () => {
@@ -161,12 +170,14 @@ export const useAuthStore = create<AuthState>()(
         if (u.is_superadmin) return true;
         const modOn = Boolean(u.tenant_config?.enabled_modules?.ai_copilot);
         const subOn = Boolean(u.tenant_config?.ai_subscription?.is_active);
-        const canView = Boolean(u.tenant_config?.permissions_matrix?.ai_copilot?.view);
+        const canView = Boolean(
+          u.tenant_config?.permissions_matrix?.ai_copilot?.view,
+        );
         return modOn && subOn && canView;
       },
       logout: async () => {
         try {
-          await apiClient.post('/auth/logout');
+          await apiClient.post("/auth/logout");
         } catch (e) {
           console.error(e);
         }
@@ -175,11 +186,11 @@ export const useAuthStore = create<AuthState>()(
       },
     }),
     {
-      name: 'auth-storage',
+      name: "auth-storage",
       partialize: (state) => ({
         isAuthenticated: state.isAuthenticated,
         user: state.user,
       }),
-    }
-  )
+    },
+  ),
 );

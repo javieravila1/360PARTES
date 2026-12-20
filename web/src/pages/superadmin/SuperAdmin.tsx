@@ -5,6 +5,7 @@ import { useAuthStore, type TenantBranding, type AISubscription } from '../../st
 import { useBusinessStore } from '../../store/businessStore';
 import SuperAdminAuditTab from '../../components/SuperAdminAuditTab';
 import { SideDrawer } from '../../components/SideDrawer';
+import AnimatedModal from '../../components/AnimatedModal';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import ThemeCustomizerPopover from '../../components/ThemeCustomizerPopover';
 import NotificationBell from '../../components/NotificationBell';
@@ -148,6 +149,11 @@ export default function SuperAdmin() {
   const setCurrentBusiness = useBusinessStore((s) => s.setCurrentBusiness);
 
   const [activeTab, setActiveTab] = useState<'HOME' | 'OWNERS' | 'BUSINESSES' | 'AUDIT' | 'AI' | 'PLANS' | 'GEO' | 'PAYMENTS' | 'FISCAL' | 'SETTINGS'>('HOME');
+  const [createdCredentials, setCreatedCredentials] = useState<{
+    name: string;
+    email: string;
+    temporary_password: string;
+  } | null>(null);
   const [platformSummary, setPlatformSummary] = useState<{
     plans_count: number;
     countries_count: number;
@@ -508,11 +514,6 @@ export default function SuperAdmin() {
 
   const handleSaveOwner = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingOwner && ownerForm.password.trim().length < 6) {
-      toast.warning('La contraseña del dueño debe tener mínimo 6 caracteres');
-      setModalTab('ACCOUNT');
-      return;
-    }
     setSaving(true);
     try {
       const maxBiz = ownerForm.max_businesses.trim() ? Number(ownerForm.max_businesses) : null;
@@ -553,12 +554,12 @@ export default function SuperAdmin() {
         await apiClient.put(`/superadmin/owners/${editingOwner.id}`, payload);
         toast.success('Configuración del dueño actualizada');
       } else {
-        await apiClient.post('/superadmin/owners', {
+        const res = await apiClient.post('/superadmin/owners', {
           first_name: ownerForm.first_name.trim(),
           last_name: ownerForm.last_name.trim(),
           email: ownerForm.email.trim(),
           phone: ownerForm.phone.trim() || null,
-          password: ownerForm.password.trim(),
+          password: ownerForm.password.trim() || undefined,
           initial_business_name: ownerForm.initial_business_name.trim() || null,
           initial_business_currency: ownerForm.initial_business_currency.trim() || 'COP',
           branding: brandingPayload,
@@ -568,7 +569,12 @@ export default function SuperAdmin() {
           max_staff: maxStf,
           ai_subscription: aiSubPayload,
         });
-        toast.success('Nuevo dueño registrado correctamente');
+        toast.success('Nuevo dueño registrado con contraseña temporal genérica');
+        setCreatedCredentials({
+          name: `${ownerForm.first_name.trim()} ${ownerForm.last_name.trim()}`.trim(),
+          email: ownerForm.email.trim(),
+          temporary_password: res.data?.temporary_password || '360Partes.2026*',
+        });
       }
       setShowOwnerModal(false);
       fetchAll();
@@ -1104,7 +1110,7 @@ export default function SuperAdmin() {
         </header>
 
         <main className="px-4 sm:px-6 lg:px-8 py-6">
-          <div className="max-w-7xl mx-auto space-y-6">
+          <div key={activeTab} className="max-w-7xl mx-auto space-y-6 animate-page-enter">
             {/* VISTA INICIO HUB — Estilo Imagen 3 */}
             {activeTab === 'HOME' ? (
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -2193,16 +2199,29 @@ export default function SuperAdmin() {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {!editingOwner ? (
+                        <div className="sm:col-span-2 rounded-xl border border-sky-500/30 bg-sky-500/10 p-3.5 text-xs space-y-1">
+                          <div className="font-bold text-sky-700 dark:text-sky-300 flex items-center gap-1.5">
+                            <KeyRound size={14} /> Contraseña temporal genérica automática
+                          </div>
+                          <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                            No necesitas crear contraseña manualmente: se asignará la clave temporal{' '}
+                            <code className="px-1.5 py-0.5 rounded bg-slate-900/80 text-sky-300 font-mono">
+                              360Partes.2026*
+                            </code>{' '}
+                            y al iniciar sesión por primera vez el sistema le exigirá cambiarla por una clave personal única (con historial anti-reutilización).
+                          </p>
+                        </div>
+                      ) : (
                       <div className="relative">
                         <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
-                          {editingOwner ? 'Nueva contraseña (opcional)' : 'Contraseña inicial *'}
+                          Nueva contraseña temporal (opcional)
                         </label>
                         <input
                           type={showPassword ? 'text' : 'password'}
-                          required={!editingOwner}
                           value={ownerForm.password}
                           onChange={(e) => setOwnerForm({ ...ownerForm, password: e.target.value })}
-                          placeholder={editingOwner ? 'Dejar vacío para mantener' : 'Mínimo 6 caracteres'}
+                          placeholder="Dejar vacío para mantener (forzará cambio al entrar)"
                           className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2.5 pr-10 text-sm outline-none focus:border-indigo-500"
                         />
                         <button
@@ -2213,6 +2232,7 @@ export default function SuperAdmin() {
                           {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                         </button>
                       </div>
+                      )}
 
                       {editingOwner && (
                         <div className="flex items-end">
@@ -2971,6 +2991,65 @@ export default function SuperAdmin() {
           </div>
         </form>
       </SideDrawer>
+
+      {/* Modal con credenciales temporales generadas al crear un dueño */}
+      <AnimatedModal
+        open={Boolean(createdCredentials)}
+        onClose={() => setCreatedCredentials(null)}
+        maxWidthClass="max-w-md"
+      >
+        {createdCredentials && (
+          <div className="rounded-2xl bg-[#0F172A] border border-slate-700/80 p-6 text-slate-100 space-y-4 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-white">Dueño creado correctamente</h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Comparte estas credenciales temporales con <strong>{createdCredentials.name}</strong>. Al entrar por primera vez, el sistema le pedirá crear su propia clave personal.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-slate-900/90 border border-slate-700/70 p-4 space-y-2 text-xs font-mono">
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-400">Acceso:</span>
+                <span className="text-sky-400">{window.location.origin}/login</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-400">Correo:</span>
+                <span className="text-white">{createdCredentials.email}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-400">Clave temporal:</span>
+                <span className="text-amber-300 font-bold">{createdCredentials.temporary_password}</span>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const text = `Acceso 360PARTES\nURL: ${window.location.origin}/login\nCorreo: ${createdCredentials.email}\nContraseña temporal: ${createdCredentials.temporary_password}\n(El sistema te pedirá cambiarla en tu primer ingreso)`;
+                  navigator.clipboard?.writeText(text);
+                  toast.success('Credenciales copiadas al portapapeles');
+                }}
+                className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer"
+              >
+                Copiar credenciales
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreatedCredentials(null)}
+                className="px-4 py-2 rounded-xl border border-slate-700 text-xs text-slate-300 hover:bg-slate-800 cursor-pointer"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        )}
+      </AnimatedModal>
     </div>
   );
 }

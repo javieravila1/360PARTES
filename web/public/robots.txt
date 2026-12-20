@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Allow: /inicio
+Allow: /privacidad
+Allow: /login
+Disallow: /api/
+Disallow: /superadmin
+Disallow: /dashboard
+
+Sitemap: https://360partes.cloud/sitemap.xml
