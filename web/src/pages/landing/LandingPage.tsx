@@ -71,7 +71,7 @@ const CONTACT_PHONE_TEL = 'tel:+573103690094';
 const WHATSAPP_URL =
   'https://wa.me/573103690094?text=Hola%2C%20quiero%20conocer%20m%C3%A1s%20sobre%20360PARTES%20para%20mi%20negocio.';
 
-const CONTAINER = 'w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-[5vw] 2xl:px-14';
+const CONTAINER = 'w-full max-w-[1720px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 2xl:px-16';
 
 const SYSTEM_VIEWS: SystemDemoView[] = [
   {
@@ -402,7 +402,7 @@ export default function LandingPage() {
         <div
           className={`mx-auto transition-all duration-300 ${
             scrolled
-              ? 'max-w-[1400px] rounded-full bg-white/95 backdrop-blur-xl border border-[#D4E3FA] shadow-[0_14px_38px_-14px_rgba(10,34,74,0.24)] px-5 sm:px-7 h-[64px]'
+              ? 'max-w-[1720px] rounded-full bg-white/95 backdrop-blur-xl border border-[#D4E3FA] shadow-[0_14px_38px_-14px_rgba(10,34,74,0.24)] px-5 sm:px-7 h-[64px]'
               : `${CONTAINER} bg-[#F2F7FF]/95 backdrop-blur-md border-b border-[#DCE9FC]/70 h-[74px]`
           } flex items-center justify-between gap-4`}
           style={
@@ -950,7 +950,7 @@ export default function LandingPage() {
             </div>
           </Reveal>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-[1160px] mx-auto items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-[1320px] mx-auto items-stretch">
             {PLAN_OPTIONS.map((plan, idx) => {
               const Icon = plan.icon;
               return (
