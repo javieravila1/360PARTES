@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { useAuthStore, type TenantBranding, type AISubscription } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
+import { businessPath } from '../../utils/routes';
 import SuperAdminAuditTab from '../../components/SuperAdminAuditTab';
 import { SideDrawer } from '../../components/SideDrawer';
 import AnimatedModal from '../../components/AnimatedModal';
@@ -145,10 +146,16 @@ const COLOR_SWATCHES = [
 
 export default function SuperAdmin() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuthStore();
   const setCurrentBusiness = useBusinessStore((s) => s.setCurrentBusiness);
 
-  const [activeTab, setActiveTab] = useState<'HOME' | 'OWNERS' | 'BUSINESSES' | 'AUDIT' | 'AI' | 'PLANS' | 'GEO' | 'PAYMENTS' | 'FISCAL' | 'SETTINGS'>('HOME');
+  type SuperAdminTab = 'HOME' | 'OWNERS' | 'BUSINESSES' | 'AUDIT' | 'AI' | 'PLANS' | 'GEO' | 'PAYMENTS' | 'FISCAL' | 'SETTINGS';
+  const VALID_TABS: SuperAdminTab[] = ['HOME', 'OWNERS', 'BUSINESSES', 'AUDIT', 'AI', 'PLANS', 'GEO', 'PAYMENTS', 'FISCAL', 'SETTINGS'];
+  const [activeTab, setActiveTab] = useState<SuperAdminTab>(() => {
+    const raw = (searchParams.get('tab') || '').toUpperCase() as SuperAdminTab;
+    return VALID_TABS.includes(raw) ? raw : 'HOME';
+  });
   const [createdCredentials, setCreatedCredentials] = useState<{
     name: string;
     email: string;
@@ -207,8 +214,18 @@ export default function SuperAdmin() {
   const [owners, setOwners] = useState<OwnerRecord[]>([]);
   const [allBusinesses, setAllBusinesses] = useState<GlobalBusinessRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [filterOwnerId, setFilterOwnerId] = useState('');
+  const [search, setSearch] = useState<string>(() => searchParams.get('q') || '');
+  const [filterOwnerId, setFilterOwnerId] = useState<string>(() => searchParams.get('owner') || '');
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (activeTab !== 'HOME') next.set('tab', activeTab.toLowerCase());
+    if (search.trim()) next.set('q', search.trim());
+    if (filterOwnerId) next.set('owner', filterOwnerId);
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [activeTab, search, filterOwnerId, searchParams, setSearchParams]);
 
   // Modal Crear / Editar Dueño
   const [showOwnerModal, setShowOwnerModal] = useState(false);
@@ -612,7 +629,7 @@ export default function SuperAdmin() {
       currency: b.currency || 'COP',
       logo: b.logo || undefined,
     });
-    navigate('/dashboard');
+    navigate(businessPath(b.id, 'principal'));
   };
 
   const modulesByCategory = useMemo(() => {

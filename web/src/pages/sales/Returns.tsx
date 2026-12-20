@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { useBusinessStore } from '../../store/businessStore';
 import { Search, Undo2, ChevronDown, ChevronUp, AlertTriangle, Calendar, CheckCircle2, X } from 'lucide-react';
@@ -9,18 +10,33 @@ import TablePagination from '../../components/TablePagination';
 
 export default function Returns() {
   const currentBusiness = useBusinessStore((state) => state.currentBusiness);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [sales, setSales] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [expandedSale, setExpandedSale] = useState<string | null>(null);
   const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({});
   const [notes, setNotes] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState<string>(() => searchParams.get('q') || '');
+  const [currentPage, setCurrentPage] = useState<number>(() => {
+    const p = parseInt(searchParams.get('page') || '1', 10);
+    return Number.isFinite(p) && p > 0 ? p : 1;
+  });
   const itemsPerPage = 10;
 
   // Filtro de rango de fechas (Desde - Hasta)
-  const [startDate, setStartDate] = useState<string>('');
-  const [endDate, setEndDate] = useState<string>('');
+  const [startDate, setStartDate] = useState<string>(() => searchParams.get('from') || '');
+  const [endDate, setEndDate] = useState<string>(() => searchParams.get('to') || '');
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (searchTerm.trim()) next.set('q', searchTerm.trim());
+    if (startDate) next.set('from', startDate);
+    if (endDate) next.set('to', endDate);
+    if (currentPage > 1) next.set('page', String(currentPage));
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchTerm, startDate, endDate, currentPage, searchParams, setSearchParams]);
 
   // Modal de confirmación de devolución
   const [saleToReturn, setSaleToReturn] = useState<any | null>(null);

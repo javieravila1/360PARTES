@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { Plus, Edit, Trash2, Image as ImageIcon, Search, X, Upload, FolderTree, Tag } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -30,16 +31,24 @@ interface Category { id: string; name: string; }
 
 export default function Products() {
   const { currentBusiness } = useBusinessStore();
+  const [searchParams, setSearchParams] = useSearchParams();
   const customFieldsSchema = useAuthStore((s) => s.user?.tenant_config?.settings?.custom_fields_schema || []);
   const [products, setProducts] = useState<Product[]>([]);
   const [userBusinesses, setUserBusinesses] = useState<any[]>([]);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState<number>(() => {
+    const p = parseInt(searchParams.get('page') || '1', 10);
+    return Number.isFinite(p) && p > 0 ? p : 1;
+  });
   const itemsPerPage = 10;
   
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterBrandId, setFilterBrandId] = useState('');
-  const [filterCategoryId, setFilterCategoryId] = useState('');
-  const [stockFilter, setStockFilter] = useState<'all' | 'ok' | 'low' | 'out'>('all');
+  const [searchTerm, setSearchTerm] = useState<string>(() => searchParams.get('q') || '');
+  const [filterBrandId, setFilterBrandId] = useState<string>(() => searchParams.get('brand') || '');
+  const [filterCategoryId, setFilterCategoryId] = useState<string>(() => searchParams.get('category') || '');
+  const [stockFilter, setStockFilter] = useState<'all' | 'ok' | 'low' | 'out'>(() => {
+    const raw = searchParams.get('stock');
+    return raw === 'ok' || raw === 'low' || raw === 'out' ? raw : 'all';
+  });
+  const isFirstFilterMount = useRef(true);
 
   const [brands, setBrands] = useState<Brand[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -78,8 +87,24 @@ export default function Products() {
   const currentItems = filteredProducts.slice(indexOfFirstItem, indexOfLastItem);
 
   useEffect(() => {
+    if (isFirstFilterMount.current) {
+      isFirstFilterMount.current = false;
+      return;
+    }
     setCurrentPage(1);
-  }, [searchTerm, filterBrandId, filterCategoryId]);
+  }, [searchTerm, filterBrandId, filterCategoryId, stockFilter]);
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (searchTerm.trim()) next.set('q', searchTerm.trim());
+    if (filterBrandId) next.set('brand', filterBrandId);
+    if (filterCategoryId) next.set('category', filterCategoryId);
+    if (stockFilter !== 'all') next.set('stock', stockFilter);
+    if (currentPage > 1) next.set('page', String(currentPage));
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchTerm, filterBrandId, filterCategoryId, stockFilter, currentPage, searchParams, setSearchParams]);
 
   const [showModal, setShowModal] = useState(false);
   const [showStockModal, setShowStockModal] = useState(false);

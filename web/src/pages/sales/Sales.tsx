@@ -1,5 +1,6 @@
 
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, Banknote, Landmark, User, History, Receipt, Printer, AlertTriangle, CheckCircle2, Tag, FolderTree, Link2, FileText, Package, X } from 'lucide-react';
 import { useBusinessStore } from '../../store/businessStore';
@@ -39,7 +40,10 @@ interface CartItem extends Product {
 }
 
 export default function Sales() {
-  const [activeTab, setActiveTab] = useState<'POS' | 'HISTORY'>('POS');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<'POS' | 'HISTORY'>(() =>
+    searchParams.get('tab')?.toLowerCase() === 'history' ? 'HISTORY' : 'POS'
+  );
   const currentBusiness = useBusinessStore((state) => state.currentBusiness);
   const authUser = useAuthStore((state) => state.user);
   const hasModule = useAuthStore((state) => state.hasModule);
@@ -52,10 +56,16 @@ export default function Sales() {
   const [products, setProducts] = useState<Product[]>([]);
   const itemsPerPage = 10;
   const posItemsPerPage = 18;
-  const [posPage, setPosPage] = useState(1);
-  const [posStockFilter, setPosStockFilter] = useState<'all' | 'available' | 'low'>('all');
+  const [posPage, setPosPage] = useState<number>(() => {
+    const p = parseInt(searchParams.get('page') || '1', 10);
+    return Number.isFinite(p) && p > 0 ? p : 1;
+  });
+  const [posStockFilter, setPosStockFilter] = useState<'all' | 'available' | 'low'>(() => {
+    const s = searchParams.get('stock');
+    return s === 'available' || s === 'low' ? s : 'all';
+  });
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState<string>(() => searchParams.get('q') || '');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [paymentMethod, setPaymentMethod] = useState('EFECTIVO');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -65,17 +75,49 @@ export default function Sales() {
   const [categories, setCategories] = useState<any[]>([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
   const [saleDate, setSaleDate] = useState<string>(new Date().toISOString().split('T')[0]);
-  const [filterBrandId, setFilterBrandId] = useState<string>('');
-  const [filterCategoryId, setFilterCategoryId] = useState<string>('');
+  const [filterBrandId, setFilterBrandId] = useState<string>(() => searchParams.get('brand') || '');
+  const [filterCategoryId, setFilterCategoryId] = useState<string>(() => searchParams.get('category') || '');
   const [batchModalProduct, setBatchModalProduct] = useState<Product | null>(null);
 
   // History States
   const [salesHistory, setSalesHistory] = useState<any[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
-  const [historyPage, setHistoryPage] = useState(1);
-  const [historyDateFilter, setHistoryDateFilter] = useState<string>('today');
+  const [historyPage, setHistoryPage] = useState<number>(() => {
+    const p = parseInt(searchParams.get('hpage') || '1', 10);
+    return Number.isFinite(p) && p > 0 ? p : 1;
+  });
+  const [historyDateFilter, setHistoryDateFilter] = useState<string>(() => searchParams.get('period') || 'today');
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (activeTab === 'HISTORY') {
+      next.set('tab', 'history');
+      if (historyDateFilter && historyDateFilter !== 'today') next.set('period', historyDateFilter);
+      if (historyPage > 1) next.set('hpage', String(historyPage));
+    } else {
+      if (search.trim()) next.set('q', search.trim());
+      if (filterBrandId) next.set('brand', filterBrandId);
+      if (filterCategoryId) next.set('category', filterCategoryId);
+      if (posStockFilter !== 'all') next.set('stock', posStockFilter);
+      if (posPage > 1) next.set('page', String(posPage));
+    }
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [
+    activeTab,
+    search,
+    filterBrandId,
+    filterCategoryId,
+    posStockFilter,
+    posPage,
+    historyDateFilter,
+    historyPage,
+    searchParams,
+    setSearchParams,
+  ]);
 
   // Delete Sale State
   const [saleToDelete, setSaleToDelete] = useState<any | null>(null);

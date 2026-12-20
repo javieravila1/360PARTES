@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { DemoScreen, MobileDemoScreen, type DemoViewId } from './DemoScreens';
+import { captureUtmParams, formatUtmTag, type UtmAttribution } from '../../utils/routes';
 
 interface BusinessSectorCard {
   title: string;
@@ -317,6 +318,16 @@ export default function LandingPage() {
   const [scrolled, setScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [heroTilt, setHeroTilt] = useState({ rx: 0, ry: 0 });
+  const [utmAttribution, setUtmAttribution] = useState<UtmAttribution | null>(null);
+
+  useEffect(() => {
+    setUtmAttribution(captureUtmParams(window.location.search));
+  }, []);
+
+  const utmSuffix = formatUtmTag(utmAttribution);
+  const whatsappHref = utmSuffix
+    ? `${WHATSAPP_URL}${encodeURIComponent(utmSuffix)}`
+    : WHATSAPP_URL;
 
   useEffect(() => {
     const onScroll = () => {
@@ -442,7 +453,7 @@ export default function LandingPage() {
 
           <div className="flex items-center gap-3 shrink-0">
             <a
-              href={WHATSAPP_URL}
+              href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
               className="hidden lg:inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white hover:bg-[#E8F1FF] text-[#1D4ED8] border border-[#C6DAFA] text-[13.5px] font-semibold transition"
@@ -541,7 +552,7 @@ export default function LandingPage() {
                   />
                 </Link>
                 <a
-                  href={WHATSAPP_URL}
+                  href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-white hover:bg-[#EAF2FF] text-[#0A224A] border border-[#BDD4F7] text-[15px] font-semibold shadow-sm transition active:scale-[0.98]"
@@ -860,7 +871,7 @@ export default function LandingPage() {
                     </div>
 
                     <a
-                      href={WHATSAPP_URL}
+                      href={whatsappHref}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-full py-3 rounded-full bg-[#EFF6FF] hover:bg-[#1D4ED8] text-[#1D4ED8] hover:text-white border border-[#C6DAFA] hover:border-[#1D4ED8] text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-all duration-200"
@@ -1055,7 +1066,7 @@ export default function LandingPage() {
                 por WhatsApp.
               </p>
               <a
-                href={WHATSAPP_URL}
+                href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E8F1FF] hover:bg-[#1D4ED8] text-[#1D4ED8] hover:text-white text-[13.5px] font-semibold transition"
@@ -1135,7 +1146,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <Reveal delay={0}>
               <a
-                href={WHATSAPP_URL}
+                href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group h-full flex flex-col justify-between p-6 rounded-2xl bg-white border border-[#CFE0FA] hover:border-[#16A34A] hover:-translate-y-0.5 shadow-sm hover:shadow-lg transition-all"
@@ -1232,7 +1243,7 @@ export default function LandingPage() {
                   <ArrowRight size={16} />
                 </Link>
                 <a
-                  href={WHATSAPP_URL}
+                  href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/30 text-[14.5px] font-semibold backdrop-blur-md transition active:scale-[0.98]"
@@ -1276,7 +1287,7 @@ export default function LandingPage() {
                 {CONTACT_PHONE_DISPLAY}
               </a>
               <a
-                href={WHATSAPP_URL}
+                href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 hover:text-white transition"
@@ -1296,7 +1307,7 @@ export default function LandingPage() {
 
       {/* ==================== BOTÓN FLOTANTE DE WHATSAPP ==================== */}
       <a
-        href={WHATSAPP_URL}
+        href={whatsappHref}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Contactar por WhatsApp"

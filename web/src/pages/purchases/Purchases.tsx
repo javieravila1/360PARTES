@@ -1,5 +1,6 @@
 
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { PackagePlus, Receipt, AlertCircle, CheckCircle2, DollarSign, Calendar, List, Pencil, Trash2, AlertTriangle } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -18,11 +19,24 @@ const EXPENSE_CATEGORY_OPTIONS = [
 
 export default function Purchases() {
   const { currentBusiness } = useBusinessStore();
-  const [activeTab, setActiveTab] = useState('GASTOS');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<string>(() => (searchParams.get('tab') || 'GASTOS').toUpperCase());
 
   // --- ESTADOS GASTOS ---
   const [expenses, setExpenses] = useState<any[]>([]);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState<number>(() => {
+    const p = parseInt(searchParams.get('page') || '1', 10);
+    return Number.isFinite(p) && p > 0 ? p : 1;
+  });
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (activeTab && activeTab !== 'GASTOS') next.set('tab', activeTab.toLowerCase());
+    if (currentPage > 1) next.set('page', String(currentPage));
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [activeTab, currentPage, searchParams, setSearchParams]);
   const itemsPerPage = 10;
   
   const indexOfLastItem = currentPage * itemsPerPage;
