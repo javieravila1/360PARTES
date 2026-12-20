@@ -71,7 +71,7 @@ const CONTACT_PHONE_TEL = 'tel:+573103690094';
 const WHATSAPP_URL =
   'https://wa.me/573103690094?text=Hola%2C%20quiero%20conocer%20m%C3%A1s%20sobre%20360PARTES%20para%20mi%20negocio.';
 
-const CONTAINER = 'w-full max-w-[1720px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 2xl:px-16';
+const CONTAINER = 'w-full max-w-[2080px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12';
 
 const SYSTEM_VIEWS: SystemDemoView[] = [
   {
@@ -396,19 +396,22 @@ export default function LandingPage() {
       {/* ==================== NAVBAR FLOTANTE ==================== */}
       <header
         className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
-          scrolled ? 'pt-3 px-4 sm:px-6 lg:px-10' : 'pt-0 px-0'
+          scrolled
+            ? 'pt-3 px-4 sm:px-6 lg:px-10'
+            : 'pt-0 px-0 bg-[#F2F7FF]/95 backdrop-blur-md border-b border-[#DCE9FC]/70'
         }`}
+        style={scrolled ? undefined : { backgroundColor: 'rgba(242, 247, 255, 0.94)' }}
       >
         <div
           className={`mx-auto transition-all duration-300 ${
             scrolled
-              ? 'max-w-[1720px] rounded-full bg-white/95 backdrop-blur-xl border border-[#D4E3FA] shadow-[0_14px_38px_-14px_rgba(10,34,74,0.24)] px-5 sm:px-7 h-[64px]'
-              : `${CONTAINER} bg-[#F2F7FF]/95 backdrop-blur-md border-b border-[#DCE9FC]/70 h-[74px]`
+              ? 'max-w-[2000px] rounded-full bg-white/95 backdrop-blur-xl border border-[#D4E3FA] shadow-[0_14px_38px_-14px_rgba(10,34,74,0.24)] px-5 sm:px-7 h-[64px]'
+              : `${CONTAINER} h-[74px]`
           } flex items-center justify-between gap-4`}
           style={
             scrolled
               ? { backgroundColor: 'rgba(255, 255, 255, 0.96)' }
-              : { backgroundColor: 'rgba(242, 247, 255, 0.94)' }
+              : undefined
           }
         >
           <a
@@ -542,7 +545,7 @@ export default function LandingPage() {
                 </span>
               </div>
 
-              <h1 className="font-display text-[2.2rem] sm:text-[2.65rem] lg:text-[2.75rem] xl:text-[3.2rem] 2xl:text-[3.6rem] font-bold tracking-[-0.03em] leading-[1.06] text-[#0A224A]">
+              <h1 className="font-display text-[2.2rem] sm:text-[2.65rem] lg:text-[2.85rem] xl:text-[3.4rem] 2xl:text-[4rem] font-bold tracking-[-0.03em] leading-[1.05] text-[#0A224A]">
                 Controla tu{' '}
                 <span className="inline-block px-2.5 py-0.5 -mx-0.5 rounded-xl bg-[#1D4ED8] text-white shadow-[0_14px_30px_-10px_rgba(29,78,216,0.6)]">
                   Punto de venta
@@ -550,7 +553,7 @@ export default function LandingPage() {
                 e inventario sin enredos
               </h1>
 
-              <p className="text-[15.5px] xl:text-[17px] text-[#3B5278] leading-[1.58] max-w-[520px]">
+              <p className="text-[15.5px] xl:text-[17.5px] 2xl:text-[18.5px] text-[#3B5278] leading-[1.58] max-w-[620px]">
                 Lleva tus ventas, bodegas, clientes y facturas electrónicas DIAN desde un solo
                 sistema en la nube, listo para usar en el computador y en el celular.
               </p>
@@ -607,7 +610,7 @@ export default function LandingPage() {
                 </a>
               </div>
 
-              <div className="pt-4 border-t border-[#D3E3FA] grid grid-cols-3 gap-4 max-w-[490px]">
+              <div className="pt-4 border-t border-[#D3E3FA] grid grid-cols-3 gap-5 max-w-[580px]">
                 <div>
                   <div className="font-display text-[22px] font-bold text-[#0A224A] tabular-nums">
                     Web + App
@@ -950,7 +953,7 @@ export default function LandingPage() {
             </div>
           </Reveal>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-[1320px] mx-auto items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-[1680px] mx-auto items-stretch">
             {PLAN_OPTIONS.map((plan, idx) => {
               const Icon = plan.icon;
               return (
@@ -1368,7 +1371,7 @@ export default function LandingPage() {
           onClick={() => setLightboxOpen(false)}
         >
           <div
-            className="relative w-full max-w-[1320px] rounded-[24px] bg-[#0B1C3A] border border-blue-400/30 overflow-hidden shadow-2xl"
+            className="relative w-full max-w-[1600px] rounded-[24px] bg-[#0B1C3A] border border-blue-400/30 overflow-hidden shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
