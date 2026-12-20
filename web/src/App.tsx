@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
@@ -22,6 +22,7 @@ import AICopilotWidget from "./components/AICopilotWidget";
 import ReadingGuideOverlay from "./components/ReadingGuideOverlay";
 import LiquidGlassLight from "./components/LiquidGlassLight";
 import { useAuthStore } from "./store/authStore";
+import { useBusinessStore } from "./store/businessStore";
 import { useThemeStore } from "./store/themeStore";
 
 import Configuration from "./pages/settings/Configuration";
@@ -118,11 +119,7 @@ const TenantThemeSync = () => {
     }
 
     window.dispatchEvent(new Event("erp-theme-sync"));
-    if (user) {
-      document.title = b?.brand_name
-        ? `${b.brand_name} — Sistema ERP`
-        : "360PARTES";
-    }
+    (window as any).__ERP_BRAND_NAME__ = b?.brand_name || "360PARTES";
     if (b?.logo_url) {
       const link: HTMLLinkElement =
         document.querySelector("link[rel*='icon']") ||
@@ -133,6 +130,99 @@ const TenantThemeSync = () => {
       if (!link.parentNode) document.head.appendChild(link);
     }
   }, [user, personalPrefs]);
+
+  return null;
+};
+
+// Actualiza el título de la pestaña del navegador dinámicamente según la vista actual y el negocio activo
+const ROUTE_TITLES: Record<string, string> = {
+  "/login": "Iniciar Sesión",
+  "/forgot-password": "Recuperar Contraseña",
+  "/reset-password": "Restablecer Contraseña",
+  "/privacidad": "Política de Privacidad",
+  "/superadmin": "SuperAdmin",
+  "/businesses": "Mis Negocios",
+  "/businesses/new": "Nuevo Negocio",
+  "/my-system": "Mi Plan y Apariencia",
+  "/my-plan": "Mi Plan y Apariencia",
+  "/availability": "Disponibilidad Global",
+  "/global-stock": "Disponibilidad Global",
+  "/dashboard": "Principal",
+  "/analytics": "Analítica BI",
+  "/sales": "Punto de Venta",
+  "/products": "Inventario y Catálogo",
+  "/inventory": "Inventario y Catálogo",
+  "/brands": "Marcas",
+  "/categories": "Categorías",
+  "/purchases": "Compras y Gastos",
+  "/suppliers": "Proveedores",
+  "/customers": "Clientes",
+  "/returns": "Devoluciones",
+  "/payment-links": "Pagos en Línea",
+  "/electronic-invoicing": "Facturación Electrónica DIAN",
+  "/geo-map": "Mapa de Sedes",
+  "/config": "Configuración",
+};
+
+const BUSINESS_SCOPED_ROUTES = new Set([
+  "/dashboard",
+  "/analytics",
+  "/sales",
+  "/products",
+  "/inventory",
+  "/brands",
+  "/categories",
+  "/purchases",
+  "/suppliers",
+  "/customers",
+  "/returns",
+  "/payment-links",
+  "/electronic-invoicing",
+  "/geo-map",
+  "/global-stock",
+  "/my-plan",
+  "/config",
+]);
+
+const RouteTitleSync = () => {
+  const { pathname } = useLocation();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
+  const currentBusiness = useBusinessStore((s) => s.currentBusiness);
+
+  useEffect(() => {
+    const cleanPath = pathname.replace(/\/+$/, "") || "/";
+    const brandName = (isAuthenticated && user?.tenant_config?.branding?.brand_name) || "360PARTES";
+
+    if (cleanPath === "/" || cleanPath === "/inicio") {
+      document.title =
+        "360PARTES — Software Comercial, Inventario, POS y Facturación DIAN";
+      return;
+    }
+
+    if (cleanPath.startsWith("/pay/")) {
+      document.title = "Pago Seguro · 360PARTES";
+      return;
+    }
+
+    const pageTitle = ROUTE_TITLES[cleanPath];
+    if (!pageTitle) {
+      document.title = brandName;
+      return;
+    }
+
+    if (isAuthenticated && BUSINESS_SCOPED_ROUTES.has(cleanPath) && currentBusiness?.name) {
+      const bizName = currentBusiness.name.trim();
+      const suffix =
+        bizName.toLowerCase() === brandName.toLowerCase()
+          ? brandName
+          : `${bizName} · ${brandName}`;
+      document.title = `${pageTitle} — ${suffix}`;
+      return;
+    }
+
+    document.title = `${pageTitle} · ${brandName}`;
+  }, [pathname, isAuthenticated, user, currentBusiness]);
 
   return null;
 };
@@ -288,6 +378,7 @@ function App() {
   return (
     <BrowserRouter>
       <TenantThemeSync />
+      <RouteTitleSync />
       <SecurityComplianceGate />
       <ReadingGuideOverlay />
       <LiquidGlassLight />
