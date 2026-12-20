@@ -138,7 +138,7 @@ const BUSINESS_SECTORS: BusinessSectorCard[] = [
   {
     title: 'Autopartes, Ferreterías y Talleres',
     tag: 'Alta rotación',
-    image: '/images/sector-repuestos.webp',
+    image: '/images/sector-repuestos.webp?v=2',
     imageAlt: 'Mostrador de tienda de autopartes y ferretería operando con 360PARTES',
     items: [
       'Almacenes de repuestos de motos y carros',
@@ -152,7 +152,7 @@ const BUSINESS_SECTORS: BusinessSectorCard[] = [
   {
     title: 'Tiendas, Comercio y Retail',
     tag: 'Mostrador y en línea',
-    image: '/images/sector-retail.webp',
+    image: '/images/sector-retail.webp?v=2',
     imageAlt: 'Comercio moderno cobrando con celular y computador',
     items: [
       'Tiendas de ropa y calzado',
@@ -166,7 +166,7 @@ const BUSINESS_SECTORS: BusinessSectorCard[] = [
   {
     title: 'Servicios y Distribuidoras Multi-Sede',
     tag: 'Multi-sucursal',
-    image: '/images/sector-servicios.webp',
+    image: '/images/sector-servicios.webp?v=2',
     imageAlt: 'Gerente de operaciones revisando sucursales en tablet',
     items: [
       'Empresas con varias sucursales',
@@ -466,10 +466,6 @@ export default function LandingPage() {
         id="inicio"
         className="relative overflow-hidden pt-[112px] pb-16 lg:pt-[128px] lg:pb-24 bg-gradient-to-b from-[#EAF2FF] via-[#F2F7FF] to-white"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 editorial-grid-bg opacity-70"
-        />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-28 -left-24 w-[620px] h-[620px] rounded-full bg-[#2563EB]/[0.11] blur-[110px]"

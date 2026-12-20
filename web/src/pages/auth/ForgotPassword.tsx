@@ -36,10 +36,16 @@ export default function ForgotPassword() {
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#F4F8FF] text-[#0B1F3A]">
       {/* Panel izquierdo editorial */}
-      <div className="hidden lg:flex lg:col-span-7 flex-col justify-between p-14 xl:p-20 relative overflow-hidden bg-[#EBF3FF] border-r border-[#D3E2F7]">
+      <div className="hidden lg:flex lg:col-span-7 flex-col justify-between p-14 xl:p-20 relative overflow-hidden bg-[#E6F0FF] border-r border-[#D3E2F7]">
+        <img
+          src="/images/auth-bg.webp"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover scale-105 blur-[4px] opacity-40"
+        />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 editorial-grid-bg opacity-80"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#F2F7FF]/88 via-[#E7F1FF]/80 to-[#D5E6FF]/85"
         />
 
         <div className="relative z-10 flex items-center justify-between">

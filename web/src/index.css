@@ -1386,15 +1386,6 @@ button.bg-indigo-600:active {
 /* ============================================================
    Landing & Auth Azul Limpio 360PARTES
    ============================================================ */
-.editorial-grid-bg {
-  background-image:
-    linear-gradient(to right, rgba(29, 78, 216, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(29, 78, 216, 0.06) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, #000 35%, transparent 90%);
-  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, #000 35%, transparent 90%);
-}
-
 .editorial-input {
   width: 100%;
   border-radius: 12px;
