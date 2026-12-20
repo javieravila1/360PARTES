@@ -13,6 +13,7 @@ import {
   Trash2,
   KeyRound,
   Building2,
+  X,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
@@ -66,6 +67,7 @@ export default function ElectronicInvoicingPage({
     factus_password: '',
   });
   const [p12File, setP12File] = useState<File | null>(null);
+  const [p12Dragging, setP12Dragging] = useState(false);
   const [p12Password, setP12Password] = useState('');
 
   // Form nueva resolución
@@ -842,12 +844,76 @@ export default function ElectronicInvoicingPage({
                 ✓ Certificado activo: {config.certificate_filename || 'certificado.p12'}
               </div>
             )}
-            <input
-              type="file"
-              accept=".p12,.pfx"
-              onChange={(e) => setP12File(e.target.files?.[0] || null)}
-              className="w-full text-xs"
-            />
+            <label
+              onDragOver={(e) => {
+                e.preventDefault();
+                setP12Dragging(true);
+              }}
+              onDragLeave={() => setP12Dragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setP12Dragging(false);
+                const dropped = e.dataTransfer.files?.[0];
+                if (dropped) setP12File(dropped);
+              }}
+              className={`group relative flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-5 text-center transition-all cursor-pointer ${
+                p12Dragging
+                  ? 'border-sky-400 bg-sky-500/10 scale-[1.01]'
+                  : p12File
+                    ? 'border-emerald-500/60 bg-emerald-500/[0.06] dark:bg-emerald-500/[0.08]'
+                    : 'border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-white/[0.02] hover:border-sky-500/60 hover:bg-sky-500/[0.04]'
+              }`}
+            >
+              <input
+                type="file"
+                accept=".p12,.pfx"
+                onChange={(e) => setP12File(e.target.files?.[0] || null)}
+                className="hidden"
+              />
+              {p12File ? (
+                <div className="w-full flex items-center justify-between gap-2 text-left">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900 dark:text-white truncate">
+                        {p12File.name}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {(p12File.size / 1024).toFixed(1)} KB · Listo para verificar
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setP12File(null);
+                    }}
+                    title="Quitar archivo"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition shrink-0 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="w-10 h-10 rounded-xl bg-sky-500/12 text-sky-500 group-hover:bg-sky-500/20 flex items-center justify-center transition">
+                    <Upload className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="font-semibold text-slate-800 dark:text-slate-100">
+                      Seleccionar certificado <span className="text-sky-500">.p12 / .pfx</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      Haz clic aquí o arrastra el archivo (máx. 2 MB)
+                    </div>
+                  </div>
+                </>
+              )}
+            </label>
             <input
               type="password"
               value={p12Password}
