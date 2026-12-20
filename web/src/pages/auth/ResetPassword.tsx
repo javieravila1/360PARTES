@@ -5,17 +5,19 @@ import { z } from 'zod';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { toast } from 'react-toastify';
-import { Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, ShieldCheck } from 'lucide-react';
 
-const resetSchema = z.object({
-  email: z.string().email('Correo inválido'),
-  pin: z.string().length(6, 'El PIN debe tener 6 dígitos'),
-  new_password: z.string().min(6, 'Mínimo 6 caracteres'),
-  confirm_password: z.string().min(6, 'Mínimo 6 caracteres'),
-}).refine((data) => data.new_password === data.confirm_password, {
-  message: "Las contraseñas no coinciden",
-  path: ["confirm_password"],
-});
+const resetSchema = z
+  .object({
+    email: z.string().email('Correo inválido'),
+    pin: z.string().length(6, 'El PIN debe tener exactamente 6 dígitos'),
+    new_password: z.string().min(8, 'Mínimo 8 caracteres'),
+    confirm_password: z.string().min(8, 'Mínimo 8 caracteres'),
+  })
+  .refine((data) => data.new_password === data.confirm_password, {
+    message: 'Las contraseñas no coinciden',
+    path: ['confirm_password'],
+  });
 
 type ResetForm = z.infer<typeof resetSchema>;
 
@@ -25,12 +27,16 @@ export default function ResetPassword() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { register, handleSubmit, setValue, formState: { errors, isSubmitting } } = useForm<ResetForm>({
-    resolver: zodResolver(resetSchema)
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<ResetForm>({
+    resolver: zodResolver(resetSchema),
   });
 
   useEffect(() => {
-    // Si viene el correo por URL, lo rellenamos
     const params = new URLSearchParams(location.search);
     const emailParam = params.get('email');
     if (emailParam) {
@@ -40,11 +46,10 @@ export default function ResetPassword() {
 
   const onSubmit = async (data: ResetForm) => {
     try {
-      // Ajusta el payload según tu backend
       await apiClient.post('/auth/reset-password', {
-        email: data.email,
-        pin: data.pin,
-        new_password: data.new_password
+        email: data.email.trim(),
+        pin: data.pin.trim(),
+        new_password: data.new_password,
       });
       toast.success('Contraseña restablecida correctamente');
       navigate('/login');
@@ -54,107 +59,197 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="min-h-screen w-full relative flex font-sans">
-      <div 
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url('/login-bg.jpg')" }}
-      ></div>
-      <div className="absolute inset-0 bg-slate-900/80 backdrop-blur-sm"></div>
-      <div className="absolute inset-0 bg-[#090D14]/90"></div>
+    <div className="min-h-screen w-full relative overflow-hidden bg-[#030911] text-slate-100 grid grid-cols-1 lg:grid-cols-12">
+      {/* Fondo unificado 3D estilo Landing */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 inset-x-[-20%] h-[300px] perspective-grid-ceiling opacity-40"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-[-130px] inset-x-[-20%] h-[420px] perspective-grid-floor opacity-80"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-[52%] top-[48%] -translate-x-1/2 -translate-y-1/2 w-[900px] h-[540px] rounded-full blur-[135px] animate-aurora-breathe"
+        style={{
+          background:
+            'radial-gradient(ellipse at center, rgba(14, 165, 233, 0.25) 0%, rgba(6, 182, 212, 0.14) 42%, transparent 74%)',
+        }}
+      />
 
-      <div className="relative z-10 w-full flex flex-col lg:flex-row">
-        <div className="hidden lg:flex w-1/2 flex-col justify-center px-20 text-white">
-          <div className="flex items-center gap-3 mb-10">
-            <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center p-1.5 shadow-lg border border-white/20">
-              <img src="/logo.png" alt="360PARTES" className="w-full h-full object-contain" />
+      {/* Panel izquierdo editorial */}
+      <div className="hidden lg:flex lg:col-span-7 flex-col justify-between p-14 xl:p-20 relative z-10 border-r border-white/[0.07]">
+        <div className="flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-3.5 group">
+            <img
+              src="/logo.png"
+              alt="360PARTES"
+              className="w-14 h-14 object-contain drop-shadow-[0_0_24px_rgba(34,211,238,0.55)] transition-transform group-hover:scale-105"
+            />
+            <div>
+              <div className="text-lg font-semibold tracking-tight text-white leading-none">
+                360PARTES
+              </div>
+              <div className="text-[10.5px] text-cyan-300/80 font-mono-num tracking-[0.16em] uppercase mt-1">
+                Nueva Contraseña Segura
+              </div>
             </div>
-            <span className="font-semibold text-3xl tracking-tight">360<span className="text-indigo-400">PARTES</span></span>
+          </Link>
+
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.10] text-xs font-medium text-slate-200 backdrop-blur-md transition"
+          >
+            <ArrowLeft size={13} /> Volver al login
+          </Link>
+        </div>
+
+        <div className="max-w-lg space-y-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-400/[0.08] border border-cyan-300/20 text-[11px] font-mono-num uppercase tracking-[0.18em] text-cyan-200">
+            <LockKeyhole size={12} /> Historial protegido contra reutilización
           </div>
-          <h1 className="text-4xl md:text-5xl font-semibold mb-6 tracking-tight leading-tight">
-            Crea tu <br/><span className="text-indigo-400">Nueva Clave</span>
+
+          <h1 className="text-4xl xl:text-[3.35rem] font-medium tracking-[-0.035em] leading-[1.07] text-white">
+            Establece tu{' '}
+            <span className="font-serif-editorial italic font-normal text-[1.1em] bg-gradient-to-b from-white via-cyan-100 to-cyan-300 bg-clip-text text-transparent">
+              nueva clave personal.
+            </span>
           </h1>
-          <p className="text-slate-300 text-lg font-normal leading-relaxed max-w-md">
-            Ingresa el PIN de 6 dígitos que enviamos a tu correo y establece tu nueva contraseña segura.
+
+          <p className="text-[15px] text-slate-300/80 leading-[1.68] max-w-md">
+            Ingresa el PIN de 6 dígitos recibido en tu correo y elige una clave robusta (mínimo 8
+            caracteres con mayúsculas, minúsculas, números y símbolos).
           </p>
         </div>
 
-        <div className="w-full lg:w-1/2 flex items-center justify-center p-8">
-          <div className="w-full max-w-md bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-10 rounded-xl shadow-2xl shadow-black/40 border border-slate-100/10 dark:border-slate-700/50 backdrop-blur-xl">
-            <div className="text-center mb-8">
-              <h2 className="text-2xl font-semibold text-slate-800 dark:text-white tracking-tight">Cambiar Contraseña</h2>
-              <p className="text-slate-500 dark:text-slate-400 mt-2 text-sm font-medium">Ingresa el PIN recibido en tu correo</p>
+        <div className="flex items-center justify-between text-[11px] font-mono-num tracking-[0.12em] text-slate-400 border-t border-white/[0.08] pt-5 uppercase">
+          <span>360PARTES · SEGURIDAD</span>
+          <span className="flex items-center gap-2 text-cyan-200/85">
+            <ShieldCheck size={13} className="text-emerald-400" />
+            Protección TLS 1.3 · Ley 1581
+          </span>
+        </div>
+      </div>
+
+      {/* Panel derecho Liquid Glass */}
+      <div className="lg:col-span-5 relative z-10 flex items-center justify-center p-6 sm:p-10">
+        <Link
+          to="/login"
+          className="lg:hidden absolute top-5 left-5 px-3.5 py-2 rounded-full bg-white/[0.06] border border-white/[0.12] text-xs font-medium text-slate-200 inline-flex items-center gap-1.5 backdrop-blur-md"
+        >
+          <ArrowLeft size={14} /> Volver
+        </Link>
+
+        <div className="relative w-full max-w-[430px] rounded-[28px] p-7 sm:p-9 bg-[#071321]/80 backdrop-blur-2xl border border-cyan-200/[0.15] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_32px_90px_-24px_rgba(0,0,0,0.9),0_0_60px_-25px_rgba(34,211,238,0.28)] space-y-5 animate-modal-in">
+          <div className="flex items-center gap-3.5">
+            <img
+              src="/logo.png"
+              alt="360PARTES"
+              className="w-14 h-14 object-contain drop-shadow-[0_0_20px_rgba(34,211,238,0.5)] shrink-0"
+            />
+            <div>
+              <div className="text-[10.5px] font-mono-num uppercase tracking-[0.18em] text-cyan-300/90">
+                Verificación PIN
+              </div>
+              <h2 className="text-2xl font-semibold tracking-tight text-white leading-tight">
+                Cambiar contraseña
+              </h2>
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div>
+              <label className="block text-[11px] font-mono-num uppercase tracking-[0.14em] text-slate-300/90 mb-1.5">
+                Correo electrónico
+              </label>
+              <input
+                {...register('email')}
+                type="email"
+                className="landing-dark-input"
+                placeholder="usuario@empresa.com"
+              />
+              {errors.email && (
+                <p className="text-rose-400 text-xs mt-1">{errors.email.message}</p>
+              )}
             </div>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              <div>
-                <input
-                  {...register('email')}
-                  type="email"
-                  className="block w-full rounded-2xl border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 bg-white/50 dark:bg-slate-900/50 dark:text-white p-3.5 text-sm transition-all outline-none"
-                  placeholder="Correo Electrónico"
-                />
-                {errors.email && <p className="text-rose-500 text-xs mt-1.5 font-medium px-2">{errors.email.message}</p>}
-              </div>
+            <div>
+              <label className="block text-[11px] font-mono-num uppercase tracking-[0.14em] text-slate-300/90 mb-1.5">
+                Código PIN (6 dígitos)
+              </label>
+              <input
+                {...register('pin')}
+                type="text"
+                maxLength={6}
+                className="landing-dark-input font-mono-num tracking-[0.45em] text-center text-lg font-semibold"
+                placeholder="000000"
+              />
+              {errors.pin && <p className="text-rose-400 text-xs mt-1">{errors.pin.message}</p>}
+            </div>
 
-              <div>
-                <input
-                  {...register('pin')}
-                  type="text"
-                  maxLength={6}
-                  className="block w-full rounded-2xl border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 bg-white/50 dark:bg-slate-900/50 dark:text-white p-3.5 text-sm transition-all outline-none font-mono tracking-widest text-center text-lg"
-                  placeholder="------"
-                />
-                {errors.pin && <p className="text-rose-500 text-xs mt-1.5 font-medium px-2 text-center">{errors.pin.message}</p>}
-              </div>
-
+            <div>
+              <label className="block text-[11px] font-mono-num uppercase tracking-[0.14em] text-slate-300/90 mb-1.5">
+                Nueva contraseña
+              </label>
               <div className="relative">
                 <input
                   {...register('new_password')}
-                  type={showPassword ? "text" : "password"}
-                  className="block w-full rounded-2xl border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 bg-white/50 dark:bg-slate-900/50 dark:text-white p-3.5 pr-12 text-sm transition-all outline-none"
-                  placeholder="Nueva Contraseña"
+                  type={showPassword ? 'text' : 'password'}
+                  className="landing-dark-input pr-11"
+                  placeholder="••••••••"
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-3.5 text-slate-400 hover:text-slate-600 transition-colors"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-200 cursor-pointer"
                 >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
-                {errors.new_password && <p className="text-rose-500 text-xs mt-1.5 font-medium px-2">{errors.new_password.message}</p>}
               </div>
+              {errors.new_password && (
+                <p className="text-rose-400 text-xs mt-1">{errors.new_password.message}</p>
+              )}
+            </div>
 
+            <div>
+              <label className="block text-[11px] font-mono-num uppercase tracking-[0.14em] text-slate-300/90 mb-1.5">
+                Confirmar nueva contraseña
+              </label>
               <div className="relative">
                 <input
                   {...register('confirm_password')}
-                  type={showConfirmPassword ? "text" : "password"}
-                  className="block w-full rounded-2xl border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 bg-white/50 dark:bg-slate-900/50 dark:text-white p-3.5 pr-12 text-sm transition-all outline-none"
-                  placeholder="Confirmar Contraseña"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  className="landing-dark-input pr-11"
+                  placeholder="••••••••"
                 />
                 <button
                   type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-4 top-3.5 text-slate-400 hover:text-slate-600 transition-colors"
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-200 cursor-pointer"
                 >
-                  {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
-                {errors.confirm_password && <p className="text-rose-500 text-xs mt-1.5 font-medium px-2">{errors.confirm_password.message}</p>}
               </div>
+              {errors.confirm_password && (
+                <p className="text-rose-400 text-xs mt-1">{errors.confirm_password.message}</p>
+              )}
+            </div>
 
-              <div className="flex justify-end mt-2">
-                <Link to="/login" className="text-xs font-semibold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
-                  Cancelar
-                </Link>
-              </div>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full py-3.5 rounded-full bg-white text-[#04101D] font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_0_32px_-6px_rgba(103,232,249,0.75)] hover:shadow-[0_0_44px_-4px_rgba(103,232,249,0.95)] hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 transition cursor-pointer"
+            >
+              {isSubmitting ? 'Actualizando clave...' : 'Restablecer contraseña'}
+              {!isSubmitting && <ArrowRight size={15} />}
+            </button>
+          </form>
 
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full bg-[var(--brand-primary)] text-white rounded-2xl py-3.5 font-semibold shadow-md hover:bg-indigo-700 hover:shadow-lg hover:-translate-y-0.5 transition-all disabled:opacity-50 mt-4"
-              >
-                {isSubmitting ? 'Cambiando...' : 'Cambiar Contraseña'}
-              </button>
-            </form>
+          <div className="pt-2 border-t border-white/[0.08] text-center">
+            <Link to="/login" className="text-xs text-slate-400 hover:text-cyan-300 transition">
+              ← Volver al inicio de sesión
+            </Link>
           </div>
         </div>
       </div>

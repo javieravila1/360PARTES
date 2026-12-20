@@ -229,20 +229,9 @@ class DashboardScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(11),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF22D3EE).withValues(alpha: 0.35),
-                              blurRadius: 16,
-                            ),
-                          ],
-                        ),
+                      SizedBox(
+                        width: 44,
+                        height: 44,
                         child: Image.asset('lib/public/image.png', fit: BoxFit.contain),
                       ),
                       const SizedBox(width: 10),

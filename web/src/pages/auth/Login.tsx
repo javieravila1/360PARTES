@@ -121,11 +121,13 @@ export default function Login() {
         {/* Marca superior con Logo real de la App */}
         <div className="flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3.5 group">
-            <div className="w-11 h-11 rounded-xl bg-white p-1.5 shadow-[0_0_28px_-6px_rgba(34,211,238,0.65)] border border-white/30 transition-transform group-hover:scale-105">
-              <img src={logoSrc} alt={brandName} className="w-full h-full object-contain" />
-            </div>
+            <img
+              src={logoSrc}
+              alt={brandName}
+              className="w-14 h-14 object-contain drop-shadow-[0_0_24px_rgba(34,211,238,0.55)] transition-transform duration-300 group-hover:scale-105"
+            />
             <div>
-              <div className="text-base font-semibold tracking-tight text-white leading-none">
+              <div className="text-lg font-semibold tracking-tight text-white leading-none">
                 {brandName}
               </div>
               <div className="text-[10.5px] text-cyan-300/80 font-mono-num tracking-[0.16em] uppercase mt-1">
@@ -218,11 +220,13 @@ export default function Login() {
 
         {/* Tarjeta Liquid Glass oscura con brillo superior especular */}
         <div className="relative w-full max-w-[430px] rounded-[28px] p-7 sm:p-9 bg-[#071321]/78 backdrop-blur-2xl border border-cyan-200/[0.15] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_32px_90px_-24px_rgba(0,0,0,0.9),0_0_60px_-25px_rgba(34,211,238,0.28)] space-y-6 animate-modal-in">
-          {/* Logo visible en móvil y cabecera de tarjeta */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white p-1.5 shadow-[0_0_24px_-6px_rgba(34,211,238,0.65)] shrink-0">
-              <img src={logoSrc} alt={brandName} className="w-full h-full object-contain" />
-            </div>
+          {/* Logo visible en cabecera de tarjeta sin fondo blanco */}
+          <div className="flex items-center gap-3.5">
+            <img
+              src={logoSrc}
+              alt={brandName}
+              className="w-14 h-14 object-contain drop-shadow-[0_0_20px_rgba(34,211,238,0.5)] shrink-0"
+            />
             <div>
               <div className="text-[10.5px] font-mono-num uppercase tracking-[0.18em] text-cyan-300/90">
                 Acceso al sistema
@@ -288,30 +292,39 @@ export default function Login() {
               )}
             </div>
 
-            {/* Aceptación obligatoria Ley 1581 */}
-            <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.10] hover:border-cyan-300/25 transition">
-              <label className="flex items-start gap-2.5 cursor-pointer select-none">
+            {/* Aceptación obligatoria Ley 1581 — diseño limpio y alineado */}
+            <div
+              className={`p-3.5 rounded-2xl border transition-all duration-200 ${
+                acceptedPrivacy
+                  ? 'bg-cyan-400/[0.07] border-cyan-300/35 shadow-[0_0_24px_-12px_rgba(34,211,238,0.45)]'
+                  : 'bg-white/[0.03] border-white/[0.10] hover:border-white/[0.18]'
+              }`}
+            >
+              <div className="flex items-start gap-3">
                 <input
+                  id="accept-privacy-checkbox"
                   type="checkbox"
                   checked={acceptedPrivacy}
                   onChange={(e) => setAcceptedPrivacy(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded accent-cyan-400 cursor-pointer shrink-0"
+                  className="mt-0.5 shrink-0"
                 />
-                <span className="text-xs text-slate-300 leading-relaxed">
-                  Acepto la{' '}
+                <div className="flex-1 min-w-0">
+                  <label
+                    htmlFor="accept-privacy-checkbox"
+                    className="block text-xs text-slate-200 font-medium leading-snug cursor-pointer select-none"
+                  >
+                    He leído y acepto los términos y la Política de Tratamiento de Datos Personales
+                  </label>
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setShowPrivacyModal(true);
-                    }}
-                    className="inline-flex items-center gap-1 font-semibold text-cyan-300 hover:text-cyan-200 underline underline-offset-2 cursor-pointer"
+                    onClick={() => setShowPrivacyModal(true)}
+                    className="mt-1.5 inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-cyan-300 hover:text-cyan-200 transition cursor-pointer"
                   >
-                    <ShieldCheck size={12} />
-                    Política de Tratamiento de Datos Personales (Ley 1581 de 2012)
+                    <ShieldCheck size={13} className="shrink-0" />
+                    <span>Ver documento legal (Ley 1581 de 2012)</span>
                   </button>
-                </span>
-              </label>
+                </div>
+              </div>
             </div>
 
             <button
