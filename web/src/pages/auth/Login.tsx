@@ -6,7 +6,17 @@ import { useNavigate, Link } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { toast } from 'react-toastify';
-import { Eye, EyeOff, ArrowRight, Sun, Moon, ShieldCheck, ArrowLeft } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  ArrowRight,
+  ShieldCheck,
+  ArrowLeft,
+  CreditCard,
+  FileText,
+  Layers,
+  Sparkles,
+} from 'lucide-react';
 import PrivacyPolicyModal from '../../components/PrivacyPolicyModal';
 
 const loginSchema = z.object({
@@ -26,15 +36,7 @@ export default function Login() {
     logo_url?: string | null;
     primary_color?: string;
   } | null>(null);
-  const [darkMode, setDarkMode] = useState(() => {
-    const saved = localStorage.getItem('theme');
-    if (saved === 'dark') return true;
-    if (saved === 'light') return false;
-    return (
-      document.documentElement.classList.contains('dark') ||
-      (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
-    );
-  });
+
   const navigate = useNavigate();
   const setAuthenticated = useAuthStore((state) => state.setAuthenticated);
   const fetchMe = useAuthStore((state) => state.fetchMe);
@@ -51,16 +53,6 @@ export default function Login() {
         .catch(() => {});
     }
   }, []);
-
-  useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    }
-  }, [darkMode]);
 
   const {
     register,
@@ -100,167 +92,176 @@ export default function Login() {
     }
   };
 
-  return (
-    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#090D14]">
-      {/* Panel Editorial Izquierdo — Sobrio, técnico, cero tarjetas genéricas */}
-      <div className="hidden lg:flex lg:col-span-7 flex-col justify-between p-14 xl:p-20 text-slate-100 relative overflow-hidden border-r border-slate-800/70">
-        {/* Retícula técnica ultra sutil */}
-        <div
-          className="absolute inset-0 opacity-[0.045]"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, #94A3B8 1px, transparent 1px), linear-gradient(to bottom, #94A3B8 1px, transparent 1px)',
-            backgroundSize: '48px 48px',
-          }}
-        />
-        {/* Haz de luz arquitectónico muy discreto */}
-        <div
-          className="absolute -bottom-40 -left-24 w-[520px] h-[520px] rounded-full opacity-[0.09] blur-3xl pointer-events-none"
-          style={{ backgroundColor: '#0F4C81' }}
-        />
+  const brandName = publicBrand?.brand_name || '360PARTES';
+  const brandSubtitle = publicBrand?.brand_subtitle || 'Cloud ERP · Gestión Comercial';
+  const logoSrc = publicBrand?.logo_url || '/logo.png';
 
-        {/* Marca superior */}
-        <div className="relative z-10 flex items-center gap-3.5">
-          {publicBrand?.logo_url ? (
-            <img
-              src={publicBrand.logo_url}
-              alt={publicBrand.brand_name || 'Logo'}
-              className="w-10 h-10 rounded-md object-contain bg-white p-1 border border-white/15"
-            />
-          ) : (
-            <div
-              className="w-10 h-10 rounded-md border border-white/15 flex items-center justify-center font-mono-num font-semibold text-sm text-white tracking-tight"
-              style={{ backgroundColor: publicBrand?.primary_color || '#0F4C81' }}
-            >
-              {(publicBrand?.brand_name || '360').slice(0, 3).toUpperCase()}
+  return (
+    <div className="min-h-screen w-full relative overflow-hidden bg-[#030911] text-slate-100 grid grid-cols-1 lg:grid-cols-12">
+      {/* Fondo unificado estilo Landing 3D a lo largo de AMBOS lados */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 inset-x-[-20%] h-[300px] perspective-grid-ceiling opacity-40"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-[-130px] inset-x-[-20%] h-[420px] perspective-grid-floor opacity-80"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-[55%] top-[48%] -translate-x-1/2 -translate-y-1/2 w-[900px] h-[540px] rounded-full blur-[135px] animate-aurora-breathe"
+        style={{
+          background:
+            'radial-gradient(ellipse at center, rgba(14, 165, 233, 0.26) 0%, rgba(6, 182, 212, 0.14) 42%, transparent 74%)',
+        }}
+      />
+
+      {/* ===================== PANEL IZQUIERDO EDITORIAL ===================== */}
+      <div className="hidden lg:flex lg:col-span-7 flex-col justify-between p-14 xl:p-20 relative z-10 border-r border-white/[0.07]">
+        {/* Marca superior con Logo real de la App */}
+        <div className="flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-3.5 group">
+            <div className="w-11 h-11 rounded-xl bg-white p-1.5 shadow-[0_0_28px_-6px_rgba(34,211,238,0.65)] border border-white/30 transition-transform group-hover:scale-105">
+              <img src={logoSrc} alt={brandName} className="w-full h-full object-contain" />
             </div>
-          )}
-          <div>
-            <div className="text-base font-semibold tracking-tight text-white leading-none">
-              {publicBrand?.brand_name || '360PARTES'}
+            <div>
+              <div className="text-base font-semibold tracking-tight text-white leading-none">
+                {brandName}
+              </div>
+              <div className="text-[10.5px] text-cyan-300/80 font-mono-num tracking-[0.16em] uppercase mt-1">
+                {brandSubtitle}
+              </div>
             </div>
-            <div className="text-[11px] text-slate-400 font-mono-num tracking-[0.14em] uppercase mt-1">
-              {publicBrand?.brand_subtitle || 'Sistema de Gestión Comercial'}
-            </div>
-          </div>
+          </Link>
+
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.10] text-xs font-medium text-slate-200 backdrop-blur-md transition"
+          >
+            <ArrowLeft size={13} /> Volver al inicio
+          </Link>
         </div>
 
-        {/* Composición tipográfica principal */}
-        <div className="relative z-10 max-w-lg space-y-7">
-          <div className="flex items-center gap-3">
-            <span className="h-[2px] w-8 bg-amber-500" />
-            <span className="text-[11px] font-mono-num uppercase tracking-[0.2em] text-slate-400">
-              Operación Multi-Sucursal
-            </span>
+        {/* Composición tipográfica central + Tiles 3D flotantes */}
+        <div className="max-w-xl space-y-7 relative">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-400/[0.08] border border-cyan-300/20 text-[11px] font-mono-num uppercase tracking-[0.18em] text-cyan-200">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan-300 animate-pulse" />
+            Operación Multi-Sucursal en Vivo
           </div>
 
-          <h1 className="text-4xl xl:text-[2.85rem] font-semibold tracking-[-0.03em] leading-[1.1] text-white">
-            Control preciso de tus inventarios, ventas y equipos.
+          <h1 className="text-4xl xl:text-[3.35rem] font-medium tracking-[-0.035em] leading-[1.07] text-white">
+            Control preciso de tus{' '}
+            <span className="font-serif-editorial italic font-normal text-[1.1em] bg-gradient-to-b from-white via-cyan-100 to-cyan-300 bg-clip-text text-transparent">
+              inventarios, ventas y equipos.
+            </span>
           </h1>
 
-          <p className="text-[15px] text-slate-400 leading-[1.68] font-normal max-w-md">
-            Centraliza múltiples sedes en una plataforma única: trazabilidad por lotes,
-            facturación inmediata, permisos por colaborador y auditoría completa en tiempo real.
+          <p className="text-[15px] text-slate-300/80 leading-[1.68] max-w-md">
+            Centraliza múltiples sedes en una plataforma única: trazabilidad por lotes, pagos
+            online omnicanales, facturación DIAN/Factus y auditoría en tiempo real.
           </p>
 
-          <div className="pt-4 border-t border-slate-800/80 grid grid-cols-3 gap-6">
-            <div>
-              <div className="text-xs font-mono-num text-amber-400 mb-1">01</div>
-              <div className="text-sm font-medium text-slate-200">Multi-Inventario</div>
-              <div className="text-xs text-slate-500 mt-0.5">Stock y lotes en vivo</div>
-            </div>
-            <div>
-              <div className="text-xs font-mono-num text-amber-400 mb-1">02</div>
-              <div className="text-sm font-medium text-slate-200">Roles a medida</div>
-              <div className="text-xs text-slate-500 mt-0.5">Permisos por acción</div>
-            </div>
-            <div>
-              <div className="text-xs font-mono-num text-amber-400 mb-1">03</div>
-              <div className="text-sm font-medium text-slate-200">Auditoría total</div>
-              <div className="text-xs text-slate-500 mt-0.5">Historial antes/después</div>
-            </div>
+          {/* 3 bloques glass elegantes */}
+          <div className="pt-2 grid grid-cols-3 gap-3.5">
+            {[
+              { icon: Layers, code: '01', title: 'Multi-Bodega', sub: 'Stock y lotes en vivo' },
+              { icon: CreditCard, code: '02', title: 'Pagos & DIAN', sub: 'Wompi, Bre-B, UBL 2.1' },
+              { icon: FileText, code: '03', title: 'Auditoría 360', sub: 'Historial antes/después' },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.code}
+                  className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] backdrop-blur-md"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10.5px] font-mono-num text-cyan-300">{item.code}</span>
+                    <Icon size={14} className="text-cyan-300/80" />
+                  </div>
+                  <div className="text-xs font-semibold text-white">{item.title}</div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">{item.sub}</div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
         {/* Pie técnico minimalista */}
-        <div className="relative z-10 flex items-center justify-between text-[11px] font-mono-num tracking-[0.12em] text-slate-500 border-t border-slate-800/70 pt-5 uppercase">
-          <span>360PARTES · ERP</span>
-          <span className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+        <div className="flex items-center justify-between text-[11px] font-mono-num tracking-[0.12em] text-slate-400 border-t border-white/[0.08] pt-5 uppercase">
+          <span>360PARTES · CLOUD ERP</span>
+          <span className="flex items-center gap-2 text-cyan-200/85">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
             Web &amp; Android Sincronizados
           </span>
         </div>
       </div>
 
-      {/* Panel Derecho de Acceso — Liquid Glass sutil */}
-      <div className="lg:col-span-5 relative flex items-center justify-center p-6 sm:p-12 overflow-hidden bg-[#F3F5F8] dark:bg-[#0A0F1A] transition-colors">
+      {/* ===================== PANEL DERECHO DE ACCESO (MISMO ESTILO LANDING) ===================== */}
+      <div className="lg:col-span-5 relative z-10 flex items-center justify-center p-6 sm:p-10">
+        {/* Tile 3D decorativo superior derecho */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-28 -right-24 w-96 h-96 rounded-full blur-3xl opacity-[0.14] dark:opacity-[0.18]"
-          style={{ backgroundColor: '#0F4C81' }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-28 -left-20 w-80 h-80 rounded-full blur-3xl opacity-[0.08] dark:opacity-[0.1]"
-          style={{ backgroundColor: '#D97706' }}
-        />
+          className="hidden sm:flex absolute top-10 right-10 pointer-events-none opacity-65"
+        >
+          <div className="glass-3d-tile animate-tile-c w-12 h-12 rounded-2xl flex items-center justify-center">
+            <Sparkles size={18} className="text-cyan-200" />
+          </div>
+        </div>
+
+        {/* Botón volver en móvil */}
         <Link
           to="/"
-          className="absolute top-5 left-5 px-3 py-2 liquid-glass-pill text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 z-10 hover:brightness-110 transition"
+          className="lg:hidden absolute top-5 left-5 px-3.5 py-2 rounded-full bg-white/[0.06] border border-white/[0.12] text-xs font-medium text-slate-200 inline-flex items-center gap-1.5 backdrop-blur-md"
         >
           <ArrowLeft size={14} /> Inicio
         </Link>
-        <button
-          type="button"
-          onClick={() => setDarkMode((v) => !v)}
-          title={darkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-          className="absolute top-5 right-5 p-2.5 liquid-glass-pill text-slate-700 dark:text-slate-200 cursor-pointer z-10"
-        >
-          {darkMode ? <Sun size={16} /> : <Moon size={16} />}
-        </button>
-        <div className="relative z-10 w-full max-w-[420px] floating-container p-7 sm:p-8 space-y-6 animate-modal-in">
-          <div className="lg:hidden flex items-center gap-2.5 mb-2">
-            <div className="w-9 h-9 rounded-md bg-[#0F4C81] text-white flex items-center justify-center font-mono-num font-semibold text-xs">
-              360
+
+        {/* Tarjeta Liquid Glass oscura con brillo superior especular */}
+        <div className="relative w-full max-w-[430px] rounded-[28px] p-7 sm:p-9 bg-[#071321]/78 backdrop-blur-2xl border border-cyan-200/[0.15] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_32px_90px_-24px_rgba(0,0,0,0.9),0_0_60px_-25px_rgba(34,211,238,0.28)] space-y-6 animate-modal-in">
+          {/* Logo visible en móvil y cabecera de tarjeta */}
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-white p-1.5 shadow-[0_0_24px_-6px_rgba(34,211,238,0.65)] shrink-0">
+              <img src={logoSrc} alt={brandName} className="w-full h-full object-contain" />
             </div>
-            <span className="font-semibold text-lg tracking-tight text-slate-900 dark:text-white">
-              360PARTES
-            </span>
+            <div>
+              <div className="text-[10.5px] font-mono-num uppercase tracking-[0.18em] text-cyan-300/90">
+                Acceso al sistema
+              </div>
+              <h2 className="text-2xl font-semibold tracking-tight text-white leading-tight">
+                Iniciar sesión
+              </h2>
+            </div>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="text-[11px] font-mono-num uppercase tracking-[0.18em] text-slate-500">
-              Acceso al sistema
-            </div>
-            <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              Iniciar sesión
-            </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Ingresa tus credenciales para continuar.
-            </p>
-          </div>
+          <p className="text-sm text-slate-400 -mt-2">
+            Ingresa tus credenciales corporativas para operar tus sedes.
+          </p>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <label className="label-field">Correo electrónico</label>
+              <label className="block text-[11px] font-mono-num uppercase tracking-[0.14em] text-slate-300/90 mb-1.5">
+                Correo electrónico
+              </label>
               <input
                 {...register('email')}
                 type="email"
                 autoComplete="email"
-                className="input-field py-2.5"
+                className="landing-dark-input"
                 placeholder="usuario@empresa.com"
               />
               {errors.email && (
-                <p className="text-rose-500 text-xs mt-1">{errors.email.message}</p>
+                <p className="text-rose-400 text-xs mt-1">{errors.email.message}</p>
               )}
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="label-field mb-0">Contraseña</label>
+                <label className="block text-[11px] font-mono-num uppercase tracking-[0.14em] text-slate-300/90">
+                  Contraseña
+                </label>
                 <Link
                   to="/forgot-password"
-                  className="text-xs font-medium text-[#0F4C81] dark:text-sky-400 hover:underline"
+                  className="text-xs font-medium text-cyan-300 hover:text-cyan-200 transition"
                 >
                   ¿Olvidaste tu contraseña?
                 </Link>
@@ -270,63 +271,76 @@ export default function Login() {
                   {...register('password')}
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  className="input-field py-2.5 pr-11"
+                  className="landing-dark-input pr-11"
                   placeholder="••••••••"
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-200 transition cursor-pointer"
+                  tabIndex={-1}
                 >
                   {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </div>
               {errors.password && (
-                <p className="text-rose-500 text-xs mt-1">{errors.password.message}</p>
+                <p className="text-rose-400 text-xs mt-1">{errors.password.message}</p>
               )}
             </div>
 
-            {/* Aceptación obligatoria Política de Tratamiento de Datos (Ley 1581 de 2012) */}
-            <div className="rounded-xl border border-slate-200/80 dark:border-slate-700/70 bg-slate-50/70 dark:bg-slate-900/50 p-3 flex items-start gap-2.5">
-              <input
-                id="accept-privacy"
-                type="checkbox"
-                checked={acceptedPrivacy}
-                onChange={(e) => setAcceptedPrivacy(e.target.checked)}
-                className="mt-0.5 w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer shrink-0"
-              />
-              <label htmlFor="accept-privacy" className="text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-300 cursor-pointer">
-                Acepto la{' '}
-                <button
-                  type="button"
-                  onClick={() => setShowPrivacyModal(true)}
-                  className="font-semibold text-[#0F4C81] dark:text-sky-400 hover:underline inline-flex items-center gap-1"
-                >
-                  <ShieldCheck size={12} className="inline" /> Política de Tratamiento de Datos Personales (Ley 1581 de 2012)
-                </button>
+            {/* Aceptación obligatoria Ley 1581 */}
+            <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.10] hover:border-cyan-300/25 transition">
+              <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={acceptedPrivacy}
+                  onChange={(e) => setAcceptedPrivacy(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded accent-cyan-400 cursor-pointer shrink-0"
+                />
+                <span className="text-xs text-slate-300 leading-relaxed">
+                  Acepto la{' '}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setShowPrivacyModal(true);
+                    }}
+                    className="inline-flex items-center gap-1 font-semibold text-cyan-300 hover:text-cyan-200 underline underline-offset-2 cursor-pointer"
+                  >
+                    <ShieldCheck size={12} />
+                    Política de Tratamiento de Datos Personales (Ley 1581 de 2012)
+                  </button>
+                </span>
               </label>
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="btn-primary w-full py-2.5 mt-2"
+              className="w-full py-3.5 rounded-full bg-white text-[#04101D] font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_0_32px_-6px_rgba(103,232,249,0.75)] hover:shadow-[0_0_44px_-4px_rgba(103,232,249,0.95)] hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 transition cursor-pointer"
             >
-              <span>{isSubmitting ? 'Verificando acceso...' : 'Ingresar'}</span>
-              <ArrowRight size={15} />
+              {isSubmitting ? 'Verificando acceso...' : 'Ingresar a la plataforma'}
+              {!isSubmitting && <ArrowRight size={15} />}
             </button>
           </form>
+
+          <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between text-[11px] text-slate-400">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck size={13} className="text-emerald-400" />
+              Cifrado TLS 1.3 · Ley 1581
+            </span>
+            <span className="font-mono-num text-slate-500">v2026</span>
+          </div>
         </div>
       </div>
 
       <PrivacyPolicyModal
         open={showPrivacyModal}
+        brandName={brandName}
         onClose={() => setShowPrivacyModal(false)}
-        brandName={publicBrand?.brand_name || '360PARTES'}
         onAccept={() => {
           setAcceptedPrivacy(true);
           setShowPrivacyModal(false);
-          toast.success('Política de datos personales aceptada.');
         }}
       />
     </div>

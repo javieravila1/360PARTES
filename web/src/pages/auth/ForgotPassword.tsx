@@ -42,8 +42,8 @@ export default function ForgotPassword() {
       <div className="relative z-10 w-full flex flex-col lg:flex-row">
         <div className="hidden lg:flex w-1/2 flex-col justify-center px-20 text-white">
           <div className="flex items-center gap-3 mb-10">
-            <div className="w-12 h-12 bg-white/10 backdrop-blur-md border border-white/20 text-white rounded-xl flex items-center justify-center font-bold text-xl shadow-lg">
-              360
+            <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center p-1.5 shadow-lg border border-white/20">
+              <img src="/logo.png" alt="360PARTES" className="w-full h-full object-contain" />
             </div>
             <span className="font-semibold text-3xl tracking-tight">360<span className="text-indigo-400">PARTES</span></span>
           </div>

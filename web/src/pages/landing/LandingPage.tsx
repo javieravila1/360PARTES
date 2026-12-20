@@ -2,642 +2,819 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  Bot,
+  Building2,
   CheckCircle2,
+  ChevronDown,
   CreditCard,
-  FileCheck2,
-  Globe2,
+  FileText,
   Layers,
   Lock,
   MapPin,
+  Package,
+  Play,
   ShieldCheck,
   ShoppingCart,
+  Smartphone,
   Sparkles,
-  Store,
+  TrendingUp,
   Zap,
-  ChevronDown,
 } from 'lucide-react';
 import PrivacyPolicyModal from '../../components/PrivacyPolicyModal';
 
-/**
- * Canvas 3D ligero de esfera/órbitas de partículas interactivas (60fps con pausa en reduced-motion).
- */
-function ParticleOrbitCanvas() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+const MODULES = [
+  {
+    icon: Package,
+    tag: 'Inventario 360°',
+    title: 'Multi-Bodega y Lotes FIFO / FEFO',
+    desc: 'Controla stock por sede, costos de lote, alertas de mínimos, traslados y búsqueda instantánea entre bodegas en vivo.',
+    accent: 'from-cyan-400/20 to-sky-500/5',
+    iconColor: 'text-cyan-300',
+  },
+  {
+    icon: ShoppingCart,
+    tag: 'Punto de Venta',
+    title: 'POS Ultrarrápido & Tickets 58/80mm',
+    desc: 'Facturación en segundos con descuentos parametrizables, créditos a clientes, devoluciones y recibos con tu logo y QR.',
+    accent: 'from-sky-400/20 to-blue-500/5',
+    iconColor: 'text-sky-300',
+  },
+  {
+    icon: CreditCard,
+    tag: 'Fintech Omnicanal',
+    title: 'Wompi, PSE, Nequi, Bre-B, MP y Stripe',
+    desc: 'Genera links de pago y QR dinámicos desde Web o móvil. Al acreditarse el pago, se registra venta, stock y comprobante solos.',
+    accent: 'from-emerald-400/20 to-teal-500/5',
+    iconColor: 'text-emerald-300',
+  },
+  {
+    icon: FileText,
+    tag: 'Gobierno & Fiscal',
+    title: 'DIAN Directa (UBL 2.1) + Factus API',
+    desc: 'Emite facturas electrónicas, notas crédito y documentos soporte con CUFE SHA-384, firma XAdES-BES .p12 o integración Factus.',
+    accent: 'from-indigo-400/20 to-cyan-500/5',
+    iconColor: 'text-indigo-300',
+  },
+  {
+    icon: MapPin,
+    tag: 'Georreferenciación',
+    title: 'Mapa de Sedes y Stock Cercano',
+    desc: 'Ubica tus sedes en OpenStreetMap con cálculo de distancia por kilómetro y catálogo centralizado de países y municipios DANE.',
+    accent: 'from-teal-400/20 to-cyan-500/5',
+    iconColor: 'text-teal-300',
+  },
+  {
+    icon: Bot,
+    tag: 'Inteligencia Artificial',
+    title: 'Copiloto IA + Analítica BI en Vivo',
+    desc: 'Consulta utilidades, margen por lote, predicción de quiebre de stock y resumen ejecutivo en lenguaje natural al instante.',
+    accent: 'from-amber-400/20 to-cyan-500/5',
+    iconColor: 'text-amber-300',
+  },
+];
 
+const INDUSTRIES = [
+  {
+    key: 'autopartes',
+    label: 'Repuestos y Autopartes',
+    kpi1: '18.400+',
+    kpi1Label: 'Referencias indexadas',
+    kpi2: '0.4s',
+    kpi2Label: 'Consulta multi-bodega',
+    kpi3: '100%',
+    kpi3Label: 'Trazabilidad por lote',
+    desc: 'Campos técnicos de marca, referencia OEM, compatibilidad y búsqueda de stock cercano entre sedes.',
+  },
+  {
+    key: 'ferreteria',
+    label: 'Ferreterías y Construcción',
+    kpi1: '12 sedes',
+    kpi1Label: 'Sincronizadas en vivo',
+    kpi2: 'POS + A4',
+    kpi2Label: 'Cotización y remisión',
+    kpi3: 'DIAN',
+    kpi3Label: 'Emisión electrónica',
+    desc: 'Control de unidades, metros, cajas, listas de precios por volumen y cartera de contratistas.',
+  },
+  {
+    key: 'farmacia',
+    label: 'Farmacias y Salud',
+    kpi1: 'FEFO',
+    kpi1Label: 'Rotación por vencimiento',
+    kpi2: 'Ley 1581',
+    kpi2Label: 'Cumplimiento de datos',
+    kpi3: '24/7',
+    kpi3Label: 'Alertas de lotes',
+    desc: 'Vencimiento por lote, alertas tempranas de reposición y cumplimiento de privacidad y trazabilidad.',
+  },
+  {
+    key: 'retail',
+    label: 'Retail, Moda y Tecnología',
+    kpi1: 'QR Bre-B',
+    kpi1Label: 'Checkout en 1 toque',
+    kpi2: 'Web + App',
+    kpi2Label: 'Sincronía instantánea',
+    kpi3: 'Multi-marca',
+    kpi3Label: 'White-label total',
+    desc: 'Personalización completa de marca, colores, roles por vendedor y cobro inmediato con links de pago.',
+  },
+];
+
+const ECOSYSTEM = [
+  { name: 'DIAN UBL 2.1', sub: 'Factura Electrónica' },
+  { name: 'Factus API', sub: 'Colombia' },
+  { name: 'Wompi', sub: 'Bancolombia' },
+  { name: 'Bre-B · PSE', sub: 'Pagos Inmediatos' },
+  { name: 'Mercado Pago', sub: 'LATAM' },
+  { name: 'Stripe', sub: 'Global Cards' },
+  { name: 'OpenStreetMap', sub: 'Geolocalización' },
+  { name: 'Groq IA', sub: 'Copiloto LLM' },
+];
+
+const FAQS = [
+  {
+    q: '¿Qué hace diferente a 360PARTES frente a un ERP tradicional?',
+    a: '360PARTES es 100% multi-tenant y modular: cada negocio activa únicamente los módulos que necesita (POS, Inventario, Pagos Online, DIAN/Factus, Mapa GPS, Copiloto IA) sin fricción y con sincronización en vivo entre Web y App Android.',
+  },
+  {
+    q: '¿Cómo funciona la facturación electrónica DIAN y Factus?',
+    a: 'Puedes operar con Conexión Directa DIAN (UBL 2.1, CUFE SHA-384 y certificado .p12) o conectar tu cuenta de Factus API Colombia en minutos, con seguimiento de estado, reintento automático y representación gráfica.',
+  },
+  {
+    q: '¿Los pagos online registran ventas y descuentan inventario automáticamente?',
+    a: 'Sí. Generas un link o QR desde Web o Android con Wompi, Mercado Pago, Stripe o QR Bre-B. En cuanto se confirma el webhook de pago, 360PARTES crea la venta, descuenta el stock y deja el comprobante listo.',
+  },
+  {
+    q: '¿Cómo protege 360PARTES los datos y contraseñas de mi empresa?',
+    a: 'Cumplimos la Ley 1581 de 2012 (Colombia): cifrado Fernet/AES-256 para credenciales, TLS 1.3, cambio obligatorio de clave en el primer acceso, historial de contraseñas sin reutilización y auditoría antes/después.',
+  },
+];
+
+export default function LandingPage() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [mouse, setMouse] = useState({ x: 0, y: 0 });
+  const [activeIndustry, setActiveIndustry] = useState(INDUSTRIES[0]);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [showPrivacy, setShowPrivacy] = useState(false);
+
+  // Partículas luminosas y destellos reactivos al cursor
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
-
-    const onResize = () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-    };
-    window.addEventListener('resize', onResize);
-
-    const mouse = { x: width * 0.65, y: height * 0.45 };
-    const onMove = (e: MouseEvent) => {
-      mouse.x = e.clientX;
-      mouse.y = e.clientY;
-    };
-    window.addEventListener('mousemove', onMove, { passive: true });
-
-    // 140 puntos distribuidos en una esfera 3D orbital
-    const points = Array.from({ length: 140 }, (_, i) => {
-      const phi = Math.acos(1 - (2 * (i + 0.5)) / 140);
-      const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-      return {
-        phi,
-        theta,
-        radius: 190 + (i % 5) * 28,
-        size: i % 7 === 0 ? 2.2 : 1.3,
-        hue: i % 4 === 0 ? 'rgba(56, 189, 248,' : 'rgba(45, 212, 191,',
-      };
-    });
-
-    let angle = 0;
     let rafId = 0;
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = Math.max(window.innerHeight, 840);
+    };
+    resize();
+    window.addEventListener('resize', resize);
 
-    const render = () => {
-      ctx.clearRect(0, 0, width, height);
-      const cx = width >= 1024 ? width * 0.72 : width * 0.5;
-      const cy = width >= 1024 ? height * 0.5 : height * 0.62;
-      const tiltX = ((mouse.y - height / 2) / height) * 0.25;
-      const tiltY = ((mouse.x - width / 2) / width) * 0.25;
+    const particles = Array.from({ length: 58 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.9 + 0.5,
+      vx: (Math.random() - 0.5) * 0.22,
+      vy: -(Math.random() * 0.24 + 0.06),
+      alpha: Math.random() * 0.55 + 0.2,
+      phase: Math.random() * Math.PI * 2,
+    }));
 
-      // Anillo orbital luminoso sutil
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(-0.34 + tiltY * 0.4);
-      ctx.strokeStyle = 'rgba(45, 212, 191, 0.22)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 310, 96, 0, 0, Math.PI * 2);
-      ctx.stroke();
+    const render = (time: number) => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.y < -10) {
+          p.y = canvas.height + 10;
+          p.x = Math.random() * canvas.width;
+        }
+        if (p.x < -10) p.x = canvas.width + 10;
+        if (p.x > canvas.width + 10) p.x = -10;
 
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 360, 130, 0.28, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-
-      for (const p of points) {
-        const t = p.theta + angle;
-        const x3d = p.radius * Math.sin(p.phi) * Math.cos(t);
-        const y3d = p.radius * Math.cos(p.phi);
-        const z3d = p.radius * Math.sin(p.phi) * Math.sin(t);
-
-        const yRot = y3d * Math.cos(tiltX) - z3d * Math.sin(tiltX);
-        const zRot = y3d * Math.sin(tiltX) + z3d * Math.cos(tiltX);
-        const scale = 520 / (520 + zRot + 240);
-        const sx = cx + x3d * scale;
-        const sy = cy + yRot * scale;
-        const alpha = Math.max(0.12, Math.min(0.85, (scale - 0.5) * 1.4));
-
-        ctx.fillStyle = `${p.hue} ${alpha.toFixed(2)})`;
+        const twinkle = 0.55 + 0.45 * Math.sin(time * 0.002 + p.phase);
         ctx.beginPath();
-        ctx.arc(sx, sy, p.size * scale, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(103, 232, 249, ${(p.alpha * twinkle).toFixed(3)})`;
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = 'rgba(34, 211, 238, 0.8)';
         ctx.fill();
       }
-
-      if (!prefersReduced) {
-        angle += 0.0024;
-        rafId = requestAnimationFrame(render);
-      }
+      ctx.shadowBlur = 0;
+      rafId = requestAnimationFrame(render);
     };
 
-    render();
+    rafId = requestAnimationFrame(render);
     return () => {
       cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('resize', resize);
     };
   }, []);
 
-  return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 opacity-90"
-    />
-  );
-}
-
-/** Wrapper con animación suave al entrar en el viewport */
-function ScrollReveal({
-  children,
-  delayMs = 0,
-  className = '',
-}: {
-  children: React.ReactNode;
-  delayMs?: number;
-  className?: string;
-}) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setVisible(true);
-          obs.disconnect();
-        }
-      },
-      { threshold: 0.12 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
-
-  return (
-    <div
-      ref={ref}
-      style={{ transitionDelay: `${delayMs}ms` }}
-      className={`transition-all duration-700 ease-out ${
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-7'
-      } ${className}`}
-    >
-      {children}
-    </div>
-  );
-}
-
-const MODULES_SHOWCASE = [
-  {
-    icon: ShoppingCart,
-    color: 'from-sky-500 to-cyan-400',
-    tag: 'POS + Lotes',
-    title: 'Punto de Venta Ultra Rápido y Control FIFO / FEFO',
-    desc: 'Factura en segundos con consecutivos atómicos, impuestos parametrizables, descuentos controlados por rol, múltiples lotes y recibos térmicos 58mm, 80mm o A4 con QR.',
-  },
-  {
-    icon: CreditCard,
-    color: 'from-emerald-500 to-teal-400',
-    tag: 'Fintech Omnicanal',
-    title: 'Links de Pago, QR Bre-B, Wompi, Mercado Pago y Stripe',
-    desc: 'Genera enlaces y códigos QR desde Web o Android. Cuando el cliente paga por PSE, Nequi, tarjeta o Bre-B, la venta y el descuento de stock se registran automáticamente.',
-  },
-  {
-    icon: FileCheck2,
-    color: 'from-violet-500 to-indigo-400',
-    tag: 'Gobierno & DIAN',
-    title: 'Facturación Electrónica DIAN Directo y Factus API',
-    desc: 'Emisión UBL 2.1 con CUFE SHA-384 y firma digital XAdES-BES (.p12) directo ante la DIAN o vía Factus Colombia, con notas crédito, documento soporte y contingencia.',
-  },
-  {
-    icon: MapPin,
-    color: 'from-amber-500 to-orange-400',
-    tag: 'GIS & Multi-Sede',
-    title: 'Mapa Global de Sedes y Stock por Cercanía',
-    desc: 'Georreferenciación gratuita en OpenStreetMap, catálogo de países y municipios DANE, y búsqueda inteligente de stock disponible ordenado por distancia real en kilómetros.',
-  },
-  {
-    icon: Sparkles,
-    color: 'from-fuchsia-500 to-pink-400',
-    tag: 'Inteligencia Artificial',
-    title: 'Copiloto IA Operativo Multi-Negocio',
-    desc: 'Consulta ventas, márgenes, quiebres de inventario y sugerencias de compra en lenguaje natural con memoria persistente de las reglas de tu empresa y soporte BYOK.',
-  },
-  {
-    icon: Layers,
-    color: 'from-blue-500 to-sky-400',
-    tag: '100% White-Label',
-    title: 'Tu Marca, Tu Industria y Permisos Granulares',
-    desc: 'Personaliza colores, logo, vocabulario, campos dinámicos (repuestos, farmacia, moda, ferretería, tecnología) y activa solo los módulos que cada empresa contrata.',
-  },
-];
-
-const FAQS = [
-  {
-    q: '¿Qué es 360PARTES y para qué tipo de empresas sirve?',
-    a: '360PARTES (360partes.cloud) es una plataforma ERP SaaS multi-sede en la nube diseñada para negocios comerciales, tiendas de repuestos, ferreterías, distribuidoras, farmacias y comercios multi-sucursal que necesitan inventario en tiempo real, punto de venta, pagos en línea y facturación electrónica DIAN/Factus.',
-  },
-  {
-    q: '¿Funciona en computador y celular Android sincronizados?',
-    a: 'Sí. Toda la operación de 360PARTES funciona en tiempo real vía WebSockets entre la aplicación Web (escritorio/tablet) y la app móvil Android (Flutter), reflejando ventas, stock, pagos online y alertas al instante.',
-  },
-  {
-    q: '¿Soporta facturación electrónica DIAN y pagos con PSE, Nequi o Bre-B?',
-    a: 'Sí. Integra tanto Conexión Directa DIAN (XML UBL 2.1 + firma XAdES-BES con certificado .p12) como Factus API Colombia, además de pasarelas omnicanales Wompi (PSE, Nequi, Tarjetas, Bancolombia QR, Bre-B), Mercado Pago y Stripe.',
-  },
-  {
-    q: '¿Cómo protege 360PARTES la privacidad y seguridad de los datos?',
-    a: 'Cumplimos la Ley 1581 de 2012 (Habeas Data Colombia), ciframos llaves y certificados con Fernet/AES-256, exigimos cambio de clave en primer ingreso con historial anti-reutilización y mantenemos auditoría inmutable de cada acción.',
-  },
-];
-
-export default function LandingPage() {
-  const [parallax, setParallax] = useState({ x: 0, y: 0 });
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [showPrivacy, setShowPrivacy] = useState(false);
-
-  useEffect(() => {
-    document.title = '360PARTES — ERP Multi-Sede, Inventario, POS, Pagos Online y DIAN en Colombia';
-  }, []);
-
-  const handleHeroMouseMove = (e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-    setParallax({ x: nx, y: ny });
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+    const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+    setMouse({ x: nx, y: ny });
   };
 
   return (
-    <div className="min-h-screen bg-[#030A14] text-slate-100 relative overflow-x-hidden selection:bg-teal-400/30 selection:text-teal-200">
-      <ParticleOrbitCanvas />
-
-      {/* Nebulosas ambientales */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -top-40 -left-32 w-[540px] h-[540px] rounded-full bg-sky-600/15 blur-[130px] z-0"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed top-1/3 -right-32 w-[520px] h-[520px] rounded-full bg-teal-500/15 blur-[140px] z-0"
-      />
-
-      {/* NAVBAR FLOTANTE ESTILO PÍLDORA */}
-      <header className="sticky top-0 z-40 px-4 sm:px-8 pt-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+    <div
+      onMouseMove={handleMouseMove}
+      className="min-h-screen bg-[#030911] text-slate-100 selection:bg-cyan-400/30 selection:text-cyan-100 overflow-x-hidden"
+    >
+      {/* ===================== NAVBAR FLOTANTE ALTUROS-STYLE ===================== */}
+      <header className="fixed top-0 inset-x-0 z-40">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 h-20 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-teal-400 p-[1.5px] shadow-lg shadow-teal-500/20 group-hover:scale-105 transition-transform">
-              <div className="w-full h-full rounded-[10.5px] bg-[#04101E] flex items-center justify-center font-mono font-bold text-xs text-teal-300">
-                360°
-              </div>
+            <div className="w-9 h-9 rounded-xl bg-white p-1 shadow-[0_0_24px_-4px_rgba(34,211,238,0.55)] border border-white/40 transition-transform duration-300 group-hover:scale-105">
+              <img src="/logo.png" alt="360PARTES" className="w-full h-full object-contain" />
             </div>
-            <div>
-              <div className="text-sm font-bold tracking-wider text-white leading-none">360PARTES</div>
-              <div className="text-[10px] tracking-[0.18em] text-teal-300/80 uppercase mt-0.5 font-mono">
-                Cloud ERP · POS
-              </div>
+            <div className="leading-tight">
+              <span className="font-semibold text-[15px] tracking-tight text-white">360PARTES</span>
+              <span className="block text-[9.5px] font-mono-num uppercase tracking-[0.2em] text-cyan-300/75">
+                Cloud ERP
+              </span>
             </div>
           </Link>
 
-          <nav
-            aria-label="Navegación principal"
-            className="hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#081526]/75 border border-white/10 backdrop-blur-xl shadow-lg"
-          >
-            {[
-              ['#recorrido', 'Recorrido'],
-              ['#modulos', 'Módulos'],
-              ['#industrias', 'Industrias'],
-              ['#seguridad', 'Seguridad'],
-              ['#faq', 'Preguntas'],
-            ].map(([href, label]) => (
-              <a
-                key={href}
-                href={href}
-                className="px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 transition"
-              >
-                {label}
-              </a>
-            ))}
+          <nav className="hidden md:flex items-center gap-7 px-6 py-2.5 rounded-full bg-white/[0.03] border border-white/[0.08] backdrop-blur-xl text-[13px] text-slate-300">
+            <a href="#plataforma" className="hover:text-white transition">Plataforma</a>
+            <a href="#modulos" className="hover:text-white transition">Módulos</a>
+            <a href="#industrias" className="hover:text-white transition">Industrias</a>
+            <a href="#seguridad" className="hover:text-white transition">Seguridad</a>
+            <a href="#faq" className="hover:text-white transition">Preguntas</a>
           </nav>
 
-          <Link
-            to="/login"
-            className="px-5 py-2 rounded-full bg-[#081526]/80 hover:bg-teal-400 hover:text-slate-950 border border-white/15 hover:border-teal-300 text-xs font-bold text-white backdrop-blur-xl transition-all duration-200 active:scale-95"
-          >
-            Ingresar
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/login"
+              className="text-[13px] font-medium text-slate-300 hover:text-white transition px-3 py-2"
+            >
+              Ingresar
+            </Link>
+            <Link
+              to="/login"
+              className="px-4 py-2 rounded-full text-[13px] font-medium bg-white/[0.08] hover:bg-white/[0.15] text-white border border-white/[0.16] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition"
+            >
+              Abrir consola
+            </Link>
+          </div>
         </div>
       </header>
 
-      {/* HERO CINEMATOGRÁFICO CON FIGURA 3D EN MOVIMIENTO */}
-      <section
-        id="recorrido"
-        onMouseMove={handleHeroMouseMove}
-        className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 pt-14 pb-20 lg:pt-20 lg:pb-28 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center"
-      >
-        <div className="lg:col-span-6 space-y-7 animate-page-enter">
-          <div className="inline-flex items-center gap-3">
-            <span className="h-[2px] w-8 bg-teal-400" />
-            <span className="text-[11px] font-mono uppercase tracking-[0.22em] text-teal-300 font-semibold">
-              Plataforma ERP Comercial · Colombia &amp; LATAM
-            </span>
+      {/* ===================== HERO 3D CINEMATOGRÁFICO ===================== */}
+      <section className="relative min-h-[100svh] flex flex-col justify-between pt-28 pb-10 overflow-hidden">
+        {/* Partículas Canvas */}
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 w-full h-full opacity-85"
+        />
+
+        {/* Techo en perspectiva 3D muy sutil */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 inset-x-[-20%] h-[340px] perspective-grid-ceiling opacity-50"
+        />
+
+        {/* Halo volumétrico cyan/teal central (firma visual tipo Alturos) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2 w-[920px] h-[540px] rounded-full blur-[130px] animate-aurora-breathe"
+          style={{
+            background:
+              'radial-gradient(ellipse at center, rgba(14, 165, 233, 0.30) 0%, rgba(6, 182, 212, 0.18) 38%, rgba(3, 9, 17, 0) 74%)',
+          }}
+        />
+
+        {/* Piso 3D en perspectiva brillante con líneas deslizándose */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-[-110px] inset-x-[-25%] h-[430px] perspective-grid-floor opacity-95"
+        />
+        {/* Resplandor de horizonte sobre el piso 3D */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-16 left-1/2 -translate-x-1/2 w-[780px] h-[180px] rounded-full blur-[80px]"
+          style={{
+            background:
+              'radial-gradient(ellipse at center, rgba(34, 211, 238, 0.34) 0%, rgba(14, 165, 233, 0.12) 48%, transparent 75%)',
+          }}
+        />
+
+        {/* -------- CUBOS / TILES 3D FLOTANTES EN CRISTAL (PARALLAX) -------- */}
+        {/* Tile superior derecho (en profundidad, sutil blur como el diamante de Alturos) */}
+        <div
+          aria-hidden="true"
+          className="hidden md:flex absolute top-[18%] right-[19%] z-10 pointer-events-none"
+          style={{
+            transform: `translate3d(${mouse.x * -14}px, ${mouse.y * -10}px, 0)`,
+            transition: 'transform 220ms ease-out',
+          }}
+        >
+          <div className="glass-3d-tile animate-tile-c w-16 h-16 rounded-2xl flex items-center justify-center opacity-80 blur-[0.4px]">
+            <FileText size={26} className="text-cyan-200 drop-shadow-[0_0_12px_rgba(34,211,238,0.8)]" />
+          </div>
+        </div>
+
+        {/* Tile superior izquierdo (profundidad) */}
+        <div
+          aria-hidden="true"
+          className="hidden lg:flex absolute top-[21%] left-[15%] z-10 pointer-events-none"
+          style={{
+            transform: `translate3d(${mouse.x * -12}px, ${mouse.y * -8}px, 0)`,
+            transition: 'transform 220ms ease-out',
+          }}
+        >
+          <div className="glass-3d-tile animate-tile-b w-14 h-14 rounded-2xl flex items-center justify-center opacity-70 blur-[0.6px]">
+            <Sparkles size={22} className="text-sky-200" />
+          </div>
+        </div>
+
+        {/* Tile principal izquierdo (primer plano, nítido e inclinado) */}
+        <div
+          aria-hidden="true"
+          className="hidden md:flex absolute bottom-[27%] left-[11%] xl:left-[15%] z-20 pointer-events-none"
+          style={{
+            transform: `translate3d(${mouse.x * 26}px, ${mouse.y * 18}px, 0)`,
+            transition: 'transform 180ms ease-out',
+          }}
+        >
+          <div className="glass-3d-tile animate-tile-a w-20 h-20 rounded-[22px] flex flex-col items-center justify-center gap-1">
+            <img src="/logo.png" alt="" className="w-10 h-10 object-contain drop-shadow-[0_4px_14px_rgba(34,211,238,0.5)]" />
+            <span className="text-[8.5px] font-mono-num tracking-wider text-cyan-200/90 uppercase">360°</span>
+          </div>
+        </div>
+
+        {/* Tile principal derecho (primer plano, nítido e inclinado) */}
+        <div
+          aria-hidden="true"
+          className="hidden md:flex absolute bottom-[28%] right-[11%] xl:right-[15%] z-20 pointer-events-none"
+          style={{
+            transform: `translate3d(${mouse.x * 22}px, ${mouse.y * 20}px, 0)`,
+            transition: 'transform 180ms ease-out',
+          }}
+        >
+          <div className="glass-3d-tile animate-tile-b w-20 h-20 rounded-[22px] flex flex-col items-center justify-center gap-1">
+            <CreditCard size={28} className="text-cyan-200 drop-shadow-[0_0_16px_rgba(34,211,238,0.85)]" />
+            <span className="text-[8.5px] font-mono-num tracking-wider text-cyan-200/90 uppercase">PAY</span>
+          </div>
+        </div>
+
+        {/* -------- CONTENIDO CENTRAL DEL HERO -------- */}
+        <div className="relative z-20 max-w-4xl mx-auto px-5 sm:px-8 text-center my-auto pt-8 pb-12">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-400/[0.08] border border-cyan-300/20 text-[11px] font-mono-num uppercase tracking-[0.16em] text-cyan-200 mb-7 backdrop-blur-md">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan-300 shadow-[0_0_10px_#67e8f9] animate-pulse" />
+            ERP SaaS Multi-Sede · Colombia &amp; LATAM
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-[4.15rem] font-bold tracking-[-0.035em] leading-[1.03] text-white">
-            La operación comercial que{' '}
-            <span className="bg-gradient-to-r from-teal-300 via-sky-300 to-cyan-200 bg-clip-text text-transparent">
-              nunca se detiene.
+          <h1 className="text-[2.65rem] sm:text-6xl lg:text-[4.6rem] font-medium tracking-[-0.035em] leading-[1.06] text-white">
+            Controla y Escala tu
+            <span className="block mt-1">
+              Operación con{' '}
+              <span className="font-serif-editorial italic font-normal text-[1.12em] bg-gradient-to-b from-white via-cyan-100 to-cyan-300 bg-clip-text text-transparent pr-1">
+                Precisión
+              </span>
             </span>
           </h1>
 
-          <p className="text-base sm:text-lg text-slate-300/90 leading-relaxed max-w-xl">
-            <strong className="text-white">360PARTES</strong> unifica inventarios multi-bodega, punto de venta,
-            pagos online (Wompi, PSE, Nequi, Bre-B, Mercado Pago, Stripe), facturación electrónica DIAN/Factus
-            y copiloto IA en un solo sistema con trazabilidad total.
+          <p className="mt-6 max-w-xl mx-auto text-[15px] sm:text-[16.5px] text-slate-300/85 leading-[1.68] font-normal">
+            Deja atrás hojas sueltas y sistemas desconectados. 360PARTES unifica inventarios
+            multi-bodega, POS, pagos online (Wompi, PSE, Nequi, Bre-B, Stripe), facturación DIAN/Factus
+            y Copiloto IA en un solo ecosistema Web y Android.
           </p>
 
-          <div className="flex flex-wrap items-center gap-3.5 pt-2">
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
             <Link
               to="/login"
-              className="px-6 py-3.5 rounded-full bg-gradient-to-r from-teal-400 to-cyan-400 hover:brightness-110 active:scale-[0.98] text-slate-950 font-bold text-sm inline-flex items-center gap-2 shadow-xl shadow-teal-500/25 transition"
+              className="group inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-white text-[#04101D] font-semibold text-sm shadow-[0_0_40px_-6px_rgba(255,255,255,0.6)] hover:shadow-[0_0_52px_-4px_rgba(103,232,249,0.85)] hover:scale-[1.02] active:scale-[0.98] transition"
             >
-              Ingresar a la plataforma <ArrowRight className="w-4 h-4" />
+              Ingresar a la plataforma
+              <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
             </Link>
             <a
-              href="#modulos"
-              className="px-6 py-3.5 rounded-full bg-white/[0.04] hover:bg-white/[0.1] border border-white/15 text-slate-100 font-semibold text-sm transition"
+              href="#plataforma"
+              className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-white font-medium text-sm border border-white/[0.15] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition"
             >
-              Explorar módulos
+              <Play size={13} className="fill-current text-cyan-300" />
+              Explorar recorrido
             </a>
           </div>
-
-          <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/10 max-w-md">
-            <div>
-              <div className="text-xl sm:text-2xl font-bold font-mono text-teal-300">360°</div>
-              <div className="text-[11px] text-slate-400">Multi-Sede en vivo</div>
-            </div>
-            <div>
-              <div className="text-xl sm:text-2xl font-bold font-mono text-sky-300">DIAN</div>
-              <div className="text-[11px] text-slate-400">UBL 2.1 + Factus</div>
-            </div>
-            <div>
-              <div className="text-xl sm:text-2xl font-bold font-mono text-emerald-300">99.9%</div>
-              <div className="text-[11px] text-slate-400">Web + App Android</div>
-            </div>
-          </div>
         </div>
 
-        {/* ESCENA 3D INTERACTIVA EXCLUSIVA 360PARTES (MOVIMIENTO EN FIGURAS Y TARJETAS) */}
-        <div className="lg:col-span-6 relative flex items-center justify-center min-h-[380px] sm:min-h-[460px]">
-          <div
-            className="relative w-[320px] h-[320px] sm:w-[430px] sm:h-[430px] flex items-center justify-center transition-transform duration-200 ease-out"
-            style={{
-              transform: `perspective(1100px) rotateY(${parallax.x * 10}deg) rotateX(${-parallax.y * 8}deg)`,
-            }}
-          >
-            {/* Anillo orbital exterior giratorio */}
-            <div className="absolute inset-0 rounded-full border border-teal-400/25 animate-orbit-spin">
-              <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-teal-300 shadow-[0_0_18px_#2dd4bf]" />
-              <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_16px_#38bdf8]" />
-            </div>
-
-            {/* Anillo orbital medio en reversa */}
-            <div className="absolute inset-7 rounded-full border border-dashed border-sky-400/30 animate-orbit-spin-reverse">
-              <span className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_16px_#fbbf24]" />
-            </div>
-
-            {/* Figura geométrica 3D translúcida holográfica (Hexa-Engranaje 360°) */}
-            <svg
-              viewBox="0 0 320 320"
-              className="w-64 h-64 sm:w-80 sm:h-80 drop-shadow-[0_0_45px_rgba(45,212,191,0.32)] animate-float-slow"
-              aria-label="Emblema 3D interactivo 360PARTES"
-            >
-              <defs>
-                <linearGradient id="g360" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.45" />
-                  <stop offset="50%" stopColor="#0ea5e9" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.5" />
-                </linearGradient>
-                <linearGradient id="stroke360" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#5eead4" />
-                  <stop offset="100%" stopColor="#38bdf8" />
-                </linearGradient>
-              </defs>
-              {/* Cara trasera isométrica */}
-              <polygon
-                points="160,34 268,96 268,224 160,286 52,224 52,96"
-                fill="url(#g360)"
-                stroke="url(#stroke360)"
-                strokeWidth="2.2"
-              />
-              {/* Cubo interno con profundidad 3D */}
-              <polygon
-                points="160,68 238,113 238,207 160,252 82,207 82,113"
-                fill="rgba(6, 22, 40, 0.55)"
-                stroke="#5eead4"
-                strokeOpacity="0.65"
-                strokeWidth="1.6"
-              />
-              {/* Aristas 3D */}
-              <line x1="160" y1="34" x2="160" y2="160" stroke="#5eead4" strokeOpacity="0.45" strokeWidth="1.2" />
-              <line x1="268" y1="96" x2="160" y2="160" stroke="#38bdf8" strokeOpacity="0.45" strokeWidth="1.2" />
-              <line x1="52" y1="96" x2="160" y2="160" stroke="#5eead4" strokeOpacity="0.45" strokeWidth="1.2" />
-              <line x1="160" y1="286" x2="160" y2="160" stroke="#38bdf8" strokeOpacity="0.55" strokeWidth="1.4" />
-              {/* Círculo central 360 */}
-              <circle cx="160" cy="160" r="46" fill="rgba(4, 15, 29, 0.85)" stroke="#2dd4bf" strokeWidth="2.2" />
-              <text
-                x="160"
-                y="167"
-                textAnchor="middle"
-                fill="#ecfeff"
-                fontSize="26"
-                fontWeight="800"
-                fontFamily="IBM Plex Mono, monospace"
+        {/* -------- FRANJA INFERIOR DE ECOSISTEMA SOBRE EL PISO 3D -------- */}
+        <div className="relative z-20 max-w-6xl mx-auto w-full px-5 sm:px-8 pt-6">
+          <p className="text-center text-[11.5px] text-slate-400/90 tracking-wide mb-5">
+            Infraestructura preparada para conectar pagos, gobierno, mapas e inteligencia artificial
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3.5">
+            {ECOSYSTEM.map((item) => (
+              <div
+                key={item.name}
+                className="flex items-center gap-2 text-slate-300/80 hover:text-white transition"
               >
-                360°
-              </text>
-            </svg>
-
-            {/* Tarjeta flotante 1: Factura DIAN */}
-            <div className="hidden sm:flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-[#071628]/85 border border-emerald-400/30 backdrop-blur-xl shadow-2xl absolute -top-2 -right-4 animate-float-delayed">
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-300">
-                <FileCheck2 className="w-4 h-4" />
+                <span className="w-1.5 h-1.5 rounded-full bg-cyan-400/70" />
+                <span className="text-sm font-semibold tracking-tight">{item.name}</span>
+                <span className="hidden sm:inline text-[10.5px] font-mono-num text-slate-500 uppercase">
+                  {item.sub}
+                </span>
               </div>
-              <div className="text-[11px]">
-                <div className="font-bold text-white">FE DIAN · Aceptada</div>
-                <div className="text-emerald-300/90 font-mono text-[10px]">CUFE SHA-384 · UBL 2.1</div>
-              </div>
-            </div>
-
-            {/* Tarjeta flotante 2: Pago Online */}
-            <div className="hidden sm:flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-[#071628]/85 border border-sky-400/30 backdrop-blur-xl shadow-2xl absolute bottom-4 -left-8 animate-float-slow">
-              <div className="w-8 h-8 rounded-xl bg-sky-500/20 flex items-center justify-center text-sky-300">
-                <Zap className="w-4 h-4" />
-              </div>
-              <div className="text-[11px]">
-                <div className="font-bold text-white">Pago Wompi / Bre-B</div>
-                <div className="text-sky-300 font-mono text-[10px]">Venta + Stock automático</div>
-              </div>
-            </div>
-
-            {/* Tarjeta flotante 3: Multi-Sede */}
-            <div className="hidden sm:flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-[#071628]/85 border border-amber-400/30 backdrop-blur-xl shadow-2xl absolute -bottom-4 right-2 animate-float-delayed">
-              <div className="w-8 h-8 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-300">
-                <Store className="w-4 h-4" />
-              </div>
-              <div className="text-[11px]">
-                <div className="font-bold text-white">Multi-Bodega Real-Time</div>
-                <div className="text-amber-300 font-mono text-[10px]">Web + Android Sync</div>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* SECCIÓN MÓDULOS */}
-      <section id="modulos" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-20 border-t border-white/10">
-        <ScrollReveal>
-          <div className="max-w-2xl space-y-3 mb-12">
-            <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-teal-300">
-              Arquitectura Modular SaaS
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
-              Todo tu negocio en una sola arquitectura extensible.
+      {/* ===================== SHOWCASE INTERACTIVO 3D DE LA PLATAFORMA ===================== */}
+      <section id="plataforma" className="relative py-24 sm:py-32 px-5 sm:px-8">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center max-w-2xl mx-auto mb-14">
+            <div className="text-[11px] font-mono-num uppercase tracking-[0.22em] text-cyan-300 mb-3">
+              Experiencia en Tiempo Real
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-medium tracking-[-0.03em] text-white leading-[1.1]">
+              Un centro de mando diseñado para{' '}
+              <span className="font-serif-editorial italic text-cyan-200">decidir en segundos</span>
             </h2>
-            <p className="text-sm sm:text-base text-slate-400">
-              Activa exactamente los módulos que cada empresa necesita: desde un punto de venta ágil hasta pagos omnicanales, mapas de sedes y facturación electrónica ante la DIAN.
+            <p className="mt-4 text-slate-400 text-sm sm:text-base leading-relaxed">
+              Navega entre tus sedes, monitorea utilidad neta por lote, valida facturas electrónicas
+              DIAN y recibe pagos online desde una interfaz Liquid Glass rápida y clara.
             </p>
           </div>
-        </ScrollReveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {MODULES_SHOWCASE.map((mod, idx) => {
-            const Icon = mod.icon;
-            return (
-              <ScrollReveal key={mod.title} delayMs={idx * 70}>
-                <article className="group h-full rounded-2xl bg-[#071324]/80 hover:bg-[#0A1B33]/90 border border-white/10 hover:border-teal-400/40 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-teal-500/10 flex flex-col justify-between gap-4">
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div
-                        className={`w-11 h-11 rounded-xl bg-gradient-to-br ${mod.color} flex items-center justify-center text-slate-950 shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-transform`}
-                      >
-                        <Icon className="w-5 h-5" />
+          {/* Ventana Browser 3D flotante con halo */}
+          <div className="relative">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-4 rounded-[32px] blur-3xl opacity-35"
+              style={{
+                background:
+                  'radial-gradient(ellipse at 50% 0%, rgba(34,211,238,0.45), rgba(14,165,233,0.12) 55%, transparent 80%)',
+              }}
+            />
+            <div className="relative rounded-[26px] border border-white/[0.13] bg-[#07111E]/90 backdrop-blur-2xl overflow-hidden shadow-[0_40px_100px_-24px_rgba(0,0,0,0.9)]">
+              {/* Barra superior estilo macOS */}
+              <div className="h-11 px-5 border-b border-white/[0.08] flex items-center justify-between bg-white/[0.02]">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-rose-400/75" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400/75" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/75" />
+                </div>
+                <div className="px-4 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-[11px] font-mono-num text-slate-400">
+                  https://360partes.cloud/dashboard
+                </div>
+                <div className="flex items-center gap-1.5 text-[11px] text-emerald-300 font-mono-num">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  EN VIVO
+                </div>
+              </div>
+
+              {/* Interior del Mockup interactivo */}
+              <div className="p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div className="lg:col-span-8 space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-white p-1 border border-white/20">
+                        <img src="/logo.png" alt="360PARTES" className="w-full h-full object-contain" />
                       </div>
-                      <span className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-mono uppercase tracking-wider text-slate-300">
-                        {mod.tag}
-                      </span>
+                      <div>
+                        <div className="text-lg font-semibold text-white">Hola, Director Comercial</div>
+                        <div className="text-xs text-slate-400">
+                          Sede Norte · 4 Bodegas sincronizadas · Plan Enterprise
+                        </div>
+                      </div>
                     </div>
-                    <h3 className="text-lg font-bold text-white leading-snug">{mod.title}</h3>
-                    <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">{mod.desc}</p>
+                    <span className="px-3 py-1 rounded-full text-[11px] font-medium bg-cyan-400/10 border border-cyan-300/25 text-cyan-200">
+                      Web + Android Sync
+                    </span>
                   </div>
-                </article>
-              </ScrollReveal>
-            );
-          })}
+
+                  {/* Tarjetas KPI en vivo */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                    <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
+                      <div className="text-[11px] text-slate-400">Ventas del mes</div>
+                      <div className="text-xl sm:text-2xl font-semibold text-white font-mono-num mt-1">
+                        $48.920.000
+                      </div>
+                      <div className="text-[11px] text-emerald-400 mt-1 flex items-center gap-1">
+                        <TrendingUp size={12} /> +24.8% vs mes ant.
+                      </div>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
+                      <div className="text-[11px] text-slate-400">Valor comercial stock</div>
+                      <div className="text-xl sm:text-2xl font-semibold text-cyan-300 font-mono-num mt-1">
+                        $112.450.000
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-1">1.428 referencias activas</div>
+                    </div>
+                    <div className="col-span-2 sm:col-span-1 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
+                      <div className="text-[11px] text-slate-400">Facturas DIAN hoy</div>
+                      <div className="text-xl sm:text-2xl font-semibold text-white font-mono-num mt-1">
+                        37 / 37
+                      </div>
+                      <div className="text-[11px] text-cyan-300 mt-1">100% aceptadas CUFE</div>
+                    </div>
+                  </div>
+
+                  {/* Gráfica SVG curva glowing */}
+                  <div className="p-4 sm:p-5 rounded-2xl bg-white/[0.025] border border-white/[0.08]">
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-xs font-medium text-slate-200">
+                        Evolución de Ingresos y Utilidad Neta
+                      </span>
+                      <span className="text-[11px] font-mono-num text-cyan-300">Analítica BI</span>
+                    </div>
+                    <svg viewBox="0 0 600 135" className="w-full h-32 overflow-visible">
+                      <defs>
+                        <linearGradient id="areaCyan" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.34" />
+                          <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
+                        </linearGradient>
+                      </defs>
+                      <path
+                        d="M0 112 C 60 98, 95 62, 160 72 C 225 82, 270 30, 340 44 C 410 58, 465 18, 535 28 C 565 32, 585 20, 600 12 L 600 135 L 0 135 Z"
+                        fill="url(#areaCyan)"
+                      />
+                      <path
+                        d="M0 112 C 60 98, 95 62, 160 72 C 225 82, 270 30, 340 44 C 410 58, 465 18, 535 28 C 565 32, 585 20, 600 12"
+                        fill="none"
+                        stroke="#38bdf8"
+                        strokeWidth="2.5"
+                      />
+                      <circle cx="535" cy="28" r="4.5" fill="#67e8f9" />
+                    </svg>
+                  </div>
+                </div>
+
+                {/* Columna derecha de eventos en vivo */}
+                <div className="lg:col-span-4 space-y-3.5">
+                  <div className="p-4 rounded-2xl bg-gradient-to-b from-cyan-400/[0.08] to-white/[0.02] border border-cyan-300/20">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-cyan-200 mb-2">
+                      <Zap size={14} /> Flujo Automatizado
+                    </div>
+                    <div className="space-y-2.5 text-xs">
+                      <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06] flex items-center justify-between">
+                        <div>
+                          <div className="text-slate-100 font-medium">Link Wompi / Bre-B #904</div>
+                          <div className="text-[11px] text-slate-400">Pago aprobado · Stock descontado</div>
+                        </div>
+                        <span className="font-mono-num text-emerald-400 font-semibold">+$420k</span>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06] flex items-center justify-between">
+                        <div>
+                          <div className="text-slate-100 font-medium">FE-DIAN #10482</div>
+                          <div className="text-[11px] text-slate-400">Firmada XAdES-BES · CUFE OK</div>
+                        </div>
+                        <CheckCircle2 size={15} className="text-cyan-300 shrink-0" />
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06] flex items-center justify-between">
+                        <div>
+                          <div className="text-slate-100 font-medium">App Android · Sede Sur</div>
+                          <div className="text-[11px] text-slate-400">Traslado recibido en tiempo real</div>
+                        </div>
+                        <Smartphone size={14} className="text-sky-300 shrink-0" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-white/[0.025] border border-white/[0.08]">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-white mb-1.5">
+                      <Bot size={14} className="text-amber-300" /> Copiloto IA 360
+                    </div>
+                    <p className="text-[11.5px] text-slate-400 leading-relaxed">
+                      “Detecté 5 referencias con rotación alta y menos de 3 unidades en Sede Norte.
+                      ¿Genero orden sugerida al proveedor principal?”
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* MULTI-INDUSTRIA */}
-      <section id="industrias" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-16">
-        <ScrollReveal>
-          <div className="rounded-3xl bg-gradient-to-br from-[#081A2E]/90 to-[#05101F]/90 border border-teal-400/20 p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-7 space-y-4">
-              <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-sky-300">
-                Adaptable a tu vertical
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                Nació para repuestos de alto volumen. Evolucionó para cualquier industria.
-              </h2>
-              <p className="text-sm text-slate-300 leading-relaxed">
-                Cada dueño adapta campos personalizados (OEM/Modelo, INVIMA/Vencimiento, Talla/Color, Serial/IMEI),
-                unidades de medida, monedas por país y colores corporativos sin escribir una sola línea de código.
-              </p>
-              <div className="flex flex-wrap gap-2 pt-2">
-                {[
-                  'Repuestos & Motopartes',
-                  'Ferreterías',
-                  'Farmacias (FEFO)',
-                  'Moda & Calzado',
-                  'Tecnología & IMEI',
-                  'Distribuidoras Multi-Sede',
-                ].map((ind) => (
-                  <span
-                    key={ind}
-                    className="px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-teal-200"
-                  >
-                    {ind}
-                  </span>
-                ))}
+      {/* ===================== BENTO GRID DE MÓDULOS ===================== */}
+      <section id="modulos" className="relative py-20 sm:py-28 px-5 sm:px-8 border-t border-white/[0.06]">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
+            <div className="max-w-xl">
+              <div className="text-[11px] font-mono-num uppercase tracking-[0.22em] text-cyan-300 mb-3">
+                Arquitectura Modular SaaS
               </div>
+              <h2 className="text-3xl sm:text-5xl font-medium tracking-[-0.03em] text-white leading-[1.08]">
+                Todo tu negocio en una{' '}
+                <span className="font-serif-editorial italic text-cyan-200">sola arquitectura</span>
+              </h2>
             </div>
-            <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-              {[
-                { label: 'Países listos', val: '10+', sub: 'CO, MX, PE, CL, US, ES...' },
-                { label: 'Pasarelas', val: '4', sub: 'Wompi, MP, Stripe, Bre-B' },
-                { label: 'Fiscal DIAN', val: '2 vías', sub: 'Directo .p12 + Factus' },
-                { label: 'Aislamiento', val: '100%', sub: 'Multi-tenant seguro' },
-              ].map((s) => (
+            <p className="max-w-sm text-sm text-slate-400 leading-relaxed">
+              Cada tenant activa solo los módulos contratados. Los clientes actuales operan sin
+              fricción mientras escalan a pagos online, DIAN o IA cuando lo decidan.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {MODULES.map((m) => {
+              const Icon = m.icon;
+              return (
                 <div
-                  key={s.label}
-                  className="rounded-2xl bg-[#040D1A]/80 border border-white/10 p-4 hover:border-sky-400/40 transition"
+                  key={m.title}
+                  className="group relative rounded-3xl p-6 bg-white/[0.025] border border-white/[0.08] hover:border-cyan-300/35 transition-all duration-300 hover:-translate-y-1 overflow-hidden"
                 >
-                  <div className="text-2xl font-black font-mono text-white">{s.val}</div>
-                  <div className="text-xs font-semibold text-teal-300 mt-0.5">{s.label}</div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">{s.sub}</div>
+                  <div
+                    className={`pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-br ${m.accent}`}
+                  />
+                  <div className="relative z-10">
+                    <div className="flex items-center justify-between mb-6">
+                      <div className="w-11 h-11 rounded-2xl bg-white/[0.06] border border-white/[0.12] flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
+                        <Icon size={20} className={m.iconColor} />
+                      </div>
+                      <span className="text-[10.5px] font-mono-num uppercase tracking-[0.15em] text-slate-400">
+                        {m.tag}
+                      </span>
+                    </div>
+                    <h3 className="text-lg font-semibold text-white tracking-tight mb-2">
+                      {m.title}
+                    </h3>
+                    <p className="text-sm text-slate-400 leading-relaxed">{m.desc}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ===================== INDUSTRIAS INTERACTIVAS ===================== */}
+      <section id="industrias" className="relative py-20 sm:py-28 px-5 sm:px-8 border-t border-white/[0.06]">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <div className="text-[11px] font-mono-num uppercase tracking-[0.22em] text-cyan-300 mb-3">
+              Parametrización por Industria
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-medium tracking-[-0.03em] text-white">
+              Se adapta a tu{' '}
+              <span className="font-serif-editorial italic text-cyan-200">modelo comercial</span>
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5 mb-10">
+            {INDUSTRIES.map((ind) => {
+              const active = ind.key === activeIndustry.key;
+              return (
+                <button
+                  key={ind.key}
+                  type="button"
+                  onClick={() => setActiveIndustry(ind)}
+                  className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition cursor-pointer ${
+                    active
+                      ? 'bg-white text-[#04101D] shadow-[0_0_28px_-4px_rgba(103,232,249,0.7)]'
+                      : 'bg-white/[0.04] text-slate-300 border border-white/[0.09] hover:bg-white/[0.09]'
+                  }`}
+                >
+                  {ind.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="rounded-3xl p-7 sm:p-10 bg-gradient-to-br from-white/[0.045] to-cyan-500/[0.03] border border-white/[0.10] grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-6 space-y-4">
+              <div className="inline-flex items-center gap-2 text-xs font-mono-num text-cyan-300 uppercase tracking-wider">
+                <Building2 size={14} /> Plantilla lista en 1 clic
+              </div>
+              <h3 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">
+                {activeIndustry.label}
+              </h3>
+              <p className="text-sm sm:text-base text-slate-300/85 leading-relaxed">
+                {activeIndustry.desc}
+              </p>
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-cyan-300 hover:text-cyan-200 pt-1"
+              >
+                Probar esta configuración <ArrowRight size={15} />
+              </Link>
+            </div>
+            <div className="lg:col-span-6 grid grid-cols-3 gap-3.5">
+              {[
+                { val: activeIndustry.kpi1, label: activeIndustry.kpi1Label },
+                { val: activeIndustry.kpi2, label: activeIndustry.kpi2Label },
+                { val: activeIndustry.kpi3, label: activeIndustry.kpi3Label },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="p-4 sm:p-5 rounded-2xl bg-black/35 border border-white/[0.08] text-center"
+                >
+                  <div className="text-xl sm:text-2xl font-semibold text-white font-mono-num">
+                    {stat.val}
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-1.5 leading-snug">{stat.label}</div>
                 </div>
               ))}
             </div>
           </div>
-        </ScrollReveal>
+        </div>
       </section>
 
-      {/* SEGURIDAD Y CUMPLIMIENTO */}
-      <section id="seguridad" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-16">
-        <ScrollReveal>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      {/* ===================== SEGURIDAD & CUMPLIMIENTO LEY 1581 ===================== */}
+      <section id="seguridad" className="relative py-20 sm:py-24 px-5 sm:px-8 border-t border-white/[0.06]">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-5 space-y-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-400/10 border border-emerald-400/25 text-emerald-300 text-[11px] font-mono-num uppercase tracking-wider">
+              <ShieldCheck size={13} /> Cumplimiento Ley 1581 de 2012
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-white leading-tight">
+              Seguridad bancaria y{' '}
+              <span className="font-serif-editorial italic text-cyan-200">auditoría inmutable</span>
+            </h2>
+            <p className="text-sm text-slate-400 leading-relaxed">
+              Diseñado desde cero para proteger credenciales, secretos fiscales y la trazabilidad de
+              cada usuario dentro de tus sedes.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowPrivacy(true)}
+              className="inline-flex items-center gap-2 text-xs font-semibold text-cyan-300 hover:text-cyan-200 underline underline-offset-4 cursor-pointer"
+            >
+              Leer Política de Tratamiento de Datos Personales
+            </button>
+          </div>
+
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
             {[
               {
-                icon: ShieldCheck,
-                title: 'Cumplimiento Ley 1581 de 2012',
-                desc: 'Consentimiento informado al iniciar sesión, trazabilidad de aceptación y derechos de Habeas Data.',
-              },
-              {
                 icon: Lock,
-                title: 'Seguridad de Credenciales Reforzada',
-                desc: 'Cambio obligatorio en primer ingreso, política de complejidad y bloqueo de reutilización mediante historial cifrado.',
+                title: 'Cifrado Fernet AES-256 + TLS 1.3',
+                desc: 'Certificados .p12 DIAN, llaves Wompi/Stripe y API keys almacenadas cifradas en reposo.',
               },
               {
-                icon: Globe2,
-                title: 'Cifrado en Reposo y Auditoría Inmutable',
-                desc: 'Certificados DIAN (.p12) y llaves de pago cifrados con Fernet/AES-256, más bitácora completa antes/después.',
+                icon: ShieldCheck,
+                title: 'Cambio de clave e Historial',
+                desc: 'Primer acceso con clave temporal obligatoria e historial que impide reutilizar contraseñas.',
+              },
+              {
+                icon: Layers,
+                title: 'Aislamiento Multi-Tenant estricto',
+                desc: 'Cada dueño opera sus propios datos, sedes, branding y permisos granulares por acción.',
+              },
+              {
+                icon: CheckCircle2,
+                title: 'Bitácora Antes / Después',
+                desc: 'Cada inicio de sesión, venta, ajuste de stock o cambio de configuración queda auditado.',
               },
             ].map((item) => {
               const Icon = item.icon;
               return (
                 <div
                   key={item.title}
-                  className="rounded-2xl bg-[#071324]/80 border border-white/10 p-6 space-y-3 hover:border-emerald-400/35 transition"
+                  className="p-5 rounded-2xl bg-white/[0.025] border border-white/[0.08] space-y-2"
                 >
-                  <Icon className="w-6 h-6 text-emerald-400" />
-                  <h3 className="text-base font-bold text-white">{item.title}</h3>
-                  <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">{item.desc}</p>
+                  <Icon size={18} className="text-cyan-300" />
+                  <h3 className="text-sm font-semibold text-white">{item.title}</h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">{item.desc}</p>
                 </div>
               );
             })}
           </div>
-        </ScrollReveal>
+        </div>
       </section>
 
-      {/* FAQ SEO */}
-      <section id="faq" className="relative z-10 max-w-4xl mx-auto px-4 sm:px-8 py-16">
-        <ScrollReveal>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white text-center mb-8">
-            Preguntas frecuentes sobre 360PARTES
-          </h2>
+      {/* ===================== FAQ & CTA FINAL ===================== */}
+      <section id="faq" className="relative py-20 px-5 sm:px-8 border-t border-white/[0.06]">
+        <div className="max-w-3xl mx-auto">
+          <div className="text-center mb-10">
+            <div className="text-[11px] font-mono-num uppercase tracking-[0.22em] text-cyan-300 mb-2">
+              Preguntas Frecuentes
+            </div>
+            <h2 className="text-3xl font-medium tracking-[-0.03em] text-white">
+              Resuelve tus dudas en segundos
+            </h2>
+          </div>
+
           <div className="space-y-3">
             {FAQS.map((f, idx) => {
               const isOpen = openFaq === idx;
               return (
                 <div
                   key={f.q}
-                  className="rounded-2xl bg-[#071324]/85 border border-white/10 overflow-hidden transition"
+                  className="rounded-2xl bg-white/[0.025] border border-white/[0.08] overflow-hidden"
                 >
                   <button
                     type="button"
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
                     className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer"
                   >
-                    <span className="text-sm font-semibold text-white">{f.q}</span>
+                    <span className="text-sm font-medium text-white">{f.q}</span>
                     <ChevronDown
-                      className={`w-4 h-4 text-teal-300 shrink-0 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180' : ''
+                      size={16}
+                      className={`text-slate-400 shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 text-cyan-300' : ''
                       }`}
                     />
                   </button>
                   {isOpen && (
-                    <div className="px-5 pb-4 text-xs sm:text-sm text-slate-300 leading-relaxed animate-page-enter">
+                    <div className="px-5 pb-4 text-xs sm:text-sm text-slate-400 leading-relaxed">
                       {f.a}
                     </div>
                   )}
@@ -645,35 +822,58 @@ export default function LandingPage() {
               );
             })}
           </div>
-        </ScrollReveal>
+        </div>
+
+        {/* CTA Final sobre brillo cyan */}
+        <div className="max-w-5xl mx-auto mt-24 relative rounded-[30px] overflow-hidden border border-cyan-300/20 bg-gradient-to-b from-[#071828] to-[#030911] p-10 sm:p-14 text-center">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 inset-x-[-10%] h-60 perspective-grid-floor opacity-75"
+          />
+          <div className="relative z-10 max-w-xl mx-auto space-y-5">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-white p-1.5 shadow-[0_0_32px_rgba(34,211,238,0.5)]">
+              <img src="/logo.png" alt="360PARTES" className="w-full h-full object-contain" />
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-white">
+              Lleva tu operación comercial al{' '}
+              <span className="font-serif-editorial italic text-cyan-200">siguiente nivel</span>
+            </h2>
+            <p className="text-sm text-slate-300/85">
+              Ingresa ahora a tu consola 360PARTES en la nube o sincroniza tus sedes desde la app móvil.
+            </p>
+            <div className="pt-2">
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-white text-[#04101D] font-semibold text-sm shadow-[0_0_36px_-6px_rgba(103,232,249,0.75)] hover:scale-[1.02] transition"
+              >
+                Ingresar a 360PARTES <ArrowRight size={15} />
+              </Link>
+            </div>
+          </div>
+        </div>
       </section>
 
-      {/* CTA FINAL + FOOTER */}
-      <footer className="relative z-10 border-t border-white/10 bg-[#02070F]/90 mt-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="space-y-1 text-center sm:text-left">
-            <div className="text-base font-bold text-white">360PARTES · Plataforma ERP Multi-Sede</div>
-            <p className="text-xs text-slate-400">
-              Inventarios, Punto de Venta, Pagos Online Omnicanales y Facturación Electrónica DIAN/Factus.
-            </p>
+      {/* ===================== FOOTER ===================== */}
+      <footer className="border-t border-white/[0.07] py-8 px-5 sm:px-8 text-xs text-slate-500">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5 text-slate-300">
+            <img src="/logo.png" alt="360PARTES" className="w-5 h-5 object-contain rounded bg-white p-0.5" />
+            <span className="font-semibold">360PARTES</span>
+            <span className="text-slate-600">·</span>
+            <span className="text-slate-500">ERP Comercial Multi-Sede · Colombia</span>
           </div>
-          <div className="flex flex-wrap items-center gap-4 text-xs">
+          <div className="flex items-center gap-5">
             <button
               type="button"
               onClick={() => setShowPrivacy(true)}
-              className="text-slate-300 hover:text-teal-300 transition cursor-pointer inline-flex items-center gap-1"
+              className="hover:text-cyan-300 transition cursor-pointer"
             >
-              <CheckCircle2 className="w-3.5 h-3.5 text-teal-400" /> Política de Datos (Ley 1581)
+              Política de Privacidad (Ley 1581)
             </button>
-            <Link to="/privacidad" className="text-slate-400 hover:text-white transition">
-              Documento Legal
+            <Link to="/login" className="hover:text-white transition">
+              Acceso al sistema
             </Link>
-            <Link
-              to="/login"
-              className="px-4 py-2 rounded-full bg-teal-400 hover:bg-teal-300 text-slate-950 font-bold transition"
-            >
-              Ingresar al Sistema
-            </Link>
+            <span>© {new Date().getFullYear()} 360PARTES</span>
           </div>
         </div>
       </footer>

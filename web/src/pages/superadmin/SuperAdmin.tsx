@@ -860,7 +860,6 @@ export default function SuperAdmin() {
         brandSubtitle="SuperAdmin SaaS"
         logoUrl={logoUrl}
         primaryColor={primaryColor}
-        fallbackIcon={<Shield size={16} />}
         onToggle={() => (isMobile ? setMobileMenuOpen(false) : setSidebarOpen((v) => !v))}
       />
 

@@ -174,14 +174,13 @@ export default function BusinessSelect() {
         <div className="floating-container p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
             <div
-              className="w-12 h-12 rounded-xl text-white flex items-center justify-center font-mono-num font-semibold text-sm shrink-0 overflow-hidden"
-              style={{ backgroundColor: primaryColor }}
+              className="w-12 h-12 rounded-xl bg-white border border-slate-200/80 dark:border-white/15 flex items-center justify-center shrink-0 overflow-hidden shadow-sm p-1"
             >
-              {branding?.logo_url ? (
-                <img src={branding.logo_url} alt={branding.brand_name} className="w-full h-full object-cover" />
-              ) : (
-                (branding?.brand_name || '360').slice(0, 3).toUpperCase()
-              )}
+              <img
+                src={branding?.logo_url || '/logo.png'}
+                alt={branding?.brand_name || '360PARTES'}
+                className="w-full h-full object-contain"
+              />
             </div>
             <div className="min-w-0">
               <div className="text-[11px] font-mono-num uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">

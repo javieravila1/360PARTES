@@ -43,13 +43,15 @@ export function SidebarBrandHeader({
       {expanded && (
         <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-1">
           <div
-            className="w-8 h-8 rounded-lg text-white flex items-center justify-center font-bold text-[11px] shrink-0 overflow-hidden shadow-sm"
-            style={{ backgroundColor: primaryColor }}
+            className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 overflow-hidden shadow-sm border border-white/15"
+            style={{ backgroundColor: logoUrl || !fallbackIcon ? '#ffffff' : primaryColor }}
           >
             {logoUrl ? (
-              <img src={logoUrl} alt={brandName} className="w-full h-full object-cover" />
+              <img src={logoUrl} alt={brandName} className="w-full h-full object-contain p-0.5" />
+            ) : fallbackIcon ? (
+              fallbackIcon
             ) : (
-              fallbackIcon || brandName.substring(0, 3).toUpperCase()
+              <img src="/logo.png" alt={brandName} className="w-full h-full object-contain p-0.5" />
             )}
           </div>
           <div className="min-w-0">
