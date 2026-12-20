@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import apiClient from '../../api/client';
 import { toast } from 'react-toastify';
-import { ArrowLeft, ArrowRight, Building2, Globe, ShieldCheck, Sparkles, Store } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, Globe, ShieldCheck, Store } from 'lucide-react';
 import { useBusinessStore } from '../../store/businessStore';
 import { useAuthStore } from '../../store/authStore';
 
@@ -64,113 +64,186 @@ export default function BusinessCreate() {
   };
 
   return (
-    <div className="min-h-screen w-full relative overflow-hidden bg-[#030911] text-slate-100 grid grid-cols-1 lg:grid-cols-12">
-      {/* Fondo unificado 3D estilo Landing */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 inset-x-[-20%] h-[300px] perspective-grid-ceiling opacity-40"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-[-130px] inset-x-[-20%] h-[420px] perspective-grid-floor opacity-80"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-[45%] top-[48%] -translate-x-1/2 -translate-y-1/2 w-[900px] h-[540px] rounded-full blur-[135px] animate-aurora-breathe"
-        style={{
-          background:
-            'radial-gradient(ellipse at center, rgba(14, 165, 233, 0.25) 0%, rgba(6, 182, 212, 0.14) 42%, transparent 74%)',
-        }}
-      />
+    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#F4F8FF] text-[#0B1F3A]">
+      {/* Panel izquierdo con fotografía difuminada y fusión natural hacia el formulario */}
+      <div className="hidden lg:flex lg:col-span-7 flex-col justify-between p-14 xl:p-20 relative overflow-hidden bg-[#F4F8FF]">
+        <img
+          src="/images/auth-bg.webp"
+          alt=""
+          aria-hidden="true"
+          style={{
+            maskImage:
+              'linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,0.82) 55%, rgba(0,0,0,0) 98%)',
+            WebkitMaskImage:
+              'linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,0.82) 55%, rgba(0,0,0,0) 98%)',
+          }}
+          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover scale-105 blur-[4px] opacity-45"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#EAF2FF]/75 via-[#EFF6FF]/78 to-[#F4F8FF]"
+        />
 
-      {/* Panel izquierdo: Formulario Liquid Glass */}
-      <div className="lg:col-span-6 relative z-10 flex items-center justify-center p-6 sm:p-10">
+        {/* Cabecera */}
+        <div className="relative z-10 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <img src={logoSrc} alt={brandName} className="w-12 h-12 object-contain" />
+            <div>
+              <div className="font-display text-base font-bold tracking-[-0.02em] text-[#0B1F3A] leading-none">
+                {brandName}
+              </div>
+              <div className="text-[11px] font-medium text-[#52698E] mt-1">
+                Gestión Multi-Sede
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => navigate('/businesses')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-[#EAF2FF] border border-[#C4D7F2] text-xs font-semibold text-[#0B1F3A] transition cursor-pointer"
+          >
+            <ArrowLeft size={13} /> Volver a mis sedes
+          </button>
+        </div>
+
+        {/* Contenido central */}
+        <div className="relative z-10 max-w-xl space-y-6">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#D3E2F7] text-[12px] font-semibold text-[#1D4ED8]">
+            <span className="w-2 h-2 rounded-full bg-[#1D4ED8]" />
+            Nueva sucursal o bodega
+          </div>
+
+          <h1 className="font-display text-4xl xl:text-[3.2rem] font-bold tracking-[-0.03em] leading-[1.06] text-[#0B1F3A]">
+            Abre una nueva sede con{' '}
+            <span className="text-[#1D4ED8]">control desde el primer día.</span>
+          </h1>
+
+          <p className="text-[15.5px] text-[#455C82] leading-[1.65] max-w-md">
+            Cada sede queda conectada a tus marcas, categorías, permisos de equipo y reportes
+            consolidados en tiempo real.
+          </p>
+
+          <div className="pt-2 grid grid-cols-3 gap-3.5">
+            {[
+              { icon: Store, code: '01', title: 'Caja y Stock', sub: 'Bodega independiente' },
+              { icon: Globe, code: '02', title: 'Multi-Moneda', sub: 'Reglas fiscales listas' },
+              { icon: Building2, code: '03', title: 'Consolidado', sub: 'Reportes globales' },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.code}
+                  className="p-4 rounded-2xl bg-white/95 border border-[#D3E2F7] shadow-[0_10px_24px_-18px_rgba(29,78,216,0.2)]"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[11px] font-bold text-[#1D4ED8] tabular-nums">
+                      {item.code}
+                    </span>
+                    <Icon size={15} className="text-[#455C82]" />
+                  </div>
+                  <div className="text-xs font-bold text-[#0B1F3A]">{item.title}</div>
+                  <div className="text-[11px] text-[#52698E] mt-0.5">{item.sub}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Pie */}
+        <div className="relative z-10 flex items-center justify-between text-[11.5px] font-medium text-[#52698E] border-t border-[#D3E2F7]/80 pt-5">
+          <span>{brandName} · Software Comercial</span>
+          <span className="flex items-center gap-2 text-[#0B1F3A] font-semibold">
+            <ShieldCheck size={14} className="text-[#15803D]" />
+            Web y Android sincronizados
+          </span>
+        </div>
+      </div>
+
+      {/* Panel derecho: Formulario limpio */}
+      <div className="lg:col-span-5 relative flex items-center justify-center p-6 sm:p-10 bg-[#F4F8FF]">
         <button
           type="button"
           onClick={() => navigate('/businesses')}
-          className="absolute top-6 left-6 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-xs font-medium text-slate-200 backdrop-blur-md transition cursor-pointer"
+          className="lg:hidden absolute top-5 left-5 px-3.5 py-2 rounded-full bg-white border border-[#D3E2F7] text-xs font-semibold text-[#0B1F3A] inline-flex items-center gap-1.5 cursor-pointer"
         >
-          <ArrowLeft size={14} /> Volver a mis sedes
+          <ArrowLeft size={14} /> Volver
         </button>
 
-        <div className="relative w-full max-w-[460px] mt-10 lg:mt-0 rounded-[28px] p-7 sm:p-9 bg-[#071321]/80 backdrop-blur-2xl border border-cyan-200/[0.15] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_32px_90px_-24px_rgba(0,0,0,0.9),0_0_60px_-25px_rgba(34,211,238,0.28)] space-y-6 animate-modal-in">
+        <div className="relative w-full max-w-[440px] mt-10 lg:mt-0 rounded-[24px] p-7 sm:p-9 bg-white border border-[#D3E2F7] shadow-[0_20px_50px_-24px_rgba(29,78,216,0.18)] space-y-6 animate-modal-in">
           <div className="flex items-center gap-3.5">
-            <img
-              src={logoSrc}
-              alt={brandName}
-              className="w-14 h-14 object-contain drop-shadow-[0_0_20px_rgba(34,211,238,0.5)] shrink-0"
-            />
+            <img src={logoSrc} alt={brandName} className="w-12 h-12 object-contain shrink-0" />
             <div>
-              <div className="text-[10.5px] font-mono-num uppercase tracking-[0.18em] text-cyan-300/90">
+              <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#1D4ED8]">
                 Nueva sucursal
               </div>
-              <h2 className="text-2xl font-semibold tracking-tight text-white leading-tight">
+              <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#0B1F3A] leading-tight">
                 Crear {bizSingular}
               </h2>
             </div>
           </div>
 
-          <p className="text-sm text-slate-400 -mt-2">
-            Configura los datos base de tu nueva sede. Luego podrás activar georreferenciación,
-            pagos online y facturación electrónica.
+          <p className="text-sm text-[#455C82] -mt-2">
+            Registra los datos iniciales de tu sede. Luego podrás activar ubicación en mapa, pagos en
+            línea y facturación electrónica.
           </p>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <label className="block text-[11px] font-mono-num uppercase tracking-[0.14em] text-slate-300/90 mb-1.5">
+              <label className="block text-[11.5px] font-semibold text-[#3B5278] mb-1.5">
                 Nombre del negocio *
               </label>
               <input
                 {...register('name')}
-                className="landing-dark-input"
-                placeholder="Ej. Sede Norte · Repuestos XYZ"
+                className="editorial-input"
+                placeholder="Ej. Sede Norte · Repuestos"
               />
               {errors.name && (
-                <p className="text-rose-400 text-xs mt-1">{errors.name.message}</p>
+                <p className="text-rose-600 text-xs mt-1">{errors.name.message}</p>
               )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-[11px] font-mono-num uppercase tracking-[0.14em] text-slate-300/90 mb-1.5">
+                <label className="block text-[11.5px] font-semibold text-[#3B5278] mb-1.5">
                   NIT / RUT (Opcional)
                 </label>
                 <input
                   {...register('tax_id')}
-                  className="landing-dark-input"
+                  className="editorial-input"
                   placeholder="900.123.456-7"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-mono-num uppercase tracking-[0.14em] text-slate-300/90 mb-1.5">
+                <label className="block text-[11.5px] font-semibold text-[#3B5278] mb-1.5">
                   Teléfono (Opcional)
                 </label>
                 <input
                   {...register('phone')}
-                  className="landing-dark-input"
+                  className="editorial-input"
                   placeholder="+57 300 000 0000"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-mono-num uppercase tracking-[0.14em] text-slate-300/90 mb-1.5">
+              <label className="block text-[11.5px] font-semibold text-[#3B5278] mb-1.5">
                 Dirección física (Opcional)
               </label>
               <input
                 {...register('address')}
-                className="landing-dark-input"
+                className="editorial-input"
                 placeholder="Calle 10 # 20-30, Ciudad"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-mono-num uppercase tracking-[0.14em] text-slate-300/90 mb-1.5">
+              <label className="block text-[11.5px] font-semibold text-[#3B5278] mb-1.5">
                 Moneda principal
               </label>
-              <select {...register('currency')} className="landing-dark-input cursor-pointer">
+              <select {...register('currency')} className="editorial-input cursor-pointer">
                 {CURRENCY_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value} className="bg-[#071321] text-white">
+                  <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>
                 ))}
@@ -180,74 +253,12 @@ export default function BusinessCreate() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 py-3.5 rounded-full bg-white text-[#04101D] font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_0_32px_-6px_rgba(103,232,249,0.75)] hover:shadow-[0_0_44px_-4px_rgba(103,232,249,0.95)] hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 transition cursor-pointer"
+              className="w-full mt-2 py-3.5 rounded-full bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_12px_28px_-10px_rgba(29,78,216,0.55)] active:scale-[0.99] disabled:opacity-60 transition cursor-pointer"
             >
               {loading ? 'Creando sede...' : `Crear ${bizSingular}`}
               {!loading && <ArrowRight size={15} />}
             </button>
           </form>
-        </div>
-      </div>
-
-      {/* Panel derecho editorial */}
-      <div className="hidden lg:flex lg:col-span-6 flex-col justify-between p-14 xl:p-20 relative z-10 border-l border-white/[0.07]">
-        <div className="flex items-center justify-end gap-3">
-          <div className="text-right">
-            <div className="text-lg font-semibold tracking-tight text-white leading-none">
-              {brandName}
-            </div>
-            <div className="text-[10.5px] text-cyan-300/80 font-mono-num tracking-[0.16em] uppercase mt-1">
-              Expansión Multi-Sede
-            </div>
-          </div>
-          <img
-            src={logoSrc}
-            alt={brandName}
-            className="w-14 h-14 object-contain drop-shadow-[0_0_24px_rgba(34,211,238,0.55)]"
-          />
-        </div>
-
-        <div className="max-w-lg ml-auto text-right space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-400/[0.08] border border-cyan-300/20 text-[11px] font-mono-num uppercase tracking-[0.18em] text-cyan-200">
-            <Sparkles size={12} /> Listo para operar en segundos
-          </div>
-
-          <h1 className="text-4xl xl:text-[3.3rem] font-medium tracking-[-0.035em] leading-[1.07] text-white">
-            Lanza nuevas sucursales con{' '}
-            <span className="font-display font-bold bg-gradient-to-b from-white via-sky-100 to-blue-300 bg-clip-text text-transparent">
-              control total.
-            </span>
-          </h1>
-
-          <p className="text-[15px] text-slate-300/80 leading-[1.68] max-w-md ml-auto">
-            Cada sede nace integrada a tu inventario global, catálogo de marcas/categorías, permisos
-            de encargados y analítica financiera en vivo.
-          </p>
-
-          <div className="grid grid-cols-3 gap-3 pt-2 text-left">
-            {[
-              { icon: Store, title: 'POS & Stock', sub: 'Bodega independiente' },
-              { icon: Globe, title: 'Multi-Moneda', sub: 'Reglas fiscales listas' },
-              { icon: Building2, title: 'Consolidado', sub: 'Informe global en vivo' },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.title}
-                  className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] backdrop-blur-md"
-                >
-                  <Icon size={15} className="text-cyan-300 mb-2" />
-                  <div className="text-xs font-semibold text-white">{item.title}</div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">{item.sub}</div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="flex items-center justify-end gap-2 text-[11px] font-mono-num tracking-[0.12em] text-slate-400 border-t border-white/[0.08] pt-5 uppercase">
-          <ShieldCheck size={14} className="text-emerald-400" />
-          <span>Aislamiento Multi-Tenant · Web &amp; Android</span>
         </div>
       </div>
     </div>
