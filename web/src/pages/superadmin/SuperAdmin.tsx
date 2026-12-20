@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { useAuthStore, type TenantBranding, type AISubscription } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
-import { businessPath } from '../../utils/routes';
+import { businessPath, ROOT_DOMAIN, slugifySubdomain } from '../../utils/routes';
 import SuperAdminAuditTab from '../../components/SuperAdminAuditTab';
 import { SideDrawer } from '../../components/SideDrawer';
 import AnimatedModal from '../../components/AnimatedModal';
@@ -110,6 +110,7 @@ interface OwnerRecord {
   products_count: number;
   businesses: { id: string; name: string; currency: string }[];
   tenant_config: {
+    slug?: string | null;
     branding: TenantBranding;
     enabled_modules: Record<string, boolean>;
     permissions_matrix: Record<string, Record<string, boolean>>;
@@ -244,6 +245,7 @@ export default function SuperAdmin() {
     last_name: '',
     email: '',
     phone: '',
+    slug: '',
     password: '',
     is_active: true,
     initial_business_name: '',
@@ -347,6 +349,7 @@ export default function SuperAdmin() {
       last_name: '',
       email: '',
       phone: '',
+      slug: '',
       password: '',
       is_active: true,
       initial_business_name: '',
@@ -399,6 +402,7 @@ export default function SuperAdmin() {
       last_name: owner.last_name,
       email: owner.email,
       phone: owner.phone || '',
+      slug: owner.tenant_config.slug || '',
       password: '',
       is_active: owner.is_active,
       initial_business_name: '',
@@ -557,6 +561,7 @@ export default function SuperAdmin() {
           last_name: ownerForm.last_name.trim(),
           email: ownerForm.email.trim(),
           phone: ownerForm.phone.trim() || null,
+          slug: ownerForm.slug.trim().toLowerCase() || null,
           is_active: ownerForm.is_active,
           branding: brandingPayload,
           enabled_modules: ownerForm.enabled_modules,
@@ -576,6 +581,7 @@ export default function SuperAdmin() {
           last_name: ownerForm.last_name.trim(),
           email: ownerForm.email.trim(),
           phone: ownerForm.phone.trim() || null,
+          slug: ownerForm.slug.trim().toLowerCase() || null,
           password: ownerForm.password.trim() || undefined,
           initial_business_name: ownerForm.initial_business_name.trim() || null,
           initial_business_currency: ownerForm.initial_business_currency.trim() || 'COP',
@@ -1939,6 +1945,20 @@ export default function SuperAdmin() {
                           <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400">
                             {branding.industry_type}
                           </span>
+                          {owner.tenant_config.slug && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const url = `https://${owner.tenant_config.slug}.${ROOT_DOMAIN}`;
+                                navigator.clipboard?.writeText(url);
+                                toast.success(`Subdominio copiado: ${url}`);
+                              }}
+                              className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/50 hover:bg-sky-100 dark:hover:bg-sky-900/50 transition cursor-pointer"
+                              title="Clic para copiar el enlace del subdominio"
+                            >
+                              {owner.tenant_config.slug}.{ROOT_DOMAIN}
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -2409,6 +2429,53 @@ export default function SuperAdmin() {
                           className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2.5 text-sm outline-none"
                         />
                       </div>
+                    </div>
+
+                    {/* Subdominio propio White-Label */}
+                    <div className="rounded-xl border border-sky-200 dark:border-sky-800/60 bg-sky-50/70 dark:bg-sky-950/25 p-3.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                          Subdominio propio del cliente
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const suggested = slugifySubdomain(
+                              ownerForm.branding.brand_name !== 'Mi Plataforma' && ownerForm.branding.brand_name
+                                ? ownerForm.branding.brand_name
+                                : ownerForm.initial_business_name || `${ownerForm.first_name}-${ownerForm.last_name}`
+                            );
+                            if (suggested) setOwnerForm({ ...ownerForm, slug: suggested });
+                          }}
+                          className="text-[11px] font-semibold text-sky-700 dark:text-sky-300 hover:underline cursor-pointer"
+                        >
+                          Auto-generar desde marca
+                        </button>
+                      </div>
+                      <div className="flex items-center rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 overflow-hidden">
+                        <span className="px-2.5 text-xs text-slate-400 select-none">https://</span>
+                        <input
+                          value={ownerForm.slug}
+                          onChange={(e) =>
+                            setOwnerForm({
+                              ...ownerForm,
+                              slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''),
+                            })
+                          }
+                          placeholder="automax"
+                          className="flex-1 bg-transparent py-2 text-sm font-semibold text-slate-900 dark:text-white outline-none"
+                        />
+                        <span className="px-3 py-2 text-xs font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/50 border-l border-slate-200 dark:border-slate-700 select-none">
+                          .{ROOT_DOMAIN}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Al entrar a{' '}
+                        <strong className="text-slate-700 dark:text-slate-200">
+                          https://{ownerForm.slug || 'tu-cliente'}.{ROOT_DOMAIN}
+                        </strong>
+                        , el sistema abrirá directamente el acceso con el logo y colores de esta empresa.
+                      </p>
                     </div>
 
                     {/* Logo upload o URL */}

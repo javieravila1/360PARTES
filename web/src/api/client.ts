@@ -28,8 +28,19 @@ const isPublicEndpoint = (url?: string) => {
   );
 };
 
+const resolveApiBaseUrl = () => {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname.toLowerCase();
+    // Same-origin en 360partes.cloud y cualquier subdominio (*.360partes.cloud) para aislar cookies por empresa
+    if (host === '360partes.cloud' || host.endsWith('.360partes.cloud')) {
+      return `${window.location.origin}/api/v1`;
+    }
+  }
+  return import.meta.env.VITE_API_URL || `http://${window.location.hostname}:8000/api/v1`;
+};
+
 const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || `http://${window.location.hostname}:8000/api/v1`,
+  baseURL: resolveApiBaseUrl(),
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',

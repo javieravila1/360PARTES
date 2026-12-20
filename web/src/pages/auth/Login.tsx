@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { sanitizeNextUrl } from '../../utils/routes';
+import { getTenantSubdomain, ROOT_DOMAIN, sanitizeNextUrl } from '../../utils/routes';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { toast } from 'react-toastify';
@@ -42,18 +42,32 @@ export default function Login() {
   const setAuthenticated = useAuthStore((state) => state.setAuthenticated);
   const fetchMe = useAuthStore((state) => state.fetchMe);
 
+  const tenantSubdomain = getTenantSubdomain();
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const slug = params.get('org') || params.get('tenant');
+    const slug = tenantSubdomain || params.get('org') || params.get('tenant');
     if (slug) {
       apiClient
         .get(`/settings/public/branding?slug=${encodeURIComponent(slug)}`)
         .then((res) => {
-          if (res.data?.branding) setPublicBrand(res.data.branding);
+          if (res.data?.branding) {
+            setPublicBrand(res.data.branding);
+            if (res.data.found && res.data.branding.brand_name) {
+              document.title = `Iniciar Sesión · ${res.data.branding.brand_name}`;
+            }
+            if (res.data.branding.logo_url) {
+              const link: HTMLLinkElement =
+                document.querySelector("link[rel*='icon']") || document.createElement('link');
+              link.rel = 'icon';
+              link.href = res.data.branding.logo_url;
+              if (!link.parentNode) document.head.appendChild(link);
+            }
+          }
         })
         .catch(() => {});
     }
-  }, []);
+  }, [tenantSubdomain]);
 
   const {
     register,
@@ -89,9 +103,10 @@ export default function Login() {
     }
   };
 
-  const brandName = publicBrand?.brand_name || '360PARTES';
+  const brandName = publicBrand?.brand_name || (tenantSubdomain ? tenantSubdomain.toUpperCase() : '360PARTES');
   const brandSubtitle = publicBrand?.brand_subtitle || 'Cloud ERP · Gestión Comercial';
   const logoSrc = publicBrand?.logo_url || '/logo.png';
+  const primaryAccent = publicBrand?.primary_color || '#1D4ED8';
 
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#F4F8FF] text-[#0B1F3A]">
@@ -130,12 +145,18 @@ export default function Login() {
             </div>
           </Link>
 
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-[#F4F8FF] border border-[#C4D7F2] text-xs font-semibold text-[#0B1F3A] transition"
-          >
-            <ArrowLeft size={13} /> Volver al inicio
-          </Link>
+          {tenantSubdomain ? (
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#C4D7F2] text-xs font-semibold text-[#1D4ED8]">
+              {tenantSubdomain}.{ROOT_DOMAIN}
+            </span>
+          ) : (
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-[#F4F8FF] border border-[#C4D7F2] text-xs font-semibold text-[#0B1F3A] transition"
+            >
+              <ArrowLeft size={13} /> Volver al inicio
+            </Link>
+          )}
         </div>
 
         {/* Composición tipográfica central */}
@@ -273,7 +294,8 @@ export default function Login() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-3.5 rounded-full bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_12px_28px_-10px_rgba(29,78,216,0.55)] active:scale-[0.99] disabled:opacity-60 transition cursor-pointer"
+              style={publicBrand?.primary_color ? { backgroundColor: primaryAccent } : undefined}
+              className="w-full py-3.5 rounded-full bg-[#1D4ED8] hover:brightness-110 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_12px_28px_-10px_rgba(29,78,216,0.55)] active:scale-[0.99] disabled:opacity-60 transition cursor-pointer"
             >
               {isSubmitting ? 'Verificando acceso...' : 'Ingresar a la plataforma'}
               {!isSubmitting && <ArrowRight size={15} />}

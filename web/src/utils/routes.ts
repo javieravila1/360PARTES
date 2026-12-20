@@ -171,3 +171,49 @@ export function formatUtmTag(utm: UtmAttribution | null): string {
   const parts = [utm.utm_source, utm.utm_campaign, utm.ref].filter(Boolean);
   return parts.length > 0 ? ` (Origen: ${parts.join(' / ')})` : '';
 }
+
+const RESERVED_SUBDOMAINS = new Set([
+  'www', 'api', 'app', 'admin', 'superadmin', 'mail', 'ftp', 'cdn', 'static',
+  'assets', 'status', 'blog', 'docs', 'support', 'soporte', 'billing', 'pay',
+  'checkout', 'staging', 'dev', 'test', 'demo', 'ns1', 'ns2', 'smtp', 'imap',
+]);
+
+export const ROOT_DOMAIN = '360partes.cloud';
+
+/**
+ * Detecta si el usuario está accediendo desde un subdominio propio de un dueño
+ * (ej. automax.360partes.cloud -> "automax", o automax.localhost -> "automax" en dev).
+ */
+export function getTenantSubdomain(
+  hostname: string = typeof window !== 'undefined' ? window.location.hostname : ''
+): string | null {
+  const clean = hostname.trim().toLowerCase();
+  if (!clean) return null;
+
+  if (clean.endsWith(`.${ROOT_DOMAIN}`)) {
+    const sub = clean.slice(0, -(ROOT_DOMAIN.length + 1));
+    if (sub && !sub.includes('.') && !RESERVED_SUBDOMAINS.has(sub)) {
+      return sub;
+    }
+  }
+
+  if (clean.endsWith('.localhost')) {
+    const sub = clean.slice(0, -'.localhost'.length);
+    if (sub && !sub.includes('.') && !RESERVED_SUBDOMAINS.has(sub)) {
+      return sub;
+    }
+  }
+
+  return null;
+}
+
+export function slugifySubdomain(raw: string): string {
+  return raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+}
+

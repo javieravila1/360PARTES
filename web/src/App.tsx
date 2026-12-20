@@ -43,6 +43,7 @@ import apiClient, { isLoggingOut } from "./api/client";
 import {
   businessPath,
   extractModuleSlugFromPath,
+  getTenantSubdomain,
   MODULE_SLUG_TITLES,
 } from "./utils/routes";
 
@@ -342,12 +343,13 @@ const SecurityComplianceGate = () => {
   return null;
 };
 
-// Decide entre Landing Page pública (visitantes y Googlebot) o redirección al panel del usuario autenticado
+// Decide entre Landing Page pública (dominio raíz), Login White-Label (subdominio de cliente) o panel del usuario autenticado
 const RootEntry = () => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
+  const tenantSubdomain = getTenantSubdomain();
   if (!isAuthenticated) {
-    return <LandingPage />;
+    return tenantSubdomain ? <Login /> : <LandingPage />;
   }
   if (user?.is_superadmin) return <Navigate to="/superadmin" replace />;
   if (user?.is_staff_only) return <Navigate to="/availability" replace />;
