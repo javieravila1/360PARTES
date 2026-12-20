@@ -34,6 +34,7 @@ import PaymentLinksPage from "./pages/payments/PaymentLinksPage";
 import PublicCheckout from "./pages/payments/PublicCheckout";
 import ElectronicInvoicingPage from "./pages/fiscal/ElectronicInvoicingPage";
 import GeoMapPage from "./pages/geo/GeoMapPage";
+import AccountingBridgePage from "./pages/accounting/AccountingBridgePage";
 import LandingPage from "./pages/landing/LandingPage";
 import PrivacyPolicyModal, {
   PrivacyPolicyPage,
@@ -490,7 +491,14 @@ function App() {
   const [isServerDown, setIsServerDown] = useState(false);
 
   useEffect(() => {
-    const handleDown = () => setIsServerDown(true);
+    const handleDown = () => {
+      // Permitir que el Punto de Venta siga operando en modo Offline-First cuando cae la red
+      const p = window.location.pathname.toLowerCase();
+      if (p.includes("/punto-de-venta") || p.startsWith("/sales")) {
+        return;
+      }
+      setIsServerDown(true);
+    };
     window.addEventListener("backend_down", handleDown);
     return () => window.removeEventListener("backend_down", handleDown);
   }, []);
@@ -615,6 +623,7 @@ function App() {
           <Route path="pagos-online" element={<ProtectedRoute requiredModule="online_payments"><PaymentLinksPage /></ProtectedRoute>} />
           <Route path="facturacion-dian" element={<ProtectedRoute requiredModule="electronic_invoicing"><ElectronicInvoicingPage /></ProtectedRoute>} />
           <Route path="mapa-sedes" element={<ProtectedRoute requiredModule="geo_maps"><GeoMapPage /></ProtectedRoute>} />
+          <Route path="contabilidad" element={<ProtectedRoute requiredModule="dashboard"><AccountingBridgePage /></ProtectedRoute>} />
           <Route path="mi-plan" element={<OwnerSystemHub embedded />} />
           <Route path="configuracion" element={<Configuration />} />
         </Route>
@@ -635,6 +644,7 @@ function App() {
         <Route path="/payment-links" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="pagos-online" /></ProtectedRoute>} />
         <Route path="/electronic-invoicing" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="facturacion-dian" /></ProtectedRoute>} />
         <Route path="/geo-map" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="mapa-sedes" /></ProtectedRoute>} />
+        <Route path="/accounting" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="contabilidad" /></ProtectedRoute>} />
         <Route path="/my-plan" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="mi-plan" /></ProtectedRoute>} />
         <Route path="/config" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="configuracion" /></ProtectedRoute>} />
       </Routes>

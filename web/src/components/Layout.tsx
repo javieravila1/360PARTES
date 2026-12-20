@@ -65,6 +65,7 @@ const ROUTE_TITLES: Record<BusinessModuleSlug, string> = {
   'pagos-online': 'Pagos Online y Links QR',
   'facturacion-dian': 'Facturación Electrónica (DIAN / Factus)',
   'mapa-sedes': 'Mapa de Sedes y Stock Cercano',
+  contabilidad: 'Puente Contable y Exportación',
   'mi-plan': 'Mi Plan, Permisos y Apariencia',
   configuracion: 'Configuración y Sistema',
 };
@@ -137,7 +138,8 @@ export default function Layout() {
       slug === 'devoluciones' ||
       slug === 'pagos-online' ||
       slug === 'facturacion-dian' ||
-      slug === 'mapa-sedes'
+      slug === 'mapa-sedes' ||
+      slug === 'contabilidad'
     ) {
       return 'management';
     }
@@ -301,6 +303,9 @@ export default function Layout() {
           )}
           {hasModule('geo_maps') && (
             <SidebarPillItem to={navTo('mapa-sedes')} icon={MapPin} label="Mapa de Sedes" active={isRouteActive('mapa-sedes')} expanded={expanded} primaryColor={primaryColor} compact />
+          )}
+          {hasModule('dashboard') && (
+            <SidebarPillItem to={navTo('contabilidad')} icon={FileText} label="Puente Contable" active={isRouteActive('contabilidad')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
         </SidebarTreeGroup>
       )}

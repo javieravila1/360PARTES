@@ -18,6 +18,7 @@ export type BusinessModuleSlug =
   | 'pagos-online'
   | 'facturacion-dian'
   | 'mapa-sedes'
+  | 'contabilidad'
   | 'mi-plan'
   | 'configuracion';
 
@@ -51,6 +52,8 @@ export const LEGACY_TO_CANONICAL_SLUG: Record<string, BusinessModuleSlug> = {
   'facturacion-dian': 'facturacion-dian',
   'geo-map': 'mapa-sedes',
   'mapa-sedes': 'mapa-sedes',
+  accounting: 'contabilidad',
+  contabilidad: 'contabilidad',
   'my-plan': 'mi-plan',
   'mi-plan': 'mi-plan',
   config: 'configuracion',
@@ -72,6 +75,7 @@ export const MODULE_SLUG_TITLES: Record<BusinessModuleSlug, string> = {
   'pagos-online': 'Pagos en Línea',
   'facturacion-dian': 'Facturación Electrónica DIAN',
   'mapa-sedes': 'Mapa de Sedes',
+  contabilidad: 'Puente Contable',
   'mi-plan': 'Mi Plan y Apariencia',
   configuracion: 'Configuración',
 };

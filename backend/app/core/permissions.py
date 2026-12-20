@@ -276,6 +276,29 @@ IN_BUSINESS_MODULE_KEYS = {
 
 STAFF_ROLE_PRESETS = [
     {
+        "key": "accountant_readonly",
+        "label": "Contador · Solo Lectura (Gratis)",
+        "description": "Usuario gratuito de solo lectura para tu contador: consulta ventas, compras, gastos, impuestos, facturas DIAN y exporta libros contables (Siigo / Alegra / World Office).",
+        "is_free_accountant": True,
+        "enabled_modules": {
+            "dashboard": True,
+            "pos": True,
+            "purchases_expenses": True,
+            "returns": True,
+            "customers": True,
+            "suppliers": True,
+            "electronic_invoicing": True,
+        },
+        "permissions_matrix": {
+            "sales": {"view": True},
+            "purchases": {"view": True},
+            "expenses": {"view": True},
+            "customers": {"view": True},
+            "suppliers": {"view": True},
+            "reports": {"view": True},
+        },
+    },
+    {
         "key": "readonly_availability",
         "label": "Solo Consulta de Stock",
         "description": "Únicamente consulta disponibilidad y precios de venta entre negocios.",
@@ -435,6 +458,24 @@ def intersect_permissions(
             for a in res["actions"]
         }
     return out
+
+
+def is_readonly_accountant_permissions(perms_matrix: Optional[dict]) -> bool:
+    """Devuelve True si el perfil únicamente tiene permisos de lectura (view/export) y ningún permiso de escritura."""
+    if not isinstance(perms_matrix, dict) or not perms_matrix:
+        return False
+    has_any_view = False
+    for _res, actions in perms_matrix.items():
+        if not isinstance(actions, dict):
+            continue
+        for action_key, allowed in actions.items():
+            if not allowed:
+                continue
+            if action_key in ("view", "export"):
+                has_any_view = True
+            else:
+                return False
+    return has_any_view
 
 
 def has_in_business_modules(enabled_modules: dict[str, bool]) -> bool:

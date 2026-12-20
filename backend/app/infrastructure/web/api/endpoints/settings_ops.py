@@ -108,22 +108,7 @@ class AssignPlanPayload(BaseModel):
     status: str = "active"
 
 
-RESERVED_SUBDOMAINS = {
-    "www", "api", "app", "admin", "superadmin", "mail", "ftp", "cdn", "static",
-    "assets", "status", "blog", "docs", "support", "soporte", "billing", "pay",
-    "checkout", "staging", "dev", "test", "demo", "ns1", "ns2", "smtp", "imap",
-}
-
-
-def _extract_subdomain_from_host(host: Optional[str]) -> Optional[str]:
-    if not host:
-        return None
-    clean_host = host.split(":")[0].strip().lower()
-    if clean_host.endswith(".360partes.cloud"):
-        sub = clean_host[: -len(".360partes.cloud")]
-        if sub and "." not in sub and sub not in RESERVED_SUBDOMAINS:
-            return sub
-    return None
+from app.core.subdomains import RESERVED_SUBDOMAINS, extract_subdomain_from_host as _extract_subdomain_from_host
 
 
 @router.get("/public/branding")

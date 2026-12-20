@@ -21,6 +21,7 @@ from app.infrastructure.web.api.endpoints import (
     geo,
     payments,
     fiscal,
+    accounting,
 )
 
 api_router = APIRouter()
@@ -45,6 +46,7 @@ api_router.include_router(settings_ops.router, prefix="/settings", tags=["settin
 api_router.include_router(geo.router, prefix="/geo", tags=["geo"])
 api_router.include_router(payments.router, prefix="/payments", tags=["payments"])
 api_router.include_router(fiscal.router, prefix="/fiscal", tags=["fiscal"])
+api_router.include_router(accounting.router, prefix="/accounting", tags=["accounting"])
 
 
 

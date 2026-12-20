@@ -19,6 +19,7 @@ from app.core.permissions import (
     intersect_modules,
     intersect_permissions,
     has_in_business_modules,
+    is_readonly_accountant_permissions,
 )
 from app.infrastructure.web.api.deps import require_owner_or_admin, require_access
 from app.infrastructure.database.models.user import User, UserRoleGlobal
@@ -232,7 +233,9 @@ async def create_staff(
                     .distinct()
                 )
             ).scalars().all()
-            if len(existing_emp) >= max_staff:
+            is_free_accountant = is_readonly_accountant_permissions(payload.permissions_matrix)
+            effective_limit = max_staff + (1 if is_free_accountant else 0)
+            if len(existing_emp) >= effective_limit:
                 raise HTTPException(
                     status_code=403,
                     detail=f"Has alcanzado el límite máximo de {max_staff} encargado(s) permitido por tu plan",

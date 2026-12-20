@@ -93,11 +93,11 @@ def _client_ip(request: Request) -> str:
     )
 
 
+from app.core.subdomains import resolve_cookie_domain_for_host
+
+
 def _resolve_cookie_domain(request: Request) -> Optional[str]:
-    host = (request.headers.get("host") or "").split(":")[0].strip().lower()
-    if host == "360partes.cloud" or host.endswith(".360partes.cloud"):
-        return ".360partes.cloud"
-    return None
+    return resolve_cookie_domain_for_host(request.headers.get("host"))
 
 
 @router.post("/login", response_model=Token)
