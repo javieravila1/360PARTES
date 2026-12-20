@@ -148,7 +148,8 @@ export default function Products() {
       if (currentBusiness) {
         setUserBusinesses(busRes.data.map((b: any) => b.business).filter((b: any) => b.id !== currentBusiness.id));
       }
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.code === 'ERR_CANCELED' || error?.response?.status === 401) return;
       toast.error('Error al cargar datos');
     } finally {
       setLoading(false);

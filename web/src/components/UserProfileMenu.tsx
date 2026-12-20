@@ -83,8 +83,8 @@ export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMe
 
   const handleLogout = async () => {
     setOpen(false);
-    await logout();
     navigate('/login', { replace: true });
+    await logout();
   };
 
   return (

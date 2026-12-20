@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import apiClient from "../api/client";
+import apiClient, { beginLogoutSession, finishLogoutSession } from "../api/client";
 import { useBusinessStore } from "./businessStore";
 import { useThemeStore, type PersonalVisualPrefs } from "./themeStore";
 import type { OperationalSettings } from "../utils/formatting";
@@ -96,7 +96,10 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       user: null,
       userLoaded: false,
-      setAuthenticated: (status) => set({ isAuthenticated: status }),
+      setAuthenticated: (status) => {
+        if (status) finishLogoutSession();
+        set({ isAuthenticated: status });
+      },
       updateBrandingLocal: (patch) => {
         const u = get().user;
         if (!u || !u.tenant_config) return;
@@ -176,13 +179,16 @@ export const useAuthStore = create<AuthState>()(
         return modOn && subOn && canView;
       },
       logout: async () => {
-        try {
-          await apiClient.post("/auth/logout");
-        } catch (e) {
-          console.error(e);
-        }
+        beginLogoutSession();
         useBusinessStore.getState().clearBusiness();
         set({ isAuthenticated: false, user: null, userLoaded: false });
+        try {
+          await apiClient.post("/auth/logout");
+        } catch {
+          // Sesión ya expirada o desconectada: no mostrar errores al cerrar sesión
+        } finally {
+          setTimeout(() => finishLogoutSession(), 300);
+        }
       },
     }),
     {

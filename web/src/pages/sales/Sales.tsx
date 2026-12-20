@@ -157,7 +157,8 @@ export default function Sales() {
       setCustomers(custRes.data);
       setBrands(brandRes.data);
       setCategories(catRes.data);
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.code === 'ERR_CANCELED' || error?.response?.status === 401) return;
       toast.error('Error al cargar datos');
     }
   };

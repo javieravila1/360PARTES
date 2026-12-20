@@ -90,7 +90,8 @@ export default function Purchases() {
       setExpenses(expRes.data);
       setSuppliers(supRes.data);
       setDebts(debtsRes.data);
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.code === 'ERR_CANCELED' || error?.response?.status === 401) return;
       toast.error('Error al cargar datos');
     }
   };

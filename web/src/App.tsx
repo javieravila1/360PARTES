@@ -39,7 +39,7 @@ import PrivacyPolicyModal, {
   PrivacyPolicyPage,
 } from "./components/PrivacyPolicyModal";
 import ForceChangePasswordModal from "./components/ForceChangePasswordModal";
-import apiClient from "./api/client";
+import apiClient, { isLoggingOut } from "./api/client";
 import {
   businessPath,
   extractModuleSlugFromPath,
@@ -382,6 +382,9 @@ const ProtectedRoute = ({
   }, [isAuthenticated, userLoaded, fetchMe]);
 
   if (!isAuthenticated) {
+    if (isLoggingOut()) {
+      return <Navigate to="/login" replace />;
+    }
     const intended = location.pathname + location.search;
     const nextParam =
       intended && intended !== "/" && intended !== "/login"
