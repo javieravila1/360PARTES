@@ -90,6 +90,17 @@ interface AuthState {
   logout: () => Promise<void>;
 }
 
+let inflightFetchMe: Promise<AuthUser | null> | null = null;
+
+export const clearOriginAuthCache = () => {
+  try {
+    localStorage.removeItem("auth-storage");
+    localStorage.removeItem("business-storage");
+  } catch {
+    // ignore storage errors
+  }
+};
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
@@ -117,25 +128,31 @@ export const useAuthStore = create<AuthState>()(
         });
       },
       fetchMe: async () => {
-        try {
-          const { data } = await apiClient.get<AuthUser>("/auth/me");
-          finishLogoutSession();
-          set({ user: data, isAuthenticated: true, userLoaded: true });
-          if (data?.id && data?.ui_preferences) {
-            useThemeStore
-              .getState()
-              .hydrateFromServer(data.id, data.ui_preferences);
+        if (inflightFetchMe) return inflightFetchMe;
+        inflightFetchMe = (async () => {
+          try {
+            const { data } = await apiClient.get<AuthUser>("/auth/me");
+            finishLogoutSession();
+            set({ user: data, isAuthenticated: true, userLoaded: true });
+            if (data?.id && data?.ui_preferences) {
+              useThemeStore
+                .getState()
+                .hydrateFromServer(data.id, data.ui_preferences);
+            }
+            return data;
+          } catch (e: any) {
+            if (e?.response?.status === 401) {
+              useBusinessStore.getState().clearBusiness();
+              set({ isAuthenticated: false, user: null, userLoaded: true });
+            } else {
+              set({ userLoaded: true });
+            }
+            return null;
+          } finally {
+            inflightFetchMe = null;
           }
-          return data;
-        } catch (e: any) {
-          if (e?.response?.status === 401) {
-            useBusinessStore.getState().clearBusiness();
-            set({ isAuthenticated: false, user: null, userLoaded: true });
-          } else {
-            set({ userLoaded: true });
-          }
-          return null;
-        }
+        })();
+        return inflightFetchMe;
       },
       hasModule: (moduleKey: string) => {
         const u = get().user;
@@ -169,6 +186,7 @@ export const useAuthStore = create<AuthState>()(
         return Boolean(perms[resource][action]);
       },
       canUseCopilot: () => {
+        if (!get().userLoaded) return false;
         const u = get().user;
         if (!u) return false;
         if (u.is_superadmin) return true;
@@ -182,7 +200,8 @@ export const useAuthStore = create<AuthState>()(
       logout: async () => {
         beginLogoutSession();
         useBusinessStore.getState().clearBusiness();
-        set({ isAuthenticated: false, user: null, userLoaded: false });
+        set({ isAuthenticated: false, user: null, userLoaded: true });
+        clearOriginAuthCache();
         try {
           await apiClient.post("/auth/logout");
         } catch {

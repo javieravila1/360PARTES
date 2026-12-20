@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { getTenantSubdomain, ROOT_DOMAIN, sanitizeNextUrl } from '../../utils/routes';
 import apiClient from '../../api/client';
-import { useAuthStore } from '../../store/authStore';
+import { clearOriginAuthCache, useAuthStore } from '../../store/authStore';
 import { toast } from 'react-toastify';
 import {
   Eye,
@@ -89,8 +89,12 @@ export default function Login() {
       setAuthenticated(true);
       const me = await fetchMe();
       toast.success('Sesión iniciada correctamente');
+      const safeNextUrl =
+        nextUrl && (!nextUrl.startsWith('/superadmin') || me?.is_superadmin)
+          ? nextUrl
+          : null;
       const targetPath =
-        nextUrl ||
+        safeNextUrl ||
         (me?.is_superadmin
           ? '/superadmin'
           : me?.is_staff_only
@@ -101,6 +105,7 @@ export default function Login() {
       const host = window.location.hostname.toLowerCase();
       const isProdDomain = host === ROOT_DOMAIN || host.endsWith(`.${ROOT_DOMAIN}`);
       if (me?.is_superadmin && isProdDomain && host !== ROOT_DOMAIN) {
+        clearOriginAuthCache();
         window.location.replace(`https://${ROOT_DOMAIN}${targetPath}`);
         return;
       }
@@ -108,6 +113,7 @@ export default function Login() {
       // Redirigir automáticamente al subdominio propio del dueño (ej. pruebadom.360partes.cloud)
       const ownerSlug = !me?.is_superadmin ? me?.tenant_config?.slug?.trim().toLowerCase() : null;
       if (ownerSlug && isProdDomain && host !== `${ownerSlug}.${ROOT_DOMAIN}`) {
+        clearOriginAuthCache();
         window.location.replace(`https://${ownerSlug}.${ROOT_DOMAIN}${targetPath}`);
         return;
       }

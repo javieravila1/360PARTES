@@ -21,7 +21,11 @@ import Layout from "./components/Layout";
 import AICopilotWidget from "./components/AICopilotWidget";
 import ReadingGuideOverlay from "./components/ReadingGuideOverlay";
 import LiquidGlassLight from "./components/LiquidGlassLight";
-import { useAuthStore } from "./store/authStore";
+import {
+  clearOriginAuthCache,
+  type AuthUser,
+  useAuthStore,
+} from "./store/authStore";
 import { useBusinessStore } from "./store/businessStore";
 import { useThemeStore } from "./store/themeStore";
 
@@ -313,10 +317,11 @@ const LegacyBusinessRedirect = ({ targetSlug }: { targetSlug: string }) => {
 const SecurityComplianceGate = () => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
+  const userLoaded = useAuthStore((s) => s.userLoaded);
   const fetchMe = useAuthStore((s) => s.fetchMe);
   const [acceptingPrivacy, setAcceptingPrivacy] = useState(false);
 
-  if (!isAuthenticated || !user) return null;
+  if (!isAuthenticated || !user || !userLoaded) return null;
 
   if (user.must_change_password) {
     return <ForceChangePasswordModal open />;
@@ -345,35 +350,76 @@ const SecurityComplianceGate = () => {
   return null;
 };
 
+const PUBLIC_AUTH_PATHS = new Set([
+  "/login",
+  "/forgot-password",
+  "/reset-password",
+  "/privacidad",
+  "/inicio",
+]);
+
+const isPublicOrAuthPath = (pathname: string) =>
+  PUBLIC_AUTH_PATHS.has(pathname) || pathname.startsWith("/pay/");
+
+const getExpectedOriginForUser = (user: AuthUser | null): string | null => {
+  if (!user || typeof window === "undefined") return null;
+  const host = window.location.hostname.toLowerCase();
+  const isProdDomain = host === ROOT_DOMAIN || host.endsWith(`.${ROOT_DOMAIN}`);
+  if (!isProdDomain) return null;
+
+  // SuperAdmin siempre opera en el dominio raíz 360partes.cloud (nunca atrapado en el subdominio de un cliente)
+  if (user.is_superadmin) {
+    return host !== ROOT_DOMAIN ? `https://${ROOT_DOMAIN}` : null;
+  }
+
+  const ownerSlug = user.tenant_config?.slug?.trim().toLowerCase();
+  if (ownerSlug && host !== `${ownerSlug}.${ROOT_DOMAIN}`) {
+    return `https://${ownerSlug}.${ROOT_DOMAIN}`;
+  }
+  return null;
+};
+
+const resolveCrossOriginPath = (
+  user: AuthUser,
+  pathname: string,
+  search: string,
+): string => {
+  if (pathname === "/") {
+    return user.is_superadmin
+      ? "/superadmin"
+      : user.is_staff_only
+        ? "/availability"
+        : "/businesses";
+  }
+  if (!user.is_superadmin && pathname.startsWith("/superadmin")) {
+    return user.is_staff_only ? "/availability" : "/businesses";
+  }
+  return `${pathname}${search}`;
+};
+
 // Enruta automáticamente entre subdominio propio (dueños/empleados) y dominio raíz (SuperAdmin)
+// Espera siempre userLoaded === true (/auth/me real del servidor) para impedir bucles por localStorage viejo
 const TenantSubdomainEnforcer = () => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
+  const userLoaded = useAuthStore((s) => s.userLoaded);
   const location = useLocation();
 
   useEffect(() => {
-    if (!isAuthenticated || !user) return;
-    const host = window.location.hostname.toLowerCase();
-    const isProdDomain = host === ROOT_DOMAIN || host.endsWith(`.${ROOT_DOMAIN}`);
-    if (!isProdDomain) return;
+    if (!userLoaded || !isAuthenticated || !user || isLoggingOut()) return;
+    if (isPublicOrAuthPath(location.pathname)) return;
 
-    // SuperAdmin siempre vuelve al dominio raíz 360partes.cloud (nunca queda atrapado en el subdominio de un cliente)
-    if (user.is_superadmin) {
-      if (host !== ROOT_DOMAIN) {
-        window.location.replace(
-          `https://${ROOT_DOMAIN}${location.pathname}${location.search}`,
-        );
-      }
-      return;
-    }
+    const expectedOrigin = getExpectedOriginForUser(user);
+    if (!expectedOrigin) return;
 
-    const ownerSlug = user.tenant_config?.slug?.trim().toLowerCase();
-    if (ownerSlug && host !== `${ownerSlug}.${ROOT_DOMAIN}`) {
-      window.location.replace(
-        `https://${ownerSlug}.${ROOT_DOMAIN}${location.pathname}${location.search}`,
-      );
-    }
-  }, [isAuthenticated, user, location.pathname, location.search]);
+    const targetPath = resolveCrossOriginPath(
+      user,
+      location.pathname,
+      location.search,
+    );
+    clearOriginAuthCache();
+    window.location.replace(`${expectedOrigin}${targetPath}`);
+  }, [userLoaded, isAuthenticated, user, location.pathname, location.search]);
 
   return null;
 };
@@ -386,13 +432,17 @@ const RootEntry = () => {
   const fetchMe = useAuthStore((s) => s.fetchMe);
   const tenantSubdomain = getTenantSubdomain();
 
+  const shouldHydrate = Boolean(
+    (tenantSubdomain || isAuthenticated) && !userLoaded && !isLoggingOut(),
+  );
+
   useEffect(() => {
-    if (tenantSubdomain && !isAuthenticated && !userLoaded && !isLoggingOut()) {
+    if (shouldHydrate) {
       fetchMe();
     }
-  }, [tenantSubdomain, isAuthenticated, userLoaded, fetchMe]);
+  }, [shouldHydrate, fetchMe]);
 
-  if (tenantSubdomain && !isAuthenticated && !userLoaded && !isLoggingOut()) {
+  if (shouldHydrate) {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
         Verificando sesión...
@@ -401,6 +451,13 @@ const RootEntry = () => {
   }
   if (!isAuthenticated) {
     return tenantSubdomain ? <Login /> : <LandingPage />;
+  }
+  if (getExpectedOriginForUser(user)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
+        Redirigiendo a tu portal...
+      </div>
+    );
   }
   if (user?.is_superadmin) return <Navigate to="/superadmin" replace />;
   if (user?.is_staff_only) return <Navigate to="/availability" replace />;
@@ -427,24 +484,23 @@ const ProtectedRoute = ({
   const fetchMe = useAuthStore((state) => state.fetchMe);
   const hasModule = useAuthStore((state) => state.hasModule);
   const location = useLocation();
-  const tenantSubdomain = getTenantSubdomain();
 
   useEffect(() => {
-    // Hidrata sesión automáticamente si viene redirigido con cookie .360partes.cloud hacia un subdominio
-    if (!userLoaded && !isLoggingOut() && (isAuthenticated || tenantSubdomain)) {
+    // Valida siempre la sesión real con /auth/me (cookie compartida .360partes.cloud) antes de montar pantallas o roles
+    if (!userLoaded && !isLoggingOut()) {
       fetchMe();
     }
-  }, [isAuthenticated, userLoaded, fetchMe, tenantSubdomain]);
+  }, [userLoaded, fetchMe]);
 
-  if (!isAuthenticated && tenantSubdomain && !userLoaded && !isLoggingOut()) {
+  if (!userLoaded && !isLoggingOut()) {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
-        Conectando con tu portal...
+        Verificando sesión...
       </div>
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !user) {
     if (isLoggingOut()) {
       return <Navigate to="/login" replace />;
     }
@@ -455,10 +511,12 @@ const ProtectedRoute = ({
         : "";
     return <Navigate to={`/login${nextParam}`} replace />;
   }
-  if (!userLoaded && !user) {
+
+  // Si el usuario pertenece a otro dominio/subdominio, no montar la vista actual (evita llamadas 403 y pantallas congeladas)
+  if (getExpectedOriginForUser(user)) {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
-        Verificando permisos...
+        Redirigiendo a tu portal...
       </div>
     );
   }
