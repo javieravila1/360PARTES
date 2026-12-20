@@ -195,11 +195,9 @@ html[data-radius="rounded"] {
     background-attachment: fixed;
     color: var(--erp-text);
     font-family:
-      "Plus Jakarta Sans",
+      "Albert Sans",
       -apple-system,
       BlinkMacSystemFont,
-      "SF Pro Display",
-      "SF Pro Text",
       "Segoe UI",
       sans-serif;
     letter-spacing: -0.008em;
@@ -251,14 +249,14 @@ html[data-radius="rounded"] {
 
 .font-mono-num,
 .font-mono {
-  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Albert Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
   letter-spacing: -0.01em;
 }
 
 .font-display {
-  font-family: "Outfit", "Plus Jakarta Sans", -apple-system, sans-serif;
+  font-family: "Albert Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 @layer components {
@@ -571,7 +569,7 @@ html[data-radius="rounded"] {
   box-shadow:
     inset 0 1px 0 0 var(--lg-inner-top),
     var(--lg-shadow-popover) !important;
-  font-family: "Plus Jakarta Sans", -apple-system, sans-serif !important;
+  font-family: "Albert Sans", -apple-system, sans-serif !important;
   font-size: 0.86rem !important;
   font-weight: 500 !important;
   min-height: 52px !important;
@@ -936,7 +934,7 @@ tbody tr {
    Editorial Serif & 3D Perspective Cyber-Teal Landing Engine
    ============================================================ */
 .font-serif-editorial {
-  font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, sans-serif;
+  font-family: 'Albert Sans', -apple-system, sans-serif;
   font-style: normal;
   font-weight: 700;
   letter-spacing: -0.025em;
