@@ -34,6 +34,12 @@ from app.core.permissions import (
 from app.application.dtos.user import UserCreate, UserResponse
 from app.core.email import send_reset_pin_email
 from app.application.dtos.auth import Token, PasswordChange, EmailChange, ForgotPassword, ResetPassword
+from app.core.password_policy import (
+    PRIVACY_POLICY_VERSION,
+    ensure_password_not_reused,
+    record_password_history,
+    validate_password_strength,
+)
 from app.infrastructure.web.api.deps import get_current_user, require_owner_or_admin
 
 router = APIRouter()
@@ -184,6 +190,17 @@ async def read_current_user(
             "roles": ["SUPERADMIN"],
             "businesses_count": int(total_biz),
             "ui_preferences": getattr(current_user, "ui_preferences", None) or {},
+            "must_change_password": bool(getattr(current_user, "must_change_password", False)),
+            "privacy_policy_accepted": bool(
+                getattr(current_user, "privacy_policy_accepted_at", None)
+                and getattr(current_user, "privacy_policy_version", None) == PRIVACY_POLICY_VERSION
+            ),
+            "privacy_policy_accepted_at": (
+                current_user.privacy_policy_accepted_at.isoformat()
+                if getattr(current_user, "privacy_policy_accepted_at", None)
+                else None
+            ),
+            "privacy_policy_version": getattr(current_user, "privacy_policy_version", None),
             "tenant_config": tenant_config,
         }
 
@@ -215,6 +232,17 @@ async def read_current_user(
         "roles": unique_roles,
         "businesses_count": len(active_roles),
         "ui_preferences": getattr(current_user, "ui_preferences", None) or {},
+        "must_change_password": bool(getattr(current_user, "must_change_password", False)),
+        "privacy_policy_accepted": bool(
+            getattr(current_user, "privacy_policy_accepted_at", None)
+            and getattr(current_user, "privacy_policy_version", None) == PRIVACY_POLICY_VERSION
+        ),
+        "privacy_policy_accepted_at": (
+            current_user.privacy_policy_accepted_at.isoformat()
+            if getattr(current_user, "privacy_policy_accepted_at", None)
+            else None
+        ),
+        "privacy_policy_version": getattr(current_user, "privacy_policy_version", None),
         "tenant_config": tenant_config,
     }
 
@@ -453,6 +481,25 @@ async def register(
     return db_user
 
 
+@router.post("/accept-privacy")
+async def accept_privacy_policy(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Registra la aceptación legal de la Política de Tratamiento de Datos Personales (Ley 1581 de 2012)."""
+    now = datetime.now(timezone.utc)
+    current_user.privacy_policy_accepted_at = now
+    current_user.privacy_policy_version = PRIVACY_POLICY_VERSION
+    db.add(current_user)
+    await db.commit()
+    return {
+        "status": "ok",
+        "privacy_policy_accepted": True,
+        "privacy_policy_version": PRIVACY_POLICY_VERSION,
+        "privacy_policy_accepted_at": now.isoformat(),
+    }
+
+
 @router.put("/change-password")
 async def change_password(
     data: PasswordChange,
@@ -465,11 +512,28 @@ async def change_password(
             detail="Contraseña actual incorrecta"
         )
 
-    current_user.hashed_password = get_password_hash(data.new_password)
+    strength_err = validate_password_strength(data.new_password)
+    if strength_err:
+        raise HTTPException(status_code=400, detail=strength_err)
+
+    try:
+        await ensure_password_not_reused(db, current_user, data.new_password)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    # Garantizar que el hash previo esté en el historial antes de reemplazarlo
+    await record_password_history(db, current_user.id, current_user.hashed_password)
+    new_hash = get_password_hash(data.new_password)
+    current_user.hashed_password = new_hash
+    current_user.must_change_password = False
+    await record_password_history(db, current_user.id, new_hash)
     db.add(current_user)
     await db.commit()
 
-    return {"message": "Contraseña actualizada exitosamente"}
+    return {
+        "message": "Contraseña actualizada exitosamente",
+        "must_change_password": False,
+    }
 
 
 @router.put("/change-email")
@@ -541,9 +605,22 @@ async def reset_password(
     if not user.reset_password_expires or user.reset_password_expires < datetime.now(timezone.utc):
         raise HTTPException(status_code=400, detail="El PIN ha expirado")
 
-    user.hashed_password = get_password_hash(data.new_password)
+    strength_err = validate_password_strength(data.new_password)
+    if strength_err:
+        raise HTTPException(status_code=400, detail=strength_err)
+
+    try:
+        await ensure_password_not_reused(db, user, data.new_password)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    await record_password_history(db, user.id, user.hashed_password)
+    new_hash = get_password_hash(data.new_password)
+    user.hashed_password = new_hash
+    user.must_change_password = False
     user.reset_password_pin = None
     user.reset_password_expires = None
+    await record_password_history(db, user.id, new_hash)
 
     db.add(user)
     await db.commit()

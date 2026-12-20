@@ -12,6 +12,7 @@ from sqlalchemy.orm import selectinload
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_password_hash
+from app.core.password_policy import GENERIC_OWNER_PASSWORD, record_password_history
 from app.core.permissions import (
     MODULES_CATALOG,
     PERMISSIONS_CATALOG,
@@ -75,7 +76,7 @@ class AISettingsPayload(BaseModel):
 
 class OwnerCreatePayload(BaseModel):
     email: EmailStr
-    password: str = Field(..., min_length=6)
+    password: Optional[str] = Field(default=None)
     first_name: str = Field(..., min_length=1)
     last_name: str = Field(..., min_length=1)
     phone: Optional[str] = None
@@ -320,17 +321,21 @@ async def create_owner(
     if dup:
         raise HTTPException(status_code=400, detail="Ya existe una cuenta registrada con ese correo electrónico")
 
+    temp_password = (payload.password or "").strip() or GENERIC_OWNER_PASSWORD
+    initial_hash = get_password_hash(temp_password)
     owner = User(
         email=normalized_email,
-        hashed_password=get_password_hash(payload.password),
+        hashed_password=initial_hash,
         first_name=payload.first_name.strip(),
         last_name=payload.last_name.strip(),
         phone=payload.phone.strip() if payload.phone else None,
         is_active=True,
         global_role=UserRoleGlobal.USER,
+        must_change_password=True,
     )
     db.add(owner)
     await db.flush()
+    await record_password_history(db, owner.id, initial_hash)
 
     b_data = payload.branding or BrandingPayload()
     cfg = TenantConfig(
@@ -357,7 +362,10 @@ async def create_owner(
 
     await db.commit()
     await db.refresh(owner)
-    return await _serialize_owner_detail(db, owner)
+    detail = await _serialize_owner_detail(db, owner)
+    detail["temporary_password"] = temp_password
+    detail["must_change_password"] = True
+    return detail
 
 
 @router.put("/owners/{owner_id}")
@@ -390,7 +398,11 @@ async def update_owner(
     if payload.is_active is not None:
         owner.is_active = payload.is_active
     if payload.new_password:
-        owner.hashed_password = get_password_hash(payload.new_password)
+        await record_password_history(db, owner.id, owner.hashed_password)
+        new_hash = get_password_hash(payload.new_password)
+        owner.hashed_password = new_hash
+        owner.must_change_password = True
+        await record_password_history(db, owner.id, new_hash)
 
     cfg = (
         await db.execute(select(TenantConfig).where(TenantConfig.owner_id == owner.id))
@@ -419,7 +431,10 @@ async def update_owner(
 
     await db.commit()
     await db.refresh(owner)
-    return await _serialize_owner_detail(db, owner)
+    detail = await _serialize_owner_detail(db, owner)
+    detail["temporary_password"] = temp_password
+    detail["must_change_password"] = True
+    return detail
 
 
 @router.delete("/owners/{owner_id}")

@@ -28,6 +28,7 @@ import app.infrastructure.database.models.saas_platform
 import app.infrastructure.database.models.geo
 import app.infrastructure.database.models.payments
 import app.infrastructure.database.models.fiscal
+import app.infrastructure.database.models.password_history
 
 from contextlib import asynccontextmanager
 from sqlalchemy import text
@@ -78,6 +79,9 @@ SAFE_ADDITIVE_DDL = [
     "ALTER TABLE businesses ADD COLUMN IF NOT EXISTS opening_hours JSONB",
     "ALTER TABLE businesses ADD COLUMN IF NOT EXISTS settings JSONB DEFAULT '{}'::jsonb",
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS ui_preferences JSONB DEFAULT '{}'::jsonb",
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN DEFAULT FALSE",
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS privacy_policy_accepted_at TIMESTAMPTZ",
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS privacy_policy_version VARCHAR(32)",
     "ALTER TABLE products ADD COLUMN IF NOT EXISTS custom_attributes JSONB DEFAULT '{}'::jsonb",
     "ALTER TABLE product_batches ADD COLUMN IF NOT EXISTS expiration_date DATE",
     "ALTER TABLE product_batches ADD COLUMN IF NOT EXISTS lot_code VARCHAR",

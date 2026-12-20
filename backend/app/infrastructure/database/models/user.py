@@ -25,6 +25,9 @@ class User(BaseModel):
     reset_password_pin: Mapped[str | None] = mapped_column(String, nullable=True)
     reset_password_expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     ui_preferences: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
+    privacy_policy_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    privacy_policy_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     business_users: Mapped[List["BusinessUser"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
