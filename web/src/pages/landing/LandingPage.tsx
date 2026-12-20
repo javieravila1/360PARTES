@@ -15,6 +15,7 @@ import {
   Mail,
   MapPin,
   Maximize2,
+  Menu,
   MessageCircle,
   MonitorSmartphone,
   Package,
@@ -311,12 +312,21 @@ function Reveal({
   );
 }
 
+const NAV_LINKS = [
+  { id: 'sistema', label: 'El sistema' },
+  { id: 'negocios', label: 'Tipos de negocio' },
+  { id: 'planes', label: 'Planes' },
+  { id: 'seguridad', label: 'Seguridad' },
+  { id: 'contacto', label: 'Contáctanos' },
+];
+
 export default function LandingPage() {
   const [activeViewIdx, setActiveViewIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [scrolled, setScrolled] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const [activeNav, setActiveNav] = useState<string>('inicio');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [heroTilt, setHeroTilt] = useState({ rx: 0, ry: 0 });
   const [utmAttribution, setUtmAttribution] = useState<UtmAttribution | null>(null);
 
@@ -332,9 +342,16 @@ export default function LandingPage() {
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
-      setScrolled(y > 12);
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      setScrollProgress(docHeight > 0 ? Math.min(100, Math.max(0, (y / docHeight) * 100)) : 0);
+      setScrolled(y > 24);
+      let current = 'inicio';
+      for (const item of NAV_LINKS) {
+        const el = document.getElementById(item.id);
+        if (el) {
+          const top = el.getBoundingClientRect().top;
+          if (top <= 160) current = item.id;
+        }
+      }
+      setActiveNav(current);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
@@ -376,24 +393,29 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[#F2F7FF] text-[#0A224A] antialiased selection:bg-[#1D4ED8]/15 selection:text-[#1D4ED8]">
-      {/* ==================== NAVBAR ==================== */}
+      {/* ==================== NAVBAR FLOTANTE ==================== */}
       <header
         className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
-          scrolled
-            ? 'bg-white/92 backdrop-blur-xl border-b border-[#CFE0FA] shadow-[0_8px_28px_-14px_rgba(29,78,216,0.18)]'
-            : 'bg-[#F2F7FF]/85 backdrop-blur-md border-b border-transparent'
+          scrolled ? 'pt-3 px-4 sm:px-6 lg:px-10' : 'pt-0 px-0'
         }`}
       >
         <div
-          className="absolute bottom-0 left-0 h-[2.5px] bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#0EA5E9] transition-[width] duration-150"
-          style={{ width: `${scrollProgress}%` }}
-        />
-
-        <div className={`${CONTAINER} h-[76px] flex items-center justify-between gap-4`}>
+          className={`mx-auto transition-all duration-300 ${
+            scrolled
+              ? 'max-w-[1480px] rounded-full bg-white/95 backdrop-blur-xl border border-[#D4E3FA] shadow-[0_14px_38px_-14px_rgba(10,34,74,0.24)] px-5 sm:px-7 h-[68px]'
+              : `${CONTAINER} bg-[#F2F7FF]/95 backdrop-blur-md border-b border-[#DCE9FC]/70 h-[78px]`
+          } flex items-center justify-between gap-4`}
+          style={
+            scrolled
+              ? { backgroundColor: 'rgba(255, 255, 255, 0.96)' }
+              : { backgroundColor: 'rgba(242, 247, 255, 0.94)' }
+          }
+        >
           <a
             href="#inicio"
             onClick={(e) => {
               e.preventDefault();
+              setMobileNavOpen(false);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             className="flex items-center gap-3 group shrink-0"
@@ -401,7 +423,9 @@ export default function LandingPage() {
             <img
               src="/logo.png"
               alt="360PARTES"
-              className="w-11 h-11 object-contain transition-transform duration-300 group-hover:scale-105"
+              className={`object-contain transition-all duration-300 group-hover:scale-105 ${
+                scrolled ? 'w-10 h-10' : 'w-11 h-11'
+              }`}
             />
             <div className="leading-none">
               <div className="font-display text-[19px] font-bold tracking-[-0.02em] text-[#0A224A]">
@@ -413,63 +437,84 @@ export default function LandingPage() {
             </div>
           </a>
 
-          <nav className="hidden md:flex items-center gap-8 text-[14.5px] font-semibold text-[#334E7A]">
-            <button
-              type="button"
-              onClick={() => scrollToSection('sistema')}
-              className="hover:text-[#1D4ED8] transition cursor-pointer"
-            >
-              El sistema
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('negocios')}
-              className="hover:text-[#1D4ED8] transition cursor-pointer"
-            >
-              Tipos de negocio
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('planes')}
-              className="hover:text-[#1D4ED8] transition cursor-pointer"
-            >
-              Planes
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('seguridad')}
-              className="hover:text-[#1D4ED8] transition cursor-pointer"
-            >
-              Seguridad
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('contacto')}
-              className="hover:text-[#1D4ED8] transition cursor-pointer"
-            >
-              Contáctanos
-            </button>
+          <nav className="hidden md:flex items-center gap-1.5 bg-[#EDF4FF]/80 p-1 rounded-full border border-[#D9E7FC]">
+            {NAV_LINKS.map((item) => {
+              const isActive = activeNav === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => scrollToSection(item.id)}
+                  className={`px-4 py-1.5 rounded-full text-[13.5px] font-semibold transition-all duration-200 cursor-pointer ${
+                    isActive
+                      ? 'bg-white text-[#1D4ED8] shadow-[0_4px_12px_-4px_rgba(29,78,216,0.28)]'
+                      : 'text-[#314C78] hover:text-[#1D4ED8] hover:bg-white/60'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <a
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden lg:inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white hover:bg-[#E8F1FF] text-[#1D4ED8] border border-[#C6DAFA] text-[13.5px] font-semibold transition"
+              className="hidden lg:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-[#EBF3FF] text-[#1D4ED8] border border-[#C6DAFA] text-[13.5px] font-semibold transition"
             >
-              <MessageCircle size={15} />
+              <MessageCircle size={15} className="text-[#16A34A]" />
               Asesoría
             </a>
             <Link
               to="/login"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-[13.5px] font-semibold shadow-[0_10px_24px_-10px_rgba(29,78,216,0.55)] transition active:scale-[0.98]"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] hover:from-[#1E40AF] hover:to-[#1D4ED8] text-white text-[13.5px] font-semibold shadow-[0_10px_24px_-10px_rgba(29,78,216,0.55)] transition active:scale-[0.98]"
             >
               Iniciar sesión
               <ArrowRight size={15} />
             </Link>
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((v) => !v)}
+              aria-label="Abrir menú"
+              className="md:hidden w-10 h-10 rounded-full bg-white border border-[#C6DAFA] text-[#0A224A] flex items-center justify-center cursor-pointer"
+            >
+              {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
           </div>
         </div>
+
+        {/* Menú desplegable móvil */}
+        {mobileNavOpen && (
+          <div className="md:hidden mx-auto max-w-[1480px] mt-2 rounded-2xl bg-white border border-[#D4E3FA] shadow-xl p-3 space-y-1">
+            {NAV_LINKS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  scrollToSection(item.id);
+                }}
+                className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer ${
+                  activeNav === item.id
+                    ? 'bg-[#EBF3FF] text-[#1D4ED8]'
+                    : 'text-[#1E3A63] hover:bg-[#F4F8FF]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 w-full mt-2 py-2.5 rounded-xl bg-[#DCFCE7] text-[#15803D] text-sm font-semibold"
+            >
+              <MessageCircle size={16} /> Hablar por WhatsApp
+            </a>
+          </div>
+        )}
       </header>
 
       {/* ==================== HERO AZUL AMPLIO ==================== */}
