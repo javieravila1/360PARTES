@@ -28,7 +28,6 @@ type LoginForm = z.infer<typeof loginSchema>;
 
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
-  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [publicBrand, setPublicBrand] = useState<{
     brand_name?: string;
@@ -63,11 +62,6 @@ export default function Login() {
   });
 
   const onSubmit = async (data: LoginForm) => {
-    if (!acceptedPrivacy) {
-      toast.warning('Debes aceptar la Política de Tratamiento de Datos Personales para iniciar sesión.');
-      setShowPrivacyModal(true);
-      return;
-    }
     try {
       const formData = new URLSearchParams();
       formData.append('username', data.email.trim());
@@ -77,7 +71,6 @@ export default function Login() {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       });
       setAuthenticated(true);
-      await apiClient.post('/auth/accept-privacy').catch(() => {});
       const me = await fetchMe();
       toast.success('Sesión iniciada correctamente');
       if (me?.is_superadmin) {
@@ -292,41 +285,6 @@ export default function Login() {
               )}
             </div>
 
-            {/* Aceptación obligatoria Ley 1581 — diseño limpio y alineado */}
-            <div
-              className={`p-3.5 rounded-2xl border transition-all duration-200 ${
-                acceptedPrivacy
-                  ? 'bg-cyan-400/[0.07] border-cyan-300/35 shadow-[0_0_24px_-12px_rgba(34,211,238,0.45)]'
-                  : 'bg-white/[0.03] border-white/[0.10] hover:border-white/[0.18]'
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                <input
-                  id="accept-privacy-checkbox"
-                  type="checkbox"
-                  checked={acceptedPrivacy}
-                  onChange={(e) => setAcceptedPrivacy(e.target.checked)}
-                  className="mt-0.5 shrink-0"
-                />
-                <div className="flex-1 min-w-0">
-                  <label
-                    htmlFor="accept-privacy-checkbox"
-                    className="block text-xs text-slate-200 font-medium leading-snug cursor-pointer select-none"
-                  >
-                    He leído y acepto los términos y la Política de Tratamiento de Datos Personales
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowPrivacyModal(true)}
-                    className="mt-1.5 inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-cyan-300 hover:text-cyan-200 transition cursor-pointer"
-                  >
-                    <ShieldCheck size={13} className="shrink-0" />
-                    <span>Ver documento legal (Ley 1581 de 2012)</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
             <button
               type="submit"
               disabled={isSubmitting}
@@ -337,12 +295,19 @@ export default function Login() {
             </button>
           </form>
 
-          <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between text-[11px] text-slate-400">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck size={13} className="text-emerald-400" />
-              Cifrado TLS 1.3 · Ley 1581
-            </span>
-            <span className="font-mono-num text-slate-500">v2026</span>
+          <div className="pt-3 border-t border-white/[0.08] flex flex-col gap-2 text-[11px] text-slate-400">
+            <button
+              type="button"
+              onClick={() => setShowPrivacyModal(true)}
+              className="inline-flex items-center gap-1.5 text-cyan-300/90 hover:text-cyan-200 transition cursor-pointer w-fit"
+            >
+              <ShieldCheck size={13} className="text-emerald-400 shrink-0" />
+              <span>Política de Tratamiento de Datos Personales (Ley 1581)</span>
+            </button>
+            <div className="flex items-center justify-between text-slate-500">
+              <span>La autorización se solicita únicamente en tu primer ingreso.</span>
+              <span className="font-mono-num">v2026</span>
+            </div>
           </div>
         </div>
       </div>
@@ -351,10 +316,7 @@ export default function Login() {
         open={showPrivacyModal}
         brandName={brandName}
         onClose={() => setShowPrivacyModal(false)}
-        onAccept={() => {
-          setAcceptedPrivacy(true);
-          setShowPrivacyModal(false);
-        }}
+        onAccept={() => setShowPrivacyModal(false)}
       />
     </div>
   );
