@@ -7,7 +7,7 @@ import { useBusinessStore } from '../../store/businessStore';
 import { useAuthStore } from '../../store/authStore';
 import { buildReceiptHtml, formatMoney } from '../../utils/formatting';
 import { toast } from 'react-toastify';
-import QRCode from 'qrcode';
+import { generateBrandedQrDataUrl } from '../../utils/brandedQr';
 import { ExcelActions } from '../../components/ExcelActions';
 import { SideDrawer } from '../../components/SideDrawer';
 import { SearchableSelect } from '../../components/SearchableSelect';
@@ -461,7 +461,16 @@ export default function Sales() {
         const qrText = sale.cufe
           ? `https://catalogo-vpfe.dian.gov.co/document/searchqr?documentkey=${sale.cufe}`
           : `${window.location.origin}/sales?doc=${encodeURIComponent(docNum)}`;
-        qrDataUrl = await QRCode.toDataURL(qrText, { width: 160, margin: 1 });
+        qrDataUrl = await generateBrandedQrDataUrl({
+          value: qrText,
+          size: 220,
+          logoUrl: currentBusiness?.logo || branding?.logo_url || '/logo.png',
+          brandName: currentBusiness?.name || branding?.brand_name || '360PARTES',
+          primaryColor: branding?.primary_color || '#0F4C81',
+          accentColor: branding?.accent_color || branding?.primary_color || '#0F4C81',
+          withLogo: opSettings?.receipt?.qr_with_logo !== false,
+          style: opSettings?.receipt?.qr_style || 'rounded',
+        });
       } catch {
         qrDataUrl = null;
       }

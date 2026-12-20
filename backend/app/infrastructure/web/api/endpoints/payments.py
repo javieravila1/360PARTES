@@ -766,6 +766,7 @@ async def get_public_payment_link(code: str, db: AsyncSession = Depends(get_db))
         "bre_b_key": (gw.extra_config or {}).get("bre_b_key") if gw else None,
         "business": {
             "name": biz.name if biz else "Comercio",
+            "logo": biz.logo if biz else None,
             "phone": biz.phone if biz else None,
             "address": biz.address if biz else None,
             "tax_id": biz.tax_id if biz else None,

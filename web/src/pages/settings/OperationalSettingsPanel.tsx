@@ -16,7 +16,7 @@ import {
   Eye,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import QRCode from 'qrcode';
+import { generateBrandedQrDataUrl } from '../../utils/brandedQr';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
@@ -93,10 +93,29 @@ export default function OperationalSettingsPanel() {
 
   useEffect(() => {
     const sampleUrl = `${window.location.origin}/pay/FAC-000128`;
-    QRCode.toDataURL(sampleUrl, { width: 160, margin: 1 })
+    const brand = user?.tenant_config?.branding;
+    generateBrandedQrDataUrl({
+      value: sampleUrl,
+      size: 220,
+      logoUrl: activeBusiness?.logo || brand?.logo_url || '/logo.png',
+      brandName: activeBusiness?.name || brand?.brand_name || '360PARTES',
+      primaryColor: brand?.primary_color || '#0F4C81',
+      accentColor: brand?.accent_color || brand?.primary_color || '#0F4C81',
+      withLogo: settings?.receipt?.qr_with_logo !== false,
+      style: settings?.receipt?.qr_style || 'rounded',
+    })
       .then((url) => setPreviewQrDataUrl(url))
       .catch(() => {});
-  }, []);
+  }, [
+    activeBusiness?.logo,
+    activeBusiness?.name,
+    user?.tenant_config?.branding?.logo_url,
+    user?.tenant_config?.branding?.brand_name,
+    user?.tenant_config?.branding?.primary_color,
+    user?.tenant_config?.branding?.accent_color,
+    settings?.receipt?.qr_with_logo,
+    settings?.receipt?.qr_style,
+  ]);
 
   // Campos geo de la sede activa
   const [branchGeo, setBranchGeo] = useState({
@@ -571,7 +590,51 @@ export default function OperationalSettingsPanel() {
                   {label}
                 </label>
               ))}
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.receipt.qr_with_logo !== false}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      receipt: { ...settings.receipt, qr_with_logo: e.target.checked },
+                    })
+                  }
+                />
+                Logo en el QR (estilo marca)
+              </label>
             </div>
+            {settings.receipt.show_qr && (
+              <div>
+                <label className="block text-slate-500 mb-1">Estilo visual del código QR</label>
+                <div className="flex gap-2">
+                  {(
+                    [
+                      ['rounded', 'Redondeado moderno (Telegram / Instagram)'],
+                      ['classic', 'Cuadrado clásico'],
+                    ] as const
+                  ).map(([val, lbl]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() =>
+                        setSettings({
+                          ...settings,
+                          receipt: { ...settings.receipt, qr_style: val },
+                        })
+                      }
+                      className={`px-3 py-1.5 rounded-xl border font-medium cursor-pointer ${
+                        (settings.receipt.qr_style || 'rounded') === val
+                          ? 'bg-sky-600 text-white border-sky-600'
+                          : 'border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div>
               <label className="block text-slate-500 mb-1">Texto de cabecera</label>
               <input

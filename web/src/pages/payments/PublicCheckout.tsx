@@ -171,7 +171,16 @@ export default function PublicCheckout() {
                     </div>
                   )}
                   <div className="flex justify-center">
-                    <QrCodeCanvas value={data.qr_code_data || window.location.href} size={180} />
+                    <QrCodeCanvas
+                      value={data.qr_code_data || window.location.href}
+                      size={210}
+                      logoUrl={data.business?.logo || brand.logo_url || '/logo.png'}
+                      brandName={brand.brand_name || data.business?.name || '360PARTES'}
+                      primaryColor={primary}
+                      accentColor={brand.accent_color || primary}
+                      withLogo
+                      qrStyle="rounded"
+                    />
                   </div>
                 </div>
               )}

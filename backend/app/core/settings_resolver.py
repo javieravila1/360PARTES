@@ -29,6 +29,8 @@ DEFAULT_RECEIPT_CONFIG = {
     "show_sku": False,
     "show_tax_breakdown": True,
     "show_qr": True,
+    "qr_with_logo": True,
+    "qr_style": "rounded",
     "header_text": "",
     "footer_text": "¡Gracias por su compra!",
     "warranty_policy": "",

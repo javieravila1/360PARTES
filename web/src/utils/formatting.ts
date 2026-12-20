@@ -25,6 +25,8 @@ export interface ReceiptSettings {
   show_tax_breakdown: boolean;
   show_payment_method: boolean;
   show_qr: boolean;
+  qr_with_logo?: boolean;
+  qr_style?: 'rounded' | 'classic';
   header_text: string;
   footer_text: string;
   warranty_text: string;

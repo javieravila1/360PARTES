@@ -790,7 +790,12 @@ export default function PaymentLinksPage() {
               {formatMoney(selectedQrLink.total, settings, selectedQrLink.currency)}
             </p>
             <div className="flex justify-center">
-              <QrCodeCanvas value={`${window.location.origin}/pay/${selectedQrLink.code}`} size={200} />
+              <QrCodeCanvas
+                value={`${window.location.origin}/pay/${selectedQrLink.code}`}
+                size={220}
+                downloadable
+                downloadFilename={`qr-pago-${selectedQrLink.code}.png`}
+              />
             </div>
             <p className="text-xs font-mono text-slate-500 break-all">
               {window.location.origin}/pay/{selectedQrLink.code}
