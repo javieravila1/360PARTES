@@ -22,6 +22,46 @@ import {
 } from 'lucide-react';
 import PrivacyPolicyModal from '../../components/PrivacyPolicyModal';
 
+/** Componente reutilizable de aparición animada al hacer scroll (IntersectionObserver) */
+function Reveal({
+  children,
+  delay = 0,
+  className = '',
+}: {
+  children: React.ReactNode;
+  delay?: number;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          observer.unobserve(el);
+        }
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      style={{ transitionDelay: `${delay}ms` }}
+      className={`reveal-item ${visible ? 'is-visible' : ''} ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
 const MODULES = [
   {
     icon: Package,
@@ -153,11 +193,28 @@ const FAQS = [
 export default function LandingPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [mouse, setMouse] = useState({ x: 0, y: 0 });
+  const [scrollY, setScrollY] = useState(0);
   const [activeIndustry, setActiveIndustry] = useState(INDUSTRIES[0]);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [showPrivacy, setShowPrivacy] = useState(false);
 
-  // Partículas luminosas y destellos reactivos al cursor
+  // Parallax continuo al hacer scroll
+  useEffect(() => {
+    let ticking = false;
+    const onScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          setScrollY(window.scrollY || 0);
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Partículas luminosas y destellos en canvas
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -219,48 +276,75 @@ export default function LandingPage() {
     setMouse({ x: nx, y: ny });
   };
 
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const heroParallax = Math.min(scrollY, 900);
+  const navScrolled = scrollY > 24;
+
   return (
     <div
       onMouseMove={handleMouseMove}
       className="min-h-screen bg-[#030911] text-slate-100 selection:bg-cyan-400/30 selection:text-cyan-100 overflow-x-hidden"
     >
       {/* ===================== NAVBAR FLOTANTE ALTUROS-STYLE ===================== */}
-      <header className="fixed top-0 inset-x-0 z-40">
+      <header
+        className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
+          navScrolled
+            ? 'bg-[#030911]/75 backdrop-blur-xl border-b border-white/[0.07]'
+            : 'bg-transparent'
+        }`}
+      >
         <div className="max-w-7xl mx-auto px-5 sm:px-8 h-20 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-9 h-9 rounded-xl bg-white p-1 shadow-[0_0_24px_-4px_rgba(34,211,238,0.55)] border border-white/40 transition-transform duration-300 group-hover:scale-105">
-              <img src="/logo.png" alt="360PARTES" className="w-full h-full object-contain" />
-            </div>
-            <div className="leading-tight">
-              <span className="font-semibold text-[15px] tracking-tight text-white">360PARTES</span>
-              <span className="block text-[9.5px] font-mono-num uppercase tracking-[0.2em] text-cyan-300/75">
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="flex items-center gap-3 group cursor-pointer"
+          >
+            <img
+              src="/logo.png"
+              alt="360PARTES"
+              className="w-12 h-12 object-contain drop-shadow-[0_0_22px_rgba(34,211,238,0.55)] transition-transform duration-300 group-hover:scale-105"
+            />
+            <div className="leading-tight text-left">
+              <span className="font-semibold text-base tracking-tight text-white">360PARTES</span>
+              <span className="block text-[9.5px] font-mono-num uppercase tracking-[0.2em] text-cyan-300/80">
                 Cloud ERP
               </span>
             </div>
-          </Link>
+          </button>
 
           <nav className="hidden md:flex items-center gap-7 px-6 py-2.5 rounded-full bg-white/[0.03] border border-white/[0.08] backdrop-blur-xl text-[13px] text-slate-300">
-            <a href="#plataforma" className="hover:text-white transition">Plataforma</a>
-            <a href="#modulos" className="hover:text-white transition">Módulos</a>
-            <a href="#industrias" className="hover:text-white transition">Industrias</a>
-            <a href="#seguridad" className="hover:text-white transition">Seguridad</a>
-            <a href="#faq" className="hover:text-white transition">Preguntas</a>
+            {[
+              { id: 'plataforma', label: 'Plataforma' },
+              { id: 'modulos', label: 'Módulos' },
+              { id: 'industrias', label: 'Industrias' },
+              { id: 'seguridad', label: 'Seguridad' },
+              { id: 'faq', label: 'Preguntas' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => scrollToSection(item.id)}
+                className="hover:text-white transition cursor-pointer"
+              >
+                {item.label}
+              </button>
+            ))}
           </nav>
 
-          <div className="flex items-center gap-3">
-            <Link
-              to="/login"
-              className="text-[13px] font-medium text-slate-300 hover:text-white transition px-3 py-2"
-            >
-              Ingresar
-            </Link>
-            <Link
-              to="/login"
-              className="px-4 py-2 rounded-full text-[13px] font-medium bg-white/[0.08] hover:bg-white/[0.15] text-white border border-white/[0.16] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition"
-            >
-              Abrir consola
-            </Link>
-          </div>
+          {/* Un solo CTA claro de acceso (sin botones duplicados) */}
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-[13px] font-semibold bg-white/[0.10] hover:bg-white text-white hover:text-[#04101D] border border-white/[0.18] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-200"
+          >
+            Ingresar
+            <ArrowRight size={14} />
+          </Link>
         </div>
       </header>
 
@@ -279,7 +363,7 @@ export default function LandingPage() {
           className="pointer-events-none absolute -top-24 inset-x-[-20%] h-[340px] perspective-grid-ceiling opacity-50"
         />
 
-        {/* Halo volumétrico cyan/teal central (firma visual tipo Alturos) */}
+        {/* Halo volumétrico cyan/teal central */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2 w-[920px] h-[540px] rounded-full blur-[130px] animate-aurora-breathe"
@@ -289,12 +373,11 @@ export default function LandingPage() {
           }}
         />
 
-        {/* Piso 3D en perspectiva brillante con líneas deslizándose */}
+        {/* Piso 3D en perspectiva brillante */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute bottom-[-110px] inset-x-[-25%] h-[430px] perspective-grid-floor opacity-95"
         />
-        {/* Resplandor de horizonte sobre el piso 3D */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute bottom-16 left-1/2 -translate-x-1/2 w-[780px] h-[180px] rounded-full blur-[80px]"
@@ -304,57 +387,56 @@ export default function LandingPage() {
           }}
         />
 
-        {/* -------- CUBOS / TILES 3D FLOTANTES EN CRISTAL (PARALLAX) -------- */}
-        {/* Tile superior derecho (en profundidad, sutil blur como el diamante de Alturos) */}
+        {/* -------- CUBOS / TILES 3D FLOTANTES EN CRISTAL (PARALLAX + SCROLL) -------- */}
         <div
           aria-hidden="true"
           className="hidden md:flex absolute top-[18%] right-[19%] z-10 pointer-events-none"
           style={{
-            transform: `translate3d(${mouse.x * -14}px, ${mouse.y * -10}px, 0)`,
-            transition: 'transform 220ms ease-out',
+            transform: `translate3d(${mouse.x * -14}px, ${mouse.y * -10 - heroParallax * 0.22}px, 0)`,
+            transition: 'transform 160ms ease-out',
           }}
         >
-          <div className="glass-3d-tile animate-tile-c w-16 h-16 rounded-2xl flex items-center justify-center opacity-80 blur-[0.4px]">
+          <div className="glass-3d-tile animate-tile-c w-16 h-16 rounded-2xl flex items-center justify-center opacity-80 blur-[0.3px]">
             <FileText size={26} className="text-cyan-200 drop-shadow-[0_0_12px_rgba(34,211,238,0.8)]" />
           </div>
         </div>
 
-        {/* Tile superior izquierdo (profundidad) */}
         <div
           aria-hidden="true"
           className="hidden lg:flex absolute top-[21%] left-[15%] z-10 pointer-events-none"
           style={{
-            transform: `translate3d(${mouse.x * -12}px, ${mouse.y * -8}px, 0)`,
-            transition: 'transform 220ms ease-out',
+            transform: `translate3d(${mouse.x * -12}px, ${mouse.y * -8 - heroParallax * 0.18}px, 0)`,
+            transition: 'transform 160ms ease-out',
           }}
         >
-          <div className="glass-3d-tile animate-tile-b w-14 h-14 rounded-2xl flex items-center justify-center opacity-70 blur-[0.6px]">
+          <div className="glass-3d-tile animate-tile-b w-14 h-14 rounded-2xl flex items-center justify-center opacity-70 blur-[0.5px]">
             <Sparkles size={22} className="text-sky-200" />
           </div>
         </div>
 
-        {/* Tile principal izquierdo (primer plano, nítido e inclinado) */}
         <div
           aria-hidden="true"
           className="hidden md:flex absolute bottom-[27%] left-[11%] xl:left-[15%] z-20 pointer-events-none"
           style={{
-            transform: `translate3d(${mouse.x * 26}px, ${mouse.y * 18}px, 0)`,
-            transition: 'transform 180ms ease-out',
+            transform: `translate3d(${mouse.x * 26 - heroParallax * 0.08}px, ${mouse.y * 18 - heroParallax * 0.32}px, 0)`,
+            transition: 'transform 140ms ease-out',
           }}
         >
-          <div className="glass-3d-tile animate-tile-a w-20 h-20 rounded-[22px] flex flex-col items-center justify-center gap-1">
-            <img src="/logo.png" alt="" className="w-10 h-10 object-contain drop-shadow-[0_4px_14px_rgba(34,211,238,0.5)]" />
-            <span className="text-[8.5px] font-mono-num tracking-wider text-cyan-200/90 uppercase">360°</span>
+          <div className="glass-3d-tile animate-tile-a w-22 h-22 rounded-[24px] flex flex-col items-center justify-center p-2">
+            <img
+              src="/logo.png"
+              alt=""
+              className="w-14 h-14 object-contain drop-shadow-[0_4px_16px_rgba(34,211,238,0.65)]"
+            />
           </div>
         </div>
 
-        {/* Tile principal derecho (primer plano, nítido e inclinado) */}
         <div
           aria-hidden="true"
           className="hidden md:flex absolute bottom-[28%] right-[11%] xl:right-[15%] z-20 pointer-events-none"
           style={{
-            transform: `translate3d(${mouse.x * 22}px, ${mouse.y * 20}px, 0)`,
-            transition: 'transform 180ms ease-out',
+            transform: `translate3d(${mouse.x * 22 + heroParallax * 0.08}px, ${mouse.y * 20 - heroParallax * 0.28}px, 0)`,
+            transition: 'transform 140ms ease-out',
           }}
         >
           <div className="glass-3d-tile animate-tile-b w-20 h-20 rounded-[22px] flex flex-col items-center justify-center gap-1">
@@ -364,7 +446,13 @@ export default function LandingPage() {
         </div>
 
         {/* -------- CONTENIDO CENTRAL DEL HERO -------- */}
-        <div className="relative z-20 max-w-4xl mx-auto px-5 sm:px-8 text-center my-auto pt-8 pb-12">
+        <div
+          className="relative z-20 max-w-4xl mx-auto px-5 sm:px-8 text-center my-auto pt-8 pb-12"
+          style={{
+            transform: `translate3d(0, ${-heroParallax * 0.12}px, 0)`,
+            opacity: Math.max(1 - heroParallax / 780, 0.15),
+          }}
+        >
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-400/[0.08] border border-cyan-300/20 text-[11px] font-mono-num uppercase tracking-[0.16em] text-cyan-200 mb-7 backdrop-blur-md">
             <span className="w-1.5 h-1.5 rounded-full bg-cyan-300 shadow-[0_0_10px_#67e8f9] animate-pulse" />
             ERP SaaS Multi-Sede · Colombia &amp; LATAM
@@ -394,13 +482,14 @@ export default function LandingPage() {
               Ingresar a la plataforma
               <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
             </Link>
-            <a
-              href="#plataforma"
-              className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-white font-medium text-sm border border-white/[0.15] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition"
+            <button
+              type="button"
+              onClick={() => scrollToSection('plataforma')}
+              className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-white font-medium text-sm border border-white/[0.15] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition cursor-pointer"
             >
               <Play size={13} className="fill-current text-cyan-300" />
               Explorar recorrido
-            </a>
+            </button>
           </div>
         </div>
 
@@ -427,9 +516,9 @@ export default function LandingPage() {
       </section>
 
       {/* ===================== SHOWCASE INTERACTIVO 3D DE LA PLATAFORMA ===================== */}
-      <section id="plataforma" className="relative py-24 sm:py-32 px-5 sm:px-8">
+      <section id="plataforma" className="scroll-mt-24 relative py-24 sm:py-32 px-5 sm:px-8">
         <div className="max-w-6xl mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-14">
+          <Reveal className="text-center max-w-2xl mx-auto mb-14">
             <div className="text-[11px] font-mono-num uppercase tracking-[0.22em] text-cyan-300 mb-3">
               Experiencia en Tiempo Real
             </div>
@@ -441,163 +530,164 @@ export default function LandingPage() {
               Navega entre tus sedes, monitorea utilidad neta por lote, valida facturas electrónicas
               DIAN y recibe pagos online desde una interfaz Liquid Glass rápida y clara.
             </p>
-          </div>
+          </Reveal>
 
-          {/* Ventana Browser 3D flotante con halo */}
-          <div className="relative">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-4 rounded-[32px] blur-3xl opacity-35"
-              style={{
-                background:
-                  'radial-gradient(ellipse at 50% 0%, rgba(34,211,238,0.45), rgba(14,165,233,0.12) 55%, transparent 80%)',
-              }}
-            />
-            <div className="relative rounded-[26px] border border-white/[0.13] bg-[#07111E]/90 backdrop-blur-2xl overflow-hidden shadow-[0_40px_100px_-24px_rgba(0,0,0,0.9)]">
-              {/* Barra superior estilo macOS */}
-              <div className="h-11 px-5 border-b border-white/[0.08] flex items-center justify-between bg-white/[0.02]">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-400/75" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400/75" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/75" />
+          {/* Ventana Browser 3D flotante con reveal */}
+          <Reveal delay={120}>
+            <div className="relative">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-4 rounded-[32px] blur-3xl opacity-35"
+                style={{
+                  background:
+                    'radial-gradient(ellipse at 50% 0%, rgba(34,211,238,0.45), rgba(14,165,233,0.12) 55%, transparent 80%)',
+                }}
+              />
+              <div className="relative rounded-[26px] border border-white/[0.13] bg-[#07111E]/90 backdrop-blur-2xl overflow-hidden shadow-[0_40px_100px_-24px_rgba(0,0,0,0.9)]">
+                {/* Barra superior estilo macOS */}
+                <div className="h-11 px-5 border-b border-white/[0.08] flex items-center justify-between bg-white/[0.02]">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-rose-400/75" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400/75" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/75" />
+                  </div>
+                  <div className="px-4 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-[11px] font-mono-num text-slate-400">
+                    https://360partes.cloud/dashboard
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-emerald-300 font-mono-num">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    EN VIVO
+                  </div>
                 </div>
-                <div className="px-4 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-[11px] font-mono-num text-slate-400">
-                  https://360partes.cloud/dashboard
-                </div>
-                <div className="flex items-center gap-1.5 text-[11px] text-emerald-300 font-mono-num">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  EN VIVO
-                </div>
-              </div>
 
-              {/* Interior del Mockup interactivo */}
-              <div className="p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <div className="lg:col-span-8 space-y-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-white p-1 border border-white/20">
-                        <img src="/logo.png" alt="360PARTES" className="w-full h-full object-contain" />
-                      </div>
-                      <div>
-                        <div className="text-lg font-semibold text-white">Hola, Director Comercial</div>
-                        <div className="text-xs text-slate-400">
-                          Sede Norte · 4 Bodegas sincronizadas · Plan Enterprise
+                {/* Interior del Mockup interactivo */}
+                <div className="p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-5">
+                  <div className="lg:col-span-8 space-y-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <img
+                          src="/logo.png"
+                          alt="360PARTES"
+                          className="w-12 h-12 object-contain drop-shadow-[0_0_16px_rgba(34,211,238,0.45)]"
+                        />
+                        <div>
+                          <div className="text-lg font-semibold text-white">Hola, Director Comercial</div>
+                          <div className="text-xs text-slate-400">
+                            Sede Norte · 4 Bodegas sincronizadas · Plan Enterprise
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <span className="px-3 py-1 rounded-full text-[11px] font-medium bg-cyan-400/10 border border-cyan-300/25 text-cyan-200">
-                      Web + Android Sync
-                    </span>
-                  </div>
-
-                  {/* Tarjetas KPI en vivo */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-                    <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
-                      <div className="text-[11px] text-slate-400">Ventas del mes</div>
-                      <div className="text-xl sm:text-2xl font-semibold text-white font-mono-num mt-1">
-                        $48.920.000
-                      </div>
-                      <div className="text-[11px] text-emerald-400 mt-1 flex items-center gap-1">
-                        <TrendingUp size={12} /> +24.8% vs mes ant.
-                      </div>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
-                      <div className="text-[11px] text-slate-400">Valor comercial stock</div>
-                      <div className="text-xl sm:text-2xl font-semibold text-cyan-300 font-mono-num mt-1">
-                        $112.450.000
-                      </div>
-                      <div className="text-[11px] text-slate-400 mt-1">1.428 referencias activas</div>
-                    </div>
-                    <div className="col-span-2 sm:col-span-1 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
-                      <div className="text-[11px] text-slate-400">Facturas DIAN hoy</div>
-                      <div className="text-xl sm:text-2xl font-semibold text-white font-mono-num mt-1">
-                        37 / 37
-                      </div>
-                      <div className="text-[11px] text-cyan-300 mt-1">100% aceptadas CUFE</div>
-                    </div>
-                  </div>
-
-                  {/* Gráfica SVG curva glowing */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-white/[0.025] border border-white/[0.08]">
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-xs font-medium text-slate-200">
-                        Evolución de Ingresos y Utilidad Neta
+                      <span className="px-3 py-1 rounded-full text-[11px] font-medium bg-cyan-400/10 border border-cyan-300/25 text-cyan-200">
+                        Web + Android Sync
                       </span>
-                      <span className="text-[11px] font-mono-num text-cyan-300">Analítica BI</span>
                     </div>
-                    <svg viewBox="0 0 600 135" className="w-full h-32 overflow-visible">
-                      <defs>
-                        <linearGradient id="areaCyan" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.34" />
-                          <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
-                        </linearGradient>
-                      </defs>
-                      <path
-                        d="M0 112 C 60 98, 95 62, 160 72 C 225 82, 270 30, 340 44 C 410 58, 465 18, 535 28 C 565 32, 585 20, 600 12 L 600 135 L 0 135 Z"
-                        fill="url(#areaCyan)"
-                      />
-                      <path
-                        d="M0 112 C 60 98, 95 62, 160 72 C 225 82, 270 30, 340 44 C 410 58, 465 18, 535 28 C 565 32, 585 20, 600 12"
-                        fill="none"
-                        stroke="#38bdf8"
-                        strokeWidth="2.5"
-                      />
-                      <circle cx="535" cy="28" r="4.5" fill="#67e8f9" />
-                    </svg>
-                  </div>
-                </div>
 
-                {/* Columna derecha de eventos en vivo */}
-                <div className="lg:col-span-4 space-y-3.5">
-                  <div className="p-4 rounded-2xl bg-gradient-to-b from-cyan-400/[0.08] to-white/[0.02] border border-cyan-300/20">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-cyan-200 mb-2">
-                      <Zap size={14} /> Flujo Automatizado
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                      <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
+                        <div className="text-[11px] text-slate-400">Ventas del mes</div>
+                        <div className="text-xl sm:text-2xl font-semibold text-white font-mono-num mt-1">
+                          $48.920.000
+                        </div>
+                        <div className="text-[11px] text-emerald-400 mt-1 flex items-center gap-1">
+                          <TrendingUp size={12} /> +24.8% vs mes ant.
+                        </div>
+                      </div>
+                      <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
+                        <div className="text-[11px] text-slate-400">Valor comercial stock</div>
+                        <div className="text-xl sm:text-2xl font-semibold text-cyan-300 font-mono-num mt-1">
+                          $112.450.000
+                        </div>
+                        <div className="text-[11px] text-slate-400 mt-1">1.428 referencias activas</div>
+                      </div>
+                      <div className="col-span-2 sm:col-span-1 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
+                        <div className="text-[11px] text-slate-400">Facturas DIAN hoy</div>
+                        <div className="text-xl sm:text-2xl font-semibold text-white font-mono-num mt-1">
+                          37 / 37
+                        </div>
+                        <div className="text-[11px] text-cyan-300 mt-1">100% aceptadas CUFE</div>
+                      </div>
                     </div>
-                    <div className="space-y-2.5 text-xs">
-                      <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06] flex items-center justify-between">
-                        <div>
-                          <div className="text-slate-100 font-medium">Link Wompi / Bre-B #904</div>
-                          <div className="text-[11px] text-slate-400">Pago aprobado · Stock descontado</div>
-                        </div>
-                        <span className="font-mono-num text-emerald-400 font-semibold">+$420k</span>
+
+                    <div className="p-4 sm:p-5 rounded-2xl bg-white/[0.025] border border-white/[0.08]">
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-xs font-medium text-slate-200">
+                          Evolución de Ingresos y Utilidad Neta
+                        </span>
+                        <span className="text-[11px] font-mono-num text-cyan-300">Analítica BI</span>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06] flex items-center justify-between">
-                        <div>
-                          <div className="text-slate-100 font-medium">FE-DIAN #10482</div>
-                          <div className="text-[11px] text-slate-400">Firmada XAdES-BES · CUFE OK</div>
-                        </div>
-                        <CheckCircle2 size={15} className="text-cyan-300 shrink-0" />
-                      </div>
-                      <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06] flex items-center justify-between">
-                        <div>
-                          <div className="text-slate-100 font-medium">App Android · Sede Sur</div>
-                          <div className="text-[11px] text-slate-400">Traslado recibido en tiempo real</div>
-                        </div>
-                        <Smartphone size={14} className="text-sky-300 shrink-0" />
-                      </div>
+                      <svg viewBox="0 0 600 135" className="w-full h-32 overflow-visible">
+                        <defs>
+                          <linearGradient id="areaCyan" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.34" />
+                            <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
+                          </linearGradient>
+                        </defs>
+                        <path
+                          d="M0 112 C 60 98, 95 62, 160 72 C 225 82, 270 30, 340 44 C 410 58, 465 18, 535 28 C 565 32, 585 20, 600 12 L 600 135 L 0 135 Z"
+                          fill="url(#areaCyan)"
+                        />
+                        <path
+                          d="M0 112 C 60 98, 95 62, 160 72 C 225 82, 270 30, 340 44 C 410 58, 465 18, 535 28 C 565 32, 585 20, 600 12"
+                          fill="none"
+                          stroke="#38bdf8"
+                          strokeWidth="2.5"
+                        />
+                        <circle cx="535" cy="28" r="4.5" fill="#67e8f9" />
+                      </svg>
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-white/[0.025] border border-white/[0.08]">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-white mb-1.5">
-                      <Bot size={14} className="text-amber-300" /> Copiloto IA 360
+                  <div className="lg:col-span-4 space-y-3.5">
+                    <div className="p-4 rounded-2xl bg-gradient-to-b from-cyan-400/[0.08] to-white/[0.02] border border-cyan-300/20">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-cyan-200 mb-2">
+                        <Zap size={14} /> Flujo Automatizado
+                      </div>
+                      <div className="space-y-2.5 text-xs">
+                        <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06] flex items-center justify-between">
+                          <div>
+                            <div className="text-slate-100 font-medium">Link Wompi / Bre-B #904</div>
+                            <div className="text-[11px] text-slate-400">Pago aprobado · Stock descontado</div>
+                          </div>
+                          <span className="font-mono-num text-emerald-400 font-semibold">+$420k</span>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06] flex items-center justify-between">
+                          <div>
+                            <div className="text-slate-100 font-medium">FE-DIAN #10482</div>
+                            <div className="text-[11px] text-slate-400">Firmada XAdES-BES · CUFE OK</div>
+                          </div>
+                          <CheckCircle2 size={15} className="text-cyan-300 shrink-0" />
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06] flex items-center justify-between">
+                          <div>
+                            <div className="text-slate-100 font-medium">App Android · Sede Sur</div>
+                            <div className="text-[11px] text-slate-400">Traslado recibido en tiempo real</div>
+                          </div>
+                          <Smartphone size={14} className="text-sky-300 shrink-0" />
+                        </div>
+                      </div>
                     </div>
-                    <p className="text-[11.5px] text-slate-400 leading-relaxed">
-                      “Detecté 5 referencias con rotación alta y menos de 3 unidades en Sede Norte.
-                      ¿Genero orden sugerida al proveedor principal?”
-                    </p>
+
+                    <div className="p-4 rounded-2xl bg-white/[0.025] border border-white/[0.08]">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-white mb-1.5">
+                        <Bot size={14} className="text-amber-300" /> Copiloto IA 360
+                      </div>
+                      <p className="text-[11.5px] text-slate-400 leading-relaxed">
+                        “Detecté 5 referencias con rotación alta y menos de 3 unidades en Sede Norte.
+                        ¿Genero orden sugerida al proveedor principal?”
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* ===================== BENTO GRID DE MÓDULOS ===================== */}
-      <section id="modulos" className="relative py-20 sm:py-28 px-5 sm:px-8 border-t border-white/[0.06]">
+      <section id="modulos" className="scroll-mt-24 relative py-20 sm:py-28 px-5 sm:px-8 border-t border-white/[0.06]">
         <div className="max-w-6xl mx-auto">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
+          <Reveal className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
             <div className="max-w-xl">
               <div className="text-[11px] font-mono-num uppercase tracking-[0.22em] text-cyan-300 mb-3">
                 Arquitectura Modular SaaS
@@ -611,34 +701,33 @@ export default function LandingPage() {
               Cada tenant activa solo los módulos contratados. Los clientes actuales operan sin
               fricción mientras escalan a pagos online, DIAN o IA cuando lo decidan.
             </p>
-          </div>
+          </Reveal>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {MODULES.map((m) => {
+            {MODULES.map((m, idx) => {
               const Icon = m.icon;
               return (
-                <div
-                  key={m.title}
-                  className="group relative rounded-3xl p-6 bg-white/[0.025] border border-white/[0.08] hover:border-cyan-300/35 transition-all duration-300 hover:-translate-y-1 overflow-hidden"
-                >
-                  <div
-                    className={`pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-br ${m.accent}`}
-                  />
-                  <div className="relative z-10">
-                    <div className="flex items-center justify-between mb-6">
-                      <div className="w-11 h-11 rounded-2xl bg-white/[0.06] border border-white/[0.12] flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
-                        <Icon size={20} className={m.iconColor} />
+                <Reveal key={m.title} delay={idx * 75}>
+                  <div className="group h-full relative rounded-3xl p-6 bg-white/[0.025] border border-white/[0.08] hover:border-cyan-300/35 transition-all duration-300 hover:-translate-y-1.5 overflow-hidden">
+                    <div
+                      className={`pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-br ${m.accent}`}
+                    />
+                    <div className="relative z-10">
+                      <div className="flex items-center justify-between mb-6">
+                        <div className="w-11 h-11 rounded-2xl bg-white/[0.06] border border-white/[0.12] flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
+                          <Icon size={20} className={m.iconColor} />
+                        </div>
+                        <span className="text-[10.5px] font-mono-num uppercase tracking-[0.15em] text-slate-400">
+                          {m.tag}
+                        </span>
                       </div>
-                      <span className="text-[10.5px] font-mono-num uppercase tracking-[0.15em] text-slate-400">
-                        {m.tag}
-                      </span>
+                      <h3 className="text-lg font-semibold text-white tracking-tight mb-2">
+                        {m.title}
+                      </h3>
+                      <p className="text-sm text-slate-400 leading-relaxed">{m.desc}</p>
                     </div>
-                    <h3 className="text-lg font-semibold text-white tracking-tight mb-2">
-                      {m.title}
-                    </h3>
-                    <p className="text-sm text-slate-400 leading-relaxed">{m.desc}</p>
                   </div>
-                </div>
+                </Reveal>
               );
             })}
           </div>
@@ -646,9 +735,9 @@ export default function LandingPage() {
       </section>
 
       {/* ===================== INDUSTRIAS INTERACTIVAS ===================== */}
-      <section id="industrias" className="relative py-20 sm:py-28 px-5 sm:px-8 border-t border-white/[0.06]">
+      <section id="industrias" className="scroll-mt-24 relative py-20 sm:py-28 px-5 sm:px-8 border-t border-white/[0.06]">
         <div className="max-w-6xl mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-10">
+          <Reveal className="text-center max-w-2xl mx-auto mb-10">
             <div className="text-[11px] font-mono-num uppercase tracking-[0.22em] text-cyan-300 mb-3">
               Parametrización por Industria
             </div>
@@ -656,9 +745,9 @@ export default function LandingPage() {
               Se adapta a tu{' '}
               <span className="font-serif-editorial italic text-cyan-200">modelo comercial</span>
             </h2>
-          </div>
+          </Reveal>
 
-          <div className="flex flex-wrap items-center justify-center gap-2.5 mb-10">
+          <Reveal delay={80} className="flex flex-wrap items-center justify-center gap-2.5 mb-10">
             {INDUSTRIES.map((ind) => {
               const active = ind.key === activeIndustry.key;
               return (
@@ -666,9 +755,9 @@ export default function LandingPage() {
                   key={ind.key}
                   type="button"
                   onClick={() => setActiveIndustry(ind)}
-                  className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition cursor-pointer ${
+                  className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer ${
                     active
-                      ? 'bg-white text-[#04101D] shadow-[0_0_28px_-4px_rgba(103,232,249,0.7)]'
+                      ? 'bg-white text-[#04101D] shadow-[0_0_28px_-4px_rgba(103,232,249,0.7)] scale-[1.03]'
                       : 'bg-white/[0.04] text-slate-300 border border-white/[0.09] hover:bg-white/[0.09]'
                   }`}
                 >
@@ -676,51 +765,56 @@ export default function LandingPage() {
                 </button>
               );
             })}
-          </div>
+          </Reveal>
 
-          <div className="rounded-3xl p-7 sm:p-10 bg-gradient-to-br from-white/[0.045] to-cyan-500/[0.03] border border-white/[0.10] grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-6 space-y-4">
-              <div className="inline-flex items-center gap-2 text-xs font-mono-num text-cyan-300 uppercase tracking-wider">
-                <Building2 size={14} /> Plantilla lista en 1 clic
-              </div>
-              <h3 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">
-                {activeIndustry.label}
-              </h3>
-              <p className="text-sm sm:text-base text-slate-300/85 leading-relaxed">
-                {activeIndustry.desc}
-              </p>
-              <Link
-                to="/login"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-cyan-300 hover:text-cyan-200 pt-1"
-              >
-                Probar esta configuración <ArrowRight size={15} />
-              </Link>
-            </div>
-            <div className="lg:col-span-6 grid grid-cols-3 gap-3.5">
-              {[
-                { val: activeIndustry.kpi1, label: activeIndustry.kpi1Label },
-                { val: activeIndustry.kpi2, label: activeIndustry.kpi2Label },
-                { val: activeIndustry.kpi3, label: activeIndustry.kpi3Label },
-              ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="p-4 sm:p-5 rounded-2xl bg-black/35 border border-white/[0.08] text-center"
-                >
-                  <div className="text-xl sm:text-2xl font-semibold text-white font-mono-num">
-                    {stat.val}
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-1.5 leading-snug">{stat.label}</div>
+          <Reveal delay={140}>
+            <div
+              key={activeIndustry.key}
+              className="animate-tab-panel rounded-3xl p-7 sm:p-10 bg-gradient-to-br from-white/[0.045] to-cyan-500/[0.03] border border-white/[0.10] grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+            >
+              <div className="lg:col-span-6 space-y-4">
+                <div className="inline-flex items-center gap-2 text-xs font-mono-num text-cyan-300 uppercase tracking-wider">
+                  <Building2 size={14} /> Plantilla lista en 1 clic
                 </div>
-              ))}
+                <h3 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">
+                  {activeIndustry.label}
+                </h3>
+                <p className="text-sm sm:text-base text-slate-300/85 leading-relaxed">
+                  {activeIndustry.desc}
+                </p>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-cyan-300 hover:text-cyan-200 pt-1"
+                >
+                  Probar esta configuración <ArrowRight size={15} />
+                </Link>
+              </div>
+              <div className="lg:col-span-6 grid grid-cols-3 gap-3.5">
+                {[
+                  { val: activeIndustry.kpi1, label: activeIndustry.kpi1Label },
+                  { val: activeIndustry.kpi2, label: activeIndustry.kpi2Label },
+                  { val: activeIndustry.kpi3, label: activeIndustry.kpi3Label },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="p-4 sm:p-5 rounded-2xl bg-black/35 border border-white/[0.08] text-center"
+                  >
+                    <div className="text-xl sm:text-2xl font-semibold text-white font-mono-num">
+                      {stat.val}
+                    </div>
+                    <div className="text-[11px] text-slate-400 mt-1.5 leading-snug">{stat.label}</div>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* ===================== SEGURIDAD & CUMPLIMIENTO LEY 1581 ===================== */}
-      <section id="seguridad" className="relative py-20 sm:py-24 px-5 sm:px-8 border-t border-white/[0.06]">
+      <section id="seguridad" className="scroll-mt-24 relative py-20 sm:py-24 px-5 sm:px-8 border-t border-white/[0.06]">
         <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-5 space-y-4">
+          <Reveal className="lg:col-span-5 space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-400/10 border border-emerald-400/25 text-emerald-300 text-[11px] font-mono-num uppercase tracking-wider">
               <ShieldCheck size={13} /> Cumplimiento Ley 1581 de 2012
             </div>
@@ -739,7 +833,7 @@ export default function LandingPage() {
             >
               Leer Política de Tratamiento de Datos Personales
             </button>
-          </div>
+          </Reveal>
 
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
             {[
@@ -763,101 +857,121 @@ export default function LandingPage() {
                 title: 'Bitácora Antes / Después',
                 desc: 'Cada inicio de sesión, venta, ajuste de stock o cambio de configuración queda auditado.',
               },
-            ].map((item) => {
+            ].map((item, idx) => {
               const Icon = item.icon;
               return (
-                <div
-                  key={item.title}
-                  className="p-5 rounded-2xl bg-white/[0.025] border border-white/[0.08] space-y-2"
-                >
-                  <Icon size={18} className="text-cyan-300" />
-                  <h3 className="text-sm font-semibold text-white">{item.title}</h3>
-                  <p className="text-xs text-slate-400 leading-relaxed">{item.desc}</p>
-                </div>
+                <Reveal key={item.title} delay={idx * 80}>
+                  <div className="h-full p-5 rounded-2xl bg-white/[0.025] border border-white/[0.08] hover:border-cyan-300/25 transition space-y-2">
+                    <Icon size={18} className="text-cyan-300" />
+                    <h3 className="text-sm font-semibold text-white">{item.title}</h3>
+                    <p className="text-xs text-slate-400 leading-relaxed">{item.desc}</p>
+                  </div>
+                </Reveal>
               );
             })}
           </div>
         </div>
       </section>
 
-      {/* ===================== FAQ & CTA FINAL ===================== */}
-      <section id="faq" className="relative py-20 px-5 sm:px-8 border-t border-white/[0.06]">
+      {/* ===================== FAQ CON ANIMACIÓN FLUIDA & CTA FINAL ===================== */}
+      <section id="faq" className="scroll-mt-24 relative py-20 px-5 sm:px-8 border-t border-white/[0.06]">
         <div className="max-w-3xl mx-auto">
-          <div className="text-center mb-10">
+          <Reveal className="text-center mb-10">
             <div className="text-[11px] font-mono-num uppercase tracking-[0.22em] text-cyan-300 mb-2">
               Preguntas Frecuentes
             </div>
             <h2 className="text-3xl font-medium tracking-[-0.03em] text-white">
               Resuelve tus dudas en segundos
             </h2>
-          </div>
+          </Reveal>
 
           <div className="space-y-3">
             {FAQS.map((f, idx) => {
               const isOpen = openFaq === idx;
               return (
-                <div
-                  key={f.q}
-                  className="rounded-2xl bg-white/[0.025] border border-white/[0.08] overflow-hidden"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer"
+                <Reveal key={f.q} delay={idx * 65}>
+                  <div
+                    className={`rounded-2xl border transition-colors duration-300 overflow-hidden ${
+                      isOpen
+                        ? 'bg-white/[0.045] border-cyan-300/28 shadow-[0_12px_36px_-18px_rgba(34,211,238,0.3)]'
+                        : 'bg-white/[0.025] border-white/[0.08] hover:border-white/[0.15]'
+                    }`}
                   >
-                    <span className="text-sm font-medium text-white">{f.q}</span>
-                    <ChevronDown
-                      size={16}
-                      className={`text-slate-400 shrink-0 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180 text-cyan-300' : ''
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer"
+                    >
+                      <span className="text-sm font-medium text-white">{f.q}</span>
+                      <ChevronDown
+                        size={17}
+                        className={`shrink-0 transition-transform duration-300 ease-out ${
+                          isOpen ? 'rotate-180 text-cyan-300' : 'text-slate-400'
+                        }`}
+                      />
+                    </button>
+                    {/* Animación fluida de altura con CSS Grid */}
+                    <div
+                      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
                       }`}
-                    />
-                  </button>
-                  {isOpen && (
-                    <div className="px-5 pb-4 text-xs sm:text-sm text-slate-400 leading-relaxed">
-                      {f.a}
+                    >
+                      <div className="overflow-hidden">
+                        <div className="px-5 pb-4 pt-0.5 text-xs sm:text-sm text-slate-300/85 leading-relaxed">
+                          {f.a}
+                        </div>
+                      </div>
                     </div>
-                  )}
-                </div>
+                  </div>
+                </Reveal>
               );
             })}
           </div>
         </div>
 
         {/* CTA Final sobre brillo cyan */}
-        <div className="max-w-5xl mx-auto mt-24 relative rounded-[30px] overflow-hidden border border-cyan-300/20 bg-gradient-to-b from-[#071828] to-[#030911] p-10 sm:p-14 text-center">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-24 inset-x-[-10%] h-60 perspective-grid-floor opacity-75"
-          />
-          <div className="relative z-10 max-w-xl mx-auto space-y-5">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-white p-1.5 shadow-[0_0_32px_rgba(34,211,238,0.5)]">
-              <img src="/logo.png" alt="360PARTES" className="w-full h-full object-contain" />
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-white">
-              Lleva tu operación comercial al{' '}
-              <span className="font-serif-editorial italic text-cyan-200">siguiente nivel</span>
-            </h2>
-            <p className="text-sm text-slate-300/85">
-              Ingresa ahora a tu consola 360PARTES en la nube o sincroniza tus sedes desde la app móvil.
-            </p>
-            <div className="pt-2">
-              <Link
-                to="/login"
-                className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-white text-[#04101D] font-semibold text-sm shadow-[0_0_36px_-6px_rgba(103,232,249,0.75)] hover:scale-[1.02] transition"
-              >
-                Ingresar a 360PARTES <ArrowRight size={15} />
-              </Link>
+        <Reveal delay={100} className="max-w-5xl mx-auto mt-24">
+          <div className="relative rounded-[30px] overflow-hidden border border-cyan-300/20 bg-gradient-to-b from-[#071828] to-[#030911] p-10 sm:p-14 text-center">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-24 inset-x-[-10%] h-60 perspective-grid-floor opacity-75"
+            />
+            <div className="relative z-10 max-w-xl mx-auto space-y-5">
+              <img
+                src="/logo.png"
+                alt="360PARTES"
+                className="w-16 h-16 mx-auto object-contain drop-shadow-[0_0_28px_rgba(34,211,238,0.65)]"
+              />
+              <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-white">
+                Lleva tu operación comercial al{' '}
+                <span className="font-serif-editorial italic text-cyan-200">siguiente nivel</span>
+              </h2>
+              <p className="text-sm text-slate-300/85">
+                Ingresa ahora a tu consola 360PARTES en la nube o sincroniza tus sedes desde la app móvil.
+              </p>
+              <div className="pt-2">
+                <Link
+                  to="/login"
+                  className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-white text-[#04101D] font-semibold text-sm shadow-[0_0_36px_-6px_rgba(103,232,249,0.75)] hover:scale-[1.02] transition"
+                >
+                  Ingresar a 360PARTES <ArrowRight size={15} />
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* ===================== FOOTER ===================== */}
       <footer className="border-t border-white/[0.07] py-8 px-5 sm:px-8 text-xs text-slate-500">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 text-slate-300">
-            <img src="/logo.png" alt="360PARTES" className="w-5 h-5 object-contain rounded bg-white p-0.5" />
+            <img
+              src="/logo.png"
+              alt="360PARTES"
+              className="w-7 h-7 object-contain drop-shadow-[0_0_10px_rgba(34,211,238,0.45)]"
+            />
             <span className="font-semibold">360PARTES</span>
             <span className="text-slate-600">·</span>
             <span className="text-slate-500">ERP Comercial Multi-Sede · Colombia</span>
