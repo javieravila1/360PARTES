@@ -1371,3 +1371,50 @@ button.bg-blue-600:active,
 button.bg-indigo-600:active {
   transform: scale(0.97);
 }
+
+
+/* ============================================================
+   Editorial Claro (Stripe / Ramp) — Landing & Auth sin estilo IA
+   ============================================================ */
+.editorial-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(17, 18, 20, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 18, 20, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, #000 35%, transparent 90%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, #000 35%, transparent 90%);
+}
+
+.editorial-input {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid #d9d6ce;
+  background-color: #ffffff;
+  color: #111214;
+  padding: 0.72rem 0.95rem;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.editorial-input::placeholder {
+  color: #9ca0a8;
+}
+
+.editorial-input:hover {
+  border-color: #b8b4aa;
+}
+
+.editorial-input:focus {
+  border-color: #0d4fb8;
+  box-shadow: 0 0 0 3px rgba(13, 79, 184, 0.12);
+}
+
+.editorial-input:-webkit-autofill,
+.editorial-input:-webkit-autofill:hover,
+.editorial-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #111214 !important;
+  caret-color: #0d4fb8;
+  -webkit-box-shadow: 0 0 0px 1000px #ffffff inset !important;
+  transition: background-color 9999s ease-in-out 0s;
+}
