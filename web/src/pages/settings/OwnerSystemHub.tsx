@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useBusinessStore } from '../../store/businessStore';
+import { businessPath } from '../../utils/routes';
 import {
   ArrowLeft,
   Check,
@@ -131,7 +132,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
       return;
     }
     if (currentBusiness) {
-      navigate('/dashboard');
+      navigate(businessPath(currentBusiness.id, 'principal'));
       return;
     }
     navigate(authUser?.is_superadmin ? '/superadmin' : '/businesses');

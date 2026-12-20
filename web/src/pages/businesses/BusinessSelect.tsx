@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { useBusinessStore } from '../../store/businessStore';
+import { businessPath } from '../../utils/routes';
 import {
   Store,
   Plus,
@@ -156,7 +157,7 @@ export default function BusinessSelect() {
 
   const handleSelect = (business: Business) => {
     setCurrentBusiness(business);
-    navigate('/dashboard');
+    navigate(businessPath(business.id, 'principal'));
   };
 
   if (loading) {

@@ -38,6 +38,11 @@ import {
   BarChart3,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import {
+  businessPath,
+  extractModuleSlugFromPath,
+  type BusinessModuleSlug,
+} from '../utils/routes';
 
 interface Business {
   id: string;
@@ -45,24 +50,23 @@ interface Business {
   currency: string;
 }
 
-const ROUTE_TITLES: Record<string, string> = {
-  '/dashboard': 'Inicio',
-  '/analytics': 'Analítica BI y Finanzas',
-  '/sales': 'Punto de Venta y Facturación',
-  '/products': 'Inventario y Catálogo',
-  '/inventory': 'Inventario y Catálogo',
-  '/global-stock': 'Disponibilidad Global Multi-Sede',
-  '/categories': 'Categorías',
-  '/brands': 'Marcas',
-  '/purchases': 'Compras, Caja y Gastos',
-  '/customers': 'Directorio de Clientes',
-  '/suppliers': 'Directorio de Proveedores',
-  '/returns': 'Devoluciones',
-  '/payment-links': 'Pagos Online y Links QR',
-  '/electronic-invoicing': 'Facturación Electrónica (DIAN / Factus)',
-  '/geo-map': 'Mapa de Sedes y Stock Cercano',
-  '/my-plan': 'Mi Plan, Permisos y Apariencia',
-  '/config': 'Configuración y Sistema',
+const ROUTE_TITLES: Record<BusinessModuleSlug, string> = {
+  principal: 'Inicio',
+  analitica: 'Analítica BI y Finanzas',
+  'punto-de-venta': 'Punto de Venta y Facturación',
+  inventario: 'Inventario y Catálogo',
+  disponibilidad: 'Disponibilidad Global Multi-Sede',
+  categorias: 'Categorías',
+  marcas: 'Marcas',
+  compras: 'Compras, Caja y Gastos',
+  clientes: 'Directorio de Clientes',
+  proveedores: 'Directorio de Proveedores',
+  devoluciones: 'Devoluciones',
+  'pagos-online': 'Pagos Online y Links QR',
+  'facturacion-dian': 'Facturación Electrónica (DIAN / Factus)',
+  'mapa-sedes': 'Mapa de Sedes y Stock Cercano',
+  'mi-plan': 'Mi Plan, Permisos y Apariencia',
+  configuracion: 'Configuración y Sistema',
 };
 
 type SectionKey = 'inventory' | 'management' | 'businesses' | 'system';
@@ -120,38 +124,30 @@ export default function Layout() {
     });
   };
 
-  const getActiveSection = (pathname: string): SectionKey | null => {
-    if (
-      pathname.startsWith('/products') ||
-      pathname.startsWith('/inventory') ||
-      pathname.startsWith('/global-stock') ||
-      pathname.startsWith('/categories') ||
-      pathname.startsWith('/brands')
-    ) {
+  const currentSlug = extractModuleSlugFromPath(location.pathname);
+
+  const getActiveSection = (slug: BusinessModuleSlug | null, pathname: string): SectionKey | null => {
+    if (slug === 'inventario' || slug === 'disponibilidad' || slug === 'categorias' || slug === 'marcas') {
       return 'inventory';
     }
     if (
-      pathname.startsWith('/purchases') ||
-      pathname.startsWith('/customers') ||
-      pathname.startsWith('/suppliers') ||
-      pathname.startsWith('/returns') ||
-      pathname.startsWith('/payment-links') ||
-      pathname.startsWith('/electronic-invoicing') ||
-      pathname.startsWith('/geo-map')
+      slug === 'compras' ||
+      slug === 'clientes' ||
+      slug === 'proveedores' ||
+      slug === 'devoluciones' ||
+      slug === 'pagos-online' ||
+      slug === 'facturacion-dian' ||
+      slug === 'mapa-sedes'
     ) {
       return 'management';
     }
-    if (
-      pathname.startsWith('/superadmin') ||
-      pathname.startsWith('/my-plan') ||
-      pathname.startsWith('/config')
-    ) {
+    if (pathname.startsWith('/superadmin') || slug === 'mi-plan' || slug === 'configuracion') {
       return 'system';
     }
     return null;
   };
 
-  const activeSection = getActiveSection(location.pathname);
+  const activeSection = getActiveSection(currentSlug, location.pathname);
 
   // Auto-desplegar la sección correspondiente a la ruta activa
   useEffect(() => {
@@ -219,23 +215,24 @@ export default function Layout() {
     setCurrentBusiness(business);
     setDropdownOpen(false);
     setBizSearch('');
+    navigate(businessPath(business.id, currentSlug || 'principal'));
     window.dispatchEvent(new Event('db_updated'));
     toast.info(`Negocio activo: ${business.name}`);
   };
 
   if (!currentBusiness) return null;
 
-  const pageTitle =
-    Object.entries(ROUTE_TITLES).find(([k]) => location.pathname.startsWith(k))?.[1] || 'Operación';
+  const pageTitle = (currentSlug && ROUTE_TITLES[currentSlug]) || 'Operación';
 
   const filteredBusinesses = businesses.filter((b) =>
     b.name.toLowerCase().includes(bizSearch.trim().toLowerCase())
   );
 
-  const isRouteActive = (to: string) =>
-    to === '/products'
-      ? location.pathname.startsWith('/products') || location.pathname.startsWith('/inventory')
-      : location.pathname.startsWith(to);
+  const navTo = (slug: BusinessModuleSlug) => businessPath(currentBusiness.id, slug);
+  const isRouteActive = (slug: BusinessModuleSlug | '/superadmin') =>
+    slug === '/superadmin'
+      ? location.pathname.startsWith('/superadmin')
+      : currentSlug === slug;
 
   const invCount =
     (hasModule('inventory') ? 1 : 0) +
@@ -254,181 +251,56 @@ export default function Layout() {
     <div className={expanded ? 'px-2.5 space-y-0.5' : 'px-2 space-y-1'}>
       {/* Accesos principales directos (estilo Principal / Shorts de YouTube) */}
       {hasModule('dashboard') && (
-        <SidebarPillItem
-          to="/dashboard"
-          icon={Home}
-          label="Principal"
-          active={isRouteActive('/dashboard')}
-          expanded={expanded}
-          primaryColor={primaryColor}
-        />
+        <SidebarPillItem to={navTo('principal')} icon={Home} label="Principal" active={isRouteActive('principal')} expanded={expanded} primaryColor={primaryColor} />
       )}
       {hasModule('dashboard') && (
-        <SidebarPillItem
-          to="/analytics"
-          icon={BarChart3}
-          label="Analítica BI"
-          active={isRouteActive('/analytics')}
-          expanded={expanded}
-          primaryColor={primaryColor}
-        />
+        <SidebarPillItem to={navTo('analitica')} icon={BarChart3} label="Analítica BI" active={isRouteActive('analitica')} expanded={expanded} primaryColor={primaryColor} />
       )}
       {hasModule('pos') && (
-        <SidebarPillItem
-          to="/sales"
-          icon={ShoppingCart}
-          label="Punto de Venta"
-          active={isRouteActive('/sales')}
-          expanded={expanded}
-          primaryColor={primaryColor}
-        />
+        <SidebarPillItem to={navTo('punto-de-venta')} icon={ShoppingCart} label="Punto de Venta" active={isRouteActive('punto-de-venta')} expanded={expanded} primaryColor={primaryColor} />
       )}
 
       {/* Inventario con guía vertical curva */}
       {invCount > 0 && (
-        <SidebarTreeGroup
-          title="Inventario"
-          icon={Layers}
-          isOpen={openSections.inventory}
-          onToggle={() => toggleSection('inventory')}
-          hasActiveChild={activeSection === 'inventory'}
-          expanded={expanded}
-          primaryColor={primaryColor}
-        >
+        <SidebarTreeGroup title="Inventario" icon={Layers} isOpen={openSections.inventory} onToggle={() => toggleSection('inventory')} hasActiveChild={activeSection === 'inventory'} expanded={expanded} primaryColor={primaryColor}>
           {hasModule('inventory') && (
-            <SidebarPillItem
-              to="/products"
-              icon={Package}
-              label={itemPlural}
-              active={isRouteActive('/products')}
-              expanded={expanded}
-              primaryColor={primaryColor}
-              compact
-            />
+            <SidebarPillItem to={navTo('inventario')} icon={Package} label={itemPlural} active={isRouteActive('inventario')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
           {hasModule('availability') && (
-            <SidebarPillItem
-              to="/global-stock"
-              icon={Search}
-              label="Disponibilidad Global"
-              active={isRouteActive('/global-stock')}
-              expanded={expanded}
-              primaryColor={primaryColor}
-              compact
-            />
+            <SidebarPillItem to={navTo('disponibilidad')} icon={Search} label="Disponibilidad Global" active={isRouteActive('disponibilidad')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
           {hasModule('categories') && (
-            <SidebarPillItem
-              to="/categories"
-              icon={FolderTree}
-              label="Categorías"
-              active={isRouteActive('/categories')}
-              expanded={expanded}
-              primaryColor={primaryColor}
-              compact
-            />
+            <SidebarPillItem to={navTo('categorias')} icon={FolderTree} label="Categorías" active={isRouteActive('categorias')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
           {hasModule('brands') && (
-            <SidebarPillItem
-              to="/brands"
-              icon={Tag}
-              label="Marcas"
-              active={isRouteActive('/brands')}
-              expanded={expanded}
-              primaryColor={primaryColor}
-              compact
-            />
+            <SidebarPillItem to={navTo('marcas')} icon={Tag} label="Marcas" active={isRouteActive('marcas')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
         </SidebarTreeGroup>
       )}
 
       {/* Administración con guía vertical curva */}
       {mgmtCount > 0 && (
-        <SidebarTreeGroup
-          title="Administración"
-          icon={Briefcase}
-          isOpen={openSections.management}
-          onToggle={() => toggleSection('management')}
-          hasActiveChild={activeSection === 'management'}
-          expanded={expanded}
-          primaryColor={primaryColor}
-        >
+        <SidebarTreeGroup title="Administración" icon={Briefcase} isOpen={openSections.management} onToggle={() => toggleSection('management')} hasActiveChild={activeSection === 'management'} expanded={expanded} primaryColor={primaryColor}>
           {(hasModule('purchases_expenses') || hasModule('debts')) && (
-            <SidebarPillItem
-              to="/purchases"
-              icon={Truck}
-              label="Compras y Gastos"
-              active={isRouteActive('/purchases')}
-              expanded={expanded}
-              primaryColor={primaryColor}
-              compact
-            />
+            <SidebarPillItem to={navTo('compras')} icon={Truck} label="Compras y Gastos" active={isRouteActive('compras')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
           {hasModule('customers') && (
-            <SidebarPillItem
-              to="/customers"
-              icon={Users}
-              label="Clientes"
-              active={isRouteActive('/customers')}
-              expanded={expanded}
-              primaryColor={primaryColor}
-              compact
-            />
+            <SidebarPillItem to={navTo('clientes')} icon={Users} label="Clientes" active={isRouteActive('clientes')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
           {hasModule('suppliers') && (
-            <SidebarPillItem
-              to="/suppliers"
-              icon={Store}
-              label="Proveedores"
-              active={isRouteActive('/suppliers')}
-              expanded={expanded}
-              primaryColor={primaryColor}
-              compact
-            />
+            <SidebarPillItem to={navTo('proveedores')} icon={Store} label="Proveedores" active={isRouteActive('proveedores')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
           {hasModule('returns') && (
-            <SidebarPillItem
-              to="/returns"
-              icon={Undo2}
-              label="Devoluciones"
-              active={isRouteActive('/returns')}
-              expanded={expanded}
-              primaryColor={primaryColor}
-              compact
-            />
+            <SidebarPillItem to={navTo('devoluciones')} icon={Undo2} label="Devoluciones" active={isRouteActive('devoluciones')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
           {hasModule('online_payments') && (
-            <SidebarPillItem
-              to="/payment-links"
-              icon={CreditCard}
-              label="Pagos Online y QR"
-              active={isRouteActive('/payment-links')}
-              expanded={expanded}
-              primaryColor={primaryColor}
-              compact
-            />
+            <SidebarPillItem to={navTo('pagos-online')} icon={CreditCard} label="Pagos Online y QR" active={isRouteActive('pagos-online')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
           {hasModule('electronic_invoicing') && (
-            <SidebarPillItem
-              to="/electronic-invoicing"
-              icon={FileText}
-              label="Facturación DIAN/Factus"
-              active={isRouteActive('/electronic-invoicing')}
-              expanded={expanded}
-              primaryColor={primaryColor}
-              compact
-            />
+            <SidebarPillItem to={navTo('facturacion-dian')} icon={FileText} label="Facturación DIAN/Factus" active={isRouteActive('facturacion-dian')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
           {hasModule('geo_maps') && (
-            <SidebarPillItem
-              to="/geo-map"
-              icon={MapPin}
-              label="Mapa de Sedes"
-              active={isRouteActive('/geo-map')}
-              expanded={expanded}
-              primaryColor={primaryColor}
-              compact
-            />
+            <SidebarPillItem to={navTo('mapa-sedes')} icon={MapPin} label="Mapa de Sedes" active={isRouteActive('mapa-sedes')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
         </SidebarTreeGroup>
       )}
@@ -506,24 +378,8 @@ export default function Layout() {
             compact
           />
         )}
-        <SidebarPillItem
-          to="/my-plan"
-          icon={Sliders}
-          label="Mi Plan y Apariencia"
-          active={isRouteActive('/my-plan')}
-          expanded={expanded}
-          primaryColor={primaryColor}
-          compact
-        />
-        <SidebarPillItem
-          to="/config"
-          icon={Settings}
-          label="Configuración"
-          active={isRouteActive('/config')}
-          expanded={expanded}
-          primaryColor={primaryColor}
-          compact
-        />
+        <SidebarPillItem to={navTo('mi-plan')} icon={Sliders} label="Mi Plan y Apariencia" active={isRouteActive('mi-plan')} expanded={expanded} primaryColor={primaryColor} compact />
+        <SidebarPillItem to={navTo('configuracion')} icon={Settings} label="Configuración" active={isRouteActive('configuracion')} expanded={expanded} primaryColor={primaryColor} compact />
       </SidebarTreeGroup>
     </div>
   );

@@ -24,12 +24,15 @@ import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
 import { formatMoney } from '../../utils/formatting';
+import { businessPath } from '../../utils/routes';
 
 export default function OwnerHomeHub() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const hasModule = useAuthStore((s) => s.hasModule);
   const currentBusiness = useBusinessStore((s) => s.currentBusiness);
+  const goTo = (slug: string, search?: string) =>
+    navigate(businessPath(currentBusiness?.id, slug, search));
 
   const branding = user?.tenant_config?.branding;
   const opSettings = user?.tenant_config?.settings;
@@ -104,7 +107,7 @@ export default function OwnerHomeHub() {
               {hasModule('pos') && (
                 <button
                   type="button"
-                  onClick={() => navigate('/sales')}
+                  onClick={() => goTo('punto-de-venta')}
                   className="group text-left floating-card p-4 sm:p-5 flex flex-col justify-between min-h-[144px] cursor-pointer"
                 >
                   <div className="space-y-1.5">
@@ -130,7 +133,7 @@ export default function OwnerHomeHub() {
               {hasModule('dashboard') && (
                 <button
                   type="button"
-                  onClick={() => navigate('/analytics')}
+                  onClick={() => goTo('analitica')}
                   className="group text-left floating-card p-4 sm:p-5 flex flex-col justify-between min-h-[144px] cursor-pointer"
                 >
                   <div className="space-y-1.5">
@@ -156,7 +159,7 @@ export default function OwnerHomeHub() {
               {hasModule('inventory') && (
                 <button
                   type="button"
-                  onClick={() => navigate('/products')}
+                  onClick={() => goTo('inventario')}
                   className="group text-left floating-card p-4 sm:p-5 flex flex-col justify-between min-h-[144px] cursor-pointer"
                 >
                   <div className="space-y-1.5">
@@ -182,7 +185,7 @@ export default function OwnerHomeHub() {
               {hasModule('availability') && (
                 <button
                   type="button"
-                  onClick={() => navigate('/global-stock')}
+                  onClick={() => goTo('disponibilidad')}
                   className="group text-left floating-card p-4 sm:p-5 flex flex-col justify-between min-h-[144px] cursor-pointer"
                 >
                   <div className="space-y-1.5">
@@ -225,7 +228,7 @@ export default function OwnerHomeHub() {
               {(hasModule('purchases_expenses') || hasModule('debts')) && (
                 <button
                   type="button"
-                  onClick={() => navigate('/purchases')}
+                  onClick={() => goTo('compras')}
                   className="group text-left floating-card p-4 flex flex-col justify-between min-h-[120px] cursor-pointer"
                 >
                   <div>
@@ -249,7 +252,7 @@ export default function OwnerHomeHub() {
               {hasModule('customers') && (
                 <button
                   type="button"
-                  onClick={() => navigate('/customers')}
+                  onClick={() => goTo('clientes')}
                   className="group text-left floating-card p-4 flex flex-col justify-between min-h-[120px] cursor-pointer"
                 >
                   <div>
@@ -271,7 +274,7 @@ export default function OwnerHomeHub() {
               {hasModule('returns') && (
                 <button
                   type="button"
-                  onClick={() => navigate('/returns')}
+                  onClick={() => goTo('devoluciones')}
                   className="group text-left floating-card p-4 flex flex-col justify-between min-h-[120px] cursor-pointer"
                 >
                   <div>
@@ -293,7 +296,7 @@ export default function OwnerHomeHub() {
               {hasModule('online_payments') && (
                 <button
                   type="button"
-                  onClick={() => navigate('/payment-links')}
+                  onClick={() => goTo('pagos-online')}
                   className="group text-left floating-card p-4 flex flex-col justify-between min-h-[120px] cursor-pointer"
                 >
                   <div>
@@ -315,7 +318,7 @@ export default function OwnerHomeHub() {
               {hasModule('electronic_invoicing') && (
                 <button
                   type="button"
-                  onClick={() => navigate('/electronic-invoicing')}
+                  onClick={() => goTo('facturacion-dian')}
                   className="group text-left floating-card p-4 flex flex-col justify-between min-h-[120px] cursor-pointer"
                 >
                   <div>
@@ -337,7 +340,7 @@ export default function OwnerHomeHub() {
               {hasModule('geo_maps') && (
                 <button
                   type="button"
-                  onClick={() => navigate('/geo-map')}
+                  onClick={() => goTo('mapa-sedes')}
                   className="group text-left floating-card p-4 flex flex-col justify-between min-h-[120px] cursor-pointer"
                 >
                   <div>
@@ -358,7 +361,7 @@ export default function OwnerHomeHub() {
 
               <button
                 type="button"
-                onClick={() => navigate('/config')}
+                onClick={() => goTo('configuracion')}
                 className="group text-left floating-card p-4 flex flex-col justify-between min-h-[120px] cursor-pointer"
               >
                 <div>
@@ -378,7 +381,7 @@ export default function OwnerHomeHub() {
 
               <button
                 type="button"
-                onClick={() => navigate('/my-plan')}
+                onClick={() => goTo('mi-plan')}
                 className="group text-left floating-card p-4 flex flex-col justify-between min-h-[120px] cursor-pointer"
               >
                 <div>
@@ -409,7 +412,7 @@ export default function OwnerHomeHub() {
               </div>
               <button
                 type="button"
-                onClick={() => navigate('/analytics')}
+                onClick={() => goTo('analitica')}
                 className="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
               >
                 Ver Analítica BI
@@ -463,7 +466,7 @@ export default function OwnerHomeHub() {
               </div>
               <button
                 type="button"
-                onClick={() => navigate('/products')}
+                onClick={() => goTo('inventario', 'stock=low')}
                 className="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
               >
                 Ver inventario
@@ -498,7 +501,7 @@ export default function OwnerHomeHub() {
               </div>
               <button
                 type="button"
-                onClick={() => navigate('/sales')}
+                onClick={() => goTo('punto-de-venta', 'tab=history')}
                 className="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
               >
                 Ver todo

@@ -2,7 +2,8 @@ import { useForm } from 'react-hook-form';
 import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { sanitizeNextUrl } from '../../utils/routes';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { toast } from 'react-toastify';
@@ -36,6 +37,8 @@ export default function Login() {
   } | null>(null);
 
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const nextUrl = sanitizeNextUrl(searchParams.get('next'));
   const setAuthenticated = useAuthStore((state) => state.setAuthenticated);
   const fetchMe = useAuthStore((state) => state.fetchMe);
 
@@ -72,7 +75,9 @@ export default function Login() {
       setAuthenticated(true);
       const me = await fetchMe();
       toast.success('Sesión iniciada correctamente');
-      if (me?.is_superadmin) {
+      if (nextUrl) {
+        navigate(nextUrl, { replace: true });
+      } else if (me?.is_superadmin) {
         navigate('/superadmin', { replace: true });
       } else if (me?.is_staff_only) {
         navigate('/availability', { replace: true });

@@ -7,6 +7,7 @@ import apiClient from '../../api/client';
 import { toast } from 'react-toastify';
 import { ArrowLeft, ArrowRight, Building2, Globe, ShieldCheck, Store } from 'lucide-react';
 import { useBusinessStore } from '../../store/businessStore';
+import { businessPath } from '../../utils/routes';
 import { useAuthStore } from '../../store/authStore';
 
 const schema = z.object({
@@ -55,7 +56,7 @@ export default function BusinessCreate() {
       const response = await apiClient.post('/businesses/', data);
       toast.success(`${bizSingular} creado exitosamente`);
       setCurrentBusiness(response.data);
-      navigate('/dashboard');
+      navigate(businessPath(response.data.id, 'principal'));
     } catch (error: any) {
       toast.error(error.response?.data?.detail || 'Error al crear el negocio');
     } finally {

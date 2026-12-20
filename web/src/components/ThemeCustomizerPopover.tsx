@@ -23,6 +23,7 @@ import { toast } from 'react-toastify';
 import apiClient from '../api/client';
 import { useAuthStore, type TenantBranding } from '../store/authStore';
 import { useBusinessStore } from '../store/businessStore';
+import { businessPath } from '../utils/routes';
 import { useThemeStore, type PersonalVisualPrefs } from '../store/themeStore';
 import {
   THEME_PRESETS,
@@ -284,7 +285,9 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
       !location.pathname.startsWith('/businesses') &&
       !location.pathname.startsWith('/availability') &&
       !location.pathname.startsWith('/my-system');
-    const target = fullViewPath || (inBusinessShell ? '/my-plan' : '/my-system');
+    const target =
+      fullViewPath ||
+      (inBusinessShell && currentBusiness ? businessPath(currentBusiness.id, 'mi-plan') : '/my-system');
     navigate(target, {
       state: {
         initialTab: 'appearance',

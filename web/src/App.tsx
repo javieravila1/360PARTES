@@ -1,5 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
-import { ToastContainer } from "react-toastify";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
+import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 import Login from "./pages/auth/Login";
@@ -40,6 +40,11 @@ import PrivacyPolicyModal, {
 } from "./components/PrivacyPolicyModal";
 import ForceChangePasswordModal from "./components/ForceChangePasswordModal";
 import apiClient from "./api/client";
+import {
+  businessPath,
+  extractModuleSlugFromPath,
+  MODULE_SLUG_TITLES,
+} from "./utils/routes";
 
 import { useState, useEffect } from "react";
 
@@ -135,7 +140,7 @@ const TenantThemeSync = () => {
 };
 
 // Actualiza el título de la pestaña del navegador dinámicamente según la vista actual y el negocio activo
-const ROUTE_TITLES: Record<string, string> = {
+const GLOBAL_ROUTE_TITLES: Record<string, string> = {
   "/login": "Iniciar Sesión",
   "/forgot-password": "Recuperar Contraseña",
   "/reset-password": "Restablecer Contraseña",
@@ -144,45 +149,8 @@ const ROUTE_TITLES: Record<string, string> = {
   "/businesses": "Mis Negocios",
   "/businesses/new": "Nuevo Negocio",
   "/my-system": "Mi Plan y Apariencia",
-  "/my-plan": "Mi Plan y Apariencia",
   "/availability": "Disponibilidad Global",
-  "/global-stock": "Disponibilidad Global",
-  "/dashboard": "Principal",
-  "/analytics": "Analítica BI",
-  "/sales": "Punto de Venta",
-  "/products": "Inventario y Catálogo",
-  "/inventory": "Inventario y Catálogo",
-  "/brands": "Marcas",
-  "/categories": "Categorías",
-  "/purchases": "Compras y Gastos",
-  "/suppliers": "Proveedores",
-  "/customers": "Clientes",
-  "/returns": "Devoluciones",
-  "/payment-links": "Pagos en Línea",
-  "/electronic-invoicing": "Facturación Electrónica DIAN",
-  "/geo-map": "Mapa de Sedes",
-  "/config": "Configuración",
 };
-
-const BUSINESS_SCOPED_ROUTES = new Set([
-  "/dashboard",
-  "/analytics",
-  "/sales",
-  "/products",
-  "/inventory",
-  "/brands",
-  "/categories",
-  "/purchases",
-  "/suppliers",
-  "/customers",
-  "/returns",
-  "/payment-links",
-  "/electronic-invoicing",
-  "/geo-map",
-  "/global-stock",
-  "/my-plan",
-  "/config",
-]);
 
 const RouteTitleSync = () => {
   const { pathname } = useLocation();
@@ -205,26 +173,137 @@ const RouteTitleSync = () => {
       return;
     }
 
-    const pageTitle = ROUTE_TITLES[cleanPath];
-    if (!pageTitle) {
-      document.title = brandName;
+    const moduleSlug = extractModuleSlugFromPath(cleanPath);
+    if (moduleSlug) {
+      const pageTitle = MODULE_SLUG_TITLES[moduleSlug];
+      if (isAuthenticated && currentBusiness?.name) {
+        const bizName = currentBusiness.name.trim();
+        const suffix =
+          bizName.toLowerCase() === brandName.toLowerCase()
+            ? brandName
+            : `${bizName} · ${brandName}`;
+        document.title = `${pageTitle} — ${suffix}`;
+        return;
+      }
+      document.title = `${pageTitle} · ${brandName}`;
       return;
     }
 
-    if (isAuthenticated && BUSINESS_SCOPED_ROUTES.has(cleanPath) && currentBusiness?.name) {
-      const bizName = currentBusiness.name.trim();
-      const suffix =
-        bizName.toLowerCase() === brandName.toLowerCase()
-          ? brandName
-          : `${bizName} · ${brandName}`;
-      document.title = `${pageTitle} — ${suffix}`;
-      return;
-    }
-
-    document.title = `${pageTitle} · ${brandName}`;
+    const globalTitle = GLOBAL_ROUTE_TITLES[cleanPath];
+    document.title = globalTitle ? `${globalTitle} · ${brandName}` : brandName;
   }, [pathname, isAuthenticated, user, currentBusiness]);
 
   return null;
+};
+
+// Sincroniza y valida el :businessId de la URL (/b/:businessId/*) para prevenir IDOR y aislar múltiples pestañas
+const BusinessScopeGuard = ({ children }: { children: React.ReactNode }) => {
+  const { businessId } = useParams<{ businessId: string }>();
+  const currentBusiness = useBusinessStore((s) => s.currentBusiness);
+  const setCurrentBusiness = useBusinessStore((s) => s.setCurrentBusiness);
+  const user = useAuthStore((s) => s.user);
+  const [status, setStatus] = useState<"checking" | "ready" | "denied">(
+    businessId && currentBusiness?.id === businessId ? "ready" : "checking",
+  );
+
+  useEffect(() => {
+    if (!businessId) {
+      setStatus("denied");
+      return;
+    }
+    if (currentBusiness?.id === businessId) {
+      setStatus("ready");
+      return;
+    }
+
+    let cancelled = false;
+    setStatus("checking");
+
+    const verifyBusinessAccess = async () => {
+      try {
+        const res = await apiClient.get("/businesses/");
+        const list = Array.isArray(res.data) ? res.data : [];
+        const match = list.find((item: any) => (item?.business?.id || item?.id) === businessId);
+        if (match) {
+          const biz = match.business || match;
+          if (!cancelled) {
+            setCurrentBusiness({
+              id: biz.id,
+              name: biz.name,
+              currency: biz.currency || "COP",
+              logo: biz.logo || undefined,
+              address: biz.address,
+              phone: biz.phone,
+              tax_id: biz.tax_id,
+              latitude: biz.latitude,
+              longitude: biz.longitude,
+            });
+            setStatus("ready");
+          }
+          return;
+        }
+
+        if (user?.is_superadmin) {
+          const ownersRes = await apiClient.get("/superadmin/owners");
+          const owners = Array.isArray(ownersRes.data) ? ownersRes.data : [];
+          for (const owner of owners) {
+            const found = (owner.businesses || []).find((b: any) => b.id === businessId);
+            if (found) {
+              if (!cancelled) {
+                setCurrentBusiness({
+                  id: found.id,
+                  name: found.name,
+                  currency: found.currency || "COP",
+                });
+                setStatus("ready");
+              }
+              return;
+            }
+          }
+        }
+
+        if (!cancelled) {
+          toast.error("No tienes acceso a esa sede o el enlace no existe.");
+          setStatus("denied");
+        }
+      } catch {
+        if (!cancelled) {
+          setStatus("denied");
+        }
+      }
+    };
+
+    verifyBusinessAccess();
+    return () => {
+      cancelled = true;
+    };
+  }, [businessId, currentBusiness?.id, setCurrentBusiness, user?.is_superadmin]);
+
+  if (status === "checking") {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
+        Cargando contexto de la sede...
+      </div>
+    );
+  }
+  if (status === "denied") {
+    return <Navigate to="/businesses" replace />;
+  }
+  return <>{children}</>;
+};
+
+const LegacyBusinessRedirect = ({ targetSlug }: { targetSlug: string }) => {
+  const currentBusiness = useBusinessStore((s) => s.currentBusiness);
+  const location = useLocation();
+  if (!currentBusiness?.id) {
+    return <Navigate to="/businesses" replace />;
+  }
+  return (
+    <Navigate
+      to={businessPath(currentBusiness.id, targetSlug, location.search)}
+      replace
+    />
+  );
 };
 
 // Guardia global de cumplimiento: cambio obligatorio de contraseña temporal + política de privacidad Ley 1581
@@ -294,6 +373,7 @@ const ProtectedRoute = ({
   const userLoaded = useAuthStore((state) => state.userLoaded);
   const fetchMe = useAuthStore((state) => state.fetchMe);
   const hasModule = useAuthStore((state) => state.hasModule);
+  const location = useLocation();
 
   useEffect(() => {
     if (isAuthenticated && !userLoaded) {
@@ -301,7 +381,14 @@ const ProtectedRoute = ({
     }
   }, [isAuthenticated, userLoaded, fetchMe]);
 
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) {
+    const intended = location.pathname + location.search;
+    const nextParam =
+      intended && intended !== "/" && intended !== "/login"
+        ? `?next=${encodeURIComponent(intended)}`
+        : "";
+    return <Navigate to={`/login${nextParam}`} replace />;
+  }
   if (!userLoaded && !user) {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
@@ -446,137 +533,55 @@ function App() {
           }
         />
 
-        {/* Rutas operativas dentro de un negocio (conservan sidebar y negocio activo) */}
+        {/* Rutas operativas Multi-Sede con UUID en la URL (/b/:businessId/<modulo>) */}
         <Route
+          path="/b/:businessId"
           element={
             <ProtectedRoute adminOnly>
-              <Layout />
+              <BusinessScopeGuard>
+                <Layout />
+              </BusinessScopeGuard>
             </ProtectedRoute>
           }
         >
-          <Route
-            path="dashboard"
-            element={
-              <ProtectedRoute requiredModule="dashboard">
-                <OwnerHomeHub />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="analytics"
-            element={
-              <ProtectedRoute requiredModule="dashboard">
-                <Dashboard />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="sales"
-            element={
-              <ProtectedRoute requiredModule="pos">
-                <Sales />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="purchases"
-            element={
-              <ProtectedRoute requiredModule="purchases_expenses">
-                <Purchases />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="brands"
-            element={
-              <ProtectedRoute requiredModule="brands">
-                <Brands />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="categories"
-            element={
-              <ProtectedRoute requiredModule="categories">
-                <Categories />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="products"
-            element={
-              <ProtectedRoute requiredModule="inventory">
-                <Products />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="inventory"
-            element={
-              <ProtectedRoute requiredModule="inventory">
-                <Products />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="global-stock"
-            element={
-              <ProtectedRoute requiredModule="availability">
-                <Availability embedded />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="customers"
-            element={
-              <ProtectedRoute requiredModule="customers">
-                <Customers />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="returns"
-            element={
-              <ProtectedRoute requiredModule="returns">
-                <Returns />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="suppliers"
-            element={
-              <ProtectedRoute requiredModule="suppliers">
-                <Suppliers />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="payment-links"
-            element={
-              <ProtectedRoute requiredModule="online_payments">
-                <PaymentLinksPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="electronic-invoicing"
-            element={
-              <ProtectedRoute requiredModule="electronic_invoicing">
-                <ElectronicInvoicingPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="geo-map"
-            element={
-              <ProtectedRoute requiredModule="geo_maps">
-                <GeoMapPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="my-plan" element={<OwnerSystemHub embedded />} />
-          <Route path="config" element={<Configuration />} />
+          <Route index element={<Navigate to="principal" replace />} />
+          <Route path="principal" element={<ProtectedRoute requiredModule="dashboard"><OwnerHomeHub /></ProtectedRoute>} />
+          <Route path="dashboard" element={<Navigate to="../principal" replace />} />
+          <Route path="analitica" element={<ProtectedRoute requiredModule="dashboard"><Dashboard /></ProtectedRoute>} />
+          <Route path="punto-de-venta" element={<ProtectedRoute requiredModule="pos"><Sales /></ProtectedRoute>} />
+          <Route path="compras" element={<ProtectedRoute requiredModule="purchases_expenses"><Purchases /></ProtectedRoute>} />
+          <Route path="marcas" element={<ProtectedRoute requiredModule="brands"><Brands /></ProtectedRoute>} />
+          <Route path="categorias" element={<ProtectedRoute requiredModule="categories"><Categories /></ProtectedRoute>} />
+          <Route path="inventario" element={<ProtectedRoute requiredModule="inventory"><Products /></ProtectedRoute>} />
+          <Route path="disponibilidad" element={<ProtectedRoute requiredModule="availability"><Availability embedded /></ProtectedRoute>} />
+          <Route path="clientes" element={<ProtectedRoute requiredModule="customers"><Customers /></ProtectedRoute>} />
+          <Route path="devoluciones" element={<ProtectedRoute requiredModule="returns"><Returns /></ProtectedRoute>} />
+          <Route path="proveedores" element={<ProtectedRoute requiredModule="suppliers"><Suppliers /></ProtectedRoute>} />
+          <Route path="pagos-online" element={<ProtectedRoute requiredModule="online_payments"><PaymentLinksPage /></ProtectedRoute>} />
+          <Route path="facturacion-dian" element={<ProtectedRoute requiredModule="electronic_invoicing"><ElectronicInvoicingPage /></ProtectedRoute>} />
+          <Route path="mapa-sedes" element={<ProtectedRoute requiredModule="geo_maps"><GeoMapPage /></ProtectedRoute>} />
+          <Route path="mi-plan" element={<OwnerSystemHub embedded />} />
+          <Route path="configuracion" element={<Configuration />} />
         </Route>
+
+        {/* Redirecciones automáticas desde rutas legadas hacia /b/:businessId/<modulo> */}
+        <Route path="/dashboard" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="principal" /></ProtectedRoute>} />
+        <Route path="/analytics" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="analitica" /></ProtectedRoute>} />
+        <Route path="/sales" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="punto-de-venta" /></ProtectedRoute>} />
+        <Route path="/purchases" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="compras" /></ProtectedRoute>} />
+        <Route path="/brands" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="marcas" /></ProtectedRoute>} />
+        <Route path="/categories" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="categorias" /></ProtectedRoute>} />
+        <Route path="/products" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="inventario" /></ProtectedRoute>} />
+        <Route path="/inventory" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="inventario" /></ProtectedRoute>} />
+        <Route path="/global-stock" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="disponibilidad" /></ProtectedRoute>} />
+        <Route path="/customers" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="clientes" /></ProtectedRoute>} />
+        <Route path="/returns" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="devoluciones" /></ProtectedRoute>} />
+        <Route path="/suppliers" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="proveedores" /></ProtectedRoute>} />
+        <Route path="/payment-links" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="pagos-online" /></ProtectedRoute>} />
+        <Route path="/electronic-invoicing" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="facturacion-dian" /></ProtectedRoute>} />
+        <Route path="/geo-map" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="mapa-sedes" /></ProtectedRoute>} />
+        <Route path="/my-plan" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="mi-plan" /></ProtectedRoute>} />
+        <Route path="/config" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="configuracion" /></ProtectedRoute>} />
       </Routes>
       <AICopilotWidget />
     </BrowserRouter>
