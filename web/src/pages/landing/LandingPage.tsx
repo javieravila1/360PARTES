@@ -190,10 +190,102 @@ const FAQS = [
   },
 ];
 
+const DEMO_SCENARIOS = [
+  {
+    key: 'autopartes',
+    label: 'Autopartes',
+    greeting: 'Hola, Repuestos Norte',
+    subtitle: 'Escenario demo · 4 Bodegas sincronizadas · Plan Enterprise',
+    sales: '$48.920.000',
+    growth: '+24.8% vs mes ant.',
+    stockValue: '$112.450.000',
+    refs: '1.428 referencias OEM',
+    dianCount: '37 / 37',
+    dianLabel: '100% aceptadas CUFE',
+    path: 'M0 112 C 60 98, 95 62, 160 72 C 225 82, 270 30, 340 44 C 410 58, 465 18, 535 28 C 565 32, 585 20, 600 12',
+    dotY: 28,
+    event1Title: 'Link Wompi / Bre-B #904',
+    event1Sub: 'Kit Arrastre + Pistón · Stock descontado',
+    event1Amt: '+$420k',
+    event2Title: 'FE-DIAN #10482',
+    event2Sub: 'Firmada XAdES-BES · CUFE OK',
+    event3Title: 'App Android · Sede Sur',
+    event3Sub: 'Traslado de 12 válvulas recibido',
+    aiMsg: '“Detecté 5 referencias de alta rotación con menos de 3 unidades en Sede Norte. ¿Genero orden sugerida al proveedor principal?”',
+  },
+  {
+    key: 'ferreteria',
+    label: 'Ferretería',
+    greeting: 'Hola, FerreCentro Industrial',
+    subtitle: 'Escenario demo · 6 Puntos de venta · Facturación Factus',
+    sales: '$74.350.000',
+    growth: '+19.2% vs mes ant.',
+    stockValue: '$218.900.000',
+    refs: '3.890 SKUs activos',
+    dianCount: '64 / 64',
+    dianLabel: 'Factus API en línea',
+    path: 'M0 105 C 70 88, 120 90, 185 60 C 250 38, 310 52, 375 34 C 440 18, 495 24, 535 19 C 565 16, 585 12, 600 10',
+    dotY: 19,
+    event1Title: 'Pago PSE Contratista #318',
+    event1Sub: 'Orden cemento + tubería · Aprobado',
+    event1Amt: '+$3.2M',
+    event2Title: 'FE-Factus #5821',
+    event2Sub: 'Validación DIAN + PDF enviado',
+    event3Title: 'Mapa GPS · Bodega Obra',
+    event3Sub: 'Stock cercano asignado a 2.4 km',
+    aiMsg: '“Las líneas de pintura epóxica crecieron 31% este mes. Te recomiendo reponer 45 galones antes del viernes.”',
+  },
+  {
+    key: 'farmacia',
+    label: 'Farmacia',
+    greeting: 'Hola, Droguería Vida+',
+    subtitle: 'Escenario demo · Control de Lotes FEFO · Ley 1581',
+    sales: '$32.180.000',
+    growth: '+15.6% vs mes ant.',
+    stockValue: '$86.400.000',
+    refs: '2.150 lotes controlados',
+    dianCount: '92 / 92',
+    dianLabel: 'POS Electrónico OK',
+    path: 'M0 116 C 65 102, 115 78, 180 80 C 245 82, 295 54, 360 48 C 425 42, 480 34, 535 24 C 565 20, 585 16, 600 14',
+    dotY: 24,
+    event1Title: 'QR Nequi / Bre-B #1120',
+    event1Sub: 'Despacho domicilio · Pago confirmado',
+    event1Amt: '+$148k',
+    event2Title: 'Alerta FEFO Automática',
+    event2Sub: 'Lote #A49 priorizado en mostrador',
+    event3Title: 'App Android · Turno Noche',
+    event3Sub: 'Cierre de caja auditado en vivo',
+    aiMsg: '“Tienes 3 lotes con vencimiento a 60 días en Sede Centro. Sugiero activar promoción del 10% o traslado a Sede Norte.”',
+  },
+  {
+    key: 'retail',
+    label: 'Retail & Moda',
+    greeting: 'Hola, Studio Urbano',
+    subtitle: 'Escenario demo · Tiendas + Links Online · White-Label',
+    sales: '$61.740.000',
+    growth: '+32.4% vs mes ant.',
+    stockValue: '$145.200.000',
+    refs: '980 colecciones y tallas',
+    dianCount: '51 / 51',
+    dianLabel: 'Tickets 80mm + QR',
+    path: 'M0 118 C 55 110, 110 85, 175 68 C 240 50, 290 64, 355 36 C 420 20, 480 26, 535 16 C 565 12, 585 14, 600 8',
+    dotY: 16,
+    event1Title: 'Link Stripe / Tarjeta #771',
+    event1Sub: 'Compra Instagram · Venta creada sola',
+    event1Amt: '+$590k',
+    event2Title: 'FE-DIAN #9104',
+    event2Sub: 'Enviada por correo al comprador',
+    event3Title: 'Inventario Multi-Tienda',
+    event3Sub: 'Talla M reservada en Boutique 2',
+    aiMsg: '“Los links de pago online representan hoy el 41% de tus ventas. El horario pico es entre 6:00 p. m. y 9:00 p. m.”',
+  },
+];
+
 export default function LandingPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [mouse, setMouse] = useState({ x: 0, y: 0 });
   const [scrollY, setScrollY] = useState(0);
+  const [activeDemo, setActiveDemo] = useState(DEMO_SCENARIOS[0]);
   const [activeIndustry, setActiveIndustry] = useState(INDUSTRIES[0]);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [showPrivacy, setShowPrivacy] = useState(false);
@@ -544,24 +636,43 @@ export default function LandingPage() {
                 }}
               />
               <div className="relative rounded-[26px] border border-white/[0.13] bg-[#07111E]/90 backdrop-blur-2xl overflow-hidden shadow-[0_40px_100px_-24px_rgba(0,0,0,0.9)]">
-                {/* Barra superior estilo macOS */}
-                <div className="h-11 px-5 border-b border-white/[0.08] flex items-center justify-between bg-white/[0.02]">
+                {/* Barra superior estilo macOS + Selector de Escenario Demo */}
+                <div className="min-h-12 px-5 py-2 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-white/[0.02]">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-rose-400/75" />
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-400/75" />
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/75" />
                   </div>
-                  <div className="px-4 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-[11px] font-mono-num text-slate-400">
-                    https://360partes.cloud/dashboard
+                  <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-full bg-white/[0.04] border border-white/[0.08]">
+                    {DEMO_SCENARIOS.map((sc) => {
+                      const sel = sc.key === activeDemo.key;
+                      return (
+                        <button
+                          key={sc.key}
+                          type="button"
+                          onClick={() => setActiveDemo(sc)}
+                          className={`px-3 py-1 rounded-full text-[11px] font-medium transition cursor-pointer ${
+                            sel
+                              ? 'bg-cyan-400/20 text-cyan-200 border border-cyan-300/35'
+                              : 'text-slate-400 hover:text-white border border-transparent'
+                          }`}
+                        >
+                          {sc.label}
+                        </button>
+                      );
+                    })}
                   </div>
-                  <div className="flex items-center gap-1.5 text-[11px] text-emerald-300 font-mono-num">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    EN VIVO
+                  <div className="flex items-center gap-1.5 text-[10.5px] text-cyan-300 font-mono-num uppercase tracking-wider">
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                    DEMO INTERACTIVA
                   </div>
                 </div>
 
-                {/* Interior del Mockup interactivo */}
-                <div className="p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-5">
+                {/* Interior del Mockup interactivo por industria */}
+                <div
+                  key={activeDemo.key}
+                  className="animate-tab-panel p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-5"
+                >
                   <div className="lg:col-span-8 space-y-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
@@ -571,47 +682,45 @@ export default function LandingPage() {
                           className="w-12 h-12 object-contain drop-shadow-[0_0_16px_rgba(34,211,238,0.45)]"
                         />
                         <div>
-                          <div className="text-lg font-semibold text-white">Hola, Director Comercial</div>
-                          <div className="text-xs text-slate-400">
-                            Sede Norte · 4 Bodegas sincronizadas · Plan Enterprise
-                          </div>
+                          <div className="text-lg font-semibold text-white">{activeDemo.greeting}</div>
+                          <div className="text-xs text-slate-400">{activeDemo.subtitle}</div>
                         </div>
                       </div>
                       <span className="px-3 py-1 rounded-full text-[11px] font-medium bg-cyan-400/10 border border-cyan-300/25 text-cyan-200">
-                        Web + Android Sync
+                        Datos de ejemplo · {activeDemo.label}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
                       <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
-                        <div className="text-[11px] text-slate-400">Ventas del mes</div>
+                        <div className="text-[11px] text-slate-400">Ventas del mes (demo)</div>
                         <div className="text-xl sm:text-2xl font-semibold text-white font-mono-num mt-1">
-                          $48.920.000
+                          {activeDemo.sales}
                         </div>
                         <div className="text-[11px] text-emerald-400 mt-1 flex items-center gap-1">
-                          <TrendingUp size={12} /> +24.8% vs mes ant.
+                          <TrendingUp size={12} /> {activeDemo.growth}
                         </div>
                       </div>
                       <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
                         <div className="text-[11px] text-slate-400">Valor comercial stock</div>
                         <div className="text-xl sm:text-2xl font-semibold text-cyan-300 font-mono-num mt-1">
-                          $112.450.000
+                          {activeDemo.stockValue}
                         </div>
-                        <div className="text-[11px] text-slate-400 mt-1">1.428 referencias activas</div>
+                        <div className="text-[11px] text-slate-400 mt-1">{activeDemo.refs}</div>
                       </div>
                       <div className="col-span-2 sm:col-span-1 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
                         <div className="text-[11px] text-slate-400">Facturas DIAN hoy</div>
                         <div className="text-xl sm:text-2xl font-semibold text-white font-mono-num mt-1">
-                          37 / 37
+                          {activeDemo.dianCount}
                         </div>
-                        <div className="text-[11px] text-cyan-300 mt-1">100% aceptadas CUFE</div>
+                        <div className="text-[11px] text-cyan-300 mt-1">{activeDemo.dianLabel}</div>
                       </div>
                     </div>
 
                     <div className="p-4 sm:p-5 rounded-2xl bg-white/[0.025] border border-white/[0.08]">
                       <div className="flex items-center justify-between mb-3">
                         <span className="text-xs font-medium text-slate-200">
-                          Evolución de Ingresos y Utilidad Neta
+                          Evolución de Ingresos y Utilidad Neta · {activeDemo.label}
                         </span>
                         <span className="text-[11px] font-mono-num text-cyan-300">Analítica BI</span>
                       </div>
@@ -623,16 +732,16 @@ export default function LandingPage() {
                           </linearGradient>
                         </defs>
                         <path
-                          d="M0 112 C 60 98, 95 62, 160 72 C 225 82, 270 30, 340 44 C 410 58, 465 18, 535 28 C 565 32, 585 20, 600 12 L 600 135 L 0 135 Z"
+                          d={`${activeDemo.path} L 600 135 L 0 135 Z`}
                           fill="url(#areaCyan)"
                         />
                         <path
-                          d="M0 112 C 60 98, 95 62, 160 72 C 225 82, 270 30, 340 44 C 410 58, 465 18, 535 28 C 565 32, 585 20, 600 12"
+                          d={activeDemo.path}
                           fill="none"
                           stroke="#38bdf8"
                           strokeWidth="2.5"
                         />
-                        <circle cx="535" cy="28" r="4.5" fill="#67e8f9" />
+                        <circle cx="535" cy={activeDemo.dotY} r="4.5" fill="#67e8f9" />
                       </svg>
                     </div>
                   </div>
@@ -643,24 +752,24 @@ export default function LandingPage() {
                         <Zap size={14} /> Flujo Automatizado
                       </div>
                       <div className="space-y-2.5 text-xs">
-                        <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06] flex items-center justify-between">
-                          <div>
-                            <div className="text-slate-100 font-medium">Link Wompi / Bre-B #904</div>
-                            <div className="text-[11px] text-slate-400">Pago aprobado · Stock descontado</div>
+                        <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06] flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-slate-100 font-medium truncate">{activeDemo.event1Title}</div>
+                            <div className="text-[11px] text-slate-400 truncate">{activeDemo.event1Sub}</div>
                           </div>
-                          <span className="font-mono-num text-emerald-400 font-semibold">+$420k</span>
+                          <span className="font-mono-num text-emerald-400 font-semibold shrink-0">{activeDemo.event1Amt}</span>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06] flex items-center justify-between">
-                          <div>
-                            <div className="text-slate-100 font-medium">FE-DIAN #10482</div>
-                            <div className="text-[11px] text-slate-400">Firmada XAdES-BES · CUFE OK</div>
+                        <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06] flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-slate-100 font-medium truncate">{activeDemo.event2Title}</div>
+                            <div className="text-[11px] text-slate-400 truncate">{activeDemo.event2Sub}</div>
                           </div>
                           <CheckCircle2 size={15} className="text-cyan-300 shrink-0" />
                         </div>
-                        <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06] flex items-center justify-between">
-                          <div>
-                            <div className="text-slate-100 font-medium">App Android · Sede Sur</div>
-                            <div className="text-[11px] text-slate-400">Traslado recibido en tiempo real</div>
+                        <div className="p-2.5 rounded-xl bg-black/30 border border-white/[0.06] flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-slate-100 font-medium truncate">{activeDemo.event3Title}</div>
+                            <div className="text-[11px] text-slate-400 truncate">{activeDemo.event3Sub}</div>
                           </div>
                           <Smartphone size={14} className="text-sky-300 shrink-0" />
                         </div>
@@ -672,8 +781,7 @@ export default function LandingPage() {
                         <Bot size={14} className="text-amber-300" /> Copiloto IA 360
                       </div>
                       <p className="text-[11.5px] text-slate-400 leading-relaxed">
-                        “Detecté 5 referencias con rotación alta y menos de 3 unidades en Sede Norte.
-                        ¿Genero orden sugerida al proveedor principal?”
+                        {activeDemo.aiMsg}
                       </p>
                     </div>
                   </div>
