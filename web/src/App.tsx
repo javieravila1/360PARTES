@@ -43,6 +43,8 @@ import LandingPage from "./pages/landing/LandingPage";
 import PrivacyPolicyModal, {
   PrivacyPolicyPage,
 } from "./components/PrivacyPolicyModal";
+import TermsOfServicePage from "./components/TermsOfServicePage";
+import SubscriptionBannerAndGate from "./components/SubscriptionBannerAndGate";
 import ForceChangePasswordModal from "./components/ForceChangePasswordModal";
 import apiClient, { isLoggingOut } from "./api/client";
 import {
@@ -152,6 +154,7 @@ const GLOBAL_ROUTE_TITLES: Record<string, string> = {
   "/forgot-password": "Recuperar Contraseña",
   "/reset-password": "Restablecer Contraseña",
   "/privacidad": "Política de Privacidad",
+  "/terminos": "Términos del Servicio",
   "/superadmin": "SuperAdmin",
   "/businesses": "Mis Negocios",
   "/businesses/new": "Nuevo Negocio",
@@ -355,6 +358,7 @@ const PUBLIC_AUTH_PATHS = new Set([
   "/forgot-password",
   "/reset-password",
   "/privacidad",
+  "/terminos",
   "/inicio",
 ]);
 
@@ -599,6 +603,7 @@ function App() {
       <TenantSubdomainEnforcer />
       <RouteTitleSync />
       <SecurityComplianceGate />
+      <SubscriptionBannerAndGate />
       <ReadingGuideOverlay />
       <LiquidGlassLight />
       <ToastContainer
@@ -612,6 +617,7 @@ function App() {
         <Route path="/" element={<RootEntry />} />
         <Route path="/inicio" element={<LandingPage />} />
         <Route path="/privacidad" element={<PrivacyPolicyPage />} />
+        <Route path="/terminos" element={<TermsOfServicePage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />

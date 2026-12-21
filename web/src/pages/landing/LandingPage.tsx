@@ -1348,7 +1348,14 @@ export default function LandingPage() {
 
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12.5px] text-blue-200/65">
             <span>© {new Date().getFullYear()} 360PARTES · Todos los derechos reservados.</span>
-            <span>Cumplimiento Ley 1581 de 2012 · Colombia</span>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link to="/terminos" className="hover:text-white transition">
+                Términos de Servicio (SaaS)
+              </Link>
+              <Link to="/privacidad" className="hover:text-white transition">
+                Privacidad (Ley 1581)
+              </Link>
+            </div>
           </div>
         </div>
       </footer>

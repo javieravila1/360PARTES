@@ -1,0 +1,276 @@
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { AlertTriangle, CreditCard, ExternalLink, MessageCircle, RefreshCw, ShieldCheck, X } from 'lucide-react';
+import apiClient from '../api/client';
+import { useAuthStore } from '../store/authStore';
+
+interface PaymentChannels {
+  wompi_url?: string;
+  bre_b_key?: string;
+  whatsapp?: string;
+  bank_instructions?: string;
+}
+
+function RenewalModal({
+  open,
+  onClose,
+  isLifetimeCore,
+  amountCop,
+  channels,
+  brandName,
+}: {
+  open: boolean;
+  onClose: () => void;
+  isLifetimeCore: boolean;
+  amountCop: number;
+  channels: PaymentChannels;
+  brandName: string;
+}) {
+  if (!open) return null;
+  const waNum = (channels.whatsapp || '573103690094').replace(/\D/g, '') || '573103690094';
+  const waText = encodeURIComponent(
+    `Hola, quiero renovar ${isLifetimeCore ? 'los módulos Add-on' : 'mi suscripción SaaS'} de 360PARTES para ${brandName}.`,
+  );
+  const waUrl = `https://wa.me/${waNum}?text=${waText}`;
+
+  return (
+    <div className="fixed inset-0 z-[90] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-6 space-y-4 shadow-2xl">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <CreditCard className="w-5 h-5 text-sky-500" />
+              {isLifetimeCore ? 'Renovar Módulos Add-on' : 'Renovar Suscripción 360PARTES'}
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {amountCop > 0
+                ? `Valor mensual actual: $${amountCop.toLocaleString('es-CO')} COP`
+                : 'Elige tu método preferido para renovar tu servicio al instante.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="space-y-2.5 text-xs">
+          {channels.wompi_url && (
+            <a
+              href={channels.wompi_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold flex items-center justify-center gap-2 transition"
+            >
+              <CreditCard className="w-4 h-4" /> Pagar en línea (Wompi / PSE / Nequi / Tarjeta)
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          )}
+
+          {channels.bre_b_key && (
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1">
+              <div className="text-[11px] font-semibold text-slate-500">Llave Bre-B / Nequi / Transferencia</div>
+              <div className="font-mono text-sm font-bold text-slate-900 dark:text-white">
+                {channels.bre_b_key}
+              </div>
+              {channels.bank_instructions && (
+                <p className="text-[11px] text-slate-500">{channels.bank_instructions}</p>
+              )}
+            </div>
+          )}
+
+          <a
+            href={waUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center justify-center gap-2 transition"
+          >
+            <MessageCircle className="w-4 h-4" /> Enviar comprobante / Renovar por WhatsApp
+          </a>
+        </div>
+
+        <div className="text-[11px] text-slate-500 flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+          <span>Tus datos siempre permanecen 100% seguros.</span>
+          <Link to="/terminos" onClick={onClose} className="text-sky-600 dark:text-sky-400 font-semibold hover:underline">
+            Ver Términos
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function SubscriptionBannerAndGate() {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const userLoaded = useAuthStore((s) => s.userLoaded);
+  const user = useAuthStore((s) => s.user);
+  const fetchMe = useAuthStore((s) => s.fetchMe);
+  const location = useLocation();
+
+  const [dismissedBanner, setDismissedBanner] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [channels, setChannels] = useState<PaymentChannels>({});
+  const [checking, setChecking] = useState(false);
+
+  const billing = user?.tenant_config?.billing;
+  const isSuperAdmin = Boolean(user?.is_superadmin);
+  const needsWarning = Boolean(
+    !isSuperAdmin &&
+      billing &&
+      (billing.is_lifetime_core ? billing.addons_warning : billing.core_warning),
+  );
+  const isSoftLocked = Boolean(
+    !isSuperAdmin &&
+      billing &&
+      !billing.is_lifetime_core &&
+      billing.core_locked,
+  );
+
+  useEffect(() => {
+    if ((needsWarning || isSoftLocked || modalOpen) && isAuthenticated && userLoaded && !isSuperAdmin) {
+      apiClient
+        .get('/settings/billing-payment-info')
+        .then((res) => {
+          if (res.data?.payment_channels) setChannels(res.data.payment_channels);
+        })
+        .catch(() => {});
+    }
+  }, [needsWarning, isSoftLocked, modalOpen, isAuthenticated, userLoaded, isSuperAdmin]);
+
+  if (!isAuthenticated || !userLoaded || !user || isSuperAdmin || !billing) return null;
+
+  const isExemptPath =
+    location.pathname.startsWith('/login') ||
+    location.pathname.startsWith('/terminos') ||
+    location.pathname.startsWith('/privacidad') ||
+    location.pathname.startsWith('/pay/') ||
+    location.pathname.startsWith('/my-system');
+
+  const brandName = user.tenant_config?.branding?.brand_name || 'Mi Negocio';
+  const amountCop = billing.is_lifetime_core
+    ? billing.addons_monthly_price || 0
+    : billing.plan_monthly_price || 0;
+
+  // 1. Pantalla de bloqueo suave SOLO para cuentas SAAS_SUBSCRIPTION vencidas tras días de gracia
+  if (isSoftLocked && !isExemptPath) {
+    return (
+      <>
+        <div className="fixed inset-0 z-[85] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-5">
+          <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-7 sm:p-9 text-center space-y-5 shadow-2xl">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center">
+              <AlertTriangle className="w-7 h-7" />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                Tu suscripción de 360PARTES requiere renovación
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                El período de vigencia y los días de gracia finalizaron. <strong>Todos tus productos, clientes, facturas e historial siguen 100% intactos</strong> y se reactivarán al instante apenas confirmes tu renovación.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setModalOpen(true)}
+                className="flex-1 py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <CreditCard className="w-4 h-4" /> Renovar ahora
+              </button>
+              <button
+                type="button"
+                disabled={checking}
+                onClick={async () => {
+                  setChecking(true);
+                  try {
+                    await fetchMe();
+                  } finally {
+                    setChecking(false);
+                  }
+                }}
+                className="py-3 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} /> Ya pagué
+              </button>
+            </div>
+            <div className="flex items-center justify-center gap-4 text-xs text-slate-500 pt-2">
+              <Link to="/my-system" className="hover:underline font-medium">
+                Ver detalle de mi plan
+              </Link>
+              <span>·</span>
+              <Link to="/terminos" className="hover:underline font-medium">
+                Términos del servicio
+              </Link>
+            </div>
+          </div>
+        </div>
+        <RenewalModal
+          open={modalOpen}
+          onClose={() => setModalOpen(false)}
+          isLifetimeCore={false}
+          amountCop={amountCop}
+          channels={channels}
+          brandName={brandName}
+        />
+      </>
+    );
+  }
+
+  // 2. Banner de aviso 5 días antes / período de gracia (tanto para SaaS como para Add-ons de Licencia Perpetua)
+  if (!needsWarning || dismissedBanner || isExemptPath) return null;
+
+  const isAddonNotice = billing.is_lifetime_core;
+  const status = isAddonNotice ? billing.addons_status : billing.core_status;
+  const daysLeft = isAddonNotice ? billing.addons_days_remaining : billing.core_days_remaining;
+  const graceLeft = isAddonNotice ? billing.addons_grace_days_left : billing.core_grace_days_left;
+
+  const message =
+    status === 'suspended' && isAddonNotice
+      ? 'Tus módulos Add-on (DIAN/Factus, Pagos Online, Puente Contable) están pausados por renovación. Tu sistema base perpetuo sigue funcionando normalmente.'
+      : status === 'grace'
+        ? `Período de gracia activo (${graceLeft} día${graceLeft === 1 ? '' : 's'} restante${graceLeft === 1 ? '' : 's'}) para renovar ${isAddonNotice ? 'tus módulos Add-on' : 'tu suscripción SaaS'}.`
+        : `${isAddonNotice ? 'Tus módulos Add-on vencen' : 'Tu suscripción SaaS vence'} en ${daysLeft} día${daysLeft === 1 ? '' : 's'}. Renueva a tiempo para evitar interrupciones.`;
+
+  return (
+    <>
+      <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[72] w-[min(94vw,760px)] rounded-2xl bg-amber-500/95 dark:bg-amber-950/95 text-slate-950 dark:text-amber-100 border border-amber-400/70 shadow-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs backdrop-blur-md">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          {isAddonNotice ? (
+            <ShieldCheck className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+          )}
+          <span className="font-semibold leading-snug">{message}</span>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="px-3 py-1 rounded-lg bg-slate-950 text-white font-semibold hover:bg-slate-800 cursor-pointer"
+          >
+            Renovar
+          </button>
+          <button
+            type="button"
+            onClick={() => setDismissedBanner(true)}
+            className="p-1 rounded-lg hover:bg-black/10 cursor-pointer"
+            title="Ocultar aviso temporalmente"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      <RenewalModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        isLifetimeCore={isAddonNotice}
+        amountCop={amountCop}
+        channels={channels}
+        brandName={brandName}
+      />
+    </>
+  );
+}

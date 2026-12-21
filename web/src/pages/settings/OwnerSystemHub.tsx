@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useBusinessStore } from '../../store/businessStore';
 import { businessPath } from '../../utils/routes';
 import {
@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
-import { useAuthStore, type TenantBranding } from '../../store/authStore';
+import { useAuthStore, type TenantBranding, type TenantBillingInfo } from '../../store/authStore';
 import { useThemeStore } from '../../store/themeStore';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import ThemeCustomizerPopover from '../../components/ThemeCustomizerPopover';
@@ -73,6 +73,7 @@ interface SystemInfoResponse {
       used_this_month: number;
       remaining?: number | null;
     };
+    billing?: TenantBillingInfo;
   };
   catalogs: {
     modules: { key: string; label: string; category: string; description: string }[];
@@ -518,6 +519,55 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
               )}
             </div>
           </div>
+
+          {!data.user.is_superadmin && data.tenant_config.billing && (
+            <div className="floating-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-sky-500/20 bg-gradient-to-r from-sky-500/[0.04] to-transparent">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <ShieldCheck size={16} className="text-sky-500 shrink-0" />
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    {data.tenant_config.billing.billing_model === 'LIFETIME_CORE'
+                      ? 'Licencia Base Perpetua (Cliente Fundador)'
+                      : 'Suscripción SaaS Activa'}
+                  </h3>
+                  <span
+                    className={`erp-badge text-[10px] ${
+                      data.tenant_config.billing.billing_model === 'LIFETIME_CORE'
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        : data.tenant_config.billing.core_locked
+                        ? 'bg-rose-500/15 text-rose-600'
+                        : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                    }`}
+                  >
+                    {data.tenant_config.billing.billing_model === 'LIFETIME_CORE'
+                      ? 'BASE SIN VENCIMIENTO'
+                      : (data.tenant_config.billing.core_status || 'ACTIVE').toUpperCase()}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {data.tenant_config.billing.billing_model === 'LIFETIME_CORE'
+                    ? 'Tu plataforma base de inventario, ventas, caja, compras y reportes nunca vence. Los módulos adicionales (DIAN, Pagos Online, Puente Contable, Mapas e IA) se gestionan bajo suscripción independiente.'
+                    : data.tenant_config.billing.core_expires_at
+                    ? `Próxima renovación: ${new Date(
+                        data.tenant_config.billing.core_expires_at
+                      ).toLocaleDateString('es-CO')}${
+                        data.tenant_config.billing.plan_monthly_price
+                          ? ` · $${Number(
+                              data.tenant_config.billing.plan_monthly_price
+                            ).toLocaleString('es-CO')} COP/mes`
+                          : ''
+                      }.`
+                    : 'Plan SaaS gestionado en la nube con respaldos diarios y actualizaciones continuas.'}
+                </p>
+              </div>
+              <Link
+                to="/terminos"
+                className="shrink-0 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline"
+              >
+                Ver Términos de Servicio y SLA →
+              </Link>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="floating-card p-5 space-y-3">

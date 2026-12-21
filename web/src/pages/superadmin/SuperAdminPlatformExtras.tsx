@@ -16,19 +16,113 @@ import {
   ShieldCheck,
   Copy,
   Pencil,
+  Server,
+  HardDrive,
+  CalendarClock,
+  Sparkles,
+  Wallet,
+  ExternalLink,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
+import type { TenantBillingInfo } from '../../store/authStore';
 import BranchMapPicker, { type MapMarkerItem } from '../../components/BranchMapPicker';
 import ElectronicInvoicingPage from '../fiscal/ElectronicInvoicingPage';
 
+interface SuperAdminPlanOwnerItem {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  tenant_config?: {
+    branding?: { brand_name?: string };
+    billing?: TenantBillingInfo;
+  };
+}
+
+interface OpsHealthData {
+  health?: {
+    checked_at?: string;
+    healthy?: boolean;
+    api_http_code?: string;
+    db_status?: string;
+    disk_used_percent?: number;
+    memory_used_percent?: number;
+    uptime?: string;
+    issues?: string;
+  } | null;
+  backup?: {
+    last_backup_at?: string;
+    status?: string;
+    file?: string;
+    size_bytes?: number;
+    retention_days?: number;
+    total_backups_local?: number;
+    offsite_r2?: string;
+  } | null;
+  health_endpoint?: string;
+}
+
+interface PlatformBillingSettings {
+  saas_wompi_url: string;
+  saas_bre_b_key: string;
+  saas_whatsapp: string;
+  saas_bank_instructions: string;
+}
+
+function formatBytes(bytes?: number): string {
+  if (!bytes || bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function toDateInputValue(iso?: string | null): string {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toISOString().slice(0, 10);
+  } catch {
+    return '';
+  }
+}
+
 export function SuperAdminPlansPanel({
   owners,
+  onRefresh,
 }: {
-  owners: Array<{ id: string; first_name: string; last_name: string; email: string }>;
+  owners: SuperAdminPlanOwnerItem[];
+  onRefresh?: () => Promise<void> | void;
 }) {
   const [plans, setPlans] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [opsHealth, setOpsHealth] = useState<OpsHealthData | null>(null);
+  const [loadingOps, setLoadingOps] = useState(false);
+
+  const [billingSettings, setBillingSettings] = useState<PlatformBillingSettings>({
+    saas_wompi_url: '',
+    saas_bre_b_key: '',
+    saas_whatsapp: '573103690094',
+    saas_bank_instructions: '',
+  });
+  const [savingBillingSettings, setSavingBillingSettings] = useState(false);
+
+  const [editingOwnerId, setEditingOwnerId] = useState<string | null>(null);
+  const [ownerForm, setOwnerForm] = useState({
+    billing_model: 'SAAS_SUBSCRIPTION',
+    billing_cycle: 'MONTHLY',
+    plan_status: 'active',
+    plan_expires_at: '',
+    plan_grace_days: 5,
+    plan_monthly_price: 0,
+    addons_status: 'inactive',
+    addons_expires_at: '',
+    addons_monthly_price: 0,
+    billing_payment_url: '',
+    billing_notes: '',
+  });
+  const [savingOwnerBilling, setSavingOwnerBilling] = useState(false);
+  const [renewingKey, setRenewingKey] = useState<string | null>(null);
+
   const [form, setForm] = useState({
     code: '',
     name: '',
@@ -41,11 +135,29 @@ export function SuperAdminPlansPanel({
   });
   const [assignOwnerId, setAssignOwnerId] = useState('');
 
+  const loadOps = async () => {
+    setLoadingOps(true);
+    try {
+      const { data } = await apiClient.get<OpsHealthData>('/superadmin/ops-health');
+      setOpsHealth(data);
+    } catch {
+      // Silencioso si aún no existe el archivo de cron
+    } finally {
+      setLoadingOps(false);
+    }
+  };
+
   const load = async () => {
     setLoading(true);
     try {
-      const { data } = await apiClient.get('/settings/plans');
-      setPlans(data || []);
+      const [plansRes, billingCfgRes] = await Promise.all([
+        apiClient.get('/settings/plans'),
+        apiClient.get('/superadmin/billing-settings').catch(() => ({ data: null })),
+      ]);
+      setPlans(plansRes.data || []);
+      if (billingCfgRes.data) {
+        setBillingSettings((prev) => ({ ...prev, ...billingCfgRes.data }));
+      }
     } finally {
       setLoading(false);
     }
@@ -53,7 +165,81 @@ export function SuperAdminPlansPanel({
 
   useEffect(() => {
     load();
+    loadOps();
   }, []);
+
+  const saveBillingSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingBillingSettings(true);
+    try {
+      await apiClient.put('/superadmin/billing-settings', billingSettings);
+      toast.success('Canales de cobro SaaS actualizados.');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'No se pudieron guardar los canales de cobro.');
+    } finally {
+      setSavingBillingSettings(false);
+    }
+  };
+
+  const openOwnerBillingEditor = (owner: SuperAdminPlanOwnerItem) => {
+    const b = owner.tenant_config?.billing;
+    setEditingOwnerId(owner.id);
+    setOwnerForm({
+      billing_model: b?.billing_model || 'SAAS_SUBSCRIPTION',
+      billing_cycle: b?.billing_cycle || 'MONTHLY',
+      plan_status: b?.core_status || 'active',
+      plan_expires_at: toDateInputValue(b?.core_expires_at),
+      plan_grace_days: b?.plan_grace_days ?? 5,
+      plan_monthly_price: b?.plan_monthly_price ?? 0,
+      addons_status: b?.addons_status || 'inactive',
+      addons_expires_at: toDateInputValue(b?.addons_expires_at),
+      addons_monthly_price: b?.addons_monthly_price ?? 0,
+      billing_payment_url: b?.payment_url || '',
+      billing_notes: b?.billing_notes || '',
+    });
+  };
+
+  const saveOwnerBilling = async (ownerId: string) => {
+    setSavingOwnerBilling(true);
+    try {
+      await apiClient.put(`/superadmin/owners/${ownerId}/billing`, {
+        ...ownerForm,
+        plan_expires_at: ownerForm.plan_expires_at
+          ? `${ownerForm.plan_expires_at}T23:59:59Z`
+          : null,
+        addons_expires_at: ownerForm.addons_expires_at
+          ? `${ownerForm.addons_expires_at}T23:59:59Z`
+          : null,
+        billing_payment_url: ownerForm.billing_payment_url.trim() || null,
+        billing_notes: ownerForm.billing_notes.trim() || null,
+      });
+      toast.success('Modelo de licencia y cobro actualizado.');
+      setEditingOwnerId(null);
+      await onRefresh?.();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Error actualizando la licencia del dueño.');
+    } finally {
+      setSavingOwnerBilling(false);
+    }
+  };
+
+  const quickRenewOwner = async (ownerId: string, scope: 'CORE' | 'ADDONS', days: number) => {
+    const key = `${ownerId}-${scope}-${days}`;
+    setRenewingKey(key);
+    try {
+      await apiClient.post(`/superadmin/owners/${ownerId}/renew`, { scope, days });
+      toast.success(
+        scope === 'ADDONS'
+          ? `Add-ons renovados +${days} días.`
+          : `Suscripción renovada +${days} días.`
+      );
+      await onRefresh?.();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'No se pudo aplicar la renovación.');
+    } finally {
+      setRenewingKey(null);
+    }
+  };
 
   const createPlan = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,20 +293,460 @@ export function SuperAdminPlansPanel({
         status: 'active',
       });
       toast.success('Plan asignado al dueño correctamente.');
+      await onRefresh?.();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'Error asignando plan.');
     }
   };
 
+  const watchdogHealthy = opsHealth?.health?.healthy ?? true;
+  const monitorUrl = opsHealth?.health_endpoint || 'https://360partes.cloud/api/v1/health';
+
   return (
-    <div className="space-y-5 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6 text-xs">
+      {/* 1. MONITOR VPS, BACKUPS NOCTURNOS Y UPTIME */}
+      <div className="floating-container p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Server className="w-4 h-4 text-sky-500" /> Salud del Servidor VPS & Backups Automáticos
+            </h2>
+            <p className="text-slate-500 mt-0.5">
+              Respaldo nocturno PostgreSQL (02:30 AM COT, retención 30 días) y watchdog automático cada 5 min.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                watchdogHealthy
+                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+                  : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${watchdogHealthy ? 'bg-emerald-500' : 'bg-rose-500 animate-pulse'}`}
+              />
+              {watchdogHealthy ? 'VPS Operativo' : 'Alerta Detectada'}
+            </span>
+            <button
+              type="button"
+              onClick={loadOps}
+              className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingOps ? 'animate-spin' : ''}`} /> Actualizar
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.03] p-3.5">
+            <div className="text-[10.5px] uppercase tracking-wider text-slate-500 flex items-center justify-between">
+              <span>Último Backup PostgreSQL</span>
+              <HardDrive className="w-3.5 h-3.5 text-sky-500" />
+            </div>
+            <div className="text-sm font-bold text-slate-900 dark:text-white mt-1 truncate">
+              {opsHealth?.backup?.status === 'ok' ? 'Completado OK' : opsHealth?.backup?.status || 'Sin datos aún'}
+            </div>
+            <div className="text-[11px] text-slate-500 mt-0.5 truncate" title={opsHealth?.backup?.file}>
+              {opsHealth?.backup?.file
+                ? `${formatBytes(opsHealth.backup.size_bytes)} · ${opsHealth.backup.total_backups_local ?? 1} copias (30d)`
+                : 'Cron 02:30 AM COT activo'}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.03] p-3.5">
+            <div className="text-[10.5px] uppercase tracking-wider text-slate-500">API & Base de Datos</div>
+            <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+              HTTP {opsHealth?.health?.api_http_code || '200'} · DB {opsHealth?.health?.db_status || 'healthy'}
+            </div>
+            <div className="text-[11px] text-slate-500 mt-0.5 truncate">
+              {opsHealth?.health?.uptime || 'Servicio en línea'}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.03] p-3.5">
+            <div className="text-[10.5px] uppercase tracking-wider text-slate-500">Recursos VPS</div>
+            <div className="text-sm font-bold text-slate-900 dark:text-white mt-1 font-mono-num">
+              Disco {opsHealth?.health?.disk_used_percent ?? 0}% · RAM {opsHealth?.health?.memory_used_percent ?? 0}%
+            </div>
+            <div className="text-[11px] text-slate-500 mt-0.5">
+              Off-site R2: {opsHealth?.backup?.offsite_r2 || 'no configurado'}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.03] p-3.5">
+            <div className="text-[10.5px] uppercase tracking-wider text-slate-500">URL UptimeRobot (Gratis)</div>
+            <div className="flex items-center gap-1.5 mt-1.5">
+              <code className="text-[10.5px] px-2 py-1 rounded bg-slate-200/70 dark:bg-slate-900 text-sky-600 dark:text-sky-300 truncate flex-1">
+                {monitorUrl}
+              </code>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(monitorUrl);
+                  toast.success('URL de monitoreo copiada.');
+                }}
+                className="p-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white cursor-pointer shrink-0"
+                title="Copiar URL para UptimeRobot"
+              >
+                <Copy className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. GESTIÓN DE LICENCIAS Y SUSCRIPCIONES POR DUEÑO (PERPETUO VS SAAS) */}
+      <div className="floating-container p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <CalendarClock className="w-4 h-4 text-indigo-500" /> Licencias y Suscripciones por Dueño
+            </h2>
+            <p className="text-slate-500 mt-0.5">
+              Controla quién tiene <strong>Licencia Base Perpetua (Fundador + Add-ons)</strong> y quién opera bajo{' '}
+              <strong>Suscripción SaaS Completa</strong>.
+            </p>
+          </div>
+          <a
+            href="/terminos"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-sky-600 dark:text-sky-400"
+          >
+            <ExternalLink className="w-3.5 h-3.5" /> Ver Términos B2B (/terminos)
+          </a>
+        </div>
+
+        <div className="space-y-3">
+          {owners.map((owner) => {
+            const b = owner.tenant_config?.billing;
+            const isLifetime = b?.billing_model === 'LIFETIME_CORE';
+            const isEditing = editingOwnerId === owner.id;
+            const brandLabel = owner.tenant_config?.branding?.brand_name || `${owner.first_name} ${owner.last_name}`;
+
+            return (
+              <div
+                key={owner.id}
+                className="rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.025] p-4 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-slate-900 dark:text-white">{brandLabel}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${
+                          isLifetime
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                            : 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30'
+                        }`}
+                      >
+                        {isLifetime ? 'LICENCIA BASE PERPETUA + ADD-ONS' : 'SUSCRIPCIÓN SAAS COMPLETA'}
+                      </span>
+                      {b?.core_locked && (
+                        <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-500/15 text-rose-600">
+                          BLOQUEADO POR MORA
+                        </span>
+                      )}
+                      {!b?.core_locked && (b?.core_grace_days_left ?? 0) > 0 && (
+                        <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-500/15 text-amber-600">
+                          EN PERÍODO DE GRACIA ({b?.core_grace_days_left}d)
+                        </span>
+                      )}
+                      {isLifetime && b?.addons_locked && (
+                        <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-500/15 text-amber-600">
+                          ADD-ONS PAUSADOS
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {owner.first_name} {owner.last_name} · <span className="font-mono">{owner.email}</span>
+                      {isLifetime ? (
+                        <>
+                          {' '}
+                          · Base: <strong className="text-emerald-600 dark:text-emerald-400">Sin vencimiento</strong>
+                          {' '}
+                          · Add-ons:{' '}
+                          <strong>
+                            {b?.addons_expires_at
+                              ? new Date(b.addons_expires_at).toLocaleDateString('es-CO')
+                              : 'Sin fecha límite'}
+                          </strong>
+                          {b?.addons_monthly_price
+                            ? ` ($${Number(b.addons_monthly_price).toLocaleString('es-CO')}/mes)`
+                            : ''}
+                        </>
+                      ) : (
+                        <>
+                          {' '}
+                          · Plan:{' '}
+                          <strong>
+                            {b?.core_expires_at
+                              ? new Date(b.core_expires_at).toLocaleDateString('es-CO')
+                              : 'Sin fecha de vencimiento'}
+                          </strong>
+                          {b?.core_days_remaining !== null && b?.core_days_remaining !== undefined
+                            ? ` (${b.core_days_remaining} días)`
+                            : ''}
+                          {b?.plan_monthly_price
+                            ? ` · $${Number(b.plan_monthly_price).toLocaleString('es-CO')}/mes`
+                            : ''}
+                        </>
+                      )}
+                    </div>
+                    {b?.billing_notes && (
+                      <div className="text-[11px] text-slate-400 italic">{b.billing_notes}</div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {!isLifetime && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={renewingKey !== null}
+                          onClick={() => quickRenewOwner(owner.id, 'CORE', 30)}
+                          className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer disabled:opacity-60"
+                        >
+                          {renewingKey === `${owner.id}-CORE-30` ? '...' : '+30d Plan'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={renewingKey !== null}
+                          onClick={() => quickRenewOwner(owner.id, 'CORE', 365)}
+                          className="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold cursor-pointer disabled:opacity-60"
+                        >
+                          {renewingKey === `${owner.id}-CORE-365` ? '...' : '+1 año'}
+                        </button>
+                      </>
+                    )}
+                    {isLifetime && (
+                      <button
+                        type="button"
+                        disabled={renewingKey !== null}
+                        onClick={() => quickRenewOwner(owner.id, 'ADDONS', 30)}
+                        className="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                      >
+                        <Sparkles className="w-3 h-3" />
+                        {renewingKey === `${owner.id}-ADDONS-30` ? '...' : '+30d Add-ons'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => (isEditing ? setEditingOwnerId(null) : openOwnerBillingEditor(owner))}
+                      className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-1 cursor-pointer"
+                    >
+                      <Pencil className="w-3 h-3" /> {isEditing ? 'Cerrar' : 'Configurar'}
+                    </button>
+                  </div>
+                </div>
+
+                {isEditing && (
+                  <div className="pt-3 border-t border-slate-200/80 dark:border-white/[0.08] grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-[11px] text-slate-500 block mb-1">Modelo de Licencia</label>
+                      <select
+                        value={ownerForm.billing_model}
+                        onChange={(e) => setOwnerForm({ ...ownerForm, billing_model: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                      >
+                        <option value="SAAS_SUBSCRIPTION">Suscripción SaaS Completa (Clientes nuevos)</option>
+                        <option value="LIFETIME_CORE">Licencia Base Perpetua + Add-ons (Fundador)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] text-slate-500 block mb-1">
+                        {ownerForm.billing_model === 'LIFETIME_CORE'
+                          ? 'Estado de Add-ons'
+                          : 'Estado de Suscripción'}
+                      </label>
+                      <select
+                        value={
+                          ownerForm.billing_model === 'LIFETIME_CORE'
+                            ? ownerForm.addons_status
+                            : ownerForm.plan_status
+                        }
+                        onChange={(e) =>
+                          ownerForm.billing_model === 'LIFETIME_CORE'
+                            ? setOwnerForm({ ...ownerForm, addons_status: e.target.value })
+                            : setOwnerForm({ ...ownerForm, plan_status: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                      >
+                        <option value="active">Activa</option>
+                        <option value="trial">Prueba (Trial)</option>
+                        <option value="inactive">Inactiva</option>
+                        <option value="past_due">Vencida / En mora</option>
+                        <option value="suspended">Suspendida</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] text-slate-500 block mb-1">Días de gracia antes de bloqueo</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={60}
+                        value={ownerForm.plan_grace_days}
+                        onChange={(e) => setOwnerForm({ ...ownerForm, plan_grace_days: Number(e.target.value) })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                      />
+                    </div>
+
+                    {ownerForm.billing_model === 'SAAS_SUBSCRIPTION' ? (
+                      <>
+                        <div>
+                          <label className="text-[11px] text-slate-500 block mb-1">Vencimiento Plan SaaS</label>
+                          <input
+                            type="date"
+                            value={ownerForm.plan_expires_at}
+                            onChange={(e) => setOwnerForm({ ...ownerForm, plan_expires_at: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-slate-500 block mb-1">Canon mensual Plan (COP)</label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={ownerForm.plan_monthly_price}
+                            onChange={(e) => setOwnerForm({ ...ownerForm, plan_monthly_price: Number(e.target.value) })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                          />
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div>
+                          <label className="text-[11px] text-slate-500 block mb-1">Vencimiento Add-ons (DIAN/Pagos/IA)</label>
+                          <input
+                            type="date"
+                            value={ownerForm.addons_expires_at}
+                            onChange={(e) => setOwnerForm({ ...ownerForm, addons_expires_at: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-slate-500 block mb-1">Canon mensual Add-ons (COP)</label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={ownerForm.addons_monthly_price}
+                            onChange={(e) => setOwnerForm({ ...ownerForm, addons_monthly_price: Number(e.target.value) })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                          />
+                        </div>
+                      </>
+                    )}
+
+                    <div>
+                      <label className="text-[11px] text-slate-500 block mb-1">Link de pago personalizado (opcional)</label>
+                      <input
+                        placeholder="https://checkout.wompi.co/l/..."
+                        value={ownerForm.billing_payment_url}
+                        onChange={(e) => setOwnerForm({ ...ownerForm, billing_payment_url: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="text-[11px] text-slate-500 block mb-1">Notas contractuales / acuerdo</label>
+                      <input
+                        placeholder="Ej. Pago único $1.500.000 base · Add-ons $89.000/mes"
+                        value={ownerForm.billing_notes}
+                        onChange={(e) => setOwnerForm({ ...ownerForm, billing_notes: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                      />
+                    </div>
+
+                    <div className="flex items-end justify-end">
+                      <button
+                        type="button"
+                        disabled={savingOwnerBilling}
+                        onClick={() => saveOwnerBilling(owner.id)}
+                        className="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        {savingOwnerBilling ? 'Guardando...' : 'Guardar Licencia'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 3. CANALES DE COBRO SAAS DE 360PARTES */}
+      <form onSubmit={saveBillingSettings} className="floating-container p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Wallet className="w-4 h-4 text-emerald-500" /> Canales de Cobro SaaS (Modal de Renovación)
+            </h2>
+            <p className="text-slate-500 mt-0.5">
+              Estos datos aparecen automáticamente cuando un cliente hace clic en &quot;Renovar ahora&quot;.
+            </p>
+          </div>
+          <button
+            type="submit"
+            disabled={savingBillingSettings}
+            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+          >
+            <Save className="w-3.5 h-3.5" /> {savingBillingSettings ? 'Guardando...' : 'Guardar Canales'}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label className="text-[11px] text-slate-500 block mb-1">Link de Pago Wompi / Suscripción</label>
+            <input
+              placeholder="https://checkout.wompi.co/l/..."
+              value={billingSettings.saas_wompi_url}
+              onChange={(e) => setBillingSettings({ ...billingSettings, saas_wompi_url: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+            />
+          </div>
+          <div>
+            <label className="text-[11px] text-slate-500 block mb-1">Llave Bre-B / Nequi</label>
+            <input
+              placeholder="@360partes o 3103690094"
+              value={billingSettings.saas_bre_b_key}
+              onChange={(e) => setBillingSettings({ ...billingSettings, saas_bre_b_key: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+            />
+          </div>
+          <div>
+            <label className="text-[11px] text-slate-500 block mb-1">WhatsApp Comprobantes (con 57)</label>
+            <input
+              placeholder="573103690094"
+              value={billingSettings.saas_whatsapp}
+              onChange={(e) => setBillingSettings({ ...billingSettings, saas_whatsapp: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+            />
+          </div>
+        </div>
+        <div>
+          <label className="text-[11px] text-slate-500 block mb-1">Instrucciones bancarias adicionales (opcional)</label>
+          <input
+            placeholder="Ej. Cuenta de Ahorros Bancolombia #... a nombre de ..."
+            value={billingSettings.saas_bank_instructions}
+            onChange={(e) => setBillingSettings({ ...billingSettings, saas_bank_instructions: e.target.value })}
+            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+          />
+        </div>
+      </form>
+
+      {/* 4. PLANES SAAS REUTILIZABLES */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <Crown className="w-5 h-5 text-amber-500" /> Planes SaaS Reutilizables
           </h2>
           <p className="text-slate-500">
-            Define planes (Starter, Pro, Enterprise) y asígnalos en 1 clic a cualquier dueño.
+            Define planes (Starter, Pro, Enterprise) y asígnalos en 1 clic a cualquier dueño nuevo.
           </p>
         </div>
         <select

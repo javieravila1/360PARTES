@@ -324,14 +324,22 @@ export default function Login() {
           </form>
 
           <div className="pt-4 border-t border-[#ECEAE4] flex flex-col gap-2 text-[11.5px] text-[#6B707C]">
-            <button
-              type="button"
-              onClick={() => setShowPrivacyModal(true)}
-              className="inline-flex items-center gap-1.5 text-[#1D4ED8] hover:underline font-medium transition cursor-pointer w-fit"
-            >
-              <ShieldCheck size={13} className="text-[#15803D] shrink-0" />
-              <span>Política de Tratamiento de Datos Personales (Ley 1581)</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <button
+                type="button"
+                onClick={() => setShowPrivacyModal(true)}
+                className="inline-flex items-center gap-1.5 text-[#1D4ED8] hover:underline font-medium transition cursor-pointer w-fit"
+              >
+                <ShieldCheck size={13} className="text-[#15803D] shrink-0" />
+                <span>Política de Datos (Ley 1581)</span>
+              </button>
+              <Link
+                to="/terminos"
+                className="text-[#1D4ED8] hover:underline font-medium transition"
+              >
+                Términos de Servicio SaaS
+              </Link>
+            </div>
             <div className="flex items-center justify-between text-[#7C808B] text-[11px]">
               <span>La autorización se solicita únicamente en tu primer ingreso.</span>
               <span className="font-mono-num">v2026</span>

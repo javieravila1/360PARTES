@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import apiClient from '../../api/client';
-import { useAuthStore, type TenantBranding, type AISubscription } from '../../store/authStore';
+import { useAuthStore, type TenantBranding, type AISubscription, type TenantBillingInfo } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
 import { businessPath, ROOT_DOMAIN, slugifySubdomain } from '../../utils/routes';
 import SuperAdminAuditTab from '../../components/SuperAdminAuditTab';
@@ -117,6 +117,7 @@ interface OwnerRecord {
     max_businesses?: number | null;
     max_staff?: number | null;
     ai_subscription?: AISubscription;
+    billing?: TenantBillingInfo;
   };
 }
 
@@ -1800,7 +1801,7 @@ export default function SuperAdmin() {
 
                 {/* CONTENIDO TAB DUEÑOS / NEGOCIOS / AUDITORIA / GROQ AI / PLANES / GEO / PAYMENTS / FISCAL / SETTINGS */}
                 {activeTab === 'PLANS' ? (
-                  <SuperAdminPlansPanel owners={owners} />
+                  <SuperAdminPlansPanel owners={owners} onRefresh={fetchAll} />
                 ) : activeTab === 'GEO' ? (
                   <SuperAdminGeoPanel />
                 ) : activeTab === 'PAYMENTS' ? (

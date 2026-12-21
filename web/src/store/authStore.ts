@@ -38,12 +38,36 @@ export interface AISubscription {
   remaining?: number | null;
 }
 
+export interface TenantBillingInfo {
+  billing_model: "LIFETIME_CORE" | "SAAS_SUBSCRIPTION" | string;
+  billing_cycle: "MONTHLY" | "ANNUAL" | string;
+  is_lifetime_core: boolean;
+  core_status: string;
+  core_expires_at?: string | null;
+  core_days_remaining?: number | null;
+  core_grace_days_left?: number;
+  core_locked: boolean;
+  core_warning: boolean;
+  plan_monthly_price?: number;
+  addons_status: string;
+  addons_expires_at?: string | null;
+  addons_days_remaining?: number | null;
+  addons_grace_days_left?: number;
+  addons_locked: boolean;
+  addons_warning: boolean;
+  addons_monthly_price?: number;
+  plan_grace_days?: number;
+  payment_url?: string | null;
+  billing_notes?: string | null;
+}
+
 export interface TenantConfig {
   slug?: string | null;
   plan_id?: string | null;
   plan_status?: string | null;
   plan_expires_at?: string | null;
   plan_grace_days?: number | null;
+  billing?: TenantBillingInfo;
   has_custom_ai_key?: boolean;
   branding: TenantBranding;
   enabled_modules: Record<string, boolean>;
@@ -165,6 +189,14 @@ export const useAuthStore = create<AuthState>()(
           "accounting_bridge",
           "geo_maps",
         ]);
+        const billing = u.tenant_config?.billing;
+        if (billing?.is_lifetime_core) {
+          if (optInModules.has(moduleKey) && billing.addons_locked) {
+            return false;
+          }
+        } else if (billing?.core_locked) {
+          return false;
+        }
         const mods = u.tenant_config?.enabled_modules;
         if (moduleKey === "ai_copilot") {
           const subActive = Boolean(
