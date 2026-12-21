@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/api_client.dart';
 import '../providers/auth_provider.dart';
 import '../providers/businesses_provider.dart';
+
+enum _CopilotCorner { bottomRight, bottomLeft, topRight, topLeft }
 
 /// Muñequito flotante del Copiloto IA (Groq) presente en toda la app móvil
 /// cuando el módulo + suscripción + permiso están activos.
@@ -19,8 +22,15 @@ class AICopilotOverlay extends ConsumerStatefulWidget {
 
 class _AICopilotOverlayState extends ConsumerState<AICopilotOverlay>
     with SingleTickerProviderStateMixin {
+  static const _cornerKey = 'copilot_corner_v1';
+  static const _hiddenKey = 'copilot_hidden_v1';
+
   late final AnimationController _floatCtrl;
   bool _sheetOpen = false;
+  bool _hidden = false;
+  _CopilotCorner _corner = _CopilotCorner.bottomRight;
+  Offset? _dragOffset;
+
   final List<Map<String, dynamic>> _messages = [
     {
       'role': 'assistant',
@@ -37,6 +47,65 @@ class _AICopilotOverlayState extends ConsumerState<AICopilotOverlay>
       vsync: this,
       duration: const Duration(milliseconds: 2400),
     )..repeat(reverse: true);
+    _loadPrefs();
+  }
+
+  Future<void> _loadPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedCorner = prefs.getString(_cornerKey);
+      final savedHidden = prefs.getBool(_hiddenKey) ?? false;
+      if (!mounted) return;
+      setState(() {
+        _hidden = savedHidden;
+        if (savedCorner != null) {
+          _corner = _CopilotCorner.values.firstWhere(
+            (e) => e.name == savedCorner,
+            orElse: () => _CopilotCorner.bottomRight,
+          );
+        }
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _setCorner(_CopilotCorner next) async {
+    setState(() {
+      _corner = next;
+      _dragOffset = null;
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_cornerKey, next.name);
+    } catch (_) {}
+  }
+
+  Future<void> _setHidden(bool next) async {
+    setState(() => _hidden = next);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_hiddenKey, next);
+    } catch (_) {}
+  }
+
+  Offset _cornerAnchor(Size screen, EdgeInsets padding) {
+    const pillW = 148.0;
+    const pillH = 54.0;
+    final leftX = 12.0;
+    final rightX = (screen.width - pillW - 12.0).clamp(12.0, screen.width);
+    final topY = padding.top + 64.0;
+    final bottomY = (screen.height - padding.bottom - pillH - 86.0)
+        .clamp(topY, screen.height - pillH - 16.0);
+
+    switch (_corner) {
+      case _CopilotCorner.topLeft:
+        return Offset(leftX, topY);
+      case _CopilotCorner.topRight:
+        return Offset(rightX, topY);
+      case _CopilotCorner.bottomLeft:
+        return Offset(leftX, bottomY);
+      case _CopilotCorner.bottomRight:
+        return Offset(rightX, bottomY);
+    }
   }
 
   @override
@@ -77,71 +146,163 @@ class _AICopilotOverlayState extends ConsumerState<AICopilotOverlay>
     final auth = ref.watch(authProvider);
     final showMascot = auth.canUseCopilot;
     final primary = Theme.of(context).colorScheme.primary;
+    final media = MediaQuery.of(context);
+    final screen = media.size;
+    final anchor = _cornerAnchor(screen, media.padding);
+    final pos = _dragOffset ?? anchor;
+    final isRight = _corner == _CopilotCorner.bottomRight || _corner == _CopilotCorner.topRight;
 
     return Stack(
       children: [
         widget.child,
-        if (showMascot && !_sheetOpen)
+        if (showMascot && !_sheetOpen && _hidden)
           Positioned(
-            right: 14,
-            bottom: 86,
-            child: AnimatedBuilder(
-              animation: _floatCtrl,
-              builder: (_, child) {
-                final dy = -4.0 * _floatCtrl.value;
-                return Transform.translate(offset: Offset(0, dy), child: child);
-              },
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: _openCopilotSheet,
-                  borderRadius: BorderRadius.circular(32),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF111827),
-                      borderRadius: BorderRadius.circular(32),
-                      border: Border.all(color: primary, width: 2),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.28),
-                          blurRadius: 14,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
+            right: isRight ? 0 : null,
+            left: isRight ? null : 0,
+            top: screen.height * 0.45,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => _setHidden(false),
+                borderRadius: BorderRadius.horizontal(
+                  left: isRight ? const Radius.circular(14) : Radius.zero,
+                  right: isRight ? Radius.zero : const Radius.circular(14),
+                ),
+                child: Container(
+                  width: 28,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF111827).withValues(alpha: 0.88),
+                    borderRadius: BorderRadius.horizontal(
+                      left: isRight ? const Radius.circular(14) : Radius.zero,
+                      right: isRight ? Radius.zero : const Radius.circular(14),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _MascotBadge(primary: primary),
-                        const SizedBox(width: 8),
-                        const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Copiloto IA',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              'GROQ',
-                              style: TextStyle(
-                                color: Color(0xFFF59E0B),
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(width: 4),
-                      ],
-                    ),
+                    border: Border.all(color: primary.withValues(alpha: 0.7), width: 1.2),
                   ),
+                  child: const Icon(
+                    PhosphorIconsFill.sparkle,
+                    color: Color(0xFFF59E0B),
+                    size: 16,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (showMascot && !_sheetOpen && !_hidden)
+          AnimatedPositioned(
+            duration: _dragOffset == null
+                ? const Duration(milliseconds: 240)
+                : Duration.zero,
+            curve: Curves.easeOutCubic,
+            left: pos.dx,
+            top: pos.dy,
+            child: GestureDetector(
+              onPanStart: (_) => setState(() => _dragOffset = anchor),
+              onPanUpdate: (details) {
+                final cur = _dragOffset ?? anchor;
+                setState(() {
+                  _dragOffset = Offset(
+                    (cur.dx + details.delta.dx).clamp(8.0, screen.width - 148.0),
+                    (cur.dy + details.delta.dy).clamp(media.padding.top + 8.0, screen.height - 72.0),
+                  );
+                });
+              },
+              onPanEnd: (_) {
+                final cur = _dragOffset ?? anchor;
+                final cx = cur.dx + 74.0;
+                final cy = cur.dy + 27.0;
+                final snapRight = cx >= screen.width / 2;
+                final snapBottom = cy >= screen.height / 2;
+                final target = snapBottom
+                    ? (snapRight ? _CopilotCorner.bottomRight : _CopilotCorner.bottomLeft)
+                    : (snapRight ? _CopilotCorner.topRight : _CopilotCorner.topLeft);
+                _setCorner(target);
+              },
+              child: AnimatedBuilder(
+                animation: _floatCtrl,
+                builder: (_, child) {
+                  final dy = _dragOffset == null ? -4.0 * _floatCtrl.value : 0.0;
+                  return Transform.translate(offset: Offset(0, dy), child: child);
+                },
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: _openCopilotSheet,
+                        borderRadius: BorderRadius.circular(32),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF111827),
+                            borderRadius: BorderRadius.circular(32),
+                            border: Border.all(color: primary, width: 2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.28),
+                                blurRadius: 14,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _MascotBadge(primary: primary),
+                              const SizedBox(width: 8),
+                              const Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Copiloto IA',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    'GROQ',
+                                    style: TextStyle(
+                                      color: Color(0xFFF59E0B),
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.8,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(width: 4),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: -6,
+                      right: isRight ? null : -6,
+                      left: isRight ? -6 : null,
+                      child: GestureDetector(
+                        onTap: () => _setHidden(true),
+                        child: Container(
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1E293B),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white24, width: 1.2),
+                          ),
+                          child: const Icon(
+                            PhosphorIconsRegular.x,
+                            size: 12,
+                            color: Colors.white70,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
