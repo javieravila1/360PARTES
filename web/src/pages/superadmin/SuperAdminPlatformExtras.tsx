@@ -85,6 +85,28 @@ interface PlatformBillingSettings {
   saas_bre_b_key: string;
   saas_whatsapp: string;
   saas_bank_instructions: string;
+  saas_wompi_events_secret?: string;
+  has_wompi_events_secret?: boolean;
+  wompi_events_secret_masked?: string | null;
+  wompi_webhook_url?: string;
+}
+
+interface SaasBillingEventItem {
+  id: string;
+  owner_id?: string | null;
+  owner_name?: string | null;
+  owner_email?: string | null;
+  provider: string;
+  external_tx_id?: string | null;
+  reference?: string | null;
+  payer_email?: string | null;
+  scope: string;
+  days_added: number;
+  amount_cop: number;
+  status: string;
+  new_expires_at?: string | null;
+  notes?: string | null;
+  created_at?: string | null;
 }
 
 function formatBytes(bytes?: number): string {
@@ -120,8 +142,13 @@ export function SuperAdminPlansPanel({
     saas_bre_b_key: '',
     saas_whatsapp: '573103690094',
     saas_bank_instructions: '',
+    saas_wompi_events_secret: '',
+    has_wompi_events_secret: false,
+    wompi_events_secret_masked: null,
+    wompi_webhook_url: 'https://360partes.cloud/api/v1/billing/webhooks/wompi',
   });
   const [savingBillingSettings, setSavingBillingSettings] = useState(false);
+  const [billingEvents, setBillingEvents] = useState<SaasBillingEventItem[]>([]);
 
   const [editingOwnerId, setEditingOwnerId] = useState<string | null>(null);
   const [ownerForm, setOwnerForm] = useState({
@@ -167,14 +194,20 @@ export function SuperAdminPlansPanel({
   const load = async () => {
     setLoading(true);
     try {
-      const [plansRes, billingCfgRes] = await Promise.all([
+      const [plansRes, billingCfgRes, eventsRes] = await Promise.all([
         apiClient.get('/settings/plans'),
         apiClient.get('/superadmin/billing-settings').catch(() => ({ data: null })),
+        apiClient.get('/superadmin/billing-events?limit=20').catch(() => ({ data: { items: [] } })),
       ]);
       setPlans(plansRes.data || []);
       if (billingCfgRes.data) {
-        setBillingSettings((prev) => ({ ...prev, ...billingCfgRes.data }));
+        setBillingSettings((prev) => ({
+          ...prev,
+          ...billingCfgRes.data,
+          saas_wompi_events_secret: '',
+        }));
       }
+      setBillingEvents(eventsRes.data?.items || []);
     } finally {
       setLoading(false);
     }
@@ -189,8 +222,24 @@ export function SuperAdminPlansPanel({
     e.preventDefault();
     setSavingBillingSettings(true);
     try {
-      await apiClient.put('/superadmin/billing-settings', billingSettings);
-      toast.success('Canales de cobro SaaS actualizados.');
+      const payload: Record<string, string> = {
+        saas_wompi_url: billingSettings.saas_wompi_url,
+        saas_bre_b_key: billingSettings.saas_bre_b_key,
+        saas_whatsapp: billingSettings.saas_whatsapp,
+        saas_bank_instructions: billingSettings.saas_bank_instructions,
+      };
+      if (billingSettings.saas_wompi_events_secret?.trim()) {
+        payload.saas_wompi_events_secret = billingSettings.saas_wompi_events_secret.trim();
+      }
+      const { data } = await apiClient.put('/superadmin/billing-settings', payload);
+      setBillingSettings((prev) => ({
+        ...prev,
+        ...data,
+        has_wompi_events_secret: data?.has_wompi_events_secret ?? prev.has_wompi_events_secret,
+        wompi_events_secret_masked: data?.wompi_events_secret_masked ?? prev.wompi_events_secret_masked,
+        saas_wompi_events_secret: '',
+      }));
+      toast.success('Canales de cobro y Webhook Wompi actualizados.');
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'No se pudieron guardar los canales de cobro.');
     } finally {
@@ -781,7 +830,161 @@ export function SuperAdminPlansPanel({
             className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
           />
         </div>
+
+        {/* WEBHOOK AUTOMÁTICO WOMPI */}
+        <div className="pt-3 mt-1 border-t border-slate-200/80 dark:border-white/[0.08] space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-sky-500" />
+              <span className="font-bold text-slate-900 dark:text-white">
+                Renovación Automática con Webhook de Wompi
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  billingSettings.has_wompi_events_secret
+                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+                    : 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
+                }`}
+              >
+                {billingSettings.has_wompi_events_secret
+                  ? `ACTIVO (${billingSettings.wompi_events_secret_masked || 'cifrado'})`
+                  : 'PENDIENTE DE SECRETO'}
+              </span>
+            </div>
+          </div>
+          <p className="text-[11px] text-slate-500">
+            En tu panel de Wompi (Desarrolladores → Eventos), pega la URL del webhook y copia aquí el{' '}
+            <strong>Secreto de Eventos</strong>. Cuando un cliente pague usando su correo registrado, su suscripción se renovará automáticamente al instante.
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label className="text-[11px] text-slate-500 block mb-1">URL de Eventos (pegar en Wompi)</label>
+              <div className="flex items-center gap-1.5">
+                <code className="text-[11px] px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sky-600 dark:text-sky-300 truncate flex-1">
+                  {billingSettings.wompi_webhook_url || 'https://360partes.cloud/api/v1/billing/webhooks/wompi'}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(
+                      billingSettings.wompi_webhook_url || 'https://360partes.cloud/api/v1/billing/webhooks/wompi'
+                    );
+                    toast.success('URL de Webhook Wompi copiada.');
+                  }}
+                  className="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <Copy className="w-3.5 h-3.5" /> Copiar
+                </button>
+              </div>
+            </div>
+            <div>
+              <label className="text-[11px] text-slate-500 block mb-1">
+                Secreto de Eventos Wompi {billingSettings.has_wompi_events_secret ? '(dejar vacío para conservar actual)' : ''}
+              </label>
+              <input
+                type="password"
+                autoComplete="new-password"
+                name="saas_wompi_events_secret_field"
+                placeholder={
+                  billingSettings.has_wompi_events_secret
+                    ? '•••••••••••• (ya configurado)'
+                    : 'prod_events_...'
+                }
+                value={billingSettings.saas_wompi_events_secret || ''}
+                onChange={(e) =>
+                  setBillingSettings({ ...billingSettings, saas_wompi_events_secret: e.target.value })
+                }
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
+              />
+            </div>
+          </div>
+        </div>
       </form>
+
+      {/* 3B. HISTORIAL DE PAGOS Y RENOVACIONES SAAS */}
+      <div className="floating-container p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-sky-500" /> Historial de Pagos y Renovaciones SaaS ({billingEvents.length})
+            </h2>
+            <p className="text-slate-500 mt-0.5">
+              Auditoría en vivo de renovaciones automáticas por Webhook de Wompi y renovaciones manuales.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={load}
+            className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Actualizar
+          </button>
+        </div>
+
+        {billingEvents.length === 0 ? (
+          <div className="text-slate-500 text-center py-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+            Aún no se registran renovaciones SaaS ni pagos automáticos de Wompi.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-[11.5px]">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 uppercase text-[10px]">
+                  <th className="py-2 pr-3">Fecha</th>
+                  <th className="py-2 pr-3">Origen</th>
+                  <th className="py-2 pr-3">Dueño / Correo</th>
+                  <th className="py-2 pr-3">Alcance</th>
+                  <th className="py-2 pr-3">Monto</th>
+                  <th className="py-2 pr-3">Estado</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800/60">
+                {billingEvents.map((ev) => (
+                  <tr key={ev.id}>
+                    <td className="py-2 pr-3 font-mono text-slate-500 whitespace-nowrap">
+                      {ev.created_at ? new Date(ev.created_at).toLocaleString('es-CO') : '—'}
+                    </td>
+                    <td className="py-2 pr-3">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          ev.provider === 'WOMPI'
+                            ? 'bg-sky-500/15 text-sky-600 dark:text-sky-300'
+                            : 'bg-slate-500/15 text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {ev.provider}
+                      </span>
+                    </td>
+                    <td className="py-2 pr-3">
+                      <div className="font-semibold text-slate-900 dark:text-white">
+                        {ev.owner_name || 'Sin asignar'}
+                      </div>
+                      <div className="text-[10.5px] text-slate-500 font-mono">{ev.owner_email || ev.payer_email || '—'}</div>
+                    </td>
+                    <td className="py-2 pr-3">
+                      <span className="font-semibold">{ev.scope}</span> · +{ev.days_added}d
+                    </td>
+                    <td className="py-2 pr-3 font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                      ${Number(ev.amount_cop || 0).toLocaleString('es-CO')}
+                    </td>
+                    <td className="py-2 pr-3">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          ev.status === 'APPLIED'
+                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+                            : 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
+                        }`}
+                      >
+                        {ev.status === 'APPLIED' ? 'APLICADO' : 'REVISAR'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {/* 4. PLANES SAAS REUTILIZABLES */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">

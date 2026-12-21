@@ -18,6 +18,7 @@ function RenewalModal({
   amountCop,
   channels,
   brandName,
+  userEmail,
 }: {
   open: boolean;
   onClose: () => void;
@@ -25,6 +26,7 @@ function RenewalModal({
   amountCop: number;
   channels: PaymentChannels;
   brandName: string;
+  userEmail?: string;
 }) {
   if (!open) return null;
   const waNum = (channels.whatsapp || '573103690094').replace(/\D/g, '') || '573103690094';
@@ -59,15 +61,22 @@ function RenewalModal({
 
         <div className="space-y-2.5 text-xs">
           {channels.wompi_url && (
-            <a
-              href={channels.wompi_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold flex items-center justify-center gap-2 transition"
-            >
-              <CreditCard className="w-4 h-4" /> Pagar en línea (Wompi / PSE / Nequi / Tarjeta)
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+            <div className="space-y-1.5">
+              <a
+                href={channels.wompi_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold flex items-center justify-center gap-2 transition"
+              >
+                <CreditCard className="w-4 h-4" /> Pagar en línea (Wompi / PSE / Nequi / Tarjeta)
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              {userEmail && (
+                <p className="text-[11px] text-slate-500 text-center">
+                  Usa tu correo registrado <strong className="font-mono">{userEmail}</strong> en Wompi para activación automática al instante.
+                </p>
+              )}
+            </div>
           )}
 
           {channels.bre_b_key && (
@@ -213,6 +222,7 @@ export default function SubscriptionBannerAndGate() {
           amountCop={amountCop}
           channels={channels}
           brandName={brandName}
+          userEmail={user.email}
         />
       </>
     );
