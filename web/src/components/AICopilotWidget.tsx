@@ -1,8 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
-import { Send, X, Trash2, Sparkles, Wrench, AlertCircle, CheckCircle2, Brain } from 'lucide-react';
+import { Send, X, Trash2, Sparkles, Wrench, AlertCircle, CheckCircle2, Brain, EyeOff, GripVertical } from 'lucide-react';
 import apiClient from '../api/client';
 import { useAuthStore } from '../store/authStore';
 import { useBusinessStore } from '../store/businessStore';
+
+type CopilotCorner = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
+
+const CORNER_STORAGE_KEY = 'copilot_corner_v1';
+const HIDDEN_STORAGE_KEY = 'copilot_hidden_v1';
+
+const loadSavedCorner = (): CopilotCorner => {
+  try {
+    const v = localStorage.getItem(CORNER_STORAGE_KEY);
+    if (v === 'bottom-right' || v === 'bottom-left' || v === 'top-right' || v === 'top-left') {
+      return v;
+    }
+  } catch {
+    // ignore
+  }
+  return 'bottom-right';
+};
+
+const loadSavedHidden = (): boolean => {
+  try {
+    return localStorage.getItem(HIDDEN_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 
 interface ChatItem {
   role: 'user' | 'assistant';
@@ -49,6 +74,10 @@ export default function AICopilotWidget() {
   const currentBusiness = useBusinessStore((s) => s.currentBusiness);
 
   const [open, setOpen] = useState(false);
+  const [corner, setCorner] = useState<CopilotCorner>(loadSavedCorner);
+  const [hidden, setHidden] = useState<boolean>(loadSavedHidden);
+  const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
+  const [hoverCorner, setHoverCorner] = useState<CopilotCorner | null>(null);
   const [showMemories, setShowMemories] = useState(false);
   const [memories, setMemories] = useState<MemoryItem[]>([]);
   const [memoriesCount, setMemoriesCount] = useState(0);
@@ -64,6 +93,101 @@ export default function AICopilotWidget() {
   ]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLDivElement>(null);
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    offsetX: number;
+    offsetY: number;
+    width: number;
+    height: number;
+    moved: boolean;
+  } | null>(null);
+
+  const persistCorner = (next: CopilotCorner) => {
+    setCorner(next);
+    try {
+      localStorage.setItem(CORNER_STORAGE_KEY, next);
+    } catch {
+      // ignore
+    }
+  };
+
+  const persistHidden = (next: boolean) => {
+    setHidden(next);
+    if (next) setOpen(false);
+    try {
+      localStorage.setItem(HIDDEN_STORAGE_KEY, next ? '1' : '0');
+    } catch {
+      // ignore
+    }
+  };
+
+  const resolveNearestCorner = (centerX: number, centerY: number): CopilotCorner => {
+    const isRight = centerX >= window.innerWidth / 2;
+    const isBottom = centerY >= window.innerHeight / 2;
+    if (isBottom && isRight) return 'bottom-right';
+    if (isBottom && !isRight) return 'bottom-left';
+    if (!isBottom && isRight) return 'top-right';
+    return 'top-left';
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('[data-copilot-hide]')) return;
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const rect = buttonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      width: rect.width,
+      height: rect.height,
+      moved: false,
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const st = dragStateRef.current;
+    if (!st || st.pointerId !== e.pointerId) return;
+    const dx = e.clientX - st.startX;
+    const dy = e.clientY - st.startY;
+    if (!st.moved && Math.hypot(dx, dy) > 6) {
+      st.moved = true;
+      setOpen(false);
+    }
+    if (st.moved) {
+      const clampedX = Math.max(8, Math.min(window.innerWidth - st.width - 8, e.clientX - st.offsetX));
+      const clampedY = Math.max(8, Math.min(window.innerHeight - st.height - 8, e.clientY - st.offsetY));
+      setDragPos({ x: clampedX, y: clampedY });
+      setHoverCorner(resolveNearestCorner(clampedX + st.width / 2, clampedY + st.height / 2));
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const st = dragStateRef.current;
+    if (!st || st.pointerId !== e.pointerId) return;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+    dragStateRef.current = null;
+
+    if (st.moved) {
+      const cx = e.clientX - st.offsetX + st.width / 2;
+      const cy = e.clientY - st.offsetY + st.height / 2;
+      persistCorner(resolveNearestCorner(cx, cy));
+      setDragPos(null);
+      setHoverCorner(null);
+    } else {
+      setOpen((v) => !v);
+    }
+  };
 
   useEffect(() => {
     setUsage(user?.tenant_config?.ai_subscription);
@@ -170,11 +294,45 @@ export default function AICopilotWidget() {
     }
   };
 
-  return (
-    <div className="fixed bottom-5 right-5 z-[70] flex flex-col items-end">
-      {open && (
+  const isRightSide = corner.endsWith('right');
+  const isTopSide = corner.startsWith('top');
+
+  // Si está oculto, mostrar una pestaña lateral diminuta que no estorba ningún botón
+  if (hidden) {
+    return (
+      <button
+        type="button"
+        onClick={() => persistHidden(false)}
+        title="Mostrar Copiloto IA"
+        className={`fixed top-1/2 -translate-y-1/2 z-[65] flex items-center justify-center w-7 h-12 text-white shadow-lg transition-all hover:w-9 cursor-pointer ${
+          isRightSide ? 'right-0 rounded-l-xl' : 'left-0 rounded-r-xl'
+        }`}
+        style={{
+          backgroundColor: 'color-mix(in srgb, var(--erp-sidebar) 88%, transparent)',
+          backdropFilter: 'blur(14px)',
+          WebkitBackdropFilter: 'blur(14px)',
+          border: `1px solid color-mix(in srgb, ${primaryColor} 50%, rgba(255,255,255,0.18))`,
+          borderRightWidth: isRightSide ? 0 : 1,
+          borderLeftWidth: isRightSide ? 1 : 0,
+        }}
+      >
+        <Sparkles size={14} className="text-amber-300" />
+      </button>
+    );
+  }
+
+  const cornerPosClass =
+    corner === 'bottom-right'
+      ? 'bottom-5 right-5 items-end'
+      : corner === 'bottom-left'
+        ? 'bottom-5 left-5 items-start'
+        : corner === 'top-right'
+          ? 'top-20 right-5 items-end'
+          : 'top-20 left-5 items-start';
+
+  const chatPanel = open && !dragPos && (
         <div
-          className="mb-3 w-[400px] max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-7rem)] flex flex-col overflow-hidden liquid-glass-popover"
+          className={`${isTopSide ? 'mt-3' : 'mb-3'} w-[400px] max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-8rem)] flex flex-col overflow-hidden liquid-glass-popover`}
         >
           {/* Header */}
           <div
@@ -208,7 +366,7 @@ export default function AICopilotWidget() {
                   setShowMemories(next);
                   if (next) loadMemories();
                 }}
-                className={`px-2 py-1 rounded-md text-[11px] font-mono-num flex items-center gap-1 transition ${
+                className={`px-2 py-1 rounded-md text-[11px] font-mono-num flex items-center gap-1 transition cursor-pointer ${
                   showMemories ? 'bg-amber-500 text-slate-950 font-semibold' : 'text-slate-300 hover:bg-white/10'
                 }`}
                 title="Memoria aprendida de tus negocios"
@@ -224,14 +382,21 @@ export default function AICopilotWidget() {
                     },
                   ])
                 }
-                className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition"
+                className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
                 title="Limpiar chat"
               >
                 <Trash2 size={15} />
               </button>
               <button
+                onClick={() => persistHidden(true)}
+                className="p-1.5 rounded-md text-slate-400 hover:text-amber-300 hover:bg-white/10 transition cursor-pointer"
+                title="Ocultar botón flotante"
+              >
+                <EyeOff size={15} />
+              </button>
+              <button
                 onClick={() => setOpen(false)}
-                className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition"
+                className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
                 title="Minimizar"
               >
                 <X size={17} />
@@ -398,35 +563,116 @@ export default function AICopilotWidget() {
             </button>
           </form>
         </div>
+      );
+
+  const floatingPill = (
+    <div
+      ref={buttonRef}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setOpen((v) => !v);
+        }
+      }}
+      className={`group relative flex items-center gap-2 pl-2 pr-3.5 py-2 text-white shadow-xl touch-none select-none transition-transform ${
+        dragPos
+          ? 'scale-[1.05] cursor-grabbing ring-2 ring-sky-400/70'
+          : 'hover:scale-[1.03] active:scale-[0.97] cursor-grab animate-copilot-float'
+      }`}
+      style={{
+        backgroundColor: 'color-mix(in srgb, var(--erp-sidebar) 84%, transparent)',
+        backdropFilter: 'blur(20px) saturate(165%)',
+        WebkitBackdropFilter: 'blur(20px) saturate(165%)',
+        border: `1px solid color-mix(in srgb, ${primaryColor} 55%, rgba(255,255,255,0.18))`,
+        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 28px -10px rgba(0,0,0,0.45)',
+        borderRadius: '999px',
+      }}
+      title="Clic para abrir · Arrastra a cualquier esquina"
+    >
+      {/* Botón rápido para ocultar el botón flotante cuando estorbe */}
+      <button
+        type="button"
+        data-copilot-hide="true"
+        onClick={(e) => {
+          e.stopPropagation();
+          persistHidden(true);
+        }}
+        title="Ocultar Copiloto IA"
+        className={`absolute -top-2 ${
+          isRightSide ? '-left-1.5' : '-right-1.5'
+        } w-5 h-5 rounded-full bg-slate-900/95 hover:bg-rose-600 text-slate-300 hover:text-white border border-white/20 flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity shadow cursor-pointer`}
+      >
+        <X size={11} />
+      </button>
+
+      <GripVertical size={13} className="text-slate-400/70 group-hover:text-slate-200 shrink-0 -mr-1" />
+
+      <div className="relative">
+        <MascotAvatar size={38} primary={primaryColor} />
+        <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-slate-900 flex items-center justify-center">
+          <CheckCircle2 size={8} className="text-slate-900" />
+        </span>
+      </div>
+      <div className="text-left hidden sm:block">
+        <div className="text-xs font-semibold leading-tight tracking-tight">Copiloto IA</div>
+        <div className="text-[10px] font-mono-num text-amber-300 leading-tight">
+          {dragPos ? 'Suelta en esquina' : open ? 'Minimizar' : 'Pregúntame'}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Guías visuales discretas de las 4 esquinas al arrastrar */}
+      {dragPos && (
+        <div className="fixed inset-0 z-[68] pointer-events-none">
+          {(
+            [
+              ['top-left', 'top-20 left-5'],
+              ['top-right', 'top-20 right-5'],
+              ['bottom-left', 'bottom-5 left-5'],
+              ['bottom-right', 'bottom-5 right-5'],
+            ] as const
+          ).map(([cKey, posCls]) => (
+            <div
+              key={cKey}
+              className={`fixed ${posCls} w-36 h-12 rounded-full border-2 border-dashed transition-all ${
+                hoverCorner === cKey
+                  ? 'border-sky-400 bg-sky-500/20 scale-105'
+                  : 'border-white/20 bg-slate-900/20'
+              }`}
+            />
+          ))}
+        </div>
       )}
 
-      {/* Botón flotante Liquid Glass del Copiloto IA */}
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className="group relative flex items-center gap-2.5 pl-2.5 pr-4 py-2 text-white shadow-xl transition-all hover:scale-[1.03] active:scale-[0.97] animate-copilot-float cursor-pointer"
-        style={{
-          backgroundColor: 'color-mix(in srgb, var(--erp-sidebar) 84%, transparent)',
-          backdropFilter: 'blur(20px) saturate(165%)',
-          WebkitBackdropFilter: 'blur(20px) saturate(165%)',
-          border: `1px solid color-mix(in srgb, ${primaryColor} 55%, rgba(255,255,255,0.18))`,
-          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 28px -10px rgba(0,0,0,0.45)',
-          borderRadius: '999px',
-        }}
-        title="Abrir Copiloto Operativo IA"
+      <div
+        className={
+          dragPos
+            ? 'fixed z-[75] flex flex-col'
+            : `fixed z-[70] flex flex-col ${cornerPosClass}`
+        }
+        style={dragPos ? { left: dragPos.x, top: dragPos.y } : undefined}
       >
-        <div className="relative">
-          <MascotAvatar size={40} primary={primaryColor} />
-          <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-slate-900 flex items-center justify-center">
-            <CheckCircle2 size={8} className="text-slate-900" />
-          </span>
-        </div>
-        <div className="text-left hidden sm:block">
-          <div className="text-xs font-semibold leading-tight tracking-tight">Copiloto IA</div>
-          <div className="text-[10px] font-mono-num text-amber-300 leading-tight">
-            {open ? 'Ocultar' : 'Pregúntame'}
-          </div>
-        </div>
-      </button>
-    </div>
+        {isTopSide ? (
+          <>
+            {floatingPill}
+            {chatPanel}
+          </>
+        ) : (
+          <>
+            {chatPanel}
+            {floatingPill}
+          </>
+        )}
+      </div>
+    </>
   );
 }
