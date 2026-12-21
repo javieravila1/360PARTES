@@ -13,6 +13,9 @@ import {
   Building2,
   AlertTriangle,
   RefreshCw,
+  ShieldCheck,
+  Copy,
+  Pencil,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
@@ -621,18 +624,64 @@ export function SuperAdminGeoPanel() {
 }
 
 export function SuperAdminPaymentsPanel() {
-  const [data, setData] = useState<{ gateways: any[]; links: any[]; transactions: any[] }>({
+  const [data, setData] = useState<{
+    owners: Array<{
+      id: string;
+      name: string;
+      email: string;
+      brand_name: string;
+      businesses: Array<{ id: string; name: string }>;
+    }>;
+    gateways: any[];
+    links: any[];
+    transactions: any[];
+  }>({
+    owners: [],
     gateways: [],
     links: [],
     transactions: [],
   });
   const [loading, setLoading] = useState(true);
+  const [ownerFilter, setOwnerFilter] = useState<string>('ALL');
+  const [saving, setSaving] = useState(false);
+  const [testingId, setTestingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [lastWebhookTested, setLastWebhookTested] = useState<{ id: string; url: string; msg: string } | null>(null);
+
+  const [form, setForm] = useState({
+    owner_id: '',
+    business_id: '',
+    provider: 'WOMPI',
+    display_name: 'Wompi Principal',
+    environment: 'SANDBOX',
+    public_key: '',
+    secret_key: '',
+    integrity_secret: '',
+    webhook_secret: '',
+    bre_b_key: '',
+    instructions: '',
+    is_default: true,
+    is_active: true,
+  });
 
   const load = async () => {
     setLoading(true);
     try {
       const res = await apiClient.get('/superadmin/payments-overview');
-      setData(res.data || { gateways: [], links: [], transactions: [] });
+      const payload = res.data || { owners: [], gateways: [], links: [], transactions: [] };
+      const owners = payload.owners || [];
+      setData({
+        owners,
+        gateways: payload.gateways || [],
+        links: payload.links || [],
+        transactions: payload.transactions || [],
+      });
+      setForm((prev) => ({
+        ...prev,
+        owner_id: prev.owner_id || (owners[0]?.id ?? ''),
+      }));
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'No se pudo cargar el panel de pagos.');
     } finally {
       setLoading(false);
     }
@@ -642,21 +691,158 @@ export function SuperAdminPaymentsPanel() {
     load();
   }, []);
 
+  const selectedOwnerObj = useMemo(
+    () => data.owners.find((o) => o.id === form.owner_id) || null,
+    [data.owners, form.owner_id],
+  );
+
+  const filteredGateways = useMemo(() => {
+    if (ownerFilter === 'ALL') return data.gateways;
+    return data.gateways.filter((g) => g.owner_id === ownerFilter);
+  }, [data.gateways, ownerFilter]);
+
+  const resetForm = (targetOwnerId?: string) => {
+    setEditingId(null);
+    setForm({
+      owner_id: targetOwnerId || (ownerFilter !== 'ALL' ? ownerFilter : data.owners[0]?.id || ''),
+      business_id: '',
+      provider: 'WOMPI',
+      display_name: 'Wompi Principal',
+      environment: 'SANDBOX',
+      public_key: '',
+      secret_key: '',
+      integrity_secret: '',
+      webhook_secret: '',
+      bre_b_key: '',
+      instructions: '',
+      is_default: true,
+      is_active: true,
+    });
+  };
+
+  const startEdit = (gw: any) => {
+    setEditingId(gw.id);
+    setForm({
+      owner_id: gw.owner_id || '',
+      business_id: gw.business_id || '',
+      provider: gw.provider || 'WOMPI',
+      display_name: gw.display_name || '',
+      environment: gw.environment || 'SANDBOX',
+      public_key: gw.public_key || '',
+      secret_key: '',
+      integrity_secret: '',
+      webhook_secret: '',
+      bre_b_key: gw.extra_config?.bre_b_key || '',
+      instructions: gw.extra_config?.instructions || '',
+      is_default: Boolean(gw.is_default),
+      is_active: Boolean(gw.is_active),
+    });
+  };
+
+  const saveGateway = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.owner_id) {
+      toast.warning('Selecciona el dueño para asociar esta pasarela.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const enabledMethods =
+        form.provider === 'WOMPI'
+          ? ['CARD', 'PSE', 'NEQUI', 'BANCOLOMBIA_QR', 'BRE_B']
+          : form.provider === 'MANUAL_QR'
+            ? ['QR', 'BRE_B', 'NEQUI', 'TRANSFER']
+            : ['CARD', 'PSE'];
+
+      const payload: Record<string, any> = {
+        owner_id: form.owner_id,
+        business_id: form.business_id || null,
+        provider: form.provider,
+        display_name: form.display_name.trim() || `${form.provider} Principal`,
+        environment: form.environment,
+        public_key: form.public_key.trim() || null,
+        secret_key: form.secret_key.trim() || undefined,
+        integrity_secret: form.integrity_secret.trim() || undefined,
+        webhook_secret: form.webhook_secret.trim() || undefined,
+        enabled_methods: enabledMethods,
+        extra_config:
+          form.provider === 'MANUAL_QR'
+            ? {
+                bre_b_key: form.bre_b_key.trim(),
+                instructions: form.instructions.trim(),
+              }
+            : {},
+        is_default: form.is_default,
+        is_active: form.is_active,
+      };
+
+      if (editingId) {
+        await apiClient.put(`/payments/gateways/${editingId}`, payload);
+        toast.success('Pasarela actualizada con cifrado Fernet.');
+      } else {
+        await apiClient.post('/payments/gateways', payload);
+        toast.success('Pasarela configurada y activada para el dueño.');
+      }
+      resetForm(form.owner_id);
+      load();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'No se pudo guardar la pasarela.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const testGateway = async (gw: any) => {
+    setTestingId(gw.id);
+    try {
+      const { data: res } = await apiClient.post(`/payments/gateways/${gw.id}/test`);
+      const warn = res.warnings?.length ? ` · Avisos: ${res.warnings.join(', ')}` : '';
+      toast.success(`${res.message}${warn}`);
+      if (res.webhook_url) {
+        setLastWebhookTested({ id: gw.id, url: res.webhook_url, msg: res.message });
+      }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Error al probar conexión con la pasarela.');
+    } finally {
+      setTestingId(null);
+    }
+  };
+
+  const deleteGateway = async (gw: any) => {
+    if (!window.confirm(`¿Eliminar la pasarela "${gw.display_name}" de ${gw.owner_name}?`)) return;
+    try {
+      await apiClient.delete(`/payments/gateways/${gw.id}`);
+      toast.success('Pasarela eliminada.');
+      if (editingId === gw.id) resetForm();
+      load();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'No se pudo eliminar la pasarela.');
+    }
+  };
+
+  const copyWebhook = (relativeOrFull: string) => {
+    const full = relativeOrFull.startsWith('http')
+      ? relativeOrFull
+      : `${window.location.origin}${relativeOrFull}`;
+    navigator.clipboard?.writeText(full);
+    toast.success(`Webhook copiado: ${full}`);
+  };
+
   return (
     <div className="space-y-5 text-xs">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <CreditCard className="w-5 h-5 text-sky-500" /> Monitor Global de Pasarelas Omnicanales y Pagos Online
+            <CreditCard className="w-5 h-5 text-sky-500" /> Centro Asistido de Pasarelas Omnicanales (SuperAdmin)
           </h2>
           <p className="text-slate-500">
-            Wompi (PSE, Nequi, QR, Bre-B), Mercado Pago, Stripe y Links de Pago de todos los tenants y sedes.
+            Configura o prueba las credenciales propias de Wompi, Mercado Pago, Stripe o QR Bre-B de cada dueño (el dinero cae directo a la cuenta del dueño, quien también puede editarlas).
           </p>
         </div>
         <button
           type="button"
           onClick={load}
-          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center gap-1.5"
+          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
         >
           <RefreshCw className="w-3.5 h-3.5" /> Actualizar
         </button>
@@ -665,65 +851,378 @@ export function SuperAdminPaymentsPanel() {
       {loading ? (
         <div className="floating-container p-8 text-center text-slate-500">Cargando monitoreo de pagos...</div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="floating-container p-4 space-y-3">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              Pasarelas Conectadas ({data.gateways.length})
-            </h3>
-            {data.gateways.length === 0 ? (
-              <p className="text-slate-500 py-6 text-center">
-                Aún ningún dueño ha conectado credenciales de pasarela (pueden activarlas en Pagos Online y QR de su sede).
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {data.gateways.map((g) => (
-                  <div
-                    key={g.id}
-                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2"
+        <div className="space-y-5">
+          {/* Configurador asistido + Pasarelas conectadas */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            {/* Formulario crear / editar pasarela para cualquier dueño */}
+            <form onSubmit={saveGateway} className="xl:col-span-5 floating-container p-5 space-y-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <Plus className="w-4 h-4 text-sky-500" />
+                  {editingId ? 'Editar Pasarela de Pago' : 'Configurar Pasarela para un Dueño'}
+                </h3>
+                {editingId && (
+                  <button
+                    type="button"
+                    onClick={() => resetForm()}
+                    className="text-[11px] font-semibold text-sky-600 hover:underline cursor-pointer"
                   >
-                    <div>
-                      <div className="font-bold text-slate-900 dark:text-white">
-                        {g.display_name} · {g.provider}
-                      </div>
-                      <div className="text-[11px] text-slate-500">
-                        Dueño: {g.owner_name} · Sede: {g.business_name}
-                      </div>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300 font-bold text-[10px]">
-                      {g.environment}
-                    </span>
-                  </div>
-                ))}
+                    + Nueva
+                  </button>
+                )}
               </div>
-            )}
-          </div>
 
-          <div className="floating-container p-4 space-y-3">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              Links de Pago Recientes ({data.links.length})
-            </h3>
-            {data.links.length === 0 ? (
-              <p className="text-slate-500 py-6 text-center">Aún no se han generado links de pago en la plataforma.</p>
-            ) : (
-              <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
-                {data.links.map((lk) => (
-                  <div key={lk.id} className="py-2.5 flex items-center justify-between gap-2">
-                    <div>
-                      <div className="font-mono font-bold">
-                        {lk.code} · {lk.title}
-                      </div>
-                      <div className="text-[11px] text-slate-500">
-                        {lk.business_name} ({lk.provider})
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-bold">${Number(lk.total).toLocaleString()} {lk.currency}</div>
-                      <span className="text-[10px] font-bold text-emerald-600">{lk.status}</span>
-                    </div>
-                  </div>
-                ))}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-500 mb-1">Dueño / Empresa</label>
+                  <select
+                    value={form.owner_id}
+                    disabled={Boolean(editingId)}
+                    onChange={(e) =>
+                      setForm({ ...form, owner_id: e.target.value, business_id: '' })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-medium"
+                  >
+                    {data.owners.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name} ({o.businesses.length} sedes)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-slate-500 mb-1">Alcance (Sedes)</label>
+                  <select
+                    value={form.business_id}
+                    onChange={(e) => setForm({ ...form, business_id: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  >
+                    <option value="">Todas las sedes del dueño</option>
+                    {(selectedOwnerObj?.businesses || []).map((b) => (
+                      <option key={b.id} value={b.id}>
+                        Solo sede: {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-            )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-500 mb-1">Proveedor</label>
+                  <select
+                    value={form.provider}
+                    disabled={Boolean(editingId)}
+                    onChange={(e) => {
+                      const p = e.target.value;
+                      const label =
+                        p === 'WOMPI'
+                          ? 'Wompi Principal'
+                          : p === 'MERCADOPAGO'
+                            ? 'Mercado Pago'
+                            : p === 'STRIPE'
+                              ? 'Stripe Internacional'
+                              : 'QR Directo / Bre-B';
+                      setForm({ ...form, provider: p, display_name: label });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold"
+                  >
+                    <option value="WOMPI">Wompi (PSE · Nequi · QR · Bre-B)</option>
+                    <option value="MERCADOPAGO">Mercado Pago Colombia</option>
+                    <option value="STRIPE">Stripe (Tarjetas globales)</option>
+                    <option value="MANUAL_QR">QR Manual / Llave Bre-B</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-slate-500 mb-1">Ambiente</label>
+                  <select
+                    value={form.environment}
+                    onChange={(e) => setForm({ ...form, environment: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  >
+                    <option value="SANDBOX">Sandbox / Pruebas</option>
+                    <option value="PRODUCTION">Producción Real</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-500 mb-1">Nombre visible</label>
+                <input
+                  required
+                  value={form.display_name}
+                  onChange={(e) => setForm({ ...form, display_name: e.target.value })}
+                  placeholder="Ej. Wompi Principal"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+              </div>
+
+              {form.provider === 'MANUAL_QR' ? (
+                <div className="space-y-2.5 p-3.5 rounded-2xl bg-sky-50/40 dark:bg-sky-950/20 border border-sky-200/70 dark:border-sky-800/40">
+                  <div>
+                    <label className="block text-slate-500 mb-1">Llave Bre-B / Nequi / Cuenta</label>
+                    <input
+                      value={form.bre_b_key}
+                      onChange={(e) => setForm({ ...form, bre_b_key: e.target.value })}
+                      placeholder="Ej. @tunegocio o 3103690094"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-500 mb-1">Instrucciones para el cliente</label>
+                    <textarea
+                      rows={2}
+                      value={form.instructions}
+                      onChange={(e) => setForm({ ...form, instructions: e.target.value })}
+                      placeholder="Escanea el QR o transfiere a la llave Bre-B y envía comprobante..."
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2.5 p-3.5 rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border border-slate-200/80 dark:border-slate-800">
+                  <div className="text-[11px] font-semibold text-slate-500">
+                    Credenciales de la cuenta {form.provider} del dueño {editingId ? '(deja en blanco si no deseas cambiar un secreto)' : ''}
+                  </div>
+                  <div>
+                    <label className="block text-slate-500 mb-1">
+                      {form.provider === 'STRIPE' ? 'Publishable Key (pk_...)' : 'Llave Pública (pub_...)'}
+                    </label>
+                    <input
+                      value={form.public_key}
+                      onChange={(e) => setForm({ ...form, public_key: e.target.value })}
+                      placeholder={form.provider === 'WOMPI' ? 'pub_test_... / pub_prod_...' : 'Public Key'}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-[11px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-500 mb-1">
+                      {form.provider === 'MERCADOPAGO'
+                        ? 'Access Token Privado'
+                        : form.provider === 'STRIPE'
+                          ? 'Secret Key (sk_...)'
+                          : 'Llave Privada (prv_...)'}
+                    </label>
+                    <input
+                      type="password"
+                      value={form.secret_key}
+                      onChange={(e) => setForm({ ...form, secret_key: e.target.value })}
+                      placeholder="Cifrada con Fernet en servidor"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                  {form.provider === 'WOMPI' && (
+                    <div>
+                      <label className="block text-slate-500 mb-1">Secreto de Integridad (Wompi)</label>
+                      <input
+                        type="password"
+                        value={form.integrity_secret}
+                        onChange={(e) => setForm({ ...form, integrity_secret: e.target.value })}
+                        placeholder="test_integrity_... / prod_integrity_..."
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                      />
+                    </div>
+                  )}
+                  <div>
+                    <label className="block text-slate-500 mb-1">Secreto de Eventos / Webhook</label>
+                    <input
+                      type="password"
+                      value={form.webhook_secret}
+                      onChange={(e) => setForm({ ...form, webhook_secret: e.target.value })}
+                      placeholder={form.provider === 'WOMPI' ? 'test_events_... / prod_events_...' : 'Webhook Secret'}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.is_default}
+                    onChange={(e) => setForm({ ...form, is_default: e.target.checked })}
+                  />
+                  Predeterminada
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.is_active}
+                    onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+                  />
+                  Activa
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Save className="w-4 h-4" />
+                {saving
+                  ? 'Guardando...'
+                  : editingId
+                    ? 'Guardar Cambios de Pasarela'
+                    : 'Guardar y Activar Pasarela'}
+              </button>
+            </form>
+
+            {/* Listado de pasarelas conectadas con filtro por dueño, prueba en vivo y copia de Webhook */}
+            <div className="xl:col-span-7 space-y-4">
+              <div className="floating-container p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Pasarelas Conectadas ({filteredGateways.length})
+                  </h3>
+                  <select
+                    value={ownerFilter}
+                    onChange={(e) => setOwnerFilter(e.target.value)}
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                  >
+                    <option value="ALL">Todos los dueños ({data.gateways.length})</option>
+                    {data.owners.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {lastWebhookTested && (
+                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-emerald-700 dark:text-emerald-300">
+                        ✓ {lastWebhookTested.msg}
+                      </div>
+                      <div className="text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate">
+                        Webhook: {lastWebhookTested.url}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => copyWebhook(lastWebhookTested.url)}
+                      className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                    >
+                      <Copy className="w-3 h-3" /> Copiar Webhook
+                    </button>
+                  </div>
+                )}
+
+                {filteredGateways.length === 0 ? (
+                  <p className="text-slate-500 py-8 text-center">
+                    No hay pasarelas configuradas para este filtro. Crea una desde el formulario de la izquierda.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {filteredGateways.map((g) => (
+                      <div
+                        key={g.id}
+                        className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <div className="font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-1.5">
+                              <span>{g.display_name}</span>
+                              <span className="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold text-[10px]">
+                                {g.provider} · {g.environment}
+                              </span>
+                              {g.is_default && (
+                                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold text-[10px]">
+                                  PREDETERMINADA
+                                </span>
+                              )}
+                              {!g.is_active && (
+                                <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500 font-bold text-[10px]">
+                                  INACTIVA
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-slate-500 mt-0.5">
+                              Dueño: <strong>{g.owner_name}</strong> · Alcance: {g.business_name}
+                            </div>
+                            <div className="text-[10.5px] text-slate-500 mt-0.5">
+                              {g.provider === 'MANUAL_QR'
+                                ? `Llave Bre-B / Nequi: ${g.extra_config?.bre_b_key || 'Sin especificar'}`
+                                : `Pública: ${g.public_key ? '✓' : '—'} · Privada: ${g.has_secret_key ? '✓' : '—'} · Integridad: ${g.has_integrity_secret ? '✓' : '—'} · Webhook: ${g.has_webhook_secret ? '✓' : '—'}`}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={testingId === g.id}
+                              onClick={() => testGateway(g)}
+                              className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                            >
+                              <ShieldCheck className="w-3.5 h-3.5" />
+                              {testingId === g.id ? 'Probando...' : 'Probar'}
+                            </button>
+                            {g.provider !== 'MANUAL_QR' && g.webhook_url && (
+                              <button
+                                type="button"
+                                onClick={() => copyWebhook(g.webhook_url)}
+                                className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                                title="Copiar URL oficial de Webhook para pegarla en Wompi/MP/Stripe"
+                              >
+                                <Copy className="w-3 h-3" /> Webhook
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => startEdit(g)}
+                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sky-500 cursor-pointer"
+                              title="Editar pasarela"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteGateway(g)}
+                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-500 cursor-pointer"
+                              title="Eliminar pasarela"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="floating-container p-4 space-y-3">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Links de Pago Recientes ({data.links.length})
+                </h3>
+                {data.links.length === 0 ? (
+                  <p className="text-slate-500 py-5 text-center">Aún no se han generado links de pago en la plataforma.</p>
+                ) : (
+                  <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                    {data.links.map((lk) => (
+                      <div key={lk.id} className="py-2.5 flex items-center justify-between gap-2">
+                        <div>
+                          <div className="font-mono font-bold">
+                            {lk.code} · {lk.title}
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            {lk.business_name} ({lk.provider})
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-bold">
+                            ${Number(lk.total).toLocaleString()} {lk.currency}
+                          </div>
+                          <span className="text-[10px] font-bold text-emerald-600">{lk.status}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
