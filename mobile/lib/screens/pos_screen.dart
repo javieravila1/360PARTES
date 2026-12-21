@@ -16,6 +16,7 @@ import '../providers/sales_provider.dart';
 import '../providers/businesses_provider.dart';
 import '../providers/offline_provider.dart';
 import '../services/offline_engine.dart';
+import '../services/thermal_printer_service.dart';
 import '../api/api_client.dart';
 import '../widgets/branded_qr_widget.dart';
 import '../widgets/form_widgets.dart';
@@ -485,6 +486,7 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
   bool _success = false;
   bool _savedOffline = false;
   String? _completedCode;
+  ThermalReceiptData? _completedReceipt;
   String _paymentMethod = 'EFECTIVO';
   final TextEditingController _discountCtrl = TextEditingController();
   String? _selectedCustomerId;
@@ -552,6 +554,32 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
 
     final summaryText =
         '${cartItems.length} producto${cartItems.length == 1 ? '' : 's'} · $_paymentMethod';
+    final receiptItems = cartItems
+        .map(
+          (item) => ThermalReceiptItem(
+            name: item.product['name']?.toString() ?? 'Producto',
+            quantity: item.quantity.toDouble(),
+            unitPrice: item.unitPrice,
+          ),
+        )
+        .toList();
+
+    ThermalReceiptData buildReceipt(String code, bool isOffline) => ThermalReceiptData(
+          businessName: bizName,
+          businessNit: currentBiz?['document_id']?.toString(),
+          businessAddress: currentBiz?['address']?.toString(),
+          businessPhone: currentBiz?['phone']?.toString(),
+          invoiceCode: code,
+          date: _saleDate,
+          paymentMethod: _paymentMethod,
+          customerName: _selectedCustomerName,
+          items: receiptItems,
+          subtotal: subtotal,
+          discount: discount,
+          total: total,
+          qrPayload: 'https://360partes.cloud/sales?doc=${Uri.encodeComponent(code)}',
+          isOffline: isOffline,
+        );
 
     // Si estamos explícitamente sin señal, encolar de inmediato sin esperar timeout
     if (!offlineState.isOnline) {
@@ -569,6 +597,7 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
           _success = true;
           _savedOffline = true;
           _completedCode = op.localCode;
+          _completedReceipt = buildReceipt(op.localCode, true);
         });
         _animController.forward();
       }
@@ -578,6 +607,7 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
     try {
       final resp = await apiClient.post('/sales/', data: payload);
       final invNum = resp.data is Map ? resp.data['invoice_number']?.toString() : null;
+      final finalCode = invNum ?? 'VENTA-OK';
 
       ref.read(cartProvider.notifier).clear();
       ref.invalidate(dashboardProvider);
@@ -589,7 +619,8 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
           _isProcessing = false;
           _success = true;
           _savedOffline = false;
-          _completedCode = invNum ?? 'VENTA-OK';
+          _completedCode = finalCode;
+          _completedReceipt = buildReceipt(finalCode, false);
         });
         _animController.forward();
       }
@@ -610,6 +641,7 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
             _success = true;
             _savedOffline = true;
             _completedCode = op.localCode;
+            _completedReceipt = buildReceipt(op.localCode, true);
           });
           _animController.forward();
         }
@@ -812,6 +844,20 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
                       '360PARTES',
                 ),
                 const SizedBox(height: 20),
+                if (_completedReceipt != null) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => showThermalPrintSheet(
+                        context,
+                        receipt: _completedReceipt!,
+                      ),
+                      icon: const Icon(PhosphorIconsRegular.printer, size: 18),
+                      label: const Text('Imprimir Ticket Térmico (BT)'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(

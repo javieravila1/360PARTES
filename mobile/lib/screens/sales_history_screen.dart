@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../providers/sales_provider.dart';
+import '../providers/businesses_provider.dart';
+import '../services/thermal_printer_service.dart';
 import '../widgets/liquid_glass.dart';
 
 class SalesHistoryScreen extends ConsumerStatefulWidget {
@@ -326,18 +328,76 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                                   ),
                                 );
                               }),
-                              if (isOfflinePending)
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                                  child: SizedBox(
-                                    width: double.infinity,
-                                    child: OutlinedButton.icon(
-                                      onPressed: () => showOfflineSyncQueueSheet(context),
-                                      icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 15),
-                                      label: const Text('Gestionar sincronización'),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        onPressed: () {
+                                          final biz = ref.read(currentBusinessProvider);
+                                          final code = invNum ?? sale['id']?.toString().substring(0, 8) ?? 'TICKET';
+                                          final subtotalVal = (sale['subtotal'] is num)
+                                              ? (sale['subtotal'] as num).toDouble()
+                                              : total;
+                                          final discountVal = (sale['discount'] is num)
+                                              ? (sale['discount'] as num).toDouble()
+                                              : 0.0;
+                                          DateTime parsedDate;
+                                          try {
+                                            parsedDate = DateTime.parse(
+                                              (sale['sale_date'] ?? sale['created_at']).toString(),
+                                            );
+                                          } catch (_) {
+                                            parsedDate = DateTime.now();
+                                          }
+                                          final receipt = ThermalReceiptData(
+                                            businessName: biz?['name']?.toString() ?? '360PARTES',
+                                            businessNit: biz?['document_id']?.toString(),
+                                            businessAddress: biz?['address']?.toString(),
+                                            businessPhone: biz?['phone']?.toString(),
+                                            invoiceCode: code,
+                                            date: parsedDate,
+                                            paymentMethod: sale['payment_method']?.toString() ?? 'EFECTIVO',
+                                            items: items
+                                                .map(
+                                                  (it) => ThermalReceiptItem(
+                                                    name: it['product_name']?.toString() ?? 'Producto',
+                                                    quantity: (it['quantity'] is num)
+                                                        ? (it['quantity'] as num).toDouble()
+                                                        : double.tryParse(it['quantity']?.toString() ?? '1') ?? 1.0,
+                                                    unitPrice: (it['unit_price'] is num)
+                                                        ? (it['unit_price'] as num).toDouble()
+                                                        : double.tryParse(it['unit_price']?.toString() ?? '0') ?? 0.0,
+                                                  ),
+                                                )
+                                                .toList(),
+                                            subtotal: subtotalVal,
+                                            discount: discountVal,
+                                            total: total,
+                                            qrPayload:
+                                                'https://360partes.cloud/sales?doc=${Uri.encodeComponent(code)}',
+                                            isOffline: isOfflinePending,
+                                          );
+                                          showThermalPrintSheet(context, receipt: receipt);
+                                        },
+                                        icon: const Icon(PhosphorIconsRegular.printer, size: 15),
+                                        label: const Text('Imprimir BT'),
+                                      ),
                                     ),
-                                  ),
+                                    if (isOfflinePending) ...[
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: OutlinedButton.icon(
+                                          onPressed: () => showOfflineSyncQueueSheet(context),
+                                          icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 15),
+                                          label: const Text('Sincronizar'),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
+                              ),
                             ],
                           ),
                         ),
