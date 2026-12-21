@@ -1474,6 +1474,7 @@ class PlatformBillingSettingsPayload(BaseModel):
     saas_bre_b_key: str = ""
     saas_whatsapp: str = "573103690094"
     saas_bank_instructions: str = ""
+    saas_wompi_events_secret: Optional[str] = None
 
 
 class OwnerBillingPayload(BaseModel):
@@ -1534,15 +1535,22 @@ async def get_platform_billing_settings(
     _admin: User = Depends(require_superadmin),
     db: AsyncSession = Depends(get_db),
 ):
+    from app.core.secrets import decrypt_secret, mask_secret
+
+    all_keys = (*SAAS_BILLING_KEYS, "saas_wompi_events_secret")
     rows = (
-        await db.execute(select(SystemSetting).where(SystemSetting.key.in_(SAAS_BILLING_KEYS)))
+        await db.execute(select(SystemSetting).where(SystemSetting.key.in_(all_keys)))
     ).scalars().all()
     kv = {r.key: r.value for r in rows}
+    raw_secret = decrypt_secret(kv.get("saas_wompi_events_secret") or "") if kv.get("saas_wompi_events_secret") else ""
     return {
         "saas_wompi_url": kv.get("saas_wompi_url", ""),
         "saas_bre_b_key": kv.get("saas_bre_b_key", ""),
         "saas_whatsapp": kv.get("saas_whatsapp", "573103690094"),
         "saas_bank_instructions": kv.get("saas_bank_instructions", ""),
+        "has_wompi_events_secret": bool(raw_secret),
+        "wompi_events_secret_masked": mask_secret(raw_secret) if raw_secret else None,
+        "wompi_webhook_url": "https://360partes.cloud/api/v1/billing/webhooks/wompi",
     }
 
 
@@ -1552,6 +1560,8 @@ async def save_platform_billing_settings(
     _admin: User = Depends(require_superadmin),
     db: AsyncSession = Depends(get_db),
 ):
+    from app.core.secrets import encrypt_secret, mask_secret
+
     values = payload.model_dump()
     for k in SAAS_BILLING_KEYS:
         val = str(values.get(k) or "").strip()
@@ -1562,8 +1572,78 @@ async def save_platform_billing_settings(
             existing.value = val
         else:
             db.add(SystemSetting(key=k, value=val))
+
+    new_secret = (payload.saas_wompi_events_secret or "").strip()
+    if new_secret:
+        enc_secret = encrypt_secret(new_secret)
+        existing_sec = (
+            await db.execute(select(SystemSetting).where(SystemSetting.key == "saas_wompi_events_secret"))
+        ).scalar_one_or_none()
+        if existing_sec:
+            existing_sec.value = enc_secret
+        else:
+            db.add(SystemSetting(key="saas_wompi_events_secret", value=enc_secret))
+
     await db.commit()
-    return values
+    return {
+        "saas_wompi_url": str(values.get("saas_wompi_url") or "").strip(),
+        "saas_bre_b_key": str(values.get("saas_bre_b_key") or "").strip(),
+        "saas_whatsapp": str(values.get("saas_whatsapp") or "").strip(),
+        "saas_bank_instructions": str(values.get("saas_bank_instructions") or "").strip(),
+        "has_wompi_events_secret": bool(new_secret) or None,
+        "wompi_events_secret_masked": mask_secret(new_secret) if new_secret else None,
+        "wompi_webhook_url": "https://360partes.cloud/api/v1/billing/webhooks/wompi",
+    }
+
+
+@router.get("/billing-events")
+async def list_saas_billing_events(
+    limit: int = 30,
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Historial de pagos y renovaciones SaaS (automáticos Wompi y manuales)."""
+    from app.infrastructure.database.models.saas_platform import SaasBillingEvent
+
+    safe_limit = max(1, min(100, limit))
+    rows = (
+        await db.execute(
+            select(SaasBillingEvent)
+            .order_by(SaasBillingEvent.created_at.desc())
+            .limit(safe_limit)
+        )
+    ).scalars().all()
+    owner_ids = [r.owner_id for r in rows if r.owner_id]
+    owner_map: Dict[uuid.UUID, User] = {}
+    if owner_ids:
+        users = (
+            await db.execute(select(User).where(User.id.in_(owner_ids)))
+        ).scalars().all()
+        owner_map = {u.id: u for u in users}
+
+    items = []
+    for ev in rows:
+        owner = owner_map.get(ev.owner_id) if ev.owner_id else None
+        items.append(
+            {
+                "id": str(ev.id),
+                "owner_id": str(ev.owner_id) if ev.owner_id else None,
+                "owner_name": f"{owner.first_name} {owner.last_name}".strip() if owner else None,
+                "owner_email": owner.email if owner else ev.payer_email,
+                "provider": ev.provider,
+                "external_tx_id": ev.external_tx_id,
+                "reference": ev.reference,
+                "payer_email": ev.payer_email,
+                "scope": ev.scope,
+                "days_added": ev.days_added,
+                "amount_cop": ev.amount_cop,
+                "status": ev.status,
+                "new_expires_at": ev.new_expires_at.isoformat() if ev.new_expires_at else None,
+                "notes": ev.notes,
+                "created_at": ev.created_at.isoformat() if ev.created_at else None,
+            }
+        )
+    return {"items": items}
 
 
 @router.put("/owners/{owner_id}/billing")
@@ -1611,7 +1691,7 @@ async def renew_owner_subscription(
 ):
     """Registra pago de suscripción SaaS o Add-ons, extiende vigencia y notifica al dueño."""
     from app.core.billing import _ensure_utc
-    from app.infrastructure.database.models.saas_platform import Notification
+    from app.infrastructure.database.models.saas_platform import Notification, SaasBillingEvent
 
     cfg = (
         await db.execute(select(TenantConfig).where(TenantConfig.owner_id == owner_id))
@@ -1662,6 +1742,22 @@ async def renew_owner_subscription(
     if payload.reference:
         msg += f" Ref: {payload.reference}."
 
+    db.add(
+        SaasBillingEvent(
+            owner_id=owner_id,
+            provider="MANUAL",
+            external_tx_id=None,
+            reference=payload.reference or f"MANUAL-{scope}-{payload.days}D",
+            payer_email=None,
+            scope=scope,
+            days_added=payload.days,
+            amount_cop=int(payload.amount_paid or 0),
+            status="APPLIED",
+            new_expires_at=new_exp,
+            notes=f"Renovación manual desde SuperAdmin (+{payload.days} días)",
+            raw_payload={"admin_id": str(_admin.id)},
+        )
+    )
     db.add(
         Notification(
             user_id=owner_id,

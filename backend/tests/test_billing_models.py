@@ -103,3 +103,67 @@ def test_system_setting_and_notification_models_instantiate_for_billing():
         payload={"scope": "ADDONS", "days": 30},
     )
     assert n.category == "BILLING"
+
+
+def test_wompi_webhook_signature_verification_and_reference_parsing():
+    import hashlib
+    from app.core.billing import (
+        verify_wompi_event_signature,
+        parse_saas_reference,
+        infer_renewal_days,
+    )
+
+    secret = "prod_events_secret_360partes_test"
+    ts = 1797881234
+    tx_id = "12345-67890-wompi"
+    tx_status = "APPROVED"
+    amount_cents = 14900000  # $149.000 COP
+    raw_sig = f"{tx_id}{tx_status}{amount_cents}{ts}{secret}"
+    checksum = hashlib.sha256(raw_sig.encode("utf-8")).hexdigest()
+
+    payload = {
+        "event": "transaction.updated",
+        "timestamp": ts,
+        "data": {
+            "transaction": {
+                "id": tx_id,
+                "status": tx_status,
+                "amount_in_cents": amount_cents,
+                "customer_email": "cliente@empresa.com",
+            }
+        },
+        "signature": {
+            "properties": [
+                "transaction.id",
+                "transaction.status",
+                "transaction.amount_in_cents",
+            ],
+            "checksum": checksum,
+        },
+    }
+
+    assert verify_wompi_event_signature(payload, secret) is True
+    assert verify_wompi_event_signature(payload, "wrong_secret") is False
+
+    # Tampered amount must fail signature verification
+    tampered = {**payload, "data": {"transaction": {**payload["data"]["transaction"], "amount_in_cents": 100}}}
+    assert verify_wompi_event_signature(tampered, secret) is False
+
+    # Reference parsing
+    uid = "11111111-2222-3333-4444-555555555555"
+    assert parse_saas_reference(f"SAAS:{uid}:CORE:30") == {
+        "owner_id": uid,
+        "scope": "CORE",
+        "days": 30,
+    }
+    assert parse_saas_reference(f"SAAS-{uid}-ADDONS-365") == {
+        "owner_id": uid,
+        "scope": "ADDONS",
+        "days": 365,
+    }
+    assert parse_saas_reference("RANDOM-REF-123") == {}
+
+    # Days inference (annual vs monthly)
+    assert infer_renewal_days(149000, 149000) == 30
+    assert infer_renewal_days(1490000, 149000) == 365
+    assert infer_renewal_days(89000, 89000, explicit_days=90) == 90

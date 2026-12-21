@@ -22,6 +22,7 @@ from app.infrastructure.web.api.endpoints import (
     payments,
     fiscal,
     accounting,
+    billing_webhooks,
 )
 
 api_router = APIRouter()
@@ -47,6 +48,7 @@ api_router.include_router(geo.router, prefix="/geo", tags=["geo"])
 api_router.include_router(payments.router, prefix="/payments", tags=["payments"])
 api_router.include_router(fiscal.router, prefix="/fiscal", tags=["fiscal"])
 api_router.include_router(accounting.router, prefix="/accounting", tags=["accounting"])
+api_router.include_router(billing_webhooks.router, prefix="/billing", tags=["billing"])
 
 
 

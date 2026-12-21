@@ -60,3 +60,24 @@ class Notification(BaseModel):
     payload: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
     is_read: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class SaasBillingEvent(BaseModel):
+    """Registro auditable e idempotente de pagos y renovaciones SaaS (Wompi Webhook y manuales)."""
+
+    __tablename__ = "saas_billing_events"
+
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    provider: Mapped[str] = mapped_column(String(30), default="WOMPI", index=True)  # WOMPI | MANUAL
+    external_tx_id: Mapped[str | None] = mapped_column(String(120), unique=True, nullable=True, index=True)
+    reference: Mapped[str | None] = mapped_column(String(160), nullable=True, index=True)
+    payer_email: Mapped[str | None] = mapped_column(String(180), nullable=True, index=True)
+    scope: Mapped[str] = mapped_column(String(20), default="CORE")  # CORE | ADDONS
+    days_added: Mapped[int] = mapped_column(Integer, default=30)
+    amount_cop: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(30), default="APPLIED", index=True)  # APPLIED | UNMATCHED | IGNORED
+    new_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    raw_payload: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)

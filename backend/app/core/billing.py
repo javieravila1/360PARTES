@@ -203,3 +203,95 @@ def is_module_blocked_by_billing(cfg: Any, module_key: str, now: Optional[dateti
             return bool(summary["addons_locked"])
         return False
     return bool(summary["core_locked"])
+
+
+ADDON_MODULE_LABELS: Dict[str, str] = {
+    "electronic_invoicing": "Facturación DIAN/Factus",
+    "online_payments": "Pagos Online",
+    "accounting_bridge": "Puente Contable",
+    "geo_maps": "Mapa de Sedes",
+    "ai_copilot": "Copiloto IA",
+}
+
+
+def verify_wompi_event_signature(
+    payload: Dict[str, Any],
+    events_secret: str,
+    header_checksum: Optional[str] = None,
+) -> bool:
+    """
+    Valida la firma criptográfica SHA-256 de webhooks oficiales de Wompi Colombia:
+    SHA256(concat(valores de data.<property>) + str(timestamp) + events_secret) == checksum
+    """
+    import hashlib
+    import hmac
+
+    secret = (events_secret or "").strip()
+    if not secret or not isinstance(payload, dict):
+        return False
+
+    sig_obj = payload.get("signature") if isinstance(payload.get("signature"), dict) else {}
+    props = sig_obj.get("properties")
+    expected_checksum = (sig_obj.get("checksum") or header_checksum or "").strip().lower()
+    timestamp = payload.get("timestamp")
+    data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+
+    if not isinstance(props, list) or not props or not expected_checksum or timestamp is None:
+        return False
+
+    parts: list[str] = []
+    for prop in props:
+        cur: Any = data
+        for segment in str(prop).split("."):
+            if isinstance(cur, dict) and segment in cur:
+                cur = cur[segment]
+            else:
+                return False
+        parts.append(str(cur))
+
+    concatenated = "".join(parts) + str(timestamp) + secret
+    computed = hashlib.sha256(concatenated.encode("utf-8")).hexdigest().lower()
+    return hmac.compare_digest(computed, expected_checksum)
+
+
+def parse_saas_reference(reference: Optional[str]) -> Dict[str, Any]:
+    """
+    Extrae metadatos si la referencia sigue el formato opcional:
+      SAAS:<owner_uuid>:<CORE|ADDONS>:<days>
+      SAAS-<owner_uuid>-<CORE|ADDONS>-<days>
+    Devuelve {} si es una referencia libre (por ejemplo link fijo de Wompi).
+    """
+    import re
+
+    ref = (reference or "").strip()
+    if not ref:
+        return {}
+    match = re.match(
+        r"^SAAS[:_-]([0-9a-fA-F-]{36})[:_-](CORE|ADDONS)(?:[:_-](\d{1,4}))?",
+        ref,
+        re.IGNORECASE,
+    )
+    if not match:
+        return {}
+    days_raw = match.group(3)
+    return {
+        "owner_id": match.group(1),
+        "scope": match.group(2).upper(),
+        "days": max(1, min(1095, int(days_raw))) if days_raw else None,
+    }
+
+
+def infer_renewal_days(
+    amount_cop: int,
+    monthly_price_cop: int,
+    explicit_days: Optional[int] = None,
+    billing_cycle: str = "MONTHLY",
+) -> int:
+    """Determina días a extender (30 o 365) con base en referencia explícita o monto pagado."""
+    if explicit_days and explicit_days > 0:
+        return min(1095, int(explicit_days))
+    if monthly_price_cop and monthly_price_cop > 0 and amount_cop >= monthly_price_cop * 10:
+        return 365
+    if (billing_cycle or "").strip().upper() == "ANNUAL":
+        return 365
+    return 30
