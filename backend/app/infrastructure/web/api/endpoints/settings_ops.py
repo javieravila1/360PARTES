@@ -572,6 +572,7 @@ async def assign_saas_plan_to_owner(
     cfg.plan_id = plan.id
     cfg.plan_status = payload.status
     cfg.plan_grace_days = payload.grace_days
+    cfg.plan_monthly_price = int(plan.monthly_price or 0)
     cfg.max_businesses = plan.max_businesses
     cfg.max_staff = plan.max_staff
     cfg.enabled_modules = merge_modules(plan.enabled_modules)
@@ -666,3 +667,29 @@ async def mark_all_notifications_read(
     )
     await db.commit()
     return {"status": "ok"}
+
+
+@router.get("/billing-payment-info")
+async def get_tenant_billing_payment_info(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Devuelve el resumen de suscripción/licencia del dueño y los canales de pago configurados por 360PARTES."""
+    from app.infrastructure.database.models.system_setting import SystemSetting
+
+    eff = await get_effective_tenant_config(db, current_user)
+    keys = ("saas_wompi_url", "saas_bre_b_key", "saas_whatsapp", "saas_bank_instructions")
+    rows = (
+        await db.execute(select(SystemSetting).where(SystemSetting.key.in_(keys)))
+    ).scalars().all()
+    kv = {r.key: r.value for r in rows}
+    billing = eff.get("billing") or {}
+    return {
+        "billing": billing,
+        "payment_channels": {
+            "wompi_url": billing.get("payment_url") or kv.get("saas_wompi_url", ""),
+            "bre_b_key": kv.get("saas_bre_b_key", ""),
+            "whatsapp": kv.get("saas_whatsapp", "573103690094"),
+            "bank_instructions": kv.get("saas_bank_instructions", ""),
+        },
+    }

@@ -12,6 +12,7 @@ from app.infrastructure.database.models.tenant_config import TenantConfig
 from app.infrastructure.database.models.staff_config import StaffConfig
 from app.core.settings_resolver import resolve_effective_settings
 from app.core.secrets import mask_secret
+from app.core.billing import ADDON_MODULES, compute_billing_summary
 
 
 MODULES_CATALOG = [
@@ -552,6 +553,7 @@ def serialize_tenant_config(
             "plan_status": "active",
             "plan_expires_at": None,
             "plan_grace_days": 5,
+            "billing": compute_billing_summary(None),
             "settings": operational,
             "has_custom_ai_key": False,
             "masked_custom_ai_key": "",
@@ -591,6 +593,7 @@ def serialize_tenant_config(
         "plan_status": getattr(cfg, "plan_status", None) or "active",
         "plan_expires_at": cfg.plan_expires_at.isoformat() if getattr(cfg, "plan_expires_at", None) else None,
         "plan_grace_days": getattr(cfg, "plan_grace_days", 5) or 5,
+        "billing": compute_billing_summary(cfg),
         "settings": operational,
         "has_custom_ai_key": bool(getattr(cfg, "ai_custom_api_key_encrypted", None)),
         "masked_custom_ai_key": mask_secret(getattr(cfg, "ai_custom_api_key_encrypted", None)),
@@ -708,6 +711,7 @@ async def get_effective_tenant_config(
         serialized["permissions_matrix"] = default_permissions(all_true=True)
         serialized["max_businesses"] = None
         serialized["max_staff"] = None
+        serialized["billing"] = compute_billing_summary(None)
         serialized["ai_subscription"] = serialize_ai_subscription(None, is_superadmin=True)
         return serialized
 
@@ -764,6 +768,13 @@ async def get_effective_tenant_config(
 
 
 def check_module_enabled(config: dict, module_key: str) -> bool:
+    billing = config.get("billing") or {}
+    if billing.get("is_lifetime_core"):
+        if module_key in ADDON_MODULES and billing.get("addons_locked"):
+            return False
+    elif billing.get("core_locked"):
+        return False
+
     if module_key == "ai_copilot":
         return bool(config.get("enabled_modules", {}).get("ai_copilot", False)) and bool(
             config.get("ai_subscription", {}).get("is_active", False)

@@ -50,12 +50,21 @@ class TenantConfig(BaseModel):
     max_businesses: Mapped[int | None] = mapped_column(Integer, nullable=True)
     max_staff: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
-    # Identificador público White-Label (slug de login/checkout) y Plan SaaS
+    # Identificador público White-Label (slug de login/checkout) y Plan SaaS / Modelo Comercial
     slug: Mapped[str | None] = mapped_column(String, unique=True, index=True, nullable=True)
     plan_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("saas_plans.id", ondelete="SET NULL"), nullable=True)
+    billing_model: Mapped[str] = mapped_column(String, default="SAAS_SUBSCRIPTION")  # LIFETIME_CORE | SAAS_SUBSCRIPTION
+    billing_cycle: Mapped[str] = mapped_column(String, default="MONTHLY")  # MONTHLY | ANNUAL
     plan_status: Mapped[str] = mapped_column(String, default="active")  # active | trial | grace | suspended
     plan_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     plan_grace_days: Mapped[int] = mapped_column(Integer, default=5)
+    plan_monthly_price: Mapped[int] = mapped_column(Integer, default=0)
+    # Suscripción independiente de módulos Add-on (usada especialmente por clientes LIFETIME_CORE)
+    addons_status: Mapped[str] = mapped_column(String, default="inactive")  # inactive | trial | active | grace | suspended
+    addons_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    addons_monthly_price: Mapped[int] = mapped_column(Integer, default=0)
+    billing_payment_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    billing_notes: Mapped[str | None] = mapped_column(String, nullable=True)
 
     # Parametrización operativa, fiscal, catálogos, multi-industria, alertas e IA
     localization_config: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)

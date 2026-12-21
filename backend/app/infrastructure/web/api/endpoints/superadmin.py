@@ -1457,3 +1457,210 @@ async def bulk_upload_dian_certificate(
         "updated_count": len(active_biz_ids),
         "certificate_filename": fname,
     }
+
+
+# ==================== FACTURACIÓN SAAS, LICENCIAS PERPETUAS Y SALUD OPERATIVA ====================
+
+SAAS_BILLING_KEYS = (
+    "saas_wompi_url",
+    "saas_bre_b_key",
+    "saas_whatsapp",
+    "saas_bank_instructions",
+)
+
+
+class PlatformBillingSettingsPayload(BaseModel):
+    saas_wompi_url: str = ""
+    saas_bre_b_key: str = ""
+    saas_whatsapp: str = "573103690094"
+    saas_bank_instructions: str = ""
+
+
+class OwnerBillingPayload(BaseModel):
+    billing_model: str = "SAAS_SUBSCRIPTION"  # LIFETIME_CORE | SAAS_SUBSCRIPTION
+    billing_cycle: str = "MONTHLY"  # MONTHLY | ANNUAL
+    plan_status: str = "active"
+    plan_expires_at: Optional[datetime] = None
+    plan_grace_days: int = 5
+    plan_monthly_price: int = 0
+    addons_status: str = "inactive"
+    addons_expires_at: Optional[datetime] = None
+    addons_monthly_price: int = 0
+    billing_payment_url: Optional[str] = None
+    billing_notes: Optional[str] = None
+
+
+class OwnerRenewPayload(BaseModel):
+    scope: str = "CORE"  # CORE | ADDONS
+    days: int = Field(default=30, ge=1, le=1095)
+    amount_paid: int = Field(default=0, ge=0)
+    reference: Optional[str] = None
+
+
+@router.get("/ops-health")
+async def get_superadmin_ops_health(
+    _admin: User = Depends(require_superadmin),
+):
+    """Lee los archivos de estado generados por los cron jobs de Backup Nocturno y Watchdog del VPS."""
+    import json
+    from pathlib import Path
+
+    upload_dir = Path(settings.UPLOAD_DIR or "/app/uploads")
+    backup_file = upload_dir / "backup_status.json"
+    health_file = upload_dir / "ops_health.json"
+
+    backup_info = None
+    health_info = None
+    try:
+        if backup_file.exists():
+            backup_info = json.loads(backup_file.read_text(encoding="utf-8"))
+    except Exception:
+        backup_info = None
+    try:
+        if health_file.exists():
+            health_info = json.loads(health_file.read_text(encoding="utf-8"))
+    except Exception:
+        health_info = None
+
+    return {
+        "backup": backup_info,
+        "health": health_info,
+        "health_endpoint": "https://360partes.cloud/api/v1/health",
+    }
+
+
+@router.get("/billing-settings")
+async def get_platform_billing_settings(
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    rows = (
+        await db.execute(select(SystemSetting).where(SystemSetting.key.in_(SAAS_BILLING_KEYS)))
+    ).scalars().all()
+    kv = {r.key: r.value for r in rows}
+    return {
+        "saas_wompi_url": kv.get("saas_wompi_url", ""),
+        "saas_bre_b_key": kv.get("saas_bre_b_key", ""),
+        "saas_whatsapp": kv.get("saas_whatsapp", "573103690094"),
+        "saas_bank_instructions": kv.get("saas_bank_instructions", ""),
+    }
+
+
+@router.put("/billing-settings")
+async def save_platform_billing_settings(
+    payload: PlatformBillingSettingsPayload,
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    values = payload.model_dump()
+    for k in SAAS_BILLING_KEYS:
+        val = str(values.get(k) or "").strip()
+        existing = (
+            await db.execute(select(SystemSetting).where(SystemSetting.key == k))
+        ).scalar_one_or_none()
+        if existing:
+            existing.value = val
+        else:
+            db.add(SystemSetting(key=k, value=val, description=f"Cobro SaaS 360PARTES ({k})"))
+    await db.commit()
+    return values
+
+
+@router.put("/owners/{owner_id}/billing")
+async def update_owner_billing(
+    owner_id: uuid.UUID,
+    payload: OwnerBillingPayload,
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Configura si el dueño es Cliente Fundador (LIFETIME_CORE + Add-ons) o Suscripción SaaS completa."""
+    model = payload.billing_model.strip().upper()
+    if model not in {"LIFETIME_CORE", "SAAS_SUBSCRIPTION"}:
+        raise HTTPException(status_code=400, detail="billing_model inválido (usa LIFETIME_CORE o SAAS_SUBSCRIPTION).")
+
+    cfg = (
+        await db.execute(select(TenantConfig).where(TenantConfig.owner_id == owner_id))
+    ).scalar_one_or_none()
+    if not cfg:
+        cfg = TenantConfig(owner_id=owner_id)
+        db.add(cfg)
+
+    cfg.billing_model = model
+    cfg.billing_cycle = payload.billing_cycle.strip().upper() or "MONTHLY"
+    cfg.plan_status = payload.plan_status.strip().lower() or "active"
+    cfg.plan_expires_at = payload.plan_expires_at
+    cfg.plan_grace_days = max(0, int(payload.plan_grace_days))
+    cfg.plan_monthly_price = max(0, int(payload.plan_monthly_price))
+    cfg.addons_status = payload.addons_status.strip().lower() or "inactive"
+    cfg.addons_expires_at = payload.addons_expires_at
+    cfg.addons_monthly_price = max(0, int(payload.addons_monthly_price))
+    cfg.billing_payment_url = (payload.billing_payment_url or "").strip() or None
+    cfg.billing_notes = (payload.billing_notes or "").strip() or None
+
+    await db.commit()
+    await db.refresh(cfg)
+    return {"status": "ok", "tenant_config": serialize_tenant_config(cfg)}
+
+
+@router.post("/owners/{owner_id}/renew")
+async def renew_owner_subscription(
+    owner_id: uuid.UUID,
+    payload: OwnerRenewPayload,
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Registra pago de suscripción SaaS o Add-ons, extiende vigencia y notifica al dueño."""
+    from app.infrastructure.database.models.platform import Notification
+
+    cfg = (
+        await db.execute(select(TenantConfig).where(TenantConfig.owner_id == owner_id))
+    ).scalar_one_or_none()
+    if not cfg:
+        cfg = TenantConfig(owner_id=owner_id)
+        db.add(cfg)
+
+    now = datetime.now(timezone.utc)
+    scope = payload.scope.strip().upper()
+    if scope == "ADDONS":
+        base_dt = cfg.addons_expires_at if (cfg.addons_expires_at and cfg.addons_expires_at > now) else now
+        new_exp = base_dt + timedelta(days=payload.days)
+        cfg.addons_status = "active"
+        cfg.addons_expires_at = new_exp
+        title = "Renovación de módulos Add-on confirmada"
+        msg = f"Tus módulos premium (DIAN/Factus, Pagos Online, Puente Contable, Mapas) fueron renovados por {payload.days} días hasta el {new_exp.strftime('%Y-%m-%d')}."
+    else:
+        base_dt = cfg.plan_expires_at if (cfg.plan_expires_at and cfg.plan_expires_at > now) else now
+        new_exp = base_dt + timedelta(days=payload.days)
+        cfg.plan_status = "active"
+        cfg.plan_expires_at = new_exp
+        title = "Renovación de suscripción 360PARTES confirmada"
+        msg = f"Tu suscripción SaaS quedó activa por {payload.days} días hasta el {new_exp.strftime('%Y-%m-%d')}."
+
+    if payload.reference:
+        msg += f" Ref: {payload.reference}."
+
+    db.add(
+        Notification(
+            user_id=owner_id,
+            category="BILLING",
+            severity="info",
+            title=title,
+            message=msg,
+            link_url="/my-system",
+            payload={
+                "scope": scope,
+                "days": payload.days,
+                "amount_paid": payload.amount_paid,
+                "reference": payload.reference,
+                "expires_at": new_exp.isoformat(),
+            },
+        )
+    )
+    await db.commit()
+    await db.refresh(cfg)
+    return {
+        "status": "ok",
+        "scope": scope,
+        "expires_at": new_exp.isoformat(),
+        "tenant_config": serialize_tenant_config(cfg),
+    }
