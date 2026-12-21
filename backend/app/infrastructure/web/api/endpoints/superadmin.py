@@ -1561,7 +1561,7 @@ async def save_platform_billing_settings(
         if existing:
             existing.value = val
         else:
-            db.add(SystemSetting(key=k, value=val, description=f"Cobro SaaS 360PARTES ({k})"))
+            db.add(SystemSetting(key=k, value=val))
     await db.commit()
     return values
 
@@ -1610,7 +1610,8 @@ async def renew_owner_subscription(
     db: AsyncSession = Depends(get_db),
 ):
     """Registra pago de suscripción SaaS o Add-ons, extiende vigencia y notifica al dueño."""
-    from app.infrastructure.database.models.platform import Notification
+    from app.core.billing import _ensure_utc
+    from app.infrastructure.database.models.saas_platform import Notification
 
     cfg = (
         await db.execute(select(TenantConfig).where(TenantConfig.owner_id == owner_id))
@@ -1622,14 +1623,16 @@ async def renew_owner_subscription(
     now = datetime.now(timezone.utc)
     scope = payload.scope.strip().upper()
     if scope == "ADDONS":
-        base_dt = cfg.addons_expires_at if (cfg.addons_expires_at and cfg.addons_expires_at > now) else now
+        cur_exp = _ensure_utc(cfg.addons_expires_at)
+        base_dt = cur_exp if (cur_exp and cur_exp > now) else now
         new_exp = base_dt + timedelta(days=payload.days)
         cfg.addons_status = "active"
         cfg.addons_expires_at = new_exp
         title = "Renovación de módulos Add-on confirmada"
         msg = f"Tus módulos premium (DIAN/Factus, Pagos Online, Puente Contable, Mapas) fueron renovados por {payload.days} días hasta el {new_exp.strftime('%Y-%m-%d')}."
     else:
-        base_dt = cfg.plan_expires_at if (cfg.plan_expires_at and cfg.plan_expires_at > now) else now
+        cur_exp = _ensure_utc(cfg.plan_expires_at)
+        base_dt = cur_exp if (cur_exp and cur_exp > now) else now
         new_exp = base_dt + timedelta(days=payload.days)
         cfg.plan_status = "active"
         cfg.plan_expires_at = new_exp

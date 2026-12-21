@@ -82,3 +82,24 @@ def test_saas_subscription_lifecycle_warning_grace_and_soft_lock():
     assert s_locked["core_locked"] is True
     assert is_module_blocked_by_billing(cfg_locked, "pos", now=now) is True
     assert is_module_blocked_by_billing(cfg_locked, "electronic_invoicing", now=now) is True
+
+
+def test_system_setting_and_notification_models_instantiate_for_billing():
+    import uuid
+    from app.infrastructure.database.models.system_setting import SystemSetting
+    from app.infrastructure.database.models.saas_platform import Notification
+
+    s = SystemSetting(key="saas_wompi_url", value="https://checkout.wompi.co/l/test")
+    assert s.key == "saas_wompi_url"
+    assert s.value == "https://checkout.wompi.co/l/test"
+
+    n = Notification(
+        user_id=uuid.uuid4(),
+        category="BILLING",
+        severity="info",
+        title="Renovación confirmada",
+        message="Activa por 30 días",
+        link_url="/my-system",
+        payload={"scope": "ADDONS", "days": 30},
+    )
+    assert n.category == "BILLING"
