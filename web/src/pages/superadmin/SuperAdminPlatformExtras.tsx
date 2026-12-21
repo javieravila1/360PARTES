@@ -456,9 +456,14 @@ export function SuperAdminPlansPanel({
                           BLOQUEADO POR MORA
                         </span>
                       )}
-                      {!b?.core_locked && (b?.core_grace_days_left ?? 0) > 0 && (
+                      {!isLifetime && b?.core_status === 'grace' && (
                         <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-500/15 text-amber-600">
                           EN PERÍODO DE GRACIA ({b?.core_grace_days_left}d)
+                        </span>
+                      )}
+                      {isLifetime && b?.addons_status === 'grace' && (
+                        <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-500/15 text-amber-600">
+                          ADD-ONS EN GRACIA ({b?.addons_grace_days_left}d)
                         </span>
                       )}
                       {isLifetime && b?.addons_locked && (
@@ -711,6 +716,8 @@ export function SuperAdminPlansPanel({
           <div>
             <label className="text-[11px] text-slate-500 block mb-1">Link de Pago Wompi / Suscripción</label>
             <input
+              autoComplete="off"
+              name="saas_wompi_url_field"
               placeholder="https://checkout.wompi.co/l/..."
               value={billingSettings.saas_wompi_url}
               onChange={(e) => setBillingSettings({ ...billingSettings, saas_wompi_url: e.target.value })}
@@ -720,6 +727,8 @@ export function SuperAdminPlansPanel({
           <div>
             <label className="text-[11px] text-slate-500 block mb-1">Llave Bre-B / Nequi</label>
             <input
+              autoComplete="off"
+              name="saas_bre_b_key_field"
               placeholder="@360partes o 3103690094"
               value={billingSettings.saas_bre_b_key}
               onChange={(e) => setBillingSettings({ ...billingSettings, saas_bre_b_key: e.target.value })}
@@ -729,6 +738,8 @@ export function SuperAdminPlansPanel({
           <div>
             <label className="text-[11px] text-slate-500 block mb-1">WhatsApp Comprobantes (con 57)</label>
             <input
+              autoComplete="off"
+              name="saas_whatsapp_field"
               placeholder="573103690094"
               value={billingSettings.saas_whatsapp}
               onChange={(e) => setBillingSettings({ ...billingSettings, saas_whatsapp: e.target.value })}
