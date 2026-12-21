@@ -368,6 +368,17 @@ class _ThermalPrintBottomSheetState extends State<_ThermalPrintBottomSheet> {
     final savedName = await ThermalPrinterService.getSavedName();
     final savedWidth = await ThermalPrinterService.getSavedPaperWidth();
     try {
+      final hasPermission = await PrintBluetoothThermal.isPermissionBluetoothGranted;
+      if (!hasPermission) {
+        if (!mounted) return;
+        setState(() {
+          _paperWidthMm = savedWidth;
+          _loading = false;
+          _statusMessage =
+              'Permiso de Dispositivos Cercanos (Bluetooth) no concedido. Habilítalo en Ajustes → Aplicaciones → 360PARTES → Permisos y pulsa actualizar.';
+        });
+        return;
+      }
       final enabled = await PrintBluetoothThermal.bluetoothEnabled;
       if (!enabled) {
         if (!mounted) return;
