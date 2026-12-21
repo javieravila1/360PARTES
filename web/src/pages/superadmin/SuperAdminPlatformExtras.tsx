@@ -68,8 +68,30 @@ interface OpsHealthData {
     retention_days?: number;
     retained_count?: number;
     offsite_synced?: boolean;
+    restore_verified?: boolean;
+    restore_verified_at?: string;
+    restore_verified_stats?: {
+      tables?: number;
+      users?: number;
+      businesses?: number;
+      products?: number;
+      sales?: number;
+    };
   } | null;
   health_endpoint?: string;
+}
+
+interface ErrorLogItem {
+  id: string;
+  source: string;
+  method?: string | null;
+  path?: string | null;
+  status_code: number;
+  error_type?: string | null;
+  message: string;
+  user_email?: string | null;
+  is_resolved: boolean;
+  created_at?: string | null;
 }
 
 function formatUptime(seconds?: number): string {
@@ -148,7 +170,10 @@ export function SuperAdminPlansPanel({
     wompi_webhook_url: 'https://360partes.cloud/api/v1/billing/webhooks/wompi',
   });
   const [savingBillingSettings, setSavingBillingSettings] = useState(false);
+  const [testingWompi, setTestingWompi] = useState(false);
   const [billingEvents, setBillingEvents] = useState<SaasBillingEventItem[]>([]);
+  const [errorLogs, setErrorLogs] = useState<ErrorLogItem[]>([]);
+  const [unresolvedErrors, setUnresolvedErrors] = useState(0);
 
   const [editingOwnerId, setEditingOwnerId] = useState<string | null>(null);
   const [ownerForm, setOwnerForm] = useState({
@@ -176,6 +201,7 @@ export function SuperAdminPlansPanel({
     max_businesses: 3,
     max_staff: 10,
     ai_monthly_limit: 500,
+    payment_url: '',
   });
   const [assignOwnerId, setAssignOwnerId] = useState('');
 
@@ -194,10 +220,11 @@ export function SuperAdminPlansPanel({
   const load = async () => {
     setLoading(true);
     try {
-      const [plansRes, billingCfgRes, eventsRes] = await Promise.all([
+      const [plansRes, billingCfgRes, eventsRes, errorsRes] = await Promise.all([
         apiClient.get('/settings/plans'),
         apiClient.get('/superadmin/billing-settings').catch(() => ({ data: null })),
         apiClient.get('/superadmin/billing-events?limit=20').catch(() => ({ data: { items: [] } })),
+        apiClient.get('/superadmin/error-logs?limit=20').catch(() => ({ data: { items: [], unresolved_count: 0 } })),
       ]);
       setPlans(plansRes.data || []);
       if (billingCfgRes.data) {
@@ -208,6 +235,8 @@ export function SuperAdminPlansPanel({
         }));
       }
       setBillingEvents(eventsRes.data?.items || []);
+      setErrorLogs(errorsRes.data?.items || []);
+      setUnresolvedErrors(errorsRes.data?.unresolved_count || 0);
     } finally {
       setLoading(false);
     }
@@ -340,6 +369,7 @@ export function SuperAdminPlansPanel({
         max_businesses: 3,
         max_staff: 10,
         ai_monthly_limit: 500,
+        payment_url: '',
       });
       load();
     } catch (err: any) {
@@ -418,6 +448,11 @@ export function SuperAdminPlansPanel({
                 ? `${formatBytes(opsHealth.backup.latest_size_bytes)} · ${opsHealth.backup.retained_count ?? 1} copias (${opsHealth.backup.retention_days ?? 30}d)`
                 : 'Cron 02:30 AM COT activo'}
             </div>
+            {opsHealth?.backup?.restore_verified && (
+              <div className="text-[10.5px] text-emerald-600 dark:text-emerald-400 font-semibold mt-1">
+                ✓ Restore R2 verificado ({opsHealth.backup.restore_verified_stats?.tables ?? 0} tablas)
+              </div>
+            )}
           </div>
 
           <div className="rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.03] p-3.5">
@@ -851,6 +886,26 @@ export function SuperAdminPlansPanel({
                   : 'PENDIENTE DE SECRETO'}
               </span>
             </div>
+            {billingSettings.has_wompi_events_secret && (
+              <button
+                type="button"
+                disabled={testingWompi}
+                onClick={async () => {
+                  setTestingWompi(true);
+                  try {
+                    const { data } = await apiClient.post('/superadmin/test-wompi-webhook');
+                    toast.success(data?.message || 'Firma SHA-256 verificada correctamente.');
+                  } catch (err: any) {
+                    toast.error(err?.response?.data?.detail || 'Error probando firma Wompi.');
+                  } finally {
+                    setTestingWompi(false);
+                  }
+                }}
+                className="px-3 py-1 rounded-xl border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-300 font-semibold text-[11px] cursor-pointer disabled:opacity-50"
+              >
+                {testingWompi ? 'Verificando...' : 'Probar Firma SHA-256'}
+              </button>
+            )}
           </div>
           <p className="text-[11px] text-slate-500">
             En tu panel de Wompi (Desarrolladores → Eventos), pega la URL del webhook y copia aquí el{' '}
@@ -986,6 +1041,86 @@ export function SuperAdminPlansPanel({
         )}
       </div>
 
+      {/* 3C. MONITOR DE ERRORES EN PRODUCCIÓN (500s & CRASHES UI) */}
+      <div className="floating-container p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <AlertTriangle className={`w-4 h-4 ${unresolvedErrors > 0 ? 'text-rose-500' : 'text-emerald-500'}`} />
+              Monitor de Errores en Producción (500s & Crashes UI)
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  unresolvedErrors > 0
+                    ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
+                    : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+                }`}
+              >
+                {unresolvedErrors > 0 ? `${unresolvedErrors} pendientes` : '0 errores abiertos'}
+              </span>
+            </h2>
+            <p className="text-slate-500 mt-0.5">
+              Captura automática de excepciones no controladas en backend y React ErrorBoundary.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={load}
+            className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Actualizar
+          </button>
+        </div>
+
+        {errorLogs.length === 0 ? (
+          <div className="text-emerald-600 dark:text-emerald-400 text-center py-4 rounded-xl border border-dashed border-emerald-500/30 bg-emerald-500/[0.03]">
+            ✓ Sin errores 500 ni crashes de interfaz registrados.
+          </div>
+        ) : (
+          <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+            {errorLogs.map((er) => (
+              <div
+                key={er.id}
+                className={`rounded-xl border p-3 flex flex-wrap items-center justify-between gap-2 ${
+                  er.is_resolved
+                    ? 'border-slate-200/60 dark:border-slate-800 opacity-60'
+                    : 'border-rose-500/30 bg-rose-500/[0.04]'
+                }`}
+              >
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300">
+                      {er.source}
+                    </span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-white">
+                      {er.method} {er.path}
+                    </span>
+                    <span className="text-[10.5px] text-slate-500">
+                      {er.created_at ? new Date(er.created_at).toLocaleString('es-CO') : ''}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                    <strong>{er.error_type}:</strong> {er.message}
+                  </div>
+                </div>
+                {!er.is_resolved && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await apiClient.post(`/superadmin/error-logs/${er.id}/resolve`);
+                      toast.success('Incidente marcado como resuelto.');
+                      load();
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] cursor-pointer shrink-0"
+                  >
+                    Marcar resuelto
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* 4. PLANES SAAS REUTILIZABLES */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <div>
@@ -1033,6 +1168,12 @@ export function SuperAdminPlansPanel({
             placeholder="Descripción breve"
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
+            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+          />
+          <input
+            placeholder="Link Wompi específico del plan (opcional)"
+            value={form.payment_url}
+            onChange={(e) => setForm({ ...form, payment_url: e.target.value })}
             className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
           />
           <div className="grid grid-cols-2 gap-2">

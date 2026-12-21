@@ -1,24 +1,9 @@
+import { Suspense, lazy, useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
-import Login from "./pages/auth/Login";
-import ForgotPassword from "./pages/auth/ForgotPassword";
-import ResetPassword from "./pages/auth/ResetPassword";
-import BusinessSelect from "./pages/businesses/BusinessSelect";
-import BusinessCreate from "./pages/businesses/BusinessCreate";
-import Dashboard from "./pages/dashboard/Dashboard";
-import OwnerHomeHub from "./pages/dashboard/OwnerHomeHub";
-import Brands from "./pages/inventory/Brands";
-import Categories from "./pages/inventory/Categories";
-import Products from "./pages/inventory/Products";
-import Sales from "./pages/sales/Sales";
-import Purchases from "./pages/purchases/Purchases";
-import Suppliers from "./pages/purchases/Suppliers";
-import Customers from "./pages/sales/Customers";
-import Returns from "./pages/sales/Returns";
-import Layout from "./components/Layout";
-import AICopilotWidget from "./components/AICopilotWidget";
+import ErrorBoundary from "./components/ErrorBoundary";
 import ReadingGuideOverlay from "./components/ReadingGuideOverlay";
 import LiquidGlassLight from "./components/LiquidGlassLight";
 import {
@@ -29,21 +14,9 @@ import {
 import { useBusinessStore } from "./store/businessStore";
 import { useThemeStore } from "./store/themeStore";
 
-import Configuration from "./pages/settings/Configuration";
-import OwnerSystemHub from "./pages/settings/OwnerSystemHub";
-import Maintenance from "./pages/Maintenance";
-import Availability from "./pages/catalog/Availability";
-import SuperAdmin from "./pages/superadmin/SuperAdmin";
-import PaymentLinksPage from "./pages/payments/PaymentLinksPage";
-import PublicCheckout from "./pages/payments/PublicCheckout";
-import ElectronicInvoicingPage from "./pages/fiscal/ElectronicInvoicingPage";
-import GeoMapPage from "./pages/geo/GeoMapPage";
-import AccountingBridgePage from "./pages/accounting/AccountingBridgePage";
-import LandingPage from "./pages/landing/LandingPage";
 import PrivacyPolicyModal, {
   PrivacyPolicyPage,
 } from "./components/PrivacyPolicyModal";
-import TermsOfServicePage from "./components/TermsOfServicePage";
 import SubscriptionBannerAndGate from "./components/SubscriptionBannerAndGate";
 import ForceChangePasswordModal from "./components/ForceChangePasswordModal";
 import apiClient, { isLoggingOut } from "./api/client";
@@ -55,7 +28,45 @@ import {
   ROOT_DOMAIN,
 } from "./utils/routes";
 
-import { useState, useEffect } from "react";
+// Code-splitting por ruta (React.lazy) para carga ultrarrápida de Landing y Login
+const LandingPage = lazy(() => import("./pages/landing/LandingPage"));
+const Login = lazy(() => import("./pages/auth/Login"));
+const ForgotPassword = lazy(() => import("./pages/auth/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/auth/ResetPassword"));
+const TermsOfServicePage = lazy(() => import("./components/TermsOfServicePage"));
+const PublicCheckout = lazy(() => import("./pages/payments/PublicCheckout"));
+const Maintenance = lazy(() => import("./pages/Maintenance"));
+const BusinessSelect = lazy(() => import("./pages/businesses/BusinessSelect"));
+const BusinessCreate = lazy(() => import("./pages/businesses/BusinessCreate"));
+const Layout = lazy(() => import("./components/Layout"));
+const AICopilotWidget = lazy(() => import("./components/AICopilotWidget"));
+const Dashboard = lazy(() => import("./pages/dashboard/Dashboard"));
+const OwnerHomeHub = lazy(() => import("./pages/dashboard/OwnerHomeHub"));
+const Brands = lazy(() => import("./pages/inventory/Brands"));
+const Categories = lazy(() => import("./pages/inventory/Categories"));
+const Products = lazy(() => import("./pages/inventory/Products"));
+const Sales = lazy(() => import("./pages/sales/Sales"));
+const Purchases = lazy(() => import("./pages/purchases/Purchases"));
+const Suppliers = lazy(() => import("./pages/purchases/Suppliers"));
+const Customers = lazy(() => import("./pages/sales/Customers"));
+const Returns = lazy(() => import("./pages/sales/Returns"));
+const Configuration = lazy(() => import("./pages/settings/Configuration"));
+const OwnerSystemHub = lazy(() => import("./pages/settings/OwnerSystemHub"));
+const Availability = lazy(() => import("./pages/catalog/Availability"));
+const SuperAdmin = lazy(() => import("./pages/superadmin/SuperAdmin"));
+const PaymentLinksPage = lazy(() => import("./pages/payments/PaymentLinksPage"));
+const ElectronicInvoicingPage = lazy(() => import("./pages/fiscal/ElectronicInvoicingPage"));
+const GeoMapPage = lazy(() => import("./pages/geo/GeoMapPage"));
+const AccountingBridgePage = lazy(() => import("./pages/accounting/AccountingBridgePage"));
+
+const RouteLoadingFallback = () => (
+  <div className="min-h-screen flex items-center justify-center bg-[var(--erp-bg)] dark:bg-[var(--erp-bg-dark)] text-slate-400 text-xs">
+    <div className="flex items-center gap-2.5">
+      <span className="w-4 h-4 rounded-full border-2 border-sky-500 border-t-transparent animate-spin" />
+      <span>Cargando...</span>
+    </div>
+  </div>
+);
 
 // Aplica personalización visual completa del dueño + preferencias personales de accesibilidad en tiempo real
 const TenantThemeSync = () => {
@@ -594,26 +605,32 @@ function App() {
   }, [isServerDown]);
 
   if (isMaintenanceMode || isServerDown) {
-    return <Maintenance isServerDown={isServerDown} />;
+    return (
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <Maintenance isServerDown={isServerDown} />
+      </Suspense>
+    );
   }
 
   return (
-    <BrowserRouter>
-      <TenantThemeSync />
-      <TenantSubdomainEnforcer />
-      <RouteTitleSync />
-      <SecurityComplianceGate />
-      <SubscriptionBannerAndGate />
-      <ReadingGuideOverlay />
-      <LiquidGlassLight />
-      <ToastContainer
-        position="top-right"
-        autoClose={3200}
-        newestOnTop
-        closeOnClick
-        pauseOnFocusLoss={false}
-      />
-      <Routes>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <TenantThemeSync />
+        <TenantSubdomainEnforcer />
+        <RouteTitleSync />
+        <SecurityComplianceGate />
+        <SubscriptionBannerAndGate />
+        <ReadingGuideOverlay />
+        <LiquidGlassLight />
+        <ToastContainer
+          position="top-right"
+          autoClose={3200}
+          newestOnTop
+          closeOnClick
+          pauseOnFocusLoss={false}
+        />
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <Routes>
         <Route path="/" element={<RootEntry />} />
         <Route path="/inicio" element={<LandingPage />} />
         <Route path="/privacidad" element={<PrivacyPolicyPage />} />
@@ -722,9 +739,11 @@ function App() {
         <Route path="/accounting" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="contabilidad" /></ProtectedRoute>} />
         <Route path="/my-plan" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="mi-plan" /></ProtectedRoute>} />
         <Route path="/config" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="configuracion" /></ProtectedRoute>} />
-      </Routes>
-      <AICopilotWidget />
-    </BrowserRouter>
+          </Routes>
+          <AICopilotWidget />
+        </Suspense>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }
 

@@ -6,6 +6,7 @@ import { toast } from 'react-toastify';
 import { useBusinessStore } from '../../store/businessStore';
 import { useAuthStore } from '../../store/authStore';
 import { ExcelActions } from '../../components/ExcelActions';
+import ExcelProductImportModal from '../../components/ExcelProductImportModal';
 import { SideDrawer } from '../../components/SideDrawer';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import TablePagination from '../../components/TablePagination';
@@ -107,6 +108,7 @@ export default function Products() {
   }, [searchTerm, filterBrandId, filterCategoryId, stockFilter, currentPage, searchParams, setSearchParams]);
 
   const [showModal, setShowModal] = useState(false);
+  const [showExcelImport, setShowExcelImport] = useState(false);
   const [showStockModal, setShowStockModal] = useState(false);
 
   const [showHistoryModal, setShowHistoryModal] = useState(false);
@@ -271,6 +273,14 @@ export default function Products() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ExcelActions data={filteredProducts} filename="Productos" />
+          <button
+            type="button"
+            className="btn-secondary text-xs sm:text-sm"
+            onClick={() => setShowExcelImport(true)}
+            title="Importar catálogo masivo desde Excel"
+          >
+            <Upload size={16} /> Importar Excel
+          </button>
           <button
             className="btn-primary text-xs sm:text-sm"
             onClick={() => {
@@ -854,6 +864,11 @@ export default function Products() {
         </div>
       </SideDrawer>
 
+      <ExcelProductImportModal
+        open={showExcelImport}
+        onClose={() => setShowExcelImport(false)}
+        onImported={fetchData}
+      />
     </div>
   );
 }

@@ -1,0 +1,178 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+vi.hoisted(() => {
+  const storage = new Map<string, string>();
+  const mockStorage = {
+    getItem: (k: string) => storage.get(k) ?? null,
+    setItem: (k: string, v: string) => { storage.set(k, String(v)); },
+    removeItem: (k: string) => { storage.delete(k); },
+    clear: () => { storage.clear(); },
+  };
+  (globalThis as any).localStorage = mockStorage;
+  (globalThis as any).window = {
+    location: {
+      hostname: '360partes.cloud',
+      protocol: 'https:',
+      origin: 'https://360partes.cloud',
+      pathname: '/',
+      search: '',
+    },
+    localStorage: mockStorage,
+  };
+  (globalThis as any).document = { cookie: '' };
+});
+
+import { mapRawExcelRows } from '../components/ExcelProductImportModal';
+import { businessPath, extractModuleSlugFromPath } from '../utils/routes';
+import { useAuthStore } from '../store/authStore';
+
+describe('Excel Onboarding Express mapper', () => {
+  it('maps Spanish and English Excel headers and parses COP money safely', () => {
+    const parsed = mapRawExcelRows([
+      {
+        SKU: 'REP-001',
+        Nombre: 'Kit Arrastre 428H',
+        Categoría: 'Transmisión',
+        Marca: 'Cassarella',
+        Precio_Compra: '$52.000',
+        Precio_Venta: '89.000',
+        Stock_Inicial: '15',
+        Stock_Minimo: '4',
+      },
+      {
+        code: 'LUB-002',
+        name: 'Aceite 10W-40',
+        category: 'Lubricantes',
+        cost: 24000,
+        price: 38500,
+        qty: 10,
+      },
+      {
+        SKU: 'EMPTY-ROW',
+        Nombre: '   ',
+      },
+    ]);
+
+    expect(parsed).toHaveLength(2);
+    expect(parsed[0]).toMatchObject({
+      sku: 'REP-001',
+      name: 'Kit Arrastre 428H',
+      category_name: 'Transmisión',
+      brand_name: 'Cassarella',
+      cost_price: 52000,
+      selling_price: 89000,
+      current_stock: 15,
+      min_stock: 4,
+    });
+    expect(parsed[1]).toMatchObject({
+      sku: 'LUB-002',
+      name: 'Aceite 10W-40',
+      cost_price: 24000,
+      selling_price: 38500,
+      current_stock: 10,
+      min_stock: 5,
+    });
+  });
+});
+
+describe('Multi-tenant routes helper', () => {
+  it('builds and extracts clean Spanish module paths', () => {
+    const bid = '871cae8a-830e-496a-8b15-7af6078728eb';
+    const path = businessPath(bid, 'punto-de-venta');
+    expect(path).toBe(`/b/${bid}/punto-de-venta`);
+    expect(extractModuleSlugFromPath(path)).toBe('punto-de-venta');
+  });
+});
+
+describe('AuthStore billing module enforcement', () => {
+  beforeEach(() => {
+    useAuthStore.setState({ user: null, isAuthenticated: false, userLoaded: false });
+  });
+
+  it('never locks core modules for LIFETIME_CORE founder even if add-ons expire', () => {
+    useAuthStore.setState({
+      isAuthenticated: true,
+      userLoaded: true,
+      user: {
+        id: 'owner-founder',
+        email: 'yadiscc@hotmail.com',
+        first_name: 'Admin',
+        last_name: 'Fundador',
+        is_active: true,
+        global_role: 'USER',
+        is_superadmin: false,
+        is_staff_only: false,
+        can_manage_businesses: true,
+        roles: ['OWNER'],
+        businesses_count: 16,
+        tenant_config: {
+          branding: {} as any,
+          enabled_modules: {
+            pos: true,
+            inventory: true,
+            electronic_invoicing: true,
+            online_payments: true,
+          },
+          permissions_matrix: {},
+          billing: {
+            billing_model: 'LIFETIME_CORE',
+            billing_cycle: 'MONTHLY',
+            is_lifetime_core: true,
+            core_status: 'active',
+            core_locked: false,
+            core_warning: false,
+            addons_status: 'suspended',
+            addons_locked: true,
+            addons_warning: true,
+          },
+        },
+      },
+    });
+
+    const hasModule = useAuthStore.getState().hasModule;
+    expect(hasModule('pos')).toBe(true);
+    expect(hasModule('inventory')).toBe(true);
+    expect(hasModule('electronic_invoicing')).toBe(false);
+    expect(hasModule('online_payments')).toBe(false);
+  });
+
+  it('soft-locks modules for expired SAAS_SUBSCRIPTION after grace period', () => {
+    useAuthStore.setState({
+      isAuthenticated: true,
+      userLoaded: true,
+      user: {
+        id: 'owner-saas',
+        email: 'nuevo@empresa.com',
+        first_name: 'Nuevo',
+        last_name: 'Cliente',
+        is_active: true,
+        global_role: 'USER',
+        is_superadmin: false,
+        is_staff_only: false,
+        can_manage_businesses: true,
+        roles: ['OWNER'],
+        businesses_count: 1,
+        tenant_config: {
+          branding: {} as any,
+          enabled_modules: { pos: true, inventory: true },
+          permissions_matrix: {},
+          billing: {
+            billing_model: 'SAAS_SUBSCRIPTION',
+            billing_cycle: 'MONTHLY',
+            is_lifetime_core: false,
+            core_status: 'suspended',
+            core_locked: true,
+            core_warning: true,
+            addons_status: 'suspended',
+            addons_locked: true,
+            addons_warning: true,
+          },
+        },
+      },
+    });
+
+    const hasModule = useAuthStore.getState().hasModule;
+    expect(hasModule('pos')).toBe(false);
+    expect(hasModule('inventory')).toBe(false);
+  });
+});
