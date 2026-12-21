@@ -115,23 +115,38 @@ SAFE_ADDITIVE_DDL = [
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Crear tablas nuevas y agregar columnas de forma 100% aditiva sin tocar datos existentes
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-        for ddl in SAFE_ADDITIVE_DDL:
+    from app.infrastructure.web.websocket_manager import manager
+
+    # Advisory lock de PostgreSQL para evitar race conditions al arrancar múltiples workers (--workers 2+)
+    async with engine.connect() as lock_conn:
+        is_pg = "postgresql" in str(settings.DATABASE_URL)
+        if is_pg:
+            await lock_conn.execute(text("SELECT pg_advisory_lock(360360360)"))
+            await lock_conn.commit()
+        try:
+            async with engine.begin() as conn:
+                await conn.run_sync(Base.metadata.create_all)
+                for ddl in SAFE_ADDITIVE_DDL:
+                    try:
+                        await conn.execute(text(ddl))
+                    except Exception as e:
+                        print(f"[DDL SKIP] {ddl}: {e}")
+
             try:
-                await conn.execute(text(ddl))
+                from seed_admin import seed
+                await seed()
             except Exception as e:
-                print(f"[DDL SKIP] {ddl}: {e}")
-        
-    # Auto-seed the admin user
+                print(f"Error seeding admin user: {e}")
+        finally:
+            if is_pg:
+                await lock_conn.execute(text("SELECT pg_advisory_unlock(360360360)"))
+                await lock_conn.commit()
+
+    await manager.start_listener(settings.DATABASE_URL)
     try:
-        from seed_admin import seed
-        await seed()
-    except Exception as e:
-        print(f"Error seeding admin user: {e}")
-        
-    yield
+        yield
+    finally:
+        await manager.stop_listener()
 
 IS_PROD = os.getenv("ENVIRONMENT", "development").lower() == "production"
 
