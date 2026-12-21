@@ -951,13 +951,46 @@ async def get_superadmin_payments_overview(
         PaymentTransaction,
     )
 
-    biz_rows = (await db.execute(select(Business.id, Business.name))).all()
+    biz_rows = (await db.execute(select(Business.id, Business.name).where(Business.is_active == True).order_by(Business.name.asc()))).all()
     biz_map = {r[0]: r[1] for r in biz_rows}
     user_rows = (await db.execute(select(User.id, User.first_name, User.last_name, User.email))).all()
     user_map = {r[0]: (f"{r[1]} {r[2]}".strip() or r[3]) for r in user_rows}
 
+    # Construir directorio de dueños y sus sedes para el configurador asistido SuperAdmin
+    owner_links = (
+        await db.execute(
+            select(
+                User.id,
+                User.first_name,
+                User.last_name,
+                User.email,
+                TenantConfig.brand_name,
+                Business.id,
+                Business.name,
+            )
+            .join(BusinessUser, BusinessUser.user_id == User.id)
+            .join(Business, Business.id == BusinessUser.business_id)
+            .outerjoin(TenantConfig, TenantConfig.owner_id == User.id)
+            .where(BusinessUser.role == BusinessRole.OWNER, Business.is_active == True)
+            .order_by(Business.name.asc())
+        )
+    ).all()
+    owners_dir: dict[str, dict] = {}
+    for oid, fn, ln, email, brand_name, bid, bname in owner_links:
+        oid_str = str(oid)
+        if oid_str not in owners_dir:
+            display = f"{fn or ''} {ln or ''}".strip() or email
+            owners_dir[oid_str] = {
+                "id": oid_str,
+                "name": display,
+                "email": email,
+                "brand_name": brand_name or display,
+                "businesses": [],
+            }
+        owners_dir[oid_str]["businesses"].append({"id": str(bid), "name": bname})
+
     gateways = (
-        await db.execute(select(PaymentGatewayConfig).order_by(PaymentGatewayConfig.created_at.desc()).limit(100))
+        await db.execute(select(PaymentGatewayConfig).order_by(PaymentGatewayConfig.is_default.desc(), PaymentGatewayConfig.created_at.desc()).limit(150))
     ).scalars().all()
     links = (
         await db.execute(select(PaymentLink).order_by(PaymentLink.created_at.desc()).limit(100))
@@ -967,17 +1000,26 @@ async def get_superadmin_payments_overview(
     ).scalars().all()
 
     return {
+        "owners": sorted(owners_dir.values(), key=lambda x: (x["name"] or "").lower()),
         "gateways": [
             {
                 "id": str(g.id),
+                "owner_id": str(g.owner_id),
                 "owner_name": user_map.get(g.owner_id, "Dueño"),
+                "business_id": str(g.business_id) if g.business_id else None,
                 "business_name": biz_map.get(g.business_id, "Todas las sedes") if g.business_id else "Todas las sedes",
                 "provider": g.provider,
                 "display_name": g.display_name,
                 "environment": g.environment,
+                "public_key": g.public_key or "",
+                "has_secret_key": bool(g.secret_key_encrypted),
+                "has_webhook_secret": bool(g.webhook_secret_encrypted),
+                "has_integrity_secret": bool(g.integrity_secret_encrypted),
+                "extra_config": g.extra_config or {},
                 "is_default": g.is_default,
                 "is_active": g.is_active,
                 "enabled_methods": g.enabled_methods or [],
+                "webhook_url": f"/api/v1/payments/webhooks/{(g.provider or '').lower()}/{g.id}",
             }
             for g in gateways
         ],

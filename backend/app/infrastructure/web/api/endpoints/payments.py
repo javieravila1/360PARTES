@@ -28,7 +28,7 @@ from app.infrastructure.database.models.payments import (
 )
 from app.infrastructure.database.models.product import Product
 from app.infrastructure.database.models.tenant_config import TenantConfig
-from app.infrastructure.database.models.user import User
+from app.infrastructure.database.models.user import User, UserRoleGlobal
 from app.infrastructure.services.payment_fulfillment import (
     fulfill_approved_payment,
     release_expired_reservations,
@@ -123,6 +123,7 @@ def _serialize_link(lk: PaymentLink) -> Dict[str, Any]:
 class GatewayConfigIn(BaseModel):
     provider: str
     display_name: str = "Pasarela Principal"
+    owner_id: Optional[uuid.UUID] = None
     business_id: Optional[uuid.UUID] = None
     environment: str = "SANDBOX"
     public_key: Optional[str] = None
@@ -158,13 +159,14 @@ async def create_or_update_gateway(
     current_user: User = Depends(require_access("online_payments")),
     db: AsyncSession = Depends(get_db),
 ):
-    if is_user_employee(current_user):
-        raise HTTPException(status_code=403, detail="Solo el dueño puede configurar pasarelas de pago.")
+    is_superadmin = current_user.global_role == UserRoleGlobal.SUPERADMIN
+    if is_user_employee(current_user) and not is_superadmin:
+        raise HTTPException(status_code=403, detail="Solo el dueño o el SuperAdmin pueden configurar pasarelas de pago.")
     provider = payload.provider.strip().upper()
     if provider not in {"WOMPI", "MERCADOPAGO", "STRIPE", "MANUAL_QR"}:
         raise HTTPException(status_code=400, detail="Pasarela no soportada. Usa WOMPI, MERCADOPAGO, STRIPE o MANUAL_QR.")
 
-    owner_id = current_user.id
+    owner_id = payload.owner_id if (is_superadmin and payload.owner_id) else current_user.id
     if payload.is_default:
         others = (
             await db.execute(select(PaymentGatewayConfig).where(PaymentGatewayConfig.owner_id == owner_id))
@@ -201,16 +203,13 @@ async def test_payment_gateway(
     db: AsyncSession = Depends(get_db),
 ):
     """Prueba conectividad en vivo con Wompi, Mercado Pago o Stripe y devuelve la URL oficial del Webhook."""
-    if is_user_employee(current_user):
-        raise HTTPException(status_code=403, detail="Solo el dueño puede probar pasarelas de pago.")
-    gw = (
-        await db.execute(
-            select(PaymentGatewayConfig).where(
-                PaymentGatewayConfig.id == gateway_id,
-                PaymentGatewayConfig.owner_id == current_user.id,
-            )
-        )
-    ).scalar_one_or_none()
+    is_superadmin = current_user.global_role == UserRoleGlobal.SUPERADMIN
+    if is_user_employee(current_user) and not is_superadmin:
+        raise HTTPException(status_code=403, detail="Solo el dueño o el SuperAdmin pueden probar pasarelas de pago.")
+    stmt = select(PaymentGatewayConfig).where(PaymentGatewayConfig.id == gateway_id)
+    if not is_superadmin:
+        stmt = stmt.where(PaymentGatewayConfig.owner_id == current_user.id)
+    gw = (await db.execute(stmt)).scalar_one_or_none()
     if not gw:
         raise HTTPException(status_code=404, detail="Pasarela no encontrada")
 
@@ -221,7 +220,7 @@ async def test_payment_gateway(
     has_integrity_secret = bool(gw.integrity_secret_encrypted)
     scheme = request.headers.get("x-forwarded-proto") or request.url.scheme or "https"
     host = request.headers.get("host") or "360partes.cloud"
-    webhook_url = f"{scheme}://{host}/api/v1/payments/webhooks/{provider.lower()}"
+    webhook_url = f"{scheme}://{host}/api/v1/payments/webhooks/{provider.lower()}/{gw.id}"
 
     import httpx
 
@@ -313,21 +312,20 @@ async def update_gateway(
     current_user: User = Depends(require_access("online_payments")),
     db: AsyncSession = Depends(get_db),
 ):
-    if is_user_employee(current_user):
-        raise HTTPException(status_code=403, detail="Solo el dueño puede modificar pasarelas.")
-    q = await db.execute(
-        select(PaymentGatewayConfig).where(
-            PaymentGatewayConfig.id == gateway_id,
-            PaymentGatewayConfig.owner_id == current_user.id,
-        )
-    )
+    is_superadmin = current_user.global_role == UserRoleGlobal.SUPERADMIN
+    if is_user_employee(current_user) and not is_superadmin:
+        raise HTTPException(status_code=403, detail="Solo el dueño o el SuperAdmin pueden modificar pasarelas.")
+    stmt = select(PaymentGatewayConfig).where(PaymentGatewayConfig.id == gateway_id)
+    if not is_superadmin:
+        stmt = stmt.where(PaymentGatewayConfig.owner_id == current_user.id)
+    q = await db.execute(stmt)
     gw = q.scalar_one_or_none()
     if not gw:
         raise HTTPException(status_code=404, detail="Pasarela no encontrada")
 
     if payload.is_default:
         others = (
-            await db.execute(select(PaymentGatewayConfig).where(PaymentGatewayConfig.owner_id == current_user.id))
+            await db.execute(select(PaymentGatewayConfig).where(PaymentGatewayConfig.owner_id == gw.owner_id))
         ).scalars().all()
         for o in others:
             o.is_default = False
@@ -358,14 +356,13 @@ async def delete_gateway(
     current_user: User = Depends(require_access("online_payments")),
     db: AsyncSession = Depends(get_db),
 ):
-    if is_user_employee(current_user):
-        raise HTTPException(status_code=403, detail="Solo el dueño puede eliminar pasarelas.")
-    q = await db.execute(
-        select(PaymentGatewayConfig).where(
-            PaymentGatewayConfig.id == gateway_id,
-            PaymentGatewayConfig.owner_id == current_user.id,
-        )
-    )
+    is_superadmin = current_user.global_role == UserRoleGlobal.SUPERADMIN
+    if is_user_employee(current_user) and not is_superadmin:
+        raise HTTPException(status_code=403, detail="Solo el dueño o el SuperAdmin pueden eliminar pasarelas.")
+    stmt = select(PaymentGatewayConfig).where(PaymentGatewayConfig.id == gateway_id)
+    if not is_superadmin:
+        stmt = stmt.where(PaymentGatewayConfig.owner_id == current_user.id)
+    q = await db.execute(stmt)
     gw = q.scalar_one_or_none()
     if not gw:
         raise HTTPException(status_code=404, detail="Pasarela no encontrada")
