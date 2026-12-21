@@ -21,6 +21,7 @@ class SaasPlan(BaseModel):
     max_products: Mapped[int | None] = mapped_column(Integer, nullable=True)
     max_storage_mb: Mapped[int | None] = mapped_column(Integer, nullable=True)
     ai_monthly_limit: Mapped[int | None] = mapped_column(Integer, default=0, nullable=True)
+    payment_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     enabled_modules: Mapped[dict] = mapped_column(JSONB, default=dict)
     permissions_matrix: Mapped[dict] = mapped_column(JSONB, default=dict)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -81,3 +82,21 @@ class SaasBillingEvent(BaseModel):
     new_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     raw_payload: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
+
+
+class ErrorLog(BaseModel):
+    """Registro centralizado de errores HTTP 500 de backend y crashes de React en producción."""
+
+    __tablename__ = "error_logs"
+
+    source: Mapped[str] = mapped_column(String(20), default="BACKEND", index=True)  # BACKEND | FRONTEND
+    method: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    path: Mapped[str | None] = mapped_column(String(300), nullable=True, index=True)
+    status_code: Mapped[int] = mapped_column(Integer, default=500)
+    error_type: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    message: Mapped[str] = mapped_column(Text, default="")
+    stack_trace: Mapped[str | None] = mapped_column(Text, nullable=True)
+    user_email: Mapped[str | None] = mapped_column(String(180), nullable=True)
+    ip_address: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    is_resolved: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

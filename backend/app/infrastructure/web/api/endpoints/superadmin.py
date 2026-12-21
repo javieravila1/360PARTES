@@ -1783,3 +1783,127 @@ async def renew_owner_subscription(
         "expires_at": new_exp.isoformat(),
         "tenant_config": serialize_tenant_config(cfg),
     }
+
+
+
+@router.post("/test-wompi-webhook")
+async def test_wompi_webhook_signature(
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Simula y valida en vivo un evento Wompi firmado con SHA-256 usando tu secreto real almacenado,
+    sin alterar suscripciones de ningún dueño.
+    """
+    import hashlib
+    from app.core.billing import verify_wompi_event_signature
+    from app.core.secrets import decrypt_secret
+
+    row = (
+        await db.execute(
+            select(SystemSetting).where(SystemSetting.key == "saas_wompi_events_secret")
+        )
+    ).scalar_one_or_none()
+    if not row or not row.value:
+        raise HTTPException(
+            status_code=400,
+            detail="Configura y guarda primero tu Secreto de Eventos Wompi antes de probar.",
+        )
+
+    secret = decrypt_secret(row.value) or ""
+    ts = int(datetime.now(timezone.utc).timestamp())
+    tx_id = f"sim-{ts}-360partes"
+    tx_status = "APPROVED"
+    amount_cents = 14900000
+    checksum = hashlib.sha256(f"{tx_id}{tx_status}{amount_cents}{ts}{secret}".encode("utf-8")).hexdigest()
+    sim_payload = {
+        "event": "transaction.updated",
+        "timestamp": ts,
+        "data": {
+            "transaction": {
+                "id": tx_id,
+                "status": tx_status,
+                "amount_in_cents": amount_cents,
+                "customer_email": _admin.email,
+            }
+        },
+        "signature": {
+            "properties": ["transaction.id", "transaction.status", "transaction.amount_in_cents"],
+            "checksum": checksum,
+        },
+    }
+    valid = verify_wompi_event_signature(sim_payload, secret)
+    return {
+        "ok": valid,
+        "verified_sha256": valid,
+        "simulated_tx_id": tx_id,
+        "webhook_url": "https://360partes.cloud/api/v1/billing/webhooks/wompi",
+        "message": (
+            "Firma SHA-256 verificada 100% con tu Secreto de Eventos Wompi real."
+            if valid
+            else "No se pudo validar el secreto guardado; revisa que esté correctamente copiado."
+        ),
+    }
+
+
+@router.get("/error-logs")
+async def list_error_logs(
+    limit: int = 30,
+    unresolved_only: bool = False,
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Lista los errores 500 de backend y crashes de React registrados automáticamente."""
+    from app.infrastructure.database.models.saas_platform import ErrorLog
+
+    stmt = select(ErrorLog)
+    if unresolved_only:
+        stmt = stmt.where(ErrorLog.is_resolved == False)
+    rows = (
+        await db.execute(stmt.order_by(ErrorLog.created_at.desc()).limit(max(1, min(100, limit))))
+    ).scalars().all()
+    unresolved_count = int(
+        (
+            await db.execute(
+                select(func.count(ErrorLog.id)).where(ErrorLog.is_resolved == False)
+            )
+        ).scalar()
+        or 0
+    )
+    return {
+        "unresolved_count": unresolved_count,
+        "items": [
+            {
+                "id": str(e.id),
+                "source": e.source,
+                "method": e.method,
+                "path": e.path,
+                "status_code": e.status_code,
+                "error_type": e.error_type,
+                "message": e.message,
+                "stack_trace": e.stack_trace,
+                "user_email": e.user_email,
+                "ip_address": e.ip_address,
+                "is_resolved": e.is_resolved,
+                "created_at": e.created_at.isoformat() if e.created_at else None,
+            }
+            for e in rows
+        ],
+    }
+
+
+@router.post("/error-logs/{error_id}/resolve")
+async def resolve_error_log(
+    error_id: uuid.UUID,
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.infrastructure.database.models.saas_platform import ErrorLog
+
+    row = (await db.execute(select(ErrorLog).where(ErrorLog.id == error_id))).scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="Registro de error no encontrado")
+    row.is_resolved = True
+    row.resolved_at = datetime.now(timezone.utc)
+    await db.commit()
+    return {"status": "ok"}

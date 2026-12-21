@@ -74,3 +74,22 @@ class ProductResponse(ProductBase):
     class Config:
         from_attributes = True
 
+
+
+class BulkProductRow(BaseModel):
+    sku: Optional[str] = None
+    barcode: Optional[str] = None
+    name: str
+    description: Optional[str] = None
+    category_name: Optional[str] = None
+    brand_name: Optional[str] = None
+    cost_price: float = 0.0
+    selling_price: float = 0.0
+    current_stock: float = 0.0
+    min_stock: float = 5.0
+    location: Optional[str] = None
+
+
+class BulkProductImportRequest(BaseModel):
+    rows: List[BulkProductRow]
+    update_existing_by_sku: bool = True

@@ -110,6 +110,7 @@ SAFE_ADDITIVE_DDL = [
     "ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS city_dane_code VARCHAR(20)",
     "ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS latitude NUMERIC(10,7)",
     "ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS longitude NUMERIC(10,7)",
+    "ALTER TABLE saas_plans ADD COLUMN IF NOT EXISTS payment_url VARCHAR(500)",
 ]
 
 @asynccontextmanager
@@ -183,6 +184,67 @@ class BroadcastMiddleware(BaseHTTPMiddleware):
 
 app.add_middleware(BroadcastMiddleware)
 app.add_middleware(AuditMiddleware)
+
+
+@app.exception_handler(Exception)
+async def global_unhandled_exception_handler(request: Request, exc: Exception):
+    """Captura errores 500 no controlados, los persiste en error_logs y alerta al SuperAdmin."""
+    import traceback
+    from fastapi.responses import JSONResponse
+    from sqlalchemy import select
+    from app.core.database import AsyncSessionLocal
+    from app.infrastructure.database.models.saas_platform import ErrorLog, Notification
+    from app.infrastructure.database.models.user import User, UserRoleGlobal
+
+    tb_text = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))[-4000:]
+    err_type = type(exc).__name__
+    err_msg = str(exc)[:1000]
+    req_path = str(request.url.path)[:300]
+    req_method = request.method
+    client_ip = request.headers.get("x-forwarded-for") or (request.client.host if request.client else None)
+
+    try:
+        async with AsyncSessionLocal() as db:
+            db.add(
+                ErrorLog(
+                    source="BACKEND",
+                    method=req_method,
+                    path=req_path,
+                    status_code=500,
+                    error_type=err_type,
+                    message=err_msg,
+                    stack_trace=tb_text,
+                    ip_address=(client_ip or "")[:80] or None,
+                )
+            )
+            superadmins = (
+                await db.execute(
+                    select(User.id).where(
+                        User.global_role == UserRoleGlobal.SUPERADMIN,
+                        User.is_active == True,
+                    )
+                )
+            ).scalars().all()
+            for sa_id in superadmins:
+                db.add(
+                    Notification(
+                        user_id=sa_id,
+                        category="SYSTEM",
+                        severity="error",
+                        title=f"Error 500 en {req_method} {req_path}"[:155],
+                        message=f"{err_type}: {err_msg}"[:500],
+                        link_url="/superadmin?tab=plans",
+                        payload={"path": req_path, "method": req_method, "error_type": err_type},
+                    )
+                )
+            await db.commit()
+    except Exception:
+        pass
+
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Error interno del servidor. El incidente ya fue registrado automáticamente."},
+    )
 
 @app.websocket("/api/v1/ws")
 async def websocket_endpoint(websocket: WebSocket):

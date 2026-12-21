@@ -97,6 +97,7 @@ class SaasPlanPayload(BaseModel):
     max_products: Optional[int] = None
     max_storage_mb: Optional[int] = None
     ai_monthly_limit: Optional[int] = 0
+    payment_url: Optional[str] = None
     enabled_modules: dict[str, bool] = Field(default_factory=dict)
     permissions_matrix: dict[str, dict[str, bool]] = Field(default_factory=dict)
     is_active: bool = True
@@ -472,6 +473,7 @@ async def list_saas_plans(
             "max_products": p.max_products,
             "max_storage_mb": p.max_storage_mb,
             "ai_monthly_limit": p.ai_monthly_limit,
+            "payment_url": p.payment_url,
             "enabled_modules": p.enabled_modules or {},
             "permissions_matrix": p.permissions_matrix or {},
             "is_active": p.is_active,
@@ -501,6 +503,7 @@ async def create_saas_plan(
         max_products=payload.max_products,
         max_storage_mb=payload.max_storage_mb,
         ai_monthly_limit=payload.ai_monthly_limit,
+        payment_url=(payload.payment_url or "").strip() or None,
         enabled_modules=merge_modules(payload.enabled_modules) if payload.enabled_modules else merge_modules(None),
         permissions_matrix=merge_permissions(payload.permissions_matrix) if payload.permissions_matrix else merge_permissions(None),
         is_active=payload.is_active,
@@ -530,6 +533,7 @@ async def update_saas_plan(
     plan.max_products = payload.max_products
     plan.max_storage_mb = payload.max_storage_mb
     plan.ai_monthly_limit = payload.ai_monthly_limit
+    plan.payment_url = (payload.payment_url or "").strip() or None
     if payload.enabled_modules:
         plan.enabled_modules = merge_modules(payload.enabled_modules)
     if payload.permissions_matrix:
@@ -573,6 +577,8 @@ async def assign_saas_plan_to_owner(
     cfg.plan_status = payload.status
     cfg.plan_grace_days = payload.grace_days
     cfg.plan_monthly_price = int(plan.monthly_price or 0)
+    if plan.payment_url:
+        cfg.billing_payment_url = plan.payment_url
     cfg.max_businesses = plan.max_businesses
     cfg.max_staff = plan.max_staff
     cfg.enabled_modules = merge_modules(plan.enabled_modules)
@@ -693,3 +699,55 @@ async def get_tenant_billing_payment_info(
             "bank_instructions": kv.get("saas_bank_instructions", ""),
         },
     }
+
+
+class ClientErrorReport(BaseModel):
+    path: str = Field(default="/", max_length=300)
+    error_type: str = Field(default="ReactRenderError", max_length=120)
+    message: str = Field(default="", max_length=1000)
+    stack_trace: Optional[str] = Field(default=None, max_length=4000)
+
+
+@router.post("/client-error")
+async def report_frontend_client_error(
+    payload: ClientErrorReport,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Recibe reportes automáticos del ErrorBoundary de React para alertar al SuperAdmin."""
+    from app.infrastructure.database.models.saas_platform import ErrorLog
+
+    db.add(
+        ErrorLog(
+            source="FRONTEND",
+            method="UI",
+            path=(payload.path or "/")[:300],
+            status_code=500,
+            error_type=(payload.error_type or "ReactError")[:120],
+            message=(payload.message or "Error de interfaz")[:1000],
+            stack_trace=(payload.stack_trace or "")[:4000] or None,
+            user_email=current_user.email,
+        )
+    )
+    superadmins = (
+        await db.execute(
+            select(User.id).where(
+                User.global_role == UserRoleGlobal.SUPERADMIN,
+                User.is_active == True,
+            )
+        )
+    ).scalars().all()
+    for sa_id in superadmins:
+        db.add(
+            Notification(
+                user_id=sa_id,
+                category="SYSTEM",
+                severity="error",
+                title=f"Crash UI en {payload.path}"[:155],
+                message=f"[{current_user.email}] {payload.error_type}: {payload.message}"[:500],
+                link_url="/superadmin?tab=plans",
+                payload={"source": "FRONTEND", "path": payload.path, "user_email": current_user.email},
+            )
+        )
+    await db.commit()
+    return {"status": "recorded"}

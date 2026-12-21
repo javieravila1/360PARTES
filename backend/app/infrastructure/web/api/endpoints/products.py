@@ -13,7 +13,13 @@ from app.infrastructure.database.models.category import Category
 from app.infrastructure.database.models.business_user import BusinessUser
 from app.infrastructure.database.models.user import User
 from app.infrastructure.database.models.inventory import ProductBatch, InventoryMovement
-from app.application.dtos.product import ProductCreate, ProductResponse, ProductUpdate
+from app.application.dtos.product import (
+    ProductCreate,
+    ProductResponse,
+    ProductUpdate,
+    BulkProductRow,
+    BulkProductImportRequest,
+)
 
 router = APIRouter()
 
@@ -379,3 +385,160 @@ async def get_product_history(
     ]
 
 
+
+
+
+@router.post("/bulk-import")
+async def bulk_import_products(
+    payload: BulkProductImportRequest,
+    business_id: uuid.UUID = Depends(get_current_business_id),
+    current_user: User = Depends(get_current_user),
+    _perm: User = Depends(require_access("inventory", "products", "create")),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Importación masiva de catálogo desde Excel (Onboarding Express en minutos).
+    Auto-crea categorías y marcas faltantes, crea lotes iniciales y evita duplicados por SKU.
+    """
+    if not payload.rows:
+        raise HTTPException(status_code=400, detail="El archivo no contiene filas para importar.")
+    if len(payload.rows) > 2000:
+        raise HTTPException(status_code=400, detail="Máximo 2.000 productos por importación.")
+
+    # Cargar catálogos actuales de la sede
+    cats = (await db.execute(select(Category).where(Category.business_id == business_id))).scalars().all()
+    cat_map = {c.name.strip().lower(): c for c in cats if c.name}
+
+    brands = (await db.execute(select(Brand).where(Brand.business_id == business_id))).scalars().all()
+    brand_map = {b.name.strip().lower(): b for b in brands if b.name}
+
+    existing_products = (
+        await db.execute(
+            select(Product).options(selectinload(Product.batches)).where(Product.business_id == business_id)
+        )
+    ).scalars().all()
+    sku_map = {p.sku.strip().lower(): p for p in existing_products if p.sku}
+
+    created = 0
+    updated = 0
+    skipped = 0
+    errors: List[str] = []
+
+    for idx, row in enumerate(payload.rows, start=1):
+        name = (row.name or "").strip()
+        if not name:
+            skipped += 1
+            errors.append(f"Fila {idx}: nombre vacío, omitida.")
+            continue
+
+        cat_id = None
+        if row.category_name and row.category_name.strip():
+            cname = row.category_name.strip()
+            ckey = cname.lower()
+            cat = cat_map.get(ckey)
+            if not cat:
+                cat = Category(business_id=business_id, name=cname)
+                db.add(cat)
+                await db.flush()
+                cat_map[ckey] = cat
+            cat_id = cat.id
+
+        brand_id = None
+        if row.brand_name and row.brand_name.strip():
+            bname = row.brand_name.strip()
+            bkey = bname.lower()
+            brand = brand_map.get(bkey)
+            if not brand:
+                brand = Brand(business_id=business_id, name=bname)
+                db.add(brand)
+                await db.flush()
+                brand_map[bkey] = brand
+            brand_id = brand.id
+
+        sku_clean = (row.sku or "").strip() or None
+        existing = sku_map.get(sku_clean.lower()) if sku_clean else None
+
+        if existing:
+            if not payload.update_existing_by_sku:
+                skipped += 1
+                continue
+            existing.name = name
+            if row.description is not None:
+                existing.description = row.description.strip() or None
+            if row.barcode is not None:
+                existing.barcode = row.barcode.strip() or None
+            if cat_id is not None:
+                existing.category_id = cat_id
+            if brand_id is not None:
+                existing.brand_id = brand_id
+            if row.cost_price >= 0:
+                existing.cost_price = row.cost_price
+            if row.selling_price >= 0:
+                existing.selling_price = row.selling_price
+            if row.min_stock >= 0:
+                existing.min_stock = row.min_stock
+            if row.location is not None:
+                existing.location = row.location.strip() or None
+            if row.current_stock > 0:
+                existing.current_stock = float(existing.current_stock or 0) + float(row.current_stock)
+                db.add(
+                    ProductBatch(
+                        business_id=business_id,
+                        product_id=existing.id,
+                        current_stock=row.current_stock,
+                        cost_price=row.cost_price,
+                        selling_price=row.selling_price,
+                    )
+                )
+            updated += 1
+        else:
+            prod = Product(
+                business_id=business_id,
+                sku=sku_clean,
+                barcode=(row.barcode or "").strip() or None,
+                name=name,
+                description=(row.description or "").strip() or None,
+                category_id=cat_id,
+                brand_id=brand_id,
+                cost_price=max(0.0, float(row.cost_price or 0)),
+                selling_price=max(0.0, float(row.selling_price or 0)),
+                current_stock=max(0.0, float(row.current_stock or 0)),
+                min_stock=max(0.0, float(row.min_stock or 5)),
+                location=(row.location or "").strip() or None,
+            )
+            db.add(prod)
+            await db.flush()
+            if sku_clean:
+                sku_map[sku_clean.lower()] = prod
+            if prod.current_stock > 0:
+                db.add(
+                    ProductBatch(
+                        business_id=business_id,
+                        product_id=prod.id,
+                        current_stock=prod.current_stock,
+                        cost_price=prod.cost_price,
+                        selling_price=prod.selling_price,
+                    )
+                )
+                db.add(
+                    InventoryMovement(
+                        business_id=business_id,
+                        product_id=prod.id,
+                        user_id=current_user.id,
+                        movement_type="ENTRADA_EXCEL",
+                        quantity=prod.current_stock,
+                        previous_stock=0,
+                        new_stock=prod.current_stock,
+                        reason="Carga inicial por importación masiva Excel",
+                    )
+                )
+            created += 1
+
+    await db.commit()
+    return {
+        "status": "ok",
+        "created": created,
+        "updated": updated,
+        "skipped": skipped,
+        "errors": errors[:25],
+    }

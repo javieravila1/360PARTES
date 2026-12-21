@@ -15,4 +15,4 @@ RUN mkdir -p /app/uploads && chown -R appuser:appuser /app
 
 USER appuser
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips", "*"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--timeout-keep-alive", "30", "--proxy-headers", "--forwarded-allow-ips", "*"]
