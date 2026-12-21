@@ -1623,13 +1623,33 @@ async def renew_owner_subscription(
     now = datetime.now(timezone.utc)
     scope = payload.scope.strip().upper()
     if scope == "ADDONS":
+        addon_labels = {
+            "electronic_invoicing": "Facturación DIAN/Factus",
+            "online_payments": "Pagos Online",
+            "accounting_bridge": "Puente Contable",
+            "geo_maps": "Mapa de Sedes",
+            "ai_copilot": "Copiloto IA",
+        }
+        enabled_mods = cfg.enabled_modules if isinstance(cfg.enabled_modules, dict) else {}
+        active_addons = [label for key, label in addon_labels.items() if bool(enabled_mods.get(key))]
+        if not active_addons:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "Este dueño aún no tiene módulos Add-on habilitados (solo opera con la base). "
+                    "Habilita primero los módulos contratados en Dueños y Tenants."
+                ),
+            )
         cur_exp = _ensure_utc(cfg.addons_expires_at)
         base_dt = cur_exp if (cur_exp and cur_exp > now) else now
         new_exp = base_dt + timedelta(days=payload.days)
         cfg.addons_status = "active"
         cfg.addons_expires_at = new_exp
-        title = "Renovación de módulos Add-on confirmada"
-        msg = f"Tus módulos premium (DIAN/Factus, Pagos Online, Puente Contable, Mapas) fueron renovados por {payload.days} días hasta el {new_exp.strftime('%Y-%m-%d')}."
+        title = "Renovación de módulos adicionales confirmada"
+        msg = (
+            f"Tus módulos adicionales habilitados ({', '.join(active_addons)}) fueron renovados "
+            f"por {payload.days} días hasta el {new_exp.strftime('%Y-%m-%d')}."
+        )
     else:
         cur_exp = _ensure_utc(cfg.plan_expires_at)
         base_dt = cur_exp if (cur_exp and cur_exp > now) else now
