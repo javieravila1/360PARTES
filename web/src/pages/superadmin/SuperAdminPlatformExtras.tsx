@@ -36,9 +36,18 @@ interface SuperAdminPlanOwnerItem {
   email: string;
   tenant_config?: {
     branding?: { brand_name?: string };
+    enabled_modules?: Record<string, boolean>;
     billing?: TenantBillingInfo;
   };
 }
+
+const ADDON_MODULE_LABELS: Array<{ key: string; label: string }> = [
+  { key: 'electronic_invoicing', label: 'DIAN/Factus' },
+  { key: 'online_payments', label: 'Pagos Online' },
+  { key: 'accounting_bridge', label: 'Puente Contable' },
+  { key: 'geo_maps', label: 'Mapa de Sedes' },
+  { key: 'ai_copilot', label: 'Copiloto IA' },
+];
 
 interface OpsHealthData {
   health?: {
@@ -432,6 +441,9 @@ export function SuperAdminPlansPanel({
             const isLifetime = b?.billing_model === 'LIFETIME_CORE';
             const isEditing = editingOwnerId === owner.id;
             const brandLabel = owner.tenant_config?.branding?.brand_name || `${owner.first_name} ${owner.last_name}`;
+            const enabledMods = owner.tenant_config?.enabled_modules || {};
+            const activeAddonLabels = ADDON_MODULE_LABELS.filter((m) => Boolean(enabledMods[m.key])).map((m) => m.label);
+            const hasAddons = activeAddonLabels.length > 0;
 
             return (
               <div
@@ -480,14 +492,19 @@ export function SuperAdminPlansPanel({
                           · Base: <strong className="text-emerald-600 dark:text-emerald-400">Sin vencimiento</strong>
                           {' '}
                           · Add-ons:{' '}
-                          <strong>
-                            {b?.addons_expires_at
-                              ? new Date(b.addons_expires_at).toLocaleDateString('es-CO')
-                              : 'Sin fecha límite'}
-                          </strong>
-                          {b?.addons_monthly_price
-                            ? ` ($${Number(b.addons_monthly_price).toLocaleString('es-CO')}/mes)`
-                            : ''}
+                          {hasAddons ? (
+                            <>
+                              <strong>{activeAddonLabels.join(', ')}</strong>
+                              {b?.addons_expires_at
+                                ? ` · vence ${new Date(b.addons_expires_at).toLocaleDateString('es-CO')}`
+                                : ''}
+                              {b?.addons_monthly_price
+                                ? ` ($${Number(b.addons_monthly_price).toLocaleString('es-CO')}/mes)`
+                                : ''}
+                            </>
+                          ) : (
+                            <span className="text-slate-400">Ninguno habilitado (solo base)</span>
+                          )}
                         </>
                       ) : (
                         <>
@@ -533,7 +550,7 @@ export function SuperAdminPlansPanel({
                         </button>
                       </>
                     )}
-                    {isLifetime && (
+                    {isLifetime && hasAddons && (
                       <button
                         type="button"
                         disabled={renewingKey !== null}
@@ -543,6 +560,14 @@ export function SuperAdminPlansPanel({
                         <Sparkles className="w-3 h-3" />
                         {renewingKey === `${owner.id}-ADDONS-30` ? '...' : '+30d Add-ons'}
                       </button>
+                    )}
+                    {isLifetime && !hasAddons && (
+                      <span
+                        title="Activa primero un módulo Add-on en Dueños y Tenants para renovar suscripción adicional"
+                        className="px-2.5 py-1.5 rounded-xl bg-slate-200/70 dark:bg-white/[0.06] text-slate-500 dark:text-slate-400 font-medium"
+                      >
+                        Solo módulos base
+                      </span>
                     )}
                     <button
                       type="button"
