@@ -48,19 +48,27 @@ interface OpsHealthData {
     db_status?: string;
     disk_used_percent?: number;
     memory_used_percent?: number;
-    uptime?: string;
-    issues?: string;
+    uptime_seconds?: number;
+    alert?: string;
   } | null;
   backup?: {
+    ok?: boolean;
     last_backup_at?: string;
-    status?: string;
-    file?: string;
-    size_bytes?: number;
+    latest_file?: string;
+    latest_size_bytes?: number;
     retention_days?: number;
-    total_backups_local?: number;
-    offsite_r2?: string;
+    retained_count?: number;
+    offsite_synced?: boolean;
   } | null;
   health_endpoint?: string;
+}
+
+function formatUptime(seconds?: number): string {
+  if (!seconds || seconds <= 0) return 'Servicio en línea';
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  if (days > 0) return `Uptime: ${days}d ${hours}h`;
+  return `Uptime: ${hours}h`;
 }
 
 interface PlatformBillingSettings {
@@ -345,11 +353,11 @@ export function SuperAdminPlansPanel({
               <HardDrive className="w-3.5 h-3.5 text-sky-500" />
             </div>
             <div className="text-sm font-bold text-slate-900 dark:text-white mt-1 truncate">
-              {opsHealth?.backup?.status === 'ok' ? 'Completado OK' : opsHealth?.backup?.status || 'Sin datos aún'}
+              {opsHealth?.backup?.ok ? 'Completado OK' : opsHealth?.backup ? 'Revisar backup' : 'Sin datos aún'}
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5 truncate" title={opsHealth?.backup?.file}>
-              {opsHealth?.backup?.file
-                ? `${formatBytes(opsHealth.backup.size_bytes)} · ${opsHealth.backup.total_backups_local ?? 1} copias (30d)`
+            <div className="text-[11px] text-slate-500 mt-0.5 truncate" title={opsHealth?.backup?.latest_file}>
+              {opsHealth?.backup?.latest_file
+                ? `${formatBytes(opsHealth.backup.latest_size_bytes)} · ${opsHealth.backup.retained_count ?? 1} copias (${opsHealth.backup.retention_days ?? 30}d)`
                 : 'Cron 02:30 AM COT activo'}
             </div>
           </div>
@@ -360,7 +368,7 @@ export function SuperAdminPlansPanel({
               HTTP {opsHealth?.health?.api_http_code || '200'} · DB {opsHealth?.health?.db_status || 'healthy'}
             </div>
             <div className="text-[11px] text-slate-500 mt-0.5 truncate">
-              {opsHealth?.health?.uptime || 'Servicio en línea'}
+              {formatUptime(opsHealth?.health?.uptime_seconds)}
             </div>
           </div>
 
@@ -370,7 +378,7 @@ export function SuperAdminPlansPanel({
               Disco {opsHealth?.health?.disk_used_percent ?? 0}% · RAM {opsHealth?.health?.memory_used_percent ?? 0}%
             </div>
             <div className="text-[11px] text-slate-500 mt-0.5">
-              Off-site R2: {opsHealth?.backup?.offsite_r2 || 'no configurado'}
+              Off-site R2: {opsHealth?.backup?.offsite_synced ? 'sincronizado' : 'opcional (local activo)'}
             </div>
           </div>
 
