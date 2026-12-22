@@ -1,158 +1,145 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Monitor,
-  ExternalLink,
   Download,
   WifiOff,
   RefreshCw,
   CheckCircle2,
   X,
   HardDrive,
-  AlertCircle,
-  Loader2,
+  Sparkles,
+  CloudDownload,
+  Zap,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import apiClient from '../api/client';
 import AnimatedModal from './AnimatedModal';
-import { isDesktopAppRuntime } from '../utils/offlineApiCache';
+import { useBusinessStore } from '../store/businessStore';
+import {
+  getOfflineCacheStats,
+  isDesktopAppRuntime,
+} from '../utils/offlineApiCache';
+import {
+  canPromptPwaInstall,
+  isServiceWorkerReady,
+  isStandalonePwa,
+  subscribePwaState,
+  triggerPwaInstallPrompt,
+  triggerSwPrecacheRefresh,
+} from '../utils/pwaInstall';
 
 const SETUP_DOWNLOAD_URL = 'https://360partes.cloud/downloads/360PARTES-Setup-latest.exe';
 const PORTABLE_DOWNLOAD_URL = 'https://360partes.cloud/downloads/360PARTES-Portable-latest.exe';
 
-type LaunchPhase = 'idle' | 'generating' | 'launching' | 'opened' | 'not_detected';
-
 /**
- * Botón en el Topbar que permite:
- * - Desde la Web: abrir la vista y sesión actual directamente en la App de Escritorio Windows
- *   mediante el protocolo RFC válido `partes360://open?...` (con mensaje claro de progreso y
- *   detección automática si aún falta instalar la App) o descargar el instalador/portable.
- * - Desde la App de Escritorio: mostrar insignia limpia confirmando ejecución nativa Windows.
+ * Acceso a la App de Escritorio Offline (PWA nativa de 60/120fps con instalación en 1 clic
+ * desde Chrome/Brave/Edge, sincronizada al instante con la nube y sin descargas pesadas).
  */
 export default function DesktopAppButton() {
-  const isDesktop = isDesktopAppRuntime();
+  const isElectron = isDesktopAppRuntime();
+  const [isPwa, setIsPwa] = useState<boolean>(() => isStandalonePwa());
+  const [canInstallPwa, setCanInstallPwa] = useState<boolean>(() => canPromptPwaInstall());
+  const [swReady, setSwReady] = useState<boolean>(() => isServiceWorkerReady());
   const [open, setOpen] = useState(false);
-  const [phase, setPhase] = useState<LaunchPhase>('idle');
-  const [lastDeepLink, setLastDeepLink] = useState<string | null>(null);
-  const detectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [installing, setInstalling] = useState(false);
+  const [preloading, setPreloading] = useState(false);
+  const [cachedCount, setCachedCount] = useState<number>(0);
+  const currentBusiness = useBusinessStore((s) => s.currentBusiness);
+
+  const refreshStats = async () => {
+    setIsPwa(isStandalonePwa());
+    setCanInstallPwa(canPromptPwaInstall());
+    setSwReady(isServiceWorkerReady());
+    const stats = await getOfflineCacheStats();
+    setCachedCount(stats.entries);
+  };
 
   useEffect(() => {
-    return () => {
-      if (detectTimerRef.current) clearTimeout(detectTimerRef.current);
-    };
+    const unsub = subscribePwaState(() => {
+      setIsPwa(isStandalonePwa());
+      setCanInstallPwa(canPromptPwaInstall());
+      setSwReady(isServiceWorkerReady());
+    });
+    return unsub;
   }, []);
 
-  if (isDesktop) {
-    return (
-      <span
-        className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-400/30 select-none"
-        title="Ejecutando 360PARTES Escritorio para Windows · Caché Offline-First activo"
-      >
-        <Monitor size={12} />
-        <span>App PC</span>
-      </span>
-    );
-  }
-
-  const triggerCustomProtocol = (deepLink: string) => {
-    // Usar un enlace temporal en lugar de window.location.href para jamás dejar la pestaña web en blanco
-    const a = document.createElement('a');
-    a.href = deepLink;
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => a.remove(), 150);
-  };
-
-  const handleOpenInDesktop = async () => {
-    if (detectTimerRef.current) {
-      clearTimeout(detectTimerRef.current);
-      detectTimerRef.current = null;
+  useEffect(() => {
+    if (open) {
+      void refreshStats();
     }
+  }, [open]);
 
-    setPhase('generating');
+  const handleInstallPwa = async () => {
+    setInstalling(true);
     try {
-      const targetPath = `${window.location.pathname}${window.location.search}` || '/businesses';
-      const { data } = await apiClient.post<{ code: string; deep_link: string }>('/auth/desktop-handoff', {
-        target_path: targetPath,
-      });
-      if (!data?.deep_link || !data?.code) {
-        throw new Error('No se pudo generar el enlace seguro.');
+      const outcome = await triggerPwaInstallPrompt();
+      if (outcome === 'accepted') {
+        toast.success('¡360PARTES instalada como App de Escritorio! Ya aparece en tu Escritorio y Menú Inicio.');
+        await refreshStats();
+      } else if (outcome === 'unavailable') {
+        toast.info('Haz clic en el ícono de Instalar (pantalla con flecha) en la barra de direcciones arriba a la derecha.');
       }
-
-      setLastDeepLink(data.deep_link);
-      setPhase('launching');
-
-      // 1. Intento directo instantáneo si 360PARTES Desktop (Instalable o Portable) ya está abierto en este PC
-      try {
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 750);
-        const directRes = await fetch('http://127.0.0.1:41736/desktop-open', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: data.code, path: targetPath }),
-          signal: ctrl.signal,
-        });
-        clearTimeout(t);
-        if (directRes.ok) {
-          setPhase('opened');
-          return;
-        }
-      } catch {
-        // No estaba abierta aún: continuar abriendo mediante el protocolo registrado en Windows partes360://
-      }
-
-      let browserLostFocus = false;
-      const markOpened = () => {
-        browserLostFocus = true;
-        if (detectTimerRef.current) {
-          clearTimeout(detectTimerRef.current);
-          detectTimerRef.current = null;
-        }
-        setPhase('opened');
-        window.removeEventListener('blur', markOpened);
-        document.removeEventListener('visibilitychange', onVisChange);
-      };
-      const onVisChange = () => {
-        if (document.hidden) markOpened();
-      };
-
-      window.addEventListener('blur', markOpened, { once: true });
-      document.addEventListener('visibilitychange', onVisChange);
-
-      triggerCustomProtocol(data.deep_link);
-
-      detectTimerRef.current = setTimeout(() => {
-        window.removeEventListener('blur', markOpened);
-        document.removeEventListener('visibilitychange', onVisChange);
-        if (!browserLostFocus) {
-          setPhase('not_detected');
-        }
-      }, 2600);
-    } catch (err: any) {
-      setPhase('idle');
-      toast.error(err?.response?.data?.detail || 'No se pudo iniciar el enlace con la App de Escritorio.');
+    } finally {
+      setInstalling(false);
     }
   };
 
-  const handleClose = () => {
-    if (detectTimerRef.current) clearTimeout(detectTimerRef.current);
-    setOpen(false);
-    setTimeout(() => setPhase('idle'), 200);
+  const handlePreloadOfflineData = async () => {
+    setPreloading(true);
+    try {
+      await triggerSwPrecacheRefresh();
+      const tasks: Promise<unknown>[] = [
+        apiClient.get('/auth/me'),
+        apiClient.get('/businesses/'),
+      ];
+      if (currentBusiness?.id) {
+        const headers = { 'X-Business-ID': currentBusiness.id };
+        tasks.push(
+          apiClient.get('/products/', { headers }),
+          apiClient.get('/customers/', { headers }),
+          apiClient.get('/brands/', { headers }),
+          apiClient.get('/categories/', { headers }),
+          apiClient.get('/suppliers/', { headers }),
+          apiClient.get('/sales/', { headers, params: { limit: 100 } })
+        );
+      }
+      await Promise.allSettled(tasks);
+      await refreshStats();
+      toast.success(
+        currentBusiness?.name
+          ? `Datos de "${currentBusiness.name}" guardados para trabajar 100% sin internet.`
+          : 'Aplicación y negocios guardados para trabajar sin internet.'
+      );
+    } catch {
+      toast.error('Necesitas conexión a internet para descargar la copia offline inicial.');
+    } finally {
+      setPreloading(false);
+    }
   };
+
+  const isRunningInstalled = isPwa || isElectron;
 
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 liquid-glass-pill text-xs font-semibold text-slate-700 dark:text-slate-100 cursor-pointer"
-        title="Abrir o descargar versión de escritorio para Windows (con modo Offline)"
+        className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer transition ${
+          isRunningInstalled
+            ? 'rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/20'
+            : 'liquid-glass-pill text-slate-700 dark:text-slate-100'
+        }`}
+        title={
+          isRunningInstalled
+            ? 'App de Escritorio activa · Haz clic para gestionar caché Offline'
+            : 'Instalar 360PARTES como App de Escritorio Windows (60/120fps · Modo Offline)'
+        }
       >
-        <Monitor size={14} className="text-sky-500 shrink-0" />
-        <span className="hidden xl:inline">App PC</span>
+        <Monitor size={14} className={isRunningInstalled ? 'text-emerald-500 shrink-0' : 'text-sky-500 shrink-0'} />
+        <span className="hidden xl:inline">{isRunningInstalled ? 'App Offline' : 'App PC'}</span>
       </button>
 
-      <AnimatedModal open={open} onClose={handleClose} maxWidthClass="max-w-lg">
+      <AnimatedModal open={open} onClose={() => setOpen(false)} maxWidthClass="max-w-lg">
         <div className="floating-container p-6 space-y-5">
           {/* Header */}
           <div className="flex items-start justify-between gap-3">
@@ -162,16 +149,16 @@ export default function DesktopAppButton() {
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  360PARTES Escritorio para Windows
+                  360PARTES Escritorio (PWA Offline)
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Sincronizado en tiempo real con tu cuenta Web y App Móvil · Modo Offline-First
+                  Fluidez nativa 60/120 fps · Ventana propia en Windows · Funciona sin internet
                 </p>
               </div>
             </div>
             <button
               type="button"
-              onClick={handleClose}
+              onClick={() => setOpen(false)}
               className="p-1.5 rounded-xl hover:bg-slate-200/70 dark:hover:bg-white/[0.08] text-slate-400 transition cursor-pointer"
               title="Cerrar"
             >
@@ -179,168 +166,113 @@ export default function DesktopAppButton() {
             </button>
           </div>
 
-          {/* Acción principal + Panel vivo de estado/progreso */}
+          {/* Bloque principal: Instalar PWA en 1 clic o Estado Instalado */}
           <div className="p-4 rounded-2xl bg-gradient-to-br from-sky-500/12 via-indigo-500/8 to-transparent border border-sky-500/25 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
-                ¿Ya tienes instalada la App en este PC?
+              <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <Zap size={14} className="text-sky-500" />
+                {isRunningInstalled
+                  ? 'App de Escritorio activa en este equipo'
+                  : 'Instalar en Windows en 2 segundos (Recomendado)'}
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
-                Sesión automática
+                {swReady ? 'Offline listo' : 'Activando offline...'}
               </span>
             </div>
 
-            {phase === 'idle' && (
+            {isRunningInstalled ? (
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                Abre esta misma vista directamente en la aplicación de Windows sin volver a escribir tu
-                contraseña. Tu inventario, ventas POS y sesiones quedan sincronizados al instante.
+                Estás usando 360PARTES en modo aplicación de escritorio con aceleración nativa. Tienes{' '}
+                <strong className="font-mono-num">{cachedCount}</strong> vistas y catálogos guardados
+                localmente para seguir vendiendo aunque se caiga el internet.
               </p>
-            )}
-
-            {phase === 'generating' && (
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-sky-500/10 border border-sky-400/30 text-xs text-sky-700 dark:text-sky-200">
-                <Loader2 size={18} className="animate-spin text-sky-500 shrink-0" />
-                <div>
-                  <div className="font-semibold">Preparando sesión sincronizada...</div>
-                  <div className="text-[11px] opacity-80">
-                    Generando llave efímera de un solo uso para tu cuenta actual.
-                  </div>
-                </div>
+            ) : canInstallPwa ? (
+              <>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Crea una aplicación de escritorio real en Windows con acceso directo, ventana propia,
+                  actualizaciones automáticas, <strong>fluidez nativa de tu navegador</strong> y modo
+                  offline completo — sin descargar 90 MB ni bloqueos de Windows.
+                </p>
+                <button
+                  type="button"
+                  disabled={installing}
+                  onClick={handleInstallPwa}
+                  className="w-full btn-primary py-2.5 text-sm font-semibold"
+                >
+                  {installing ? <RefreshCw size={15} className="animate-spin" /> : <Sparkles size={15} />}
+                  {installing ? 'Instalando...' : 'Instalar App de Escritorio ahora'}
+                </button>
+              </>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Tu navegador ya soporta instalar 360PARTES como App de Escritorio Offline con fluidez
+                  nativa (60/120 fps). Haz clic en el ícono{' '}
+                  <strong className="text-slate-900 dark:text-white">Instalar 360PARTES</strong> en la
+                  barra de direcciones arriba a la derecha (o en{' '}
+                  <strong className="text-slate-900 dark:text-white">Menú ☰ → Guardar y compartir → Instalar</strong>).
+                </p>
               </div>
             )}
 
-            {phase === 'launching' && (
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-indigo-500/10 border border-indigo-400/30 text-xs text-indigo-700 dark:text-indigo-200">
-                <Loader2 size={18} className="animate-spin text-indigo-400 shrink-0" />
-                <div>
-                  <div className="font-semibold">Abriendo 360PARTES en Windows...</div>
-                  <div className="text-[11px] opacity-85">
-                    Si tu navegador muestra un aviso arriba, haz clic en <strong>«Abrir 360PARTES»</strong>.
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {phase === 'opened' && (
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-500/12 border border-emerald-400/30 text-xs text-emerald-700 dark:text-emerald-200">
-                <CheckCircle2 size={18} className="text-emerald-500 shrink-0" />
-                <div>
-                  <div className="font-semibold">¡Enlace enviado a 360PARTES Escritorio!</div>
-                  <div className="text-[11px] opacity-85">
-                    La aplicación de Windows está iniciando tu sesión y sincronizando tu sede actual.
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {phase === 'not_detected' && (
-              <div className="flex items-start gap-3 p-3 rounded-xl bg-amber-500/12 border border-amber-400/35 text-xs text-amber-800 dark:text-amber-200">
-                <AlertCircle size={18} className="text-amber-500 shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <div className="font-semibold">
-                    No se detectó la App instalada (v1.0.4) en este equipo
-                  </div>
-                  <p className="text-[11px] opacity-90 leading-relaxed">
-                    Para abrir directo con 1 clic desde la web, descarga e instala el{' '}
-                    <strong>Instalador Windows (v1.0.4)</strong> abajo (o ten abierta la versión Portable
-                    v1.0.4 en segundo plano).
-                  </p>
-                </div>
-              </div>
-            )}
-
+            {/* Botón de precarga explícita para uso offline */}
             <button
               type="button"
-              disabled={phase === 'generating' || phase === 'launching'}
-              onClick={handleOpenInDesktop}
-              className="w-full btn-primary py-2.5 text-sm font-semibold"
+              disabled={preloading}
+              onClick={handlePreloadOfflineData}
+              className="w-full btn-secondary py-2 text-xs font-semibold"
             >
-              {phase === 'generating' || phase === 'launching' ? (
-                <RefreshCw size={15} className="animate-spin" />
-              ) : (
-                <ExternalLink size={15} />
-              )}
-              {phase === 'generating'
-                ? 'Preparando acceso seguro...'
-                : phase === 'launching'
-                  ? 'Abriendo modo escritorio...'
-                  : phase === 'not_detected' || phase === 'opened'
-                    ? 'Volver a intentar abrir en App Escritorio'
-                    : 'Abrir ahora en App Escritorio'}
+              <CloudDownload size={14} className={preloading ? 'animate-bounce' : ''} />
+              {preloading
+                ? 'Descargando catálogo y datos para modo Offline...'
+                : currentBusiness?.name
+                  ? `Preparar "${currentBusiness.name}" para modo Offline (${cachedCount} en caché)`
+                  : `Sincronizar copia local para modo Offline (${cachedCount} en caché)`}
             </button>
-
-            {lastDeepLink && phase === 'opened' && (
-              <div className="text-[10.5px] text-center text-slate-400">
-                Protocolo activo: <code>partes360://</code>
-              </div>
-            )}
           </div>
 
-          {/* Beneficios rápidos */}
+          {/* Beneficios clave */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11.5px]">
             <div className="p-3 rounded-xl bg-slate-100/70 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08]">
-              <WifiOff size={15} className="text-amber-500 mb-1.5" />
-              <div className="font-semibold text-slate-900 dark:text-white">Opera sin internet</div>
+              <Zap size={15} className="text-sky-500 mb-1.5" />
+              <div className="font-semibold text-slate-900 dark:text-white">Fluidez 60/120 fps</div>
               <div className="text-slate-500 dark:text-slate-400 mt-0.5">
-                Caché local + ventas POS en cola automática.
+                Motor nativo sin capa pesada ni lag.
               </div>
             </div>
             <div className="p-3 rounded-xl bg-slate-100/70 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08]">
-              <RefreshCw size={15} className="text-sky-500 mb-1.5" />
-              <div className="font-semibold text-slate-900 dark:text-white">100% Sincronizado</div>
+              <WifiOff size={15} className="text-amber-500 mb-1.5" />
+              <div className="font-semibold text-slate-900 dark:text-white">100% Offline</div>
               <div className="text-slate-500 dark:text-slate-400 mt-0.5">
-                Cambios en vivo entre Web, PC y Android.
+                Abre sin Wi-Fi y sincroniza ventas POS al volver.
               </div>
             </div>
             <div className="p-3 rounded-xl bg-slate-100/70 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08]">
               <CheckCircle2 size={15} className="text-emerald-500 mb-1.5" />
-              <div className="font-semibold text-slate-900 dark:text-white">Sesión controlada</div>
+              <div className="font-semibold text-slate-900 dark:text-white">Siempre al día</div>
               <div className="text-slate-500 dark:text-slate-400 mt-0.5">
-                Visible y revocable en Sesiones y Dispositivos.
+                Se actualiza sola sin reinstalar archivos.
               </div>
             </div>
           </div>
 
-          {/* Descargas */}
-          <div className="space-y-2.5 pt-1 border-t border-slate-200/70 dark:border-white/[0.08]">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Descargar para Windows 64-bit (v1.0.4)
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {/* Opción alternativa .exe discreta */}
+          <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <span>¿Prefieres instalador clásico (.exe)?</span>
+            <div className="flex items-center gap-3">
               <a
                 href={SETUP_DOWNLOAD_URL}
                 download
-                className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white/80 dark:bg-white/[0.04] hover:border-sky-500/50 transition"
+                className="inline-flex items-center gap-1 text-sky-500 hover:underline font-medium"
               >
-                <div className="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-500 flex items-center justify-center shrink-0">
-                  <Download size={17} />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                    Instalador Windows
-                  </div>
-                  <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
-                    Recomendado · partes360://
-                  </div>
-                </div>
+                <Download size={12} /> Setup .exe
               </a>
-
               <a
                 href={PORTABLE_DOWNLOAD_URL}
                 download
-                className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white/80 dark:bg-white/[0.04] hover:border-indigo-500/50 transition"
+                className="inline-flex items-center gap-1 text-indigo-400 hover:underline font-medium"
               >
-                <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center shrink-0">
-                  <HardDrive size={17} />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                    Versión Portable
-                  </div>
-                  <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
-                    Sin instalación · .exe directo
-                  </div>
-                </div>
+                <HardDrive size={12} /> Portable .exe
               </a>
             </div>
           </div>

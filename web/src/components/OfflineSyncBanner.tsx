@@ -7,6 +7,7 @@ import {
   getOfflineCacheStats,
   isDesktopAppRuntime,
 } from '../utils/offlineApiCache';
+import { isStandalonePwa } from '../utils/pwaInstall';
 import {
   getOfflineSalesQueue,
   removeOfflineSale,
@@ -25,7 +26,7 @@ export default function OfflineSyncBanner() {
   const [cachedEntries, setCachedEntries] = useState<number>(0);
   const [checking, setChecking] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const isDesktop = isDesktopAppRuntime();
+  const isDesktop = isDesktopAppRuntime() || isStandalonePwa();
 
   const refreshLocalCounts = useCallback(async () => {
     setPendingSales(countAllPendingOfflineSales());

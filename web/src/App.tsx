@@ -24,6 +24,7 @@ import ForceChangePasswordModal from "./components/ForceChangePasswordModal";
 import apiClient, { isLoggingOut, resolveHealthUrl } from "./api/client";
 import OfflineSyncBanner from "./components/OfflineSyncBanner";
 import { isDesktopAppRuntime } from "./utils/offlineApiCache";
+import { isStandalonePwa } from "./utils/pwaInstall";
 import {
   businessPath,
   extractModuleSlugFromPath,
@@ -472,7 +473,7 @@ const RootEntry = () => {
     );
   }
   if (!isAuthenticated) {
-    return tenantSubdomain || isDesktopAppRuntime() ? <Login /> : <LandingPage />;
+    return tenantSubdomain || isDesktopAppRuntime() || isStandalonePwa() ? <Login /> : <LandingPage />;
   }
   if (getExpectedOriginForUser(user)) {
     return (
@@ -588,6 +589,7 @@ function App() {
       const p = window.location.pathname.toLowerCase();
       if (
         isDesktopAppRuntime() ||
+        isStandalonePwa() ||
         useAuthStore.getState().isAuthenticated ||
         p.includes("/punto-de-venta") ||
         p.startsWith("/sales")

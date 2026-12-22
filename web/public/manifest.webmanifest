@@ -1,0 +1,49 @@
+{
+  "id": "/",
+  "name": "360PARTES — ERP, Inventario y POS",
+  "short_name": "360PARTES",
+  "description": "Plataforma ERP comercial multi-sede con inventario, punto de venta POS offline, pagos online y facturación DIAN/Factus.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#060a13",
+  "theme_color": "#0f4c81",
+  "lang": "es-CO",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "/favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Mis Negocios",
+      "short_name": "Negocios",
+      "url": "/businesses",
+      "icons": [{ "src": "/favicon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Punto de Venta",
+      "short_name": "POS",
+      "url": "/sales",
+      "icons": [{ "src": "/favicon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Inventario",
+      "short_name": "Inventario",
+      "url": "/inventory",
+      "icons": [{ "src": "/favicon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
