@@ -7,7 +7,7 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.0.3';
 const DEFAULT_CLOUD_ORIGIN = process.env.PARTES_CLOUD_URL || 'https://360partes.cloud';
 const PREFERRED_PORT = 41736;
 const PROTOCOL_SCHEME = 'partes360';
@@ -376,12 +376,81 @@ function serveStaticFile(req, res, distDir) {
   fs.createReadStream(filePath).pipe(res);
 }
 
+function isAllowedWebOrigin(origin) {
+  if (!origin || typeof origin !== 'string') return false;
+  try {
+    const u = new URL(origin);
+    const h = u.hostname.toLowerCase();
+    return (
+      h === '360partes.cloud' ||
+      h.endsWith('.360partes.cloud') ||
+      h === 'localhost' ||
+      h === '127.0.0.1'
+    );
+  } catch {
+    return false;
+  }
+}
+
+function handleLocalDesktopOpen(req, res) {
+  const origin = req.headers.origin || '';
+  const corsHeaders = {
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Private-Network': 'true',
+  };
+  if (isAllowedWebOrigin(origin)) {
+    corsHeaders['Access-Control-Allow-Origin'] = origin;
+  }
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, corsHeaders);
+    res.end();
+    return;
+  }
+
+  if (req.method !== 'POST' || !isAllowedWebOrigin(origin)) {
+    res.writeHead(403, { ...corsHeaders, 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: false }));
+    return;
+  }
+
+  const chunks = [];
+  req.on('data', (c) => chunks.push(c));
+  req.on('end', () => {
+    try {
+      const body = JSON.parse(Buffer.concat(chunks).toString('utf-8') || '{}');
+      const code = String(body.code || '').trim();
+      const targetPath = String(body.path || '/businesses').trim();
+      if (code && mainWindow && !mainWindow.isDestroyed()) {
+        const qs = new URLSearchParams({ code, path: targetPath }).toString();
+        if (mainWindow.isMinimized()) mainWindow.restore();
+        mainWindow.show();
+        mainWindow.setAlwaysOnTop(true);
+        mainWindow.focus();
+        setTimeout(() => {
+          if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setAlwaysOnTop(false);
+        }, 350);
+        mainWindow.loadURL(`${localOrigin}/desktop-handoff?${qs}`);
+      }
+      res.writeHead(200, { ...corsHeaders, 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, version: APP_VERSION }));
+    } catch {
+      res.writeHead(400, { ...corsHeaders, 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false }));
+    }
+  });
+}
+
 function startLocalServer() {
   const distDir = getWebDistDir();
 
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
       const reqUrl = req.url || '/';
+      if (reqUrl.startsWith('/desktop-open')) {
+        return handleLocalDesktopOpen(req, res);
+      }
       if (reqUrl.startsWith('/api/')) {
         return proxyApiRequest(req, res);
       }

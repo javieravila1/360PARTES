@@ -6,7 +6,7 @@ const deviceModel = `${os.hostname()} · Windows`;
 contextBridge.exposeInMainWorld('desktopApp', {
   isDesktop: true,
   platform: 'windows',
-  version: '1.0.2',
+  version: '1.0.3',
   deviceModel,
   openExternal: (url) => ipcRenderer.invoke('desktop:open-external', url),
   printPage: () => ipcRenderer.invoke('desktop:print'),

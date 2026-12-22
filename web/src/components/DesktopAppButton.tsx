@@ -72,15 +72,34 @@ export default function DesktopAppButton() {
     setPhase('generating');
     try {
       const targetPath = `${window.location.pathname}${window.location.search}` || '/businesses';
-      const { data } = await apiClient.post<{ deep_link: string }>('/auth/desktop-handoff', {
+      const { data } = await apiClient.post<{ code: string; deep_link: string }>('/auth/desktop-handoff', {
         target_path: targetPath,
       });
-      if (!data?.deep_link) {
+      if (!data?.deep_link || !data?.code) {
         throw new Error('No se pudo generar el enlace seguro.');
       }
 
       setLastDeepLink(data.deep_link);
       setPhase('launching');
+
+      // 1. Intento directo instantáneo si 360PARTES Desktop (Instalable o Portable) ya está abierto en este PC
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 750);
+        const directRes = await fetch('http://127.0.0.1:41736/desktop-open', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: data.code, path: targetPath }),
+          signal: ctrl.signal,
+        });
+        clearTimeout(t);
+        if (directRes.ok) {
+          setPhase('opened');
+          return;
+        }
+      } catch {
+        // No estaba abierta aún: continuar abriendo mediante el protocolo registrado en Windows partes360://
+      }
 
       let browserLostFocus = false;
       const markOpened = () => {
@@ -108,7 +127,7 @@ export default function DesktopAppButton() {
         if (!browserLostFocus) {
           setPhase('not_detected');
         }
-      }, 3800);
+      }, 2600);
     } catch (err: any) {
       setPhase('idle');
       toast.error(err?.response?.data?.detail || 'No se pudo iniciar el enlace con la App de Escritorio.');
@@ -219,12 +238,12 @@ export default function DesktopAppButton() {
                 <AlertCircle size={18} className="text-amber-500 shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <div className="font-semibold">
-                    No se detectó la App instalada (v1.0.2) en este equipo
+                    No se detectó la App instalada (v1.0.3) en este equipo
                   </div>
                   <p className="text-[11px] opacity-90 leading-relaxed">
                     Para abrir directo con 1 clic desde la web, descarga e instala el{' '}
-                    <strong>Instalador Windows (v1.0.2)</strong> abajo (la versión Portable no registra
-                    el protocolo <code>partes360://</code> en Windows).
+                    <strong>Instalador Windows (v1.0.3)</strong> abajo (o ten abierta la versión Portable
+                    v1.0.3 en segundo plano).
                   </p>
                 </div>
               </div>
@@ -285,7 +304,7 @@ export default function DesktopAppButton() {
           {/* Descargas */}
           <div className="space-y-2.5 pt-1 border-t border-slate-200/70 dark:border-white/[0.08]">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Descargar para Windows 64-bit (v1.0.2)
+              Descargar para Windows 64-bit (v1.0.3)
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <a
