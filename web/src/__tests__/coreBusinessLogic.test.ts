@@ -196,3 +196,35 @@ describe('SystemTooltip positioning', () => {
     expect(topBarAuto.placement).toBe('bottom');
   });
 });
+
+describe('Offline-First Desktop API Cache', () => {
+  it('determines cacheable GET endpoints and isolates keys by user and business', async () => {
+    const {
+      isCacheableGetUrl,
+      buildOfflineCacheKey,
+      saveOfflineGetResponse,
+      loadOfflineGetResponse,
+    } = await import('../utils/offlineApiCache');
+
+    expect(isCacheableGetUrl('/products/')).toBe(true);
+    expect(isCacheableGetUrl('/businesses/')).toBe(true);
+    expect(isCacheableGetUrl('/health')).toBe(false);
+    expect(isCacheableGetUrl('/auth/logout')).toBe(false);
+
+    const k1 = buildOfflineCacheKey('/products/', { limit: 50, page: 1 }, 'biz-1', 'user-a');
+    const k2 = buildOfflineCacheKey('/products/', { page: 1, limit: 50 }, 'biz-1', 'user-a');
+    const kOtherBiz = buildOfflineCacheKey('/products/', { limit: 50, page: 1 }, 'biz-2', 'user-a');
+    expect(k1).toBe(k2);
+    expect(k1).not.toBe(kOtherBiz);
+
+    await saveOfflineGetResponse({
+      key: k1,
+      url: '/products/',
+      businessId: 'biz-1',
+      updatedAt: Date.now(),
+      data: [{ id: 'p1', name: 'Filtro de aceite' }],
+    });
+    const loaded = await loadOfflineGetResponse(k1);
+    expect(loaded?.data).toEqual([{ id: 'p1', name: 'Filtro de aceite' }]);
+  });
+});

@@ -2,6 +2,13 @@ import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
 import { useBusinessStore } from '../store/businessStore';
 import { extractBusinessIdFromPath } from '../utils/routes';
+import {
+  buildOfflineCacheKey,
+  isCacheableGetUrl,
+  isDesktopAppRuntime,
+  loadOfflineGetResponse,
+  saveOfflineGetResponse,
+} from '../utils/offlineApiCache';
 
 let loggingOut = false;
 let sessionAbortController = new AbortController();
@@ -28,8 +35,12 @@ const isPublicEndpoint = (url?: string) => {
   );
 };
 
-const resolveApiBaseUrl = () => {
+export const resolveApiBaseUrl = () => {
   if (typeof window !== 'undefined') {
+    // En 360PARTES Desktop (Electron), el servidor local embebido hace proxy transparente de /api/v1 a la nube
+    if (isDesktopAppRuntime()) {
+      return `${window.location.origin}/api/v1`;
+    }
     const host = window.location.hostname.toLowerCase();
     // Same-origin en 360partes.cloud y cualquier subdominio (*.360partes.cloud) para aislar cookies por empresa
     if (host === '360partes.cloud' || host.endsWith('.360partes.cloud')) {
@@ -38,6 +49,8 @@ const resolveApiBaseUrl = () => {
   }
   return import.meta.env.VITE_API_URL || `http://${window.location.hostname}:8000/api/v1`;
 };
+
+export const resolveHealthUrl = () => `${resolveApiBaseUrl().replace(/\/+$/, '')}/health`;
 
 const apiClient = axios.create({
   baseURL: resolveApiBaseUrl(),
@@ -71,12 +84,46 @@ apiClient.interceptors.request.use((config) => {
     }
   }
 
+  // Identificar app de escritorio Windows para auditoría y sesiones activas
+  if (isDesktopAppRuntime()) {
+    const desktopMeta = (window as any).desktopApp;
+    config.headers['X-Client-Platform'] = 'WINDOWS_DESKTOP';
+    if (desktopMeta?.deviceModel) {
+      config.headers['X-Device-Model'] = desktopMeta.deviceModel;
+    }
+  }
+
   return config;
 });
 
 apiClient.interceptors.response.use(
-  (response) => response,
-  (error) => {
+  (response) => {
+    const method = (response.config?.method || 'get').toLowerCase();
+    const reqUrl = response.config?.url || '';
+    if (method === 'get' && isCacheableGetUrl(reqUrl) && response.status >= 200 && response.status < 300) {
+      const bizHeader =
+        (response.config?.headers?.['X-Business-ID'] as string) ||
+        (response.config?.headers?.['x-business-id'] as string) ||
+        useBusinessStore.getState().currentBusiness?.id ||
+        null;
+      const userId = useAuthStore.getState().user?.id || null;
+      const key = buildOfflineCacheKey(
+        reqUrl,
+        response.config?.params as Record<string, unknown> | undefined,
+        bizHeader,
+        userId
+      );
+      void saveOfflineGetResponse({
+        key,
+        url: reqUrl,
+        businessId: bizHeader || 'global',
+        updatedAt: Date.now(),
+        data: response.data,
+      });
+    }
+    return response;
+  },
+  async (error) => {
     // Peticiones canceladas limpiamente al cerrar sesión: no disparar errores de red ni logout en bucle
     if (axios.isCancel(error) || error?.code === 'ERR_CANCELED') {
       return Promise.reject(error);
@@ -106,6 +153,34 @@ apiClient.interceptors.response.use(
       error.response.status === 503 ||
       error.response.status === 504
     ) {
+      // Modo Offline-First: si es una consulta GET cacheada previamente, servir el snapshot local
+      const method = (error.config?.method || 'get').toLowerCase();
+      const reqUrl = String(error.config?.url || '');
+      if (method === 'get' && isCacheableGetUrl(reqUrl) && !loggingOut) {
+        const bizHeader =
+          (error.config?.headers?.['X-Business-ID'] as string) ||
+          (error.config?.headers?.['x-business-id'] as string) ||
+          useBusinessStore.getState().currentBusiness?.id ||
+          null;
+        const userId = useAuthStore.getState().user?.id || null;
+        const key = buildOfflineCacheKey(
+          reqUrl,
+          error.config?.params as Record<string, unknown> | undefined,
+          bizHeader,
+          userId
+        );
+        const cached = await loadOfflineGetResponse(key);
+        if (cached) {
+          window.dispatchEvent(new Event('offline_cache_hit'));
+          return {
+            data: cached.data,
+            status: 200,
+            statusText: 'OK (Offline Cache)',
+            headers: { 'x-from-offline-cache': '1' },
+            config: error.config,
+          };
+        }
+      }
       if (!loggingOut) {
         window.dispatchEvent(new Event('backend_down'));
       }

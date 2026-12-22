@@ -21,7 +21,9 @@ import PrivacyPolicyModal, {
 } from "./components/PrivacyPolicyModal";
 import SubscriptionBannerAndGate from "./components/SubscriptionBannerAndGate";
 import ForceChangePasswordModal from "./components/ForceChangePasswordModal";
-import apiClient, { isLoggingOut } from "./api/client";
+import apiClient, { isLoggingOut, resolveHealthUrl } from "./api/client";
+import OfflineSyncBanner from "./components/OfflineSyncBanner";
+import { isDesktopAppRuntime } from "./utils/offlineApiCache";
 import {
   businessPath,
   extractModuleSlugFromPath,
@@ -468,7 +470,7 @@ const RootEntry = () => {
     );
   }
   if (!isAuthenticated) {
-    return tenantSubdomain ? <Login /> : <LandingPage />;
+    return tenantSubdomain || isDesktopAppRuntime() ? <Login /> : <LandingPage />;
   }
   if (getExpectedOriginForUser(user)) {
     return (
@@ -579,9 +581,15 @@ function App() {
 
   useEffect(() => {
     const handleDown = () => {
-      // Permitir que el Punto de Venta siga operando en modo Offline-First cuando cae la red
+      // En modo Offline-First (Escritorio Windows o usuario ya autenticado con caché local),
+      // nunca bloquear toda la pantalla con Maintenance; dejar que OfflineSyncBanner gestione la reconexión.
       const p = window.location.pathname.toLowerCase();
-      if (p.includes("/punto-de-venta") || p.startsWith("/sales")) {
+      if (
+        isDesktopAppRuntime() ||
+        useAuthStore.getState().isAuthenticated ||
+        p.includes("/punto-de-venta") ||
+        p.startsWith("/sales")
+      ) {
         return;
       }
       setIsServerDown(true);
@@ -595,9 +603,7 @@ function App() {
     if (isServerDown) {
       interval = setInterval(async () => {
         try {
-          const res = await fetch(
-            `http://${window.location.hostname}:8000/api/v1/health`,
-          );
+          const res = await fetch(resolveHealthUrl(), { cache: "no-store" });
           if (res.ok) setIsServerDown(false);
         } catch (e) {
           // Aún desconectado
@@ -627,6 +633,7 @@ function App() {
         <LiquidGlassLight />
         <GlobalSystemTooltip />
         <FormControlIconsEnhancer />
+        <OfflineSyncBanner />
         <ToastContainer
           position="top-right"
           autoClose={3200}

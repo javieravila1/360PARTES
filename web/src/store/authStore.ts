@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import apiClient, { beginLogoutSession, finishLogoutSession } from "../api/client";
+import { clearOfflineApiCache } from "../utils/offlineApiCache";
 import { useBusinessStore } from "./businessStore";
 import { useThemeStore, type PersonalVisualPrefs } from "./themeStore";
 import type { OperationalSettings } from "../utils/formatting";
@@ -235,6 +236,7 @@ export const useAuthStore = create<AuthState>()(
         useBusinessStore.getState().clearBusiness();
         set({ isAuthenticated: false, user: null, userLoaded: true });
         clearOriginAuthCache();
+        void clearOfflineApiCache();
         try {
           await apiClient.post("/auth/logout");
         } catch {

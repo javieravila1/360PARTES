@@ -68,6 +68,9 @@ export function getOfflineSalesQueue(businessId: string): PendingOfflineSale[] {
 function setOfflineSalesQueue(businessId: string, queue: PendingOfflineSale[]): void {
   try {
     localStorage.setItem(queueKey(businessId), JSON.stringify(queue));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('offline_queue_updated'));
+    }
   } catch {
     // ignore
   }
