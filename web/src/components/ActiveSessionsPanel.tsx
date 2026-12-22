@@ -49,6 +49,7 @@ interface SessionsResponse {
   remote_count: number;
   high_risk_count: number;
   mobile_count: number;
+  desktop_count?: number;
   web_count: number;
   items: ActiveSessionItem[];
 }
@@ -109,7 +110,7 @@ export default function ActiveSessionsPanel({
 
   // Filtros (historial completo por defecto: activas + inactivas)
   const [search, setSearch] = useState('');
-  const [deviceFilter, setDeviceFilter] = useState<'ALL' | 'WEB' | 'MOBILE'>('ALL');
+  const [deviceFilter, setDeviceFilter] = useState<'ALL' | 'WEB' | 'DESKTOP' | 'MOBILE'>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   const [ownerFilter, setOwnerFilter] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -280,17 +281,21 @@ export default function ActiveSessionsPanel({
             <span>Canales conectados</span>
             <Smartphone size={16} className="text-indigo-500" />
           </div>
-          <div className="mt-2 flex items-center gap-3 text-sm font-semibold">
+          <div className="mt-2 flex items-center gap-2.5 flex-wrap text-sm font-semibold">
             <span className="inline-flex items-center gap-1.5 text-slate-900 dark:text-white font-mono-num">
               <Globe size={14} className="text-sky-500" /> {data.web_count} Web
             </span>
             <span className="text-slate-400">·</span>
             <span className="inline-flex items-center gap-1.5 text-slate-900 dark:text-white font-mono-num">
-              <Smartphone size={14} className="text-emerald-500" /> {data.mobile_count} App Móvil
+              <Monitor size={14} className="text-indigo-400" /> {data.desktop_count ?? 0} PC
+            </span>
+            <span className="text-slate-400">·</span>
+            <span className="inline-flex items-center gap-1.5 text-slate-900 dark:text-white font-mono-num">
+              <Smartphone size={14} className="text-emerald-500" /> {data.mobile_count} Móvil
             </span>
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-            Sincronizado en tiempo real entre navegador y Android
+            Sincronizado entre Web, App Escritorio Windows y Android
           </p>
         </div>
 
@@ -370,7 +375,7 @@ export default function ActiveSessionsPanel({
           </div>
 
           <div className="inline-flex rounded-xl border border-slate-200 dark:border-white/[0.1] p-0.5 bg-slate-100/70 dark:bg-white/[0.04]">
-            {(['ALL', 'WEB', 'MOBILE'] as const).map((tab) => (
+            {(['ALL', 'WEB', 'DESKTOP', 'MOBILE'] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -382,7 +387,7 @@ export default function ActiveSessionsPanel({
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                {tab === 'ALL' ? 'Todos' : tab === 'WEB' ? 'Web' : 'App Móvil'}
+                {tab === 'ALL' ? 'Todos' : tab === 'WEB' ? 'Web' : tab === 'DESKTOP' ? 'PC Windows' : 'App Móvil'}
               </button>
             ))}
           </div>
@@ -419,6 +424,7 @@ export default function ActiveSessionsPanel({
               ) : (
                 paginatedItems.map((s) => {
                   const isMobile = s.device_type === 'MOBILE';
+                  const isDesktop = s.device_type === 'DESKTOP';
                   const isActive = s.is_active !== false;
                   return (
                     <tr
@@ -434,7 +440,9 @@ export default function ActiveSessionsPanel({
                             className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                               isMobile
                                 ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25'
-                                : 'bg-sky-500/15 text-sky-500 border border-sky-500/25'
+                                : isDesktop
+                                  ? 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/25'
+                                  : 'bg-sky-500/15 text-sky-500 border border-sky-500/25'
                             }`}
                           >
                             {isMobile ? <Smartphone size={17} /> : <Monitor size={17} />}
@@ -445,6 +453,11 @@ export default function ActiveSessionsPanel({
                               {isMobile && (
                                 <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
                                   MÓVIL
+                                </span>
+                              )}
+                              {isDesktop && (
+                                <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
+                                  PC WINDOWS
                                 </span>
                               )}
                             </div>

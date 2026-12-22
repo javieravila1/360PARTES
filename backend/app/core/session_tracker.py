@@ -77,6 +77,24 @@ def parse_client_device(
             "os_name": os_label,
         }
 
+    is_desktop_app = (
+        "DESKTOP" in plat
+        or "WINDOWS_DESKTOP" in plat
+        or "360PARTES-DESKTOP" in ua.upper()
+        or "ELECTRON" in ua.upper()
+    )
+
+    if is_desktop_app:
+        ver_m = re.search(r"360PARTES-Desktop/([0-9.]+)", ua, re.IGNORECASE)
+        app_ver = f"Desktop v{ver_m.group(1)}" if ver_m else "App Escritorio"
+        os_label = model if model else ("Windows 10/11" if "Windows" in ua else "Windows Desktop")
+        return {
+            "device_type": "DESKTOP",
+            "device_name": "App Escritorio Windows",
+            "browser": app_ver,
+            "os_name": os_label,
+        }
+
     # Navegador Web
     browser = "Navegador"
     if m := re.search(r"Edg/(\d+)", ua):

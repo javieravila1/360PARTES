@@ -1935,7 +1935,7 @@ async def list_all_platform_sessions(
     stmt = select(UserSession)
     if not include_closed:
         stmt = stmt.where(UserSession.is_active == True)
-    if device_type and device_type.strip().upper() in {"WEB", "MOBILE"}:
+    if device_type and device_type.strip().upper() in {"WEB", "MOBILE", "DESKTOP"}:
         stmt = stmt.where(UserSession.device_type == device_type.strip().upper())
 
     rows = (
@@ -1978,6 +1978,7 @@ async def list_all_platform_sessions(
     items = []
     high_risk_count = 0
     mobile_count = 0
+    desktop_count = 0
     web_count = 0
     remote_count = 0
     total_active = 0
@@ -2040,6 +2041,8 @@ async def list_all_platform_sessions(
                 high_risk_count += 1
             if s.device_type == "MOBILE":
                 mobile_count += 1
+            elif s.device_type == "DESKTOP":
+                desktop_count += 1
             else:
                 web_count += 1
         else:
@@ -2082,6 +2085,7 @@ async def list_all_platform_sessions(
         "remote_count": remote_count,
         "high_risk_count": high_risk_count,
         "mobile_count": mobile_count,
+        "desktop_count": desktop_count,
         "web_count": web_count,
         "items": items,
     }
