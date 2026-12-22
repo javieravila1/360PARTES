@@ -755,6 +755,7 @@ function App() {
         <Route path="/accounting" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="contabilidad" /></ProtectedRoute>} />
         <Route path="/my-plan" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="mi-plan" /></ProtectedRoute>} />
         <Route path="/config" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="configuracion" /></ProtectedRoute>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <AICopilotWidget />
         </Suspense>

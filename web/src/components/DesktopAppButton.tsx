@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Monitor,
   ExternalLink,
@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   X,
   HardDrive,
+  AlertCircle,
+  Loader2,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import apiClient from '../api/client';
@@ -17,16 +19,27 @@ import { isDesktopAppRuntime } from '../utils/offlineApiCache';
 const SETUP_DOWNLOAD_URL = 'https://360partes.cloud/downloads/360PARTES-Setup-latest.exe';
 const PORTABLE_DOWNLOAD_URL = 'https://360partes.cloud/downloads/360PARTES-Portable-latest.exe';
 
+type LaunchPhase = 'idle' | 'generating' | 'launching' | 'opened' | 'not_detected';
+
 /**
  * Botón en el Topbar que permite:
  * - Desde la Web: abrir la vista y sesión actual directamente en la App de Escritorio Windows
- *   mediante enlace seguro de un solo uso (`360partes://open?...`) o descargar el instalador/portable.
- * - Desde la App de Escritorio: mostrar insignia limpia confirmando que corre en modo nativo Windows Offline-Ready.
+ *   mediante el protocolo RFC válido `partes360://open?...` (con mensaje claro de progreso y
+ *   detección automática si aún falta instalar la App) o descargar el instalador/portable.
+ * - Desde la App de Escritorio: mostrar insignia limpia confirmando ejecución nativa Windows.
  */
 export default function DesktopAppButton() {
   const isDesktop = isDesktopAppRuntime();
   const [open, setOpen] = useState(false);
-  const [launching, setLaunching] = useState(false);
+  const [phase, setPhase] = useState<LaunchPhase>('idle');
+  const [lastDeepLink, setLastDeepLink] = useState<string | null>(null);
+  const detectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (detectTimerRef.current) clearTimeout(detectTimerRef.current);
+    };
+  }, []);
 
   if (isDesktop) {
     return (
@@ -40,8 +53,23 @@ export default function DesktopAppButton() {
     );
   }
 
+  const triggerCustomProtocol = (deepLink: string) => {
+    // Usar un enlace temporal en lugar de window.location.href para jamás dejar la pestaña web en blanco
+    const a = document.createElement('a');
+    a.href = deepLink;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => a.remove(), 150);
+  };
+
   const handleOpenInDesktop = async () => {
-    setLaunching(true);
+    if (detectTimerRef.current) {
+      clearTimeout(detectTimerRef.current);
+      detectTimerRef.current = null;
+    }
+
+    setPhase('generating');
     try {
       const targetPath = `${window.location.pathname}${window.location.search}` || '/businesses';
       const { data } = await apiClient.post<{ deep_link: string }>('/auth/desktop-handoff', {
@@ -51,16 +79,46 @@ export default function DesktopAppButton() {
         throw new Error('No se pudo generar el enlace seguro.');
       }
 
-      // Dispara el protocolo nativo 360partes:// registrado por el instalador de Windows
-      window.location.href = data.deep_link;
-      toast.success(
-        'Abriendo 360PARTES Escritorio con tu sesión sincronizada... Si no se abre, descarga el instalador abajo.'
-      );
+      setLastDeepLink(data.deep_link);
+      setPhase('launching');
+
+      let browserLostFocus = false;
+      const markOpened = () => {
+        browserLostFocus = true;
+        if (detectTimerRef.current) {
+          clearTimeout(detectTimerRef.current);
+          detectTimerRef.current = null;
+        }
+        setPhase('opened');
+        window.removeEventListener('blur', markOpened);
+        document.removeEventListener('visibilitychange', onVisChange);
+      };
+      const onVisChange = () => {
+        if (document.hidden) markOpened();
+      };
+
+      window.addEventListener('blur', markOpened, { once: true });
+      document.addEventListener('visibilitychange', onVisChange);
+
+      triggerCustomProtocol(data.deep_link);
+
+      detectTimerRef.current = setTimeout(() => {
+        window.removeEventListener('blur', markOpened);
+        document.removeEventListener('visibilitychange', onVisChange);
+        if (!browserLostFocus) {
+          setPhase('not_detected');
+        }
+      }, 3800);
     } catch (err: any) {
+      setPhase('idle');
       toast.error(err?.response?.data?.detail || 'No se pudo iniciar el enlace con la App de Escritorio.');
-    } finally {
-      setLaunching(false);
     }
+  };
+
+  const handleClose = () => {
+    if (detectTimerRef.current) clearTimeout(detectTimerRef.current);
+    setOpen(false);
+    setTimeout(() => setPhase('idle'), 200);
   };
 
   return (
@@ -75,7 +133,7 @@ export default function DesktopAppButton() {
         <span className="hidden xl:inline">App PC</span>
       </button>
 
-      <AnimatedModal open={open} onClose={() => setOpen(false)} maxWidthClass="max-w-lg">
+      <AnimatedModal open={open} onClose={handleClose} maxWidthClass="max-w-lg">
         <div className="floating-container p-6 space-y-5">
           {/* Header */}
           <div className="flex items-start justify-between gap-3">
@@ -94,7 +152,7 @@ export default function DesktopAppButton() {
             </div>
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={handleClose}
               className="p-1.5 rounded-xl hover:bg-slate-200/70 dark:hover:bg-white/[0.08] text-slate-400 transition cursor-pointer"
               title="Cerrar"
             >
@@ -102,7 +160,7 @@ export default function DesktopAppButton() {
             </button>
           </div>
 
-          {/* Acción principal: Abrir directo sincronizado */}
+          {/* Acción principal + Panel vivo de estado/progreso */}
           <div className="p-4 rounded-2xl bg-gradient-to-br from-sky-500/12 via-indigo-500/8 to-transparent border border-sky-500/25 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-slate-900 dark:text-white">
@@ -112,23 +170,91 @@ export default function DesktopAppButton() {
                 Sesión automática
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              Abre esta misma vista directamente en la aplicación de Windows sin volver a escribir tu
-              contraseña. Tu inventario, ventas POS y sesiones quedan sincronizados al instante.
-            </p>
+
+            {phase === 'idle' && (
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                Abre esta misma vista directamente en la aplicación de Windows sin volver a escribir tu
+                contraseña. Tu inventario, ventas POS y sesiones quedan sincronizados al instante.
+              </p>
+            )}
+
+            {phase === 'generating' && (
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-sky-500/10 border border-sky-400/30 text-xs text-sky-700 dark:text-sky-200">
+                <Loader2 size={18} className="animate-spin text-sky-500 shrink-0" />
+                <div>
+                  <div className="font-semibold">Preparando sesión sincronizada...</div>
+                  <div className="text-[11px] opacity-80">
+                    Generando llave efímera de un solo uso para tu cuenta actual.
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {phase === 'launching' && (
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-indigo-500/10 border border-indigo-400/30 text-xs text-indigo-700 dark:text-indigo-200">
+                <Loader2 size={18} className="animate-spin text-indigo-400 shrink-0" />
+                <div>
+                  <div className="font-semibold">Abriendo 360PARTES en Windows...</div>
+                  <div className="text-[11px] opacity-85">
+                    Si tu navegador muestra un aviso arriba, haz clic en <strong>«Abrir 360PARTES»</strong>.
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {phase === 'opened' && (
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-500/12 border border-emerald-400/30 text-xs text-emerald-700 dark:text-emerald-200">
+                <CheckCircle2 size={18} className="text-emerald-500 shrink-0" />
+                <div>
+                  <div className="font-semibold">¡Enlace enviado a 360PARTES Escritorio!</div>
+                  <div className="text-[11px] opacity-85">
+                    La aplicación de Windows está iniciando tu sesión y sincronizando tu sede actual.
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {phase === 'not_detected' && (
+              <div className="flex items-start gap-3 p-3 rounded-xl bg-amber-500/12 border border-amber-400/35 text-xs text-amber-800 dark:text-amber-200">
+                <AlertCircle size={18} className="text-amber-500 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <div className="font-semibold">
+                    No se detectó la App instalada (v1.0.2) en este equipo
+                  </div>
+                  <p className="text-[11px] opacity-90 leading-relaxed">
+                    Para abrir directo con 1 clic desde la web, descarga e instala el{' '}
+                    <strong>Instalador Windows (v1.0.2)</strong> abajo (la versión Portable no registra
+                    el protocolo <code>partes360://</code> en Windows).
+                  </p>
+                </div>
+              </div>
+            )}
+
             <button
               type="button"
-              disabled={launching}
+              disabled={phase === 'generating' || phase === 'launching'}
               onClick={handleOpenInDesktop}
               className="w-full btn-primary py-2.5 text-sm font-semibold"
             >
-              {launching ? (
+              {phase === 'generating' || phase === 'launching' ? (
                 <RefreshCw size={15} className="animate-spin" />
               ) : (
                 <ExternalLink size={15} />
               )}
-              {launching ? 'Generando acceso seguro...' : 'Abrir ahora en App Escritorio'}
+              {phase === 'generating'
+                ? 'Preparando acceso seguro...'
+                : phase === 'launching'
+                  ? 'Abriendo modo escritorio...'
+                  : phase === 'not_detected' || phase === 'opened'
+                    ? 'Volver a intentar abrir en App Escritorio'
+                    : 'Abrir ahora en App Escritorio'}
             </button>
+
+            {lastDeepLink && phase === 'opened' && (
+              <div className="text-[10.5px] text-center text-slate-400">
+                Protocolo activo: <code>partes360://</code>
+              </div>
+            )}
           </div>
 
           {/* Beneficios rápidos */}
@@ -159,7 +285,7 @@ export default function DesktopAppButton() {
           {/* Descargas */}
           <div className="space-y-2.5 pt-1 border-t border-slate-200/70 dark:border-white/[0.08]">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Descargar para Windows (64-bit)
+              Descargar para Windows 64-bit (v1.0.2)
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <a
@@ -175,7 +301,7 @@ export default function DesktopAppButton() {
                     Instalador Windows
                   </div>
                   <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
-                    Recomendado · 360partes://
+                    Recomendado · partes360://
                   </div>
                 </div>
               </a>

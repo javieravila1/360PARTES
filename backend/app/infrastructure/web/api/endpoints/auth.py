@@ -982,7 +982,7 @@ async def create_desktop_handoff(
         "code": code,
         "expires_in": 120,
         "target_path": safe_path,
-        "deep_link": f"360partes://open?{query}",
+        "deep_link": f"partes360://open?{query}",
     }
 
 
