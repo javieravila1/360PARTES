@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import apiClient from '../api/client';
+import TablePagination from './TablePagination';
 
 export interface ActiveSessionItem {
   id: string;
@@ -43,6 +44,8 @@ export interface ActiveSessionItem {
 
 interface SessionsResponse {
   total_active: number;
+  total_closed?: number;
+  total_records?: number;
   remote_count: number;
   high_risk_count: number;
   mobile_count: number;
@@ -92,6 +95,8 @@ export default function ActiveSessionsPanel({
   const isSuperAdmin = mode === 'superadmin';
   const [data, setData] = useState<SessionsResponse>({
     total_active: 0,
+    total_closed: 0,
+    total_records: 0,
     remote_count: 0,
     high_risk_count: 0,
     mobile_count: 0,
@@ -102,26 +107,28 @@ export default function ActiveSessionsPanel({
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [revokingOthers, setRevokingOthers] = useState(false);
 
-  // Filtros en vista SuperAdmin
+  // Filtros (historial completo por defecto: activas + inactivas)
   const [search, setSearch] = useState('');
   const [deviceFilter, setDeviceFilter] = useState<'ALL' | 'WEB' | 'MOBILE'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   const [ownerFilter, setOwnerFilter] = useState('');
-  const [includeClosed, setIncludeClosed] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 15;
 
   const loadSessions = async () => {
     setLoading(true);
     try {
       const endpoint = isSuperAdmin ? '/superadmin/sessions' : '/auth/sessions';
-      const params: Record<string, string> = {};
-      if (includeClosed) params.include_closed = 'true';
+      const params: Record<string, string> = {
+        include_closed: 'true',
+      };
       if (isSuperAdmin && deviceFilter !== 'ALL') params.device_type = deviceFilter;
       if (isSuperAdmin && ownerFilter) params.owner_id = ownerFilter;
-      if (isSuperAdmin && search.trim()) params.search = search.trim();
 
       const res = await apiClient.get<SessionsResponse>(endpoint, { params });
       setData(res.data);
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudieron cargar las sesiones activas.');
+      toast.error(err?.response?.data?.detail || 'No se pudieron cargar las sesiones.');
     } finally {
       setLoading(false);
     }
@@ -129,11 +136,18 @@ export default function ActiveSessionsPanel({
 
   useEffect(() => {
     loadSessions();
-  }, [mode, deviceFilter, ownerFilter, includeClosed]);
+  }, [mode, deviceFilter, ownerFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, deviceFilter, statusFilter, ownerFilter]);
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
     return data.items.filter((s) => {
+      const active = s.is_active !== false;
+      if (statusFilter === 'ACTIVE' && !active) return false;
+      if (statusFilter === 'INACTIVE' && active) return false;
       if (!isSuperAdmin && deviceFilter !== 'ALL' && s.device_type !== deviceFilter) return false;
       if (!q) return true;
       return [
@@ -151,7 +165,18 @@ export default function ActiveSessionsPanel({
         .toLowerCase()
         .includes(q);
     });
-  }, [data.items, search, deviceFilter, isSuperAdmin]);
+  }, [data.items, search, deviceFilter, statusFilter, isSuperAdmin]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / itemsPerPage));
+  const paginatedItems = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredItems.slice(start, start + itemsPerPage);
+  }, [filteredItems, currentPage]);
+
+  const totalClosedCount = useMemo(
+    () => data.total_closed ?? data.items.filter((s) => s.is_active === false).length,
+    [data.total_closed, data.items]
+  );
 
   const handleRevokeOne = async (sessionId: string) => {
     setRevokingId(sessionId);
@@ -197,24 +222,16 @@ export default function ActiveSessionsPanel({
             Seguridad &gt; Sesiones
           </div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-0.5">
-            {isSuperAdmin ? 'Sesiones activas de toda la plataforma' : 'Sesiones activas y dispositivos'}
+            {isSuperAdmin ? 'Sesiones e historial de toda la plataforma' : 'Sesiones, dispositivos e historial'}
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             {isSuperAdmin
-              ? 'Supervisa en tiempo real accesos Web y App Móvil de todos los dueños y empleados, con ciudad y departamento exactos.'
-              : 'Accesos concurrentes a tu cuenta (navegador web y App Móvil Android) con cierre remoto inmediato.'}
+              ? 'Historial completo de sesiones activas e inactivas (Web y App Móvil) de dueños y empleados, con ciudad y departamento exactos.'
+              : 'Registro de sesiones activas e inactivas de tu cuenta (navegador web y App Móvil Android) con cierre remoto inmediato.'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIncludeClosed((v) => !v)}
-            className={`btn-secondary text-xs px-3.5 py-2 ${includeClosed ? 'border-sky-500/60 text-sky-500' : ''}`}
-          >
-            <Clock size={14} />
-            {includeClosed ? 'Solo activas' : 'Historial de sesiones'}
-          </button>
           <button
             type="button"
             onClick={loadSessions}
@@ -248,12 +265,12 @@ export default function ActiveSessionsPanel({
             <span>Sesiones activas</span>
             <Monitor size={16} className="text-sky-500" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2.5">
+          <div className="mt-2 flex items-baseline gap-2.5 flex-wrap">
             <span className="text-3xl font-bold font-mono-num text-sky-500">
               {data.total_active}
             </span>
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              {data.remote_count} remota{data.remote_count === 1 ? '' : 's'}
+              {data.remote_count} remota{data.remote_count === 1 ? '' : 's'} · {totalClosedCount} inactiva{totalClosedCount === 1 ? '' : 's'}
             </span>
           </div>
         </div>
@@ -331,6 +348,28 @@ export default function ActiveSessionsPanel({
           )}
 
           <div className="inline-flex rounded-xl border border-slate-200 dark:border-white/[0.1] p-0.5 bg-slate-100/70 dark:bg-white/[0.04]">
+            {([
+              { id: 'ALL', label: `Todas (${data.items.length})` },
+              { id: 'ACTIVE', label: `Activas (${data.total_active})` },
+              { id: 'INACTIVE', label: `Inactivas (${totalClosedCount})` },
+            ] as const).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                data-no-auto-icon="true"
+                onClick={() => setStatusFilter(tab.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  statusFilter === tab.id
+                    ? 'bg-sky-600 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="inline-flex rounded-xl border border-slate-200 dark:border-white/[0.1] p-0.5 bg-slate-100/70 dark:bg-white/[0.04]">
             {(['ALL', 'WEB', 'MOBILE'] as const).map((tab) => (
               <button
                 key={tab}
@@ -368,22 +407,25 @@ export default function ActiveSessionsPanel({
               {loading ? (
                 <tr>
                   <td colSpan={isSuperAdmin ? 6 : 5} className="py-10 text-center text-slate-500">
-                    Cargando sesiones activas...
+                    Cargando historial de sesiones...
                   </td>
                 </tr>
-              ) : filteredItems.length === 0 ? (
+              ) : paginatedItems.length === 0 ? (
                 <tr>
                   <td colSpan={isSuperAdmin ? 6 : 5} className="py-10 text-center text-slate-500">
-                    No se encontraron sesiones activas con estos filtros.
+                    No se encontraron registros de sesiones con estos filtros.
                   </td>
                 </tr>
               ) : (
-                filteredItems.map((s) => {
+                paginatedItems.map((s) => {
                   const isMobile = s.device_type === 'MOBILE';
+                  const isActive = s.is_active !== false;
                   return (
                     <tr
                       key={s.id}
-                      className="hover:bg-slate-50/70 dark:hover:bg-white/[0.025] transition-colors"
+                      className={`hover:bg-slate-50/70 dark:hover:bg-white/[0.025] transition-colors ${
+                        isActive ? '' : 'opacity-75'
+                      }`}
                     >
                       {/* Dispositivo */}
                       <td className="py-3.5 px-4">
@@ -456,17 +498,25 @@ export default function ActiveSessionsPanel({
                           {formatDateTimeCo(s.created_at)}
                         </div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1 mt-0.5">
-                          <Clock size={10.5} /> {formatRelativeTime(s.last_seen_at || s.created_at)}
+                          <Clock size={10.5} />
+                          {!isActive && s.revoked_at
+                            ? `Cerrada ${formatRelativeTime(s.revoked_at)}`
+                            : formatRelativeTime(s.last_seen_at || s.created_at)}
                         </div>
                       </td>
 
                       {/* Estado y riesgo */}
                       <td className="py-3.5 px-4">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          {s.is_current && (
+                          {isActive ? (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                              Este equipo
+                              {s.is_current ? 'Activa · Este equipo' : 'Activa'}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-500/15 text-slate-600 dark:text-slate-300 border border-slate-400/25">
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                              Inactiva
                             </span>
                           )}
                           <span
@@ -494,9 +544,9 @@ export default function ActiveSessionsPanel({
 
                       {/* Acción */}
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                        {s.is_active === false ? (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-500/15 text-slate-400">
-                            Cerrada
+                        {!isActive ? (
+                          <span className="text-[11px] text-slate-400">
+                            {s.revoked_at ? `Cerrada · ${formatDateTimeCo(s.revoked_at)}` : 'Sesión finalizada'}
                           </span>
                         ) : s.is_current ? (
                           <span className="text-xs italic text-slate-400">Sesión actual</span>
@@ -519,6 +569,14 @@ export default function ActiveSessionsPanel({
             </tbody>
           </table>
         </div>
+
+        <TablePagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={filteredItems.length}
+          itemsPerPage={itemsPerPage}
+          onPageChange={setCurrentPage}
+        />
       </div>
     </div>
   );

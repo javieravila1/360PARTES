@@ -1918,12 +1918,12 @@ async def list_all_platform_sessions(
     search: Optional[str] = None,
     device_type: Optional[str] = None,  # WEB | MOBILE
     owner_id: Optional[str] = None,
-    include_closed: bool = False,
+    include_closed: bool = True,
     _admin: User = Depends(require_superadmin),
     db: AsyncSession = Depends(get_db),
 ):
     """
-    SuperAdmin: visualiza y controla TODAS las sesiones activas (y opcionalmente cerradas recientes)
+    SuperAdmin: visualiza y controla el historial completo de sesiones (activas e inactivas/cerradas)
     de dueños, empleados/encargados y administradores de la plataforma (Web + App Móvil).
     """
     from app.core.session_tracker import format_location_label
@@ -1940,7 +1940,7 @@ async def list_all_platform_sessions(
 
     rows = (
         await db.execute(
-            stmt.order_by(UserSession.is_active.desc(), UserSession.last_seen_at.desc().nullslast(), UserSession.created_at.desc()).limit(300)
+            stmt.order_by(UserSession.is_active.desc(), UserSession.last_seen_at.desc().nullslast(), UserSession.created_at.desc()).limit(500)
         )
     ).scalars().all()
 
@@ -1981,6 +1981,7 @@ async def list_all_platform_sessions(
     web_count = 0
     remote_count = 0
     total_active = 0
+    total_closed = 0
 
     for s in rows:
         exp = s.expires_at.replace(tzinfo=timezone.utc) if s.expires_at and s.expires_at.tzinfo is None else s.expires_at
@@ -2041,6 +2042,8 @@ async def list_all_platform_sessions(
                 mobile_count += 1
             else:
                 web_count += 1
+        else:
+            total_closed += 1
 
         items.append(
             {
@@ -2074,6 +2077,8 @@ async def list_all_platform_sessions(
     await db.commit()
     return {
         "total_active": total_active,
+        "total_closed": total_closed,
+        "total_records": len(items),
         "remote_count": remote_count,
         "high_risk_count": high_risk_count,
         "mobile_count": mobile_count,

@@ -759,11 +759,11 @@ async def reset_password(
 @router.get("/sessions")
 async def list_my_active_sessions(
     request: Request,
-    include_closed: bool = False,
+    include_closed: bool = True,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Lista sesiones activas (y opcionalmente cerradas recientes) de la cuenta del usuario actual."""
+    """Lista el historial completo de sesiones (activas e inactivas/cerradas) de la cuenta actual."""
     from app.core.session_tracker import format_location_label
     from app.infrastructure.database.models.user_session import UserSession
 
@@ -776,7 +776,7 @@ async def list_my_active_sessions(
 
     rows = (
         await db.execute(
-            stmt.order_by(UserSession.is_active.desc(), UserSession.last_seen_at.desc().nullslast(), UserSession.created_at.desc()).limit(100)
+            stmt.order_by(UserSession.is_active.desc(), UserSession.last_seen_at.desc().nullslast(), UserSession.created_at.desc()).limit(200)
         )
     ).scalars().all()
 
@@ -786,6 +786,7 @@ async def list_my_active_sessions(
     web_count = 0
     remote_count = 0
     total_active = 0
+    total_closed = 0
 
     for s in rows:
         exp = s.expires_at.replace(tzinfo=timezone.utc) if s.expires_at and s.expires_at.tzinfo is None else s.expires_at
@@ -804,6 +805,8 @@ async def list_my_active_sessions(
                 mobile_count += 1
             else:
                 web_count += 1
+        else:
+            total_closed += 1
 
         items.append(
             {
@@ -832,6 +835,8 @@ async def list_my_active_sessions(
     await db.commit()
     return {
         "total_active": total_active,
+        "total_closed": total_closed,
+        "total_records": len(items),
         "remote_count": remote_count,
         "high_risk_count": high_risk_count,
         "mobile_count": mobile_count,
