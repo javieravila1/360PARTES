@@ -35,6 +35,7 @@ import {
 // Code-splitting por ruta (React.lazy) para carga ultrarrápida de Landing y Login
 const LandingPage = lazy(() => import("./pages/landing/LandingPage"));
 const Login = lazy(() => import("./pages/auth/Login"));
+const DesktopHandoff = lazy(() => import("./pages/auth/DesktopHandoff"));
 const ForgotPassword = lazy(() => import("./pages/auth/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/auth/ResetPassword"));
 const TermsOfServicePage = lazy(() => import("./components/TermsOfServicePage"));
@@ -371,6 +372,7 @@ const SecurityComplianceGate = () => {
 
 const PUBLIC_AUTH_PATHS = new Set([
   "/login",
+  "/desktop-handoff",
   "/forgot-password",
   "/reset-password",
   "/privacidad",
@@ -648,6 +650,7 @@ function App() {
         <Route path="/privacidad" element={<PrivacyPolicyPage />} />
         <Route path="/terminos" element={<TermsOfServicePage />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/desktop-handoff" element={<DesktopHandoff />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/pay/:code" element={<PublicCheckout />} />

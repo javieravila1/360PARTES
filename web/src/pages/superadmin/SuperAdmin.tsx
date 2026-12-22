@@ -11,6 +11,7 @@ import { SearchableSelect } from '../../components/SearchableSelect';
 import ThemeCustomizerPopover from '../../components/ThemeCustomizerPopover';
 import NotificationBell from '../../components/NotificationBell';
 import UserProfileMenu from '../../components/UserProfileMenu';
+import DesktopAppButton from '../../components/DesktopAppButton';
 import {
   SuperAdminPlansPanel,
   SuperAdminGeoPanel,
@@ -1181,6 +1182,7 @@ export default function SuperAdmin() {
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
 
+          <DesktopAppButton />
           <NotificationBell />
           <ThemeCustomizerPopover />
 

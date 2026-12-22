@@ -6,6 +6,7 @@ import apiClient from '../api/client';
 import ThemeCustomizerPopover from './ThemeCustomizerPopover';
 import NotificationBell from './NotificationBell';
 import UserProfileMenu from './UserProfileMenu';
+import DesktopAppButton from './DesktopAppButton';
 import {
   SidebarBrandHeader,
   SidebarBusinessAvatar,
@@ -434,6 +435,7 @@ export default function Layout() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <DesktopAppButton />
           <NotificationBell />
           <ThemeCustomizerPopover />
 

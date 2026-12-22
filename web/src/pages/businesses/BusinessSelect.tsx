@@ -28,6 +28,7 @@ import { SideDrawer } from '../../components/SideDrawer';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import ThemeCustomizerPopover from '../../components/ThemeCustomizerPopover';
 import UserProfileMenu from '../../components/UserProfileMenu';
+import DesktopAppButton from '../../components/DesktopAppButton';
 
 interface Business {
   id: string;
@@ -226,6 +227,7 @@ export default function BusinessSelect() {
                   <BarChart3 size={15} /> Informe General
                 </button>
               )}
+            <DesktopAppButton />
             <ThemeCustomizerPopover />
             <UserProfileMenu />
           </div>

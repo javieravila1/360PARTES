@@ -910,3 +910,206 @@ async def revoke_other_my_sessions(
         revoked += 1
     await db.commit()
     return {"status": "ok", "revoked_count": revoked}
+
+
+# ==================== HANDOFF SEGURO WEB -> APP ESCRITORIO WINDOWS ====================
+
+class DesktopHandoffCreateRequest(BaseModel):
+    target_path: Optional[str] = "/businesses"
+
+
+class DesktopHandoffExchangeRequest(BaseModel):
+    code: str
+
+
+@router.post("/desktop-handoff")
+async def create_desktop_handoff(
+    payload: DesktopHandoffCreateRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Genera un código efímero de un solo uso (120s) para abrir la App de Escritorio Windows
+    directamente con la sesión y vista actual del usuario, sin pedir contraseña de nuevo.
+    """
+    import hashlib
+    import json as _json
+    import secrets as _secrets
+    import urllib.parse as _urlparse
+    from app.infrastructure.database.models.system_setting import SystemSetting
+
+    raw_path = (payload.target_path or "/businesses").strip()
+    if not raw_path.startswith("/") or raw_path.startswith("//"):
+        raw_path = "/businesses"
+    safe_path = raw_path[:300]
+
+    code = _secrets.token_urlsafe(32)
+    code_hash = hashlib.sha256(code.encode("utf-8")).hexdigest()
+    now_utc = datetime.now(timezone.utc)
+    expires_at = now_utc + timedelta(seconds=120)
+
+    # Limpieza oportunista de códigos vencidos antiguos
+    stale_rows = (
+        await db.execute(
+            select(SystemSetting).where(SystemSetting.key.like("desktop_handoff:%"))
+        )
+    ).scalars().all()
+    for r in stale_rows:
+        try:
+            meta = _json.loads(r.value or "{}")
+            exp_str = meta.get("expires_at")
+            if exp_str and datetime.fromisoformat(exp_str) < now_utc:
+                await db.delete(r)
+        except Exception:
+            await db.delete(r)
+
+    db.add(
+        SystemSetting(
+            key=f"desktop_handoff:{code_hash}",
+            value=_json.dumps(
+                {
+                    "user_id": str(current_user.id),
+                    "target_path": safe_path,
+                    "expires_at": expires_at.isoformat(),
+                }
+            ),
+        )
+    )
+    await db.commit()
+
+    query = _urlparse.urlencode({"code": code, "path": safe_path})
+    return {
+        "code": code,
+        "expires_in": 120,
+        "target_path": safe_path,
+        "deep_link": f"360partes://open?{query}",
+    }
+
+
+@router.post("/desktop-handoff/exchange")
+async def exchange_desktop_handoff(
+    payload: DesktopHandoffExchangeRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Canjea el código de un solo uso desde la App de Escritorio Windows, crea una sesión
+    independiente marcada como PC WINDOWS y entrega la cookie HttpOnly autenticada.
+    """
+    import hashlib
+    import json as _json
+    import uuid as _uuid
+    from app.core.session_tracker import (
+        evaluate_session_risk,
+        extract_client_ip,
+        parse_client_device,
+        resolve_ip_geolocation,
+    )
+    from app.infrastructure.database.models.system_setting import SystemSetting
+    from app.infrastructure.database.models.user_session import UserSession
+
+    code = (payload.code or "").strip()
+    if len(code) < 16:
+        raise HTTPException(status_code=400, detail="Código de enlace inválido")
+
+    code_hash = hashlib.sha256(code.encode("utf-8")).hexdigest()
+    key = f"desktop_handoff:{code_hash}"
+    row = (
+        await db.execute(select(SystemSetting).where(SystemSetting.key == key))
+    ).scalar_one_or_none()
+
+    if not row:
+        raise HTTPException(status_code=401, detail="El enlace de acceso ya expiró o fue utilizado.")
+
+    try:
+        meta = _json.loads(row.value or "{}")
+    except Exception:
+        await db.delete(row)
+        await db.commit()
+        raise HTTPException(status_code=401, detail="Enlace de acceso inválido.")
+
+    # Borrar de inmediato para garantizar uso único estricto
+    await db.delete(row)
+    await db.commit()
+
+    now_utc = datetime.now(timezone.utc)
+    exp_str = meta.get("expires_at")
+    if not exp_str or datetime.fromisoformat(exp_str) < now_utc:
+        raise HTTPException(status_code=401, detail="El enlace expiró. Vuelve a abrirlo desde la Web.")
+
+    user = (
+        await db.execute(select(User).where(User.id == _uuid.UUID(meta["user_id"])))
+    ).scalar_one_or_none()
+    if not user or not user.is_active:
+        raise HTTPException(status_code=401, detail="Usuario no disponible.")
+
+    access_token_expires = timedelta(minutes=settings.JWT_ACCESS_EXPIRE)
+    client_ip = extract_client_ip(request)
+    ua = request.headers.get("user-agent") or "360PARTES-Desktop/1.0.1"
+    device_info = parse_client_device(
+        ua,
+        client_platform=request.headers.get("x-client-platform") or "WINDOWS_DESKTOP",
+        device_model=request.headers.get("x-device-model"),
+    )
+    geo = await resolve_ip_geolocation(
+        client_ip,
+        cf_city=request.headers.get("cf-ipcity"),
+        cf_region=request.headers.get("cf-region"),
+        cf_country=request.headers.get("cf-ipcountry"),
+    )
+    known_countries_rows = (
+        await db.execute(
+            select(UserSession.country)
+            .where(UserSession.user_id == user.id, UserSession.country.is_not(None))
+            .distinct()
+        )
+    ).scalars().all()
+    risk = evaluate_session_risk(geo.get("country"), set(known_countries_rows))
+
+    new_session = UserSession(
+        user_id=user.id,
+        device_type=device_info["device_type"],
+        device_name=device_info["device_name"],
+        browser=device_info["browser"],
+        os_name=device_info["os_name"],
+        user_agent=ua[:1000] if ua else None,
+        ip_address=client_ip[:80],
+        city=geo.get("city"),
+        region=geo.get("region"),
+        country=geo.get("country"),
+        isp=geo.get("isp"),
+        risk_level=risk,
+        is_active=True,
+        last_seen_at=now_utc,
+        expires_at=now_utc + access_token_expires,
+    )
+    db.add(new_session)
+    await db.commit()
+    await db.refresh(new_session)
+
+    access_token = create_access_token(
+        subject=str(user.id),
+        expires_delta=access_token_expires,
+        session_id=new_session.id,
+    )
+
+    is_secure = _is_https_request(request)
+    cookie_domain = _resolve_cookie_domain(request)
+    response.set_cookie(
+        key="session_token",
+        value=access_token,
+        httponly=True,
+        max_age=settings.JWT_ACCESS_EXPIRE * 60,
+        expires=settings.JWT_ACCESS_EXPIRE * 60,
+        path="/",
+        domain=cookie_domain,
+        samesite="lax",
+        secure=is_secure,
+    )
+
+    return {
+        "status": "ok",
+        "target_path": meta.get("target_path") or "/businesses",
+        "session_id": str(new_session.id),
+    }
