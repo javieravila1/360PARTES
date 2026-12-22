@@ -35,6 +35,7 @@ import {
   FileText,
   MapPin,
   BarChart3,
+  MonitorSmartphone,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import {
@@ -66,6 +67,7 @@ const ROUTE_TITLES: Record<BusinessModuleSlug, string> = {
   'mapa-sedes': 'Mapa de Sedes y Stock Cercano',
   contabilidad: 'Puente Contable y Exportación',
   'mi-plan': 'Mi Plan, Permisos y Apariencia',
+  sesiones: 'Sesiones y Dispositivos',
   configuracion: 'Configuración y Sistema',
 };
 
@@ -388,6 +390,7 @@ export default function Layout() {
           />
         )}
         <SidebarPillItem to={navTo('mi-plan')} icon={Sliders} label="Mi Plan y Apariencia" active={isRouteActive('mi-plan')} expanded={expanded} primaryColor={primaryColor} compact />
+        <SidebarPillItem to={navTo('sesiones')} icon={MonitorSmartphone} label="Sesiones y Dispositivos" active={isRouteActive('sesiones')} expanded={expanded} primaryColor={primaryColor} compact />
         <SidebarPillItem to={navTo('configuracion')} icon={Settings} label="Configuración" active={isRouteActive('configuracion')} expanded={expanded} primaryColor={primaryColor} compact />
       </SidebarTreeGroup>
     </div>

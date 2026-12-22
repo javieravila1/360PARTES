@@ -18,6 +18,7 @@ import {
   Trash2,
   Loader2,
   AlertCircle,
+  MonitorSmartphone,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
@@ -26,6 +27,7 @@ import { useThemeStore } from '../../store/themeStore';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import ThemeCustomizerPopover from '../../components/ThemeCustomizerPopover';
 import UserProfileMenu from '../../components/UserProfileMenu';
+import ActiveSessionsPanel from '../../components/ActiveSessionsPanel';
 
 interface SystemInfoResponse {
   user: {
@@ -148,8 +150,9 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
     | 'modules'
     | 'permissions'
     | 'appearance'
+    | 'sessions'
     | undefined;
-  const [tab, setTab] = useState<'overview' | 'modules' | 'permissions' | 'appearance'>(
+  const [tab, setTab] = useState<'overview' | 'modules' | 'permissions' | 'appearance' | 'sessions'>(
     initialTabFromState || 'overview'
   );
 
@@ -159,6 +162,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
       | 'modules'
       | 'permissions'
       | 'appearance'
+      | 'sessions'
       | undefined;
     if (nextTab) {
       setTab(nextTab);
@@ -416,6 +420,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
             label: data.user.can_customize_branding ? 'Personalización Visual' : 'Apariencia Personal',
             icon: Palette,
           },
+          { key: 'sessions', label: 'Sesiones y Dispositivos', icon: MonitorSmartphone },
         ].map((t) => {
           const Icon = t.icon;
           const active = tab === t.key;
@@ -1373,6 +1378,9 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
             </div>
           </div>
         </div>
+      )}
+      {tab === 'sessions' && (
+        <ActiveSessionsPanel mode="self" />
       )}
     </div>
   );

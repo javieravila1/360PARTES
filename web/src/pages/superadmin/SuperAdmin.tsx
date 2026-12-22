@@ -18,6 +18,7 @@ import {
   SuperAdminFiscalPanel,
 } from './SuperAdminPlatformExtras';
 import OperationalSettingsPanel from '../settings/OperationalSettingsPanel';
+import ActiveSessionsPanel from '../../components/ActiveSessionsPanel';
 import {
   SidebarBrandHeader,
   SidebarBusinessAvatar,
@@ -62,6 +63,7 @@ import {
   CreditCard,
   FileText,
   MapPin,
+  MonitorSmartphone,
 } from 'lucide-react';
 
 interface ModuleMeta {
@@ -151,8 +153,8 @@ export default function SuperAdmin() {
   const { user } = useAuthStore();
   const setCurrentBusiness = useBusinessStore((s) => s.setCurrentBusiness);
 
-  type SuperAdminTab = 'HOME' | 'OWNERS' | 'BUSINESSES' | 'AUDIT' | 'AI' | 'PLANS' | 'GEO' | 'PAYMENTS' | 'FISCAL' | 'SETTINGS';
-  const VALID_TABS: SuperAdminTab[] = ['HOME', 'OWNERS', 'BUSINESSES', 'AUDIT', 'AI', 'PLANS', 'GEO', 'PAYMENTS', 'FISCAL', 'SETTINGS'];
+  type SuperAdminTab = 'HOME' | 'OWNERS' | 'BUSINESSES' | 'AUDIT' | 'SESSIONS' | 'AI' | 'PLANS' | 'GEO' | 'PAYMENTS' | 'FISCAL' | 'SETTINGS';
+  const VALID_TABS: SuperAdminTab[] = ['HOME', 'OWNERS', 'BUSINESSES', 'AUDIT', 'SESSIONS', 'AI', 'PLANS', 'GEO', 'PAYMENTS', 'FISCAL', 'SETTINGS'];
   const [activeTab, setActiveTab] = useState<SuperAdminTab>(() => {
     const raw = (searchParams.get('tab') || '').toUpperCase() as SuperAdminTab;
     return VALID_TABS.includes(raw) ? raw : 'HOME';
@@ -725,6 +727,7 @@ export default function SuperAdmin() {
     OWNERS: 'Dueños y Tenants',
     BUSINESSES: 'Negocios y Sedes',
     AUDIT: 'Auditoría y Trazabilidad',
+    SESSIONS: 'Sesiones y Dispositivos',
     AI: 'Copiloto IA (Groq)',
     PLANS: 'Planes SaaS',
     GEO: 'Mapa Global de Sedes y Países',
@@ -761,6 +764,15 @@ export default function SuperAdmin() {
       badge: auditStats.total_logs > 0 ? auditStats.total_logs : undefined,
       onClick: () => {
         setActiveTab('AUDIT');
+        setMobileMenuOpen(false);
+      },
+    },
+    {
+      key: 'SESSIONS' as const,
+      label: 'Sesiones y Dispositivos',
+      icon: MonitorSmartphone,
+      onClick: () => {
+        setActiveTab('SESSIONS');
         setMobileMenuOpen(false);
       },
     },
@@ -944,6 +956,7 @@ export default function SuperAdmin() {
                 activeTab === 'OWNERS' ||
                 activeTab === 'BUSINESSES' ||
                 activeTab === 'AUDIT' ||
+                activeTab === 'SESSIONS' ||
                 activeTab === 'AI' ||
                 activeTab === 'PLANS' ||
                 activeTab === 'GEO' ||
@@ -1831,6 +1844,8 @@ export default function SuperAdmin() {
                   <OperationalSettingsPanel />
                 ) : activeTab === 'AUDIT' ? (
                   <SuperAdminAuditTab owners={owners} businesses={allBusinesses} />
+                ) : activeTab === 'SESSIONS' ? (
+                  <ActiveSessionsPanel mode="superadmin" owners={owners} />
                 ) : activeTab === 'AI' ? (
           <div className="floating-container p-6 max-w-2xl space-y-5">
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">

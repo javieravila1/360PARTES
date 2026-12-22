@@ -5,6 +5,7 @@ import "react-toastify/dist/ReactToastify.css";
 
 import ErrorBoundary from "./components/ErrorBoundary";
 import GlobalSystemTooltip from "./components/SystemTooltip";
+import FormControlIconsEnhancer from "./components/FormControlIconsEnhancer";
 import ReadingGuideOverlay from "./components/ReadingGuideOverlay";
 import LiquidGlassLight from "./components/LiquidGlassLight";
 import {
@@ -59,6 +60,7 @@ const PaymentLinksPage = lazy(() => import("./pages/payments/PaymentLinksPage"))
 const ElectronicInvoicingPage = lazy(() => import("./pages/fiscal/ElectronicInvoicingPage"));
 const GeoMapPage = lazy(() => import("./pages/geo/GeoMapPage"));
 const AccountingBridgePage = lazy(() => import("./pages/accounting/AccountingBridgePage"));
+const ActiveSessionsPanel = lazy(() => import("./components/ActiveSessionsPanel"));
 
 const RouteLoadingFallback = () => (
   <div className="min-h-screen flex items-center justify-center bg-[var(--erp-bg)] dark:bg-[var(--erp-bg-dark)] text-slate-400 text-xs">
@@ -624,6 +626,7 @@ function App() {
         <ReadingGuideOverlay />
         <LiquidGlassLight />
         <GlobalSystemTooltip />
+        <FormControlIconsEnhancer />
         <ToastContainer
           position="top-right"
           autoClose={3200}
@@ -719,6 +722,7 @@ function App() {
           <Route path="mapa-sedes" element={<ProtectedRoute requiredModule="geo_maps"><GeoMapPage /></ProtectedRoute>} />
           <Route path="contabilidad" element={<ProtectedRoute requiredModule="accounting_bridge"><AccountingBridgePage /></ProtectedRoute>} />
           <Route path="mi-plan" element={<OwnerSystemHub embedded />} />
+          <Route path="sesiones" element={<ActiveSessionsPanel mode="self" />} />
           <Route path="configuracion" element={<Configuration />} />
         </Route>
 

@@ -10,6 +10,7 @@ import {
   Store,
   Search,
   Key,
+  MonitorSmartphone,
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useBusinessStore } from '../store/businessStore';
@@ -217,6 +218,22 @@ export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMe
             >
               <Palette size={14} style={{ color: primaryColor }} />
               Personalización Visual
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                user?.is_superadmin
+                  ? go('/superadmin?tab=sessions')
+                  : go(inBusinessShell ? '/my-plan' : '/my-system', {
+                      initialTab: 'sessions',
+                      returnTo: location.pathname,
+                    })
+              }
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            >
+              <MonitorSmartphone size={14} className="text-sky-500" />
+              Sesiones y Dispositivos
             </button>
 
             {inBusinessShell && !user?.is_staff_only && (
