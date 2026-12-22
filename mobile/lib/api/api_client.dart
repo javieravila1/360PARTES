@@ -1,4 +1,6 @@
+import 'dart:io' show Platform;
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiClient {
@@ -11,6 +13,32 @@ class ApiClient {
     return 'https://360partes.cloud/api/v1';
   }
 
+  static Map<String, String> get _clientDeviceHeaders {
+    if (kIsWeb) {
+      return {'X-Client-Platform': 'WEB_FLUTTER'};
+    }
+    try {
+      if (Platform.isAndroid) {
+        return {
+          'X-Client-Platform': 'MOBILE_ANDROID',
+          'X-Device-Model': 'Android ${Platform.operatingSystemVersion.split(' ').first}',
+          'User-Agent': '360PARTES-Mobile/1.1.0 (Android)',
+        };
+      }
+      if (Platform.isIOS) {
+        return {
+          'X-Client-Platform': 'MOBILE_IOS',
+          'X-Device-Model': 'iOS',
+          'User-Agent': '360PARTES-Mobile/1.1.0 (iOS)',
+        };
+      }
+    } catch (_) {}
+    return {
+      'X-Client-Platform': 'MOBILE_ANDROID',
+      'User-Agent': '360PARTES-Mobile/1.1.0 (Mobile)',
+    };
+  }
+
   final Dio dio;
 
   ApiClient()
@@ -20,6 +48,7 @@ class ApiClient {
             connectTimeout: const Duration(seconds: 9),
             receiveTimeout: const Duration(seconds: 15),
             sendTimeout: const Duration(seconds: 15),
+            headers: _clientDeviceHeaders,
           ),
         ) {
     dio.interceptors.add(InterceptorsWrapper(
