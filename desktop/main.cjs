@@ -7,10 +7,10 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.0.2';
 const DEFAULT_CLOUD_ORIGIN = process.env.PARTES_CLOUD_URL || 'https://360partes.cloud';
 const PREFERRED_PORT = 41736;
-const PROTOCOL_SCHEME = '360partes';
+const PROTOCOL_SCHEME = 'partes360';
 const MEDIA_REFRESH_MS = 24 * 60 * 60 * 1000;
 
 // Flags de aceleración GPU y rendimiento fluido en Windows (60/120fps)
@@ -59,6 +59,7 @@ const MIME_TYPES = {
 };
 
 let mainWindow = null;
+let splashWindow = null;
 let tray = null;
 let localServer = null;
 let localOrigin = '';
@@ -563,6 +564,57 @@ function createTray() {
   }
 }
 
+function createSplashWindow(isFromDeepLink) {
+  const statusText = isFromDeepLink
+    ? 'Sincronizando tu sesión desde la Web...'
+    : 'Iniciando modo escritorio y caché offline...';
+
+  splashWindow = new BrowserWindow({
+    width: 420,
+    height: 240,
+    frame: false,
+    resizable: false,
+    movable: false,
+    alwaysOnTop: true,
+    center: true,
+    transparent: false,
+    backgroundColor: '#070d19',
+    icon: getAppIconPath(),
+    show: true,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+    },
+  });
+
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+    body{height:100vh;background:radial-gradient(circle at 20% 20%,rgba(14,165,233,.22),transparent 55%),radial-gradient(circle at 85% 80%,rgba(99,102,241,.18),transparent 55%),#070d19;color:#f1f5f9;display:flex;align-items:center;justify-content:center;border:1px solid rgba(125,211,252,.22)}
+    .box{text-align:center;padding:28px 32px;width:100%}
+    .brand{font-size:22px;font-weight:800;letter-spacing:.08em;color:#fff}
+    .sub{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#38bdf8;margin-top:4px;font-weight:600}
+    .spin{width:32px;height:32px;margin:24px auto 16px;border-radius:50%;border:3px solid rgba(56,189,248,.22);border-top-color:#38bdf8;animation:s .75s linear infinite}
+    .msg{font-size:13px;color:#cbd5e1;font-weight:500}
+    .ver{font-size:11px;color:#64748b;margin-top:10px}
+    @keyframes s{to{transform:rotate(360deg)}}
+  </style></head><body><div class="box">
+    <div class="brand">360PARTES</div>
+    <div class="sub">Escritorio Windows · Offline-First</div>
+    <div class="spin"></div>
+    <div class="msg">${statusText}</div>
+    <div class="ver">v${APP_VERSION} · Motor local listo</div>
+  </div></body></html>`;
+
+  splashWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+}
+
+function closeSplashWindow() {
+  if (splashWindow && !splashWindow.isDestroyed()) {
+    splashWindow.close();
+  }
+  splashWindow = null;
+}
+
 function createMainWindow() {
   const state = loadWindowState();
   const iconPath = getAppIconPath();
@@ -592,7 +644,9 @@ function createMainWindow() {
   }
 
   mainWindow.once('ready-to-show', () => {
+    closeSplashWindow();
     mainWindow.show();
+    mainWindow.focus();
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -666,12 +720,14 @@ if (!gotLock) {
 
   app.whenReady().then(async () => {
     try {
+      createSplashWindow(Boolean(pendingDeepLinkUrl));
       warmCloudConnection();
       await startLocalServer();
       buildAppMenu();
       createMainWindow();
       createTray();
     } catch (err) {
+      closeSplashWindow();
       dialog.showErrorBox('Error iniciando 360PARTES Desktop', String(err && err.message ? err.message : err));
       app.quit();
     }

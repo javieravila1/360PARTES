@@ -1,7 +1,7 @@
 {
   "name": "360partes-desktop",
   "productName": "360PARTES",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "360PARTES ERP & Punto de Venta para Windows con modo Offline-First",
   "author": "360PARTES",
   "main": "main.cjs",
@@ -23,7 +23,7 @@
     "protocols": [
       {
         "name": "360PARTES Desktop",
-        "schemes": ["360partes"]
+        "schemes": ["partes360"]
       }
     ],
     "directories": {
