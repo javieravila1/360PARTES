@@ -1,0 +1,56 @@
+{
+  "name": "360partes-desktop",
+  "productName": "360PARTES",
+  "version": "1.0.0",
+  "description": "360PARTES ERP & Punto de Venta para Windows con modo Offline-First",
+  "author": "360PARTES",
+  "main": "main.cjs",
+  "scripts": {
+    "sync-web": "node scripts/sync-web-dist.cjs",
+    "start": "electron .",
+    "dist:win": "node scripts/sync-web-dist.cjs && electron-builder --win",
+    "dist:portable": "node scripts/sync-web-dist.cjs && electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "cloud.360partes.desktop",
+    "productName": "360PARTES",
+    "copyright": "Copyright © 2026 360PARTES",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "web-dist/**/*",
+      "assets/**/*"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "360PARTES",
+      "artifactName": "360PARTES-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "360PARTES-Portable-${version}.${ext}"
+    }
+  }
+}

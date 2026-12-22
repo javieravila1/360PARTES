@@ -13,6 +13,8 @@ dist/
 build/
 .next/
 coverage/
+desktop/release/
+desktop/web-dist/
 
 # Logs
 *.log
