@@ -50,7 +50,7 @@ export function AnimatedModal({
 
   return (
     <div
-      className={`fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md ${
+      className={`fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm ${
         closing ? 'animate-fade-out pointer-events-none' : 'animate-fade-in'
       }`}
       onClick={() => closeOnBackdrop && onClose?.()}

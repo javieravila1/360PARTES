@@ -192,7 +192,6 @@ html[data-radius="rounded"] {
         color-mix(in srgb, var(--brand-primary) 13%, #38bdf8 8%) 0%,
         transparent 64%
       );
-    background-attachment: fixed;
     color: var(--erp-text);
     font-family:
       "Albert Sans",
@@ -261,104 +260,83 @@ html[data-radius="rounded"] {
 
 @layer components {
   /* ============================================================
-     BORDE ÓPTICO FRESNEL (Reflejo de 1px en las aristas del vidrio)
-     Reservado a tarjetas, popovers y cápsulas; navbar y sidebar
-     mantienen líneas limpias y sobrias.
+     SUPERFICIES CRISTALINAS DE ALTO RENDIMIENTO (60/120 FPS)
+     Sin mask-composite:exclude ni backdrop-filter masivo sobre
+     tarjetas con scroll (causa principal de caídas a 30fps en Windows).
+     Se conserva el acabado cristalino con borde especular 1px y luz superior.
      ============================================================ */
-  .floating-card::before,
-  .floating-container::before,
-  .liquid-glass-popover::before,
-  .liquid-glass-pill::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: var(--lg-fresnel-edge);
-    -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-    z-index: 1;
-  }
 
-  .liquid-glass-pill::before {
-    opacity: 0.55;
-  }
-
-  /* Barra superior translúcida Liquid Glass (sobria, anclada, el contenido se refracta detrás) */
+  /* Barra superior translúcida sobria y fluida */
   .liquid-glass-bar {
-    background-color: color-mix(in srgb, var(--erp-surface) 70%, transparent);
-    backdrop-filter: blur(22px) saturate(170%);
-    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    background-color: color-mix(in srgb, var(--erp-surface) 92%, transparent);
     border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-    box-shadow: 0 4px 18px -12px rgba(15, 23, 42, 0.12);
+    box-shadow: 0 4px 16px -12px rgba(15, 23, 42, 0.12);
   }
 
   html.dark .liquid-glass-bar {
-    background-color: color-mix(in srgb, var(--erp-surface-dark) 62%, rgba(7, 11, 20, 0.18));
+    background-color: color-mix(in srgb, var(--erp-surface-dark) 88%, #070b14);
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 6px 22px -12px rgba(0, 0, 0, 0.42);
+    box-shadow: 0 6px 20px -12px rgba(0, 0, 0, 0.42);
   }
 
-  /* Sidebar translúcido Liquid Glass (anclado, sutil y sin borde grueso) */
+  /* Sidebar translúcido sobrio y fluido */
   .liquid-glass-sidebar {
     position: relative;
-    background-color: color-mix(in srgb, var(--erp-sidebar) 76%, rgba(8, 13, 24, 0.18));
-    backdrop-filter: blur(22px) saturate(165%);
-    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    background-color: color-mix(in srgb, var(--erp-sidebar) 94%, #080d18);
     border-right: 1px solid rgba(255, 255, 255, 0.08);
   }
 
   html[data-reduce-transparency="true"] .liquid-glass-sidebar,
   html[data-contrast="high"] .liquid-glass-sidebar {
     background-color: var(--erp-sidebar);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
-  /* Popovers, dropdowns y Control Center Liquid Glass */
+  /* Popovers, dropdowns y Control Center (únicos overlays con blur ligero) */
   .liquid-glass-popover {
-    background-color: var(--lg-surface-popover);
-    backdrop-filter: blur(var(--lg-blur-chrome)) saturate(210%);
-    -webkit-backdrop-filter: blur(var(--lg-blur-chrome)) saturate(210%);
+    background-color: color-mix(in srgb, var(--erp-surface) 94%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--lg-border-base);
     border-radius: var(--erp-radius-lg);
     box-shadow:
       inset 0 1px 0 0 var(--lg-inner-top),
       inset 0 -1px 0 0 var(--lg-inner-bottom),
       var(--lg-shadow-popover);
-    animation: liquid-pop-in 190ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: liquid-pop-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html.dark .liquid-glass-popover {
+    background-color: color-mix(in srgb, var(--erp-surface-dark) 92%, #060a12);
   }
 
   /* Panel lateral deslizable (SideDrawer) */
   .liquid-glass-drawer {
-    background-color: var(--lg-surface-strong);
-    backdrop-filter: blur(var(--lg-blur-chrome)) saturate(190%);
-    -webkit-backdrop-filter: blur(var(--lg-blur-chrome)) saturate(190%);
+    background-color: color-mix(in srgb, var(--erp-surface) 96%, transparent);
     border-left: 1px solid var(--lg-border-base);
     box-shadow:
       inset 1px 0 0 0 var(--lg-inner-top),
-      -20px 0 56px -14px rgba(0, 0, 0, 0.36);
+      -18px 0 44px -14px rgba(0, 0, 0, 0.36);
+  }
+
+  html.dark .liquid-glass-drawer {
+    background-color: color-mix(in srgb, var(--erp-surface-dark) 96%, #060a12);
   }
 
   /* Cápsula de cristal del navbar (Tema, Negocio, Perfil, Acciones) */
   .liquid-glass-pill {
     position: relative;
-    background-color: color-mix(in srgb, var(--erp-surface) 54%, rgba(255, 255, 255, 0.1));
-    border: 1px solid rgba(15, 23, 42, 0.08);
+    background-color: color-mix(in srgb, var(--erp-surface) 78%, rgba(255, 255, 255, 0.14));
+    border: 1px solid rgba(15, 23, 42, 0.09);
     border-radius: 9999px;
-    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.5);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.55);
     transition:
-      background-color 160ms ease,
-      border-color 160ms ease,
-      transform 140ms ease;
+      background-color 140ms ease,
+      border-color 140ms ease,
+      transform 120ms ease;
   }
 
   .liquid-glass-pill:hover {
-    background-color: color-mix(in srgb, var(--erp-surface) 80%, rgba(255, 255, 255, 0.14));
+    background-color: color-mix(in srgb, var(--erp-surface) 92%, rgba(255, 255, 255, 0.18));
   }
 
   .liquid-glass-pill:active {
@@ -366,73 +344,65 @@ html[data-radius="rounded"] {
   }
 
   html.dark .liquid-glass-pill {
-    background-color: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.09);
+    background-color: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.11);
     box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
   }
 
   html.dark .liquid-glass-pill:hover {
-    background-color: rgba(255, 255, 255, 0.095);
-    border-color: rgba(255, 255, 255, 0.15);
+    background-color: rgba(255, 255, 255, 0.11);
+    border-color: rgba(255, 255, 255, 0.18);
   }
 
-  /* Contenedores y tarjetas Liquid Glass con luz especular reactiva al cursor */
+  /* Contenedores y tarjetas cristalinas 60/120fps (sin blur GPU por tarjeta ni mask-composite) */
   .floating-container {
     position: relative;
-    background-color: var(--lg-surface-strong);
-    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
-    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
-    border: 1px solid var(--lg-border-base);
+    background-color: color-mix(in srgb, var(--erp-surface) 88%, transparent);
+    border: 1px solid rgba(15, 23, 42, 0.09);
     border-radius: var(--erp-radius-lg);
     box-shadow:
       inset 0 1px 0 0 var(--lg-inner-top),
-      inset 0 -1px 0 0 var(--lg-inner-bottom),
       var(--lg-shadow-card);
     transition:
-      border-color 200ms ease,
-      box-shadow 220ms ease,
-      background-color 200ms ease;
+      border-color 160ms ease,
+      background-color 160ms ease;
+  }
+
+  html.dark .floating-container {
+    background-color: color-mix(in srgb, var(--erp-surface-dark) 82%, rgba(15, 23, 42, 0.4));
+    border-color: rgba(255, 255, 255, 0.1);
   }
 
   .floating-card {
     position: relative;
-    background-color: var(--lg-surface);
-    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
-    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
-    border: 1px solid var(--lg-border-base);
+    background-color: color-mix(in srgb, var(--erp-surface) 84%, transparent);
+    border: 1px solid rgba(15, 23, 42, 0.09);
     border-radius: var(--erp-radius);
     box-shadow:
       inset 0 1px 0 0 var(--lg-inner-top),
-      inset 0 -1px 0 0 var(--lg-inner-bottom),
       var(--lg-shadow-card);
     transition:
-      border-color 200ms ease,
-      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      background-color 200ms ease;
+      border-color 160ms ease,
+      transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 160ms ease;
   }
 
-  /* Luz óptica líquida siguiendo sutilmente el puntero */
-  .floating-card[data-lg-hover="true"],
-  .floating-container[data-lg-hover="true"],
-  .liquid-glass-pill[data-lg-hover="true"] {
-    background-image: radial-gradient(
-      280px circle at var(--lg-mx, 50%) var(--lg-my, 0%),
-      var(--lg-hover-glow),
-      transparent 70%
-    );
+  html.dark .floating-card {
+    background-color: color-mix(in srgb, var(--erp-surface-dark) 78%, rgba(15, 23, 42, 0.35));
+    border-color: rgba(255, 255, 255, 0.09);
   }
 
   .floating-card:hover {
-    border-color: color-mix(in srgb, var(--brand-primary) 34%, var(--lg-border-base));
-    box-shadow:
-      inset 0 1px 0 0 var(--lg-inner-top),
-      0 18px 42px -16px color-mix(in srgb, var(--brand-primary) 22%, rgba(0, 0, 0, 0.34));
+    border-color: color-mix(in srgb, var(--brand-primary) 38%, rgba(255, 255, 255, 0.14));
   }
 
   .table-container {
     @apply floating-card overflow-hidden;
-    background-color: var(--lg-surface-strong);
+    background-color: color-mix(in srgb, var(--erp-surface) 90%, transparent);
+  }
+
+  html.dark .table-container {
+    background-color: color-mix(in srgb, var(--erp-surface-dark) 84%, rgba(15, 23, 42, 0.4));
   }
 
   /* Botones equilibrados: cápsulas Liquid Glass de alto rendimiento (60fps sin blur GPU redundante en tablas) */

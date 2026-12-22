@@ -7,18 +7,16 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 
-const APP_VERSION = '1.0.3';
+const APP_VERSION = '1.0.4';
 const DEFAULT_CLOUD_ORIGIN = process.env.PARTES_CLOUD_URL || 'https://360partes.cloud';
 const PREFERRED_PORT = 41736;
 const PROTOCOL_SCHEME = 'partes360';
 const MEDIA_REFRESH_MS = 24 * 60 * 60 * 1000;
 
-// Flags de aceleración GPU y rendimiento fluido en Windows (60/120fps)
-app.commandLine.appendSwitch('enable-gpu-rasterization');
-app.commandLine.appendSwitch('enable-zero-copy');
-app.commandLine.appendSwitch('ignore-gpu-blocklist');
-app.commandLine.appendSwitch('enable-accelerated-2d-canvas');
+// Usar compositor nativo Windows ANGLE/D3D11 (idéntico a Chrome/Brave) sin switches experimentales
+// que puedan degradar a SwiftShader o limitar a 30fps en GPUs híbridas.
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('disable-background-timer-throttling');
 
 // Pool Keep-Alive TLS/TCP para reutilizar conexiones a 360partes.cloud (~5ms vs ~250ms por petición)
 const httpsAgent = new https.Agent({

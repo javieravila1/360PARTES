@@ -238,12 +238,12 @@ export default function DesktopAppButton() {
                 <AlertCircle size={18} className="text-amber-500 shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <div className="font-semibold">
-                    No se detectó la App instalada (v1.0.3) en este equipo
+                    No se detectó la App instalada (v1.0.4) en este equipo
                   </div>
                   <p className="text-[11px] opacity-90 leading-relaxed">
                     Para abrir directo con 1 clic desde la web, descarga e instala el{' '}
-                    <strong>Instalador Windows (v1.0.3)</strong> abajo (o ten abierta la versión Portable
-                    v1.0.3 en segundo plano).
+                    <strong>Instalador Windows (v1.0.4)</strong> abajo (o ten abierta la versión Portable
+                    v1.0.4 en segundo plano).
                   </p>
                 </div>
               </div>
@@ -304,7 +304,7 @@ export default function DesktopAppButton() {
           {/* Descargas */}
           <div className="space-y-2.5 pt-1 border-t border-slate-200/70 dark:border-white/[0.08]">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Descargar para Windows 64-bit (v1.0.3)
+              Descargar para Windows 64-bit (v1.0.4)
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <a
