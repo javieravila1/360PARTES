@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import Optional
 import uuid
 
@@ -58,6 +59,42 @@ async def get_current_user(
         raise credentials_exception
     if not user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
+
+    # Validar sesión activa si el token incluye sid (cierre remoto inmediato)
+    request.state.session_id = token_data.sid
+    if token_data.sid:
+        try:
+            from app.infrastructure.database.models.user_session import UserSession
+            sid_uuid = uuid.UUID(token_data.sid)
+            sess = (
+                await db.execute(
+                    select(UserSession).where(
+                        UserSession.id == sid_uuid,
+                        UserSession.user_id == user.id,
+                    )
+                )
+            ).scalar_one_or_none()
+            if not sess or not sess.is_active:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Sesión cerrada remotamente. Inicia sesión nuevamente.",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+            now_utc = datetime.now(timezone.utc)
+            if sess.expires_at and sess.expires_at.replace(tzinfo=timezone.utc) < now_utc:
+                sess.is_active = False
+                await db.commit()
+                raise credentials_exception
+            # Actualizar last_seen_at cada 60s para evitar escrituras innecesarias por cada petición
+            last_seen = sess.last_seen_at.replace(tzinfo=timezone.utc) if sess.last_seen_at and sess.last_seen_at.tzinfo is None else sess.last_seen_at
+            if not last_seen or (now_utc - last_seen).total_seconds() >= 60:
+                sess.last_seen_at = now_utc
+                await db.commit()
+        except HTTPException:
+            raise
+        except Exception:
+            pass
+
     return user
 
 

@@ -1907,3 +1907,219 @@ async def resolve_error_log(
     row.resolved_at = datetime.now(timezone.utc)
     await db.commit()
     return {"status": "ok"}
+
+
+
+# ==================== SESIONES GLOBALES MULTI-DISPOSITIVO (SUPERADMIN) ====================
+
+@router.get("/sessions")
+async def list_all_platform_sessions(
+    request: Request,
+    search: Optional[str] = None,
+    device_type: Optional[str] = None,  # WEB | MOBILE
+    owner_id: Optional[str] = None,
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    SuperAdmin: visualiza y controla TODAS las sesiones activas de dueños, empleados/encargados
+    y administradores de la plataforma (Web + App Móvil), con Ciudad y Departamento exactos.
+    """
+    from app.core.session_tracker import format_location_label
+    from app.infrastructure.database.models.user_session import UserSession
+
+    now_utc = datetime.now(timezone.utc)
+    current_sid = getattr(request.state, "session_id", None)
+
+    stmt = select(UserSession).where(UserSession.is_active == True)
+    if device_type and device_type.strip().upper() in {"WEB", "MOBILE"}:
+        stmt = stmt.where(UserSession.device_type == device_type.strip().upper())
+
+    rows = (
+        await db.execute(
+            stmt.order_by(UserSession.last_seen_at.desc().nullslast(), UserSession.created_at.desc()).limit(300)
+        )
+    ).scalars().all()
+
+    user_ids = list({s.user_id for s in rows})
+    user_map: Dict[uuid.UUID, User] = {}
+    if user_ids:
+        users = (await db.execute(select(User).where(User.id.in_(user_ids)))).scalars().all()
+        user_map = {u.id: u for u in users}
+
+    # Resolver rol (SuperAdmin / Dueño / Empleado) y marca asociada
+    bu_rows = (
+        await db.execute(select(BusinessUser.user_id, BusinessUser.business_id, BusinessUser.role))
+    ).all()
+    user_roles: Dict[uuid.UUID, set[str]] = {}
+    biz_owner_map: Dict[uuid.UUID, uuid.UUID] = {}
+    user_biz_map: Dict[uuid.UUID, list[uuid.UUID]] = {}
+    for uid, bid, role in bu_rows:
+        rval = role.value if hasattr(role, "value") else str(role)
+        user_roles.setdefault(uid, set()).add(rval)
+        user_biz_map.setdefault(uid, []).append(bid)
+        if rval == "OWNER":
+            biz_owner_map[bid] = uid
+
+    tc_rows = (await db.execute(select(TenantConfig.owner_id, TenantConfig.brand_name))).all()
+    brand_by_owner = {r[0]: r[1] for r in tc_rows}
+
+    q = (search or "").strip().lower()
+    filter_owner_uuid: Optional[uuid.UUID] = None
+    if owner_id:
+        try:
+            filter_owner_uuid = uuid.UUID(owner_id)
+        except ValueError:
+            filter_owner_uuid = None
+
+    items = []
+    high_risk_count = 0
+    mobile_count = 0
+    web_count = 0
+    remote_count = 0
+
+    for s in rows:
+        exp = s.expires_at.replace(tzinfo=timezone.utc) if s.expires_at and s.expires_at.tzinfo is None else s.expires_at
+        if exp and exp < now_utc:
+            s.is_active = False
+            continue
+
+        u = user_map.get(s.user_id)
+        if not u:
+            continue
+
+        roles = user_roles.get(u.id, set())
+        if u.global_role == UserRoleGlobal.SUPERADMIN:
+            role_label = "SuperAdmin"
+            resolved_owner_id = u.id
+        elif "OWNER" in roles:
+            role_label = "Dueño"
+            resolved_owner_id = u.id
+        else:
+            role_label = "Empleado / Encargado"
+            resolved_owner_id = None
+            for bid in user_biz_map.get(u.id, []):
+                if bid in biz_owner_map:
+                    resolved_owner_id = biz_owner_map[bid]
+                    break
+
+        if filter_owner_uuid and resolved_owner_id != filter_owner_uuid and u.id != filter_owner_uuid:
+            continue
+
+        full_name = f"{u.first_name} {u.last_name}".strip() or u.email
+        brand_name = brand_by_owner.get(resolved_owner_id) if resolved_owner_id else "360PARTES"
+        loc_label = format_location_label(s.city, s.region, s.country)
+
+        if q:
+            haystack = " ".join([
+                full_name,
+                u.email,
+                role_label,
+                brand_name or "",
+                s.ip_address or "",
+                loc_label,
+                s.device_name or "",
+                s.browser or "",
+                s.os_name or "",
+            ]).lower()
+            if q not in haystack:
+                continue
+
+        is_current = bool(current_sid and str(s.id) == str(current_sid))
+        if not is_current:
+            remote_count += 1
+        if s.risk_level == "high":
+            high_risk_count += 1
+        if s.device_type == "MOBILE":
+            mobile_count += 1
+        else:
+            web_count += 1
+
+        items.append(
+            {
+                "id": str(s.id),
+                "user_id": str(u.id),
+                "user_name": full_name,
+                "user_email": u.email,
+                "user_role_label": role_label,
+                "owner_id": str(resolved_owner_id) if resolved_owner_id else None,
+                "owner_brand_name": brand_name or "360PARTES",
+                "device_type": s.device_type,
+                "device_name": s.device_name,
+                "browser": s.browser,
+                "os_name": s.os_name,
+                "ip_address": s.ip_address,
+                "city": s.city,
+                "region": s.region,
+                "country": s.country,
+                "isp": s.isp,
+                "location_label": loc_label,
+                "risk_level": s.risk_level,
+                "is_current": is_current,
+                "created_at": s.created_at.isoformat() if s.created_at else None,
+                "last_seen_at": s.last_seen_at.isoformat() if s.last_seen_at else None,
+                "expires_at": s.expires_at.isoformat() if s.expires_at else None,
+            }
+        )
+
+    await db.commit()
+    return {
+        "total_active": len(items),
+        "remote_count": remote_count,
+        "high_risk_count": high_risk_count,
+        "mobile_count": mobile_count,
+        "web_count": web_count,
+        "items": items,
+    }
+
+
+@router.delete("/sessions/{session_id}")
+async def superadmin_revoke_session(
+    session_id: uuid.UUID,
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    """SuperAdmin: cierra remotamente la sesión de cualquier dueño o empleado al instante."""
+    from app.infrastructure.database.models.user_session import UserSession
+
+    sess = (await db.execute(select(UserSession).where(UserSession.id == session_id))).scalar_one_or_none()
+    if not sess:
+        raise HTTPException(status_code=404, detail="Sesión no encontrada")
+    sess.is_active = False
+    sess.revoked_at = datetime.now(timezone.utc)
+    await db.commit()
+    return {"status": "revoked", "id": str(sess.id)}
+
+
+class SuperAdminRevokeOthersPayload(BaseModel):
+    user_id: Optional[str] = None  # Si se omite, revoca todas excepto la sesión actual del SuperAdmin
+
+
+@router.post("/sessions/revoke-others")
+async def superadmin_revoke_other_sessions(
+    request: Request,
+    payload: SuperAdminRevokeOthersPayload,
+    _admin: User = Depends(require_superadmin),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.infrastructure.database.models.user_session import UserSession
+
+    current_sid = getattr(request.state, "session_id", None)
+    stmt = select(UserSession).where(UserSession.is_active == True)
+    if payload.user_id:
+        try:
+            stmt = stmt.where(UserSession.user_id == uuid.UUID(payload.user_id))
+        except ValueError:
+            raise HTTPException(status_code=400, detail="user_id inválido")
+
+    rows = (await db.execute(stmt)).scalars().all()
+    now_utc = datetime.now(timezone.utc)
+    revoked = 0
+    for s in rows:
+        if current_sid and str(s.id) == str(current_sid):
+            continue
+        s.is_active = False
+        s.revoked_at = now_utc
+        revoked += 1
+    await db.commit()
+    return {"status": "ok", "revoked_count": revoked}

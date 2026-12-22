@@ -143,9 +143,64 @@ async def login(
     _LOGIN_FAILURES.pop(lock_key, None)
     _LOGIN_LOCKOUTS.pop(lock_key, None)
 
+    # Registrar sesión activa multi-dispositivo (Web / App Móvil) con Ciudad y Departamento exactos
+    from app.core.session_tracker import (
+        evaluate_session_risk,
+        extract_client_ip,
+        parse_client_device,
+        resolve_ip_geolocation,
+    )
+    from app.infrastructure.database.models.user_session import UserSession
+
     access_token_expires = timedelta(minutes=settings.JWT_ACCESS_EXPIRE)
+    now_utc = datetime.now(timezone.utc)
+    client_ip = extract_client_ip(request)
+    ua = request.headers.get("user-agent") or ""
+    device_info = parse_client_device(
+        ua,
+        client_platform=request.headers.get("x-client-platform"),
+        device_model=request.headers.get("x-device-model"),
+    )
+    geo = await resolve_ip_geolocation(
+        client_ip,
+        cf_city=request.headers.get("cf-ipcity"),
+        cf_region=request.headers.get("cf-region"),
+        cf_country=request.headers.get("cf-ipcountry"),
+    )
+    known_countries_rows = (
+        await db.execute(
+            select(UserSession.country)
+            .where(UserSession.user_id == user.id, UserSession.country.is_not(None))
+            .distinct()
+        )
+    ).scalars().all()
+    risk = evaluate_session_risk(geo.get("country"), set(known_countries_rows))
+
+    new_session = UserSession(
+        user_id=user.id,
+        device_type=device_info["device_type"],
+        device_name=device_info["device_name"],
+        browser=device_info["browser"],
+        os_name=device_info["os_name"],
+        user_agent=ua[:1000] if ua else None,
+        ip_address=client_ip[:80],
+        city=geo.get("city"),
+        region=geo.get("region"),
+        country=geo.get("country"),
+        isp=geo.get("isp"),
+        risk_level=risk,
+        is_active=True,
+        last_seen_at=now_utc,
+        expires_at=now_utc + access_token_expires,
+    )
+    db.add(new_session)
+    await db.commit()
+    await db.refresh(new_session)
+
     access_token = create_access_token(
-        subject=str(user.id), expires_delta=access_token_expires
+        subject=str(user.id),
+        expires_delta=access_token_expires,
+        session_id=new_session.id,
     )
 
     is_secure = _is_https_request(request)
@@ -177,7 +232,34 @@ async def login(
 
 
 @router.post("/logout")
-async def logout(request: Request, response: Response):
+async def logout(
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+):
+    # Revocar sesión activa en DB si el token actual trae sid
+    try:
+        import uuid as _uuid
+        from jose import jwt as _jwt
+        from app.infrastructure.database.models.user_session import UserSession
+
+        auth_hdr = request.headers.get("authorization") or ""
+        bearer = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else None
+        raw_tok = request.cookies.get("session_token") or request.cookies.get("access_token") or bearer
+        if raw_tok:
+            payload = _jwt.decode(raw_tok, settings.JWT_SECRET, algorithms=["HS256"])
+            sid = payload.get("sid")
+            if sid:
+                sess = (
+                    await db.execute(select(UserSession).where(UserSession.id == _uuid.UUID(sid)))
+                ).scalar_one_or_none()
+                if sess and sess.is_active:
+                    sess.is_active = False
+                    sess.revoked_at = datetime.now(timezone.utc)
+                    await db.commit()
+    except Exception:
+        pass
+
     is_secure = _is_https_request(request)
     cookie_domain = _resolve_cookie_domain(request)
     for cookie_name in ("session_token", "access_token"):
@@ -669,3 +751,147 @@ async def reset_password(
     await db.commit()
 
     return {"message": "Contraseña restablecida exitosamente"}
+
+
+
+# ==================== SESIONES ACTIVAS Y DISPOSITIVOS (WEB + APP MÓVIL) ====================
+
+@router.get("/sessions")
+async def list_my_active_sessions(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Lista todas las sesiones activas de la cuenta del usuario actual (Web y App Móvil)."""
+    from app.core.session_tracker import format_location_label
+    from app.infrastructure.database.models.user_session import UserSession
+
+    now_utc = datetime.now(timezone.utc)
+    current_sid = getattr(request.state, "session_id", None)
+
+    rows = (
+        await db.execute(
+            select(UserSession)
+            .where(
+                UserSession.user_id == current_user.id,
+                UserSession.is_active == True,
+            )
+            .order_by(UserSession.last_seen_at.desc().nullslast(), UserSession.created_at.desc())
+        )
+    ).scalars().all()
+
+    items = []
+    high_risk_count = 0
+    mobile_count = 0
+    web_count = 0
+    remote_count = 0
+
+    for s in rows:
+        exp = s.expires_at.replace(tzinfo=timezone.utc) if s.expires_at and s.expires_at.tzinfo is None else s.expires_at
+        if exp and exp < now_utc:
+            s.is_active = False
+            continue
+        is_current = bool(current_sid and str(s.id) == str(current_sid))
+        if not is_current:
+            remote_count += 1
+        if s.risk_level == "high":
+            high_risk_count += 1
+        if s.device_type == "MOBILE":
+            mobile_count += 1
+        else:
+            web_count += 1
+
+        items.append(
+            {
+                "id": str(s.id),
+                "user_id": str(s.user_id),
+                "device_type": s.device_type,
+                "device_name": s.device_name,
+                "browser": s.browser,
+                "os_name": s.os_name,
+                "ip_address": s.ip_address,
+                "city": s.city,
+                "region": s.region,
+                "country": s.country,
+                "isp": s.isp,
+                "location_label": format_location_label(s.city, s.region, s.country),
+                "risk_level": s.risk_level,
+                "is_current": is_current,
+                "created_at": s.created_at.isoformat() if s.created_at else None,
+                "last_seen_at": s.last_seen_at.isoformat() if s.last_seen_at else None,
+                "expires_at": s.expires_at.isoformat() if s.expires_at else None,
+            }
+        )
+
+    await db.commit()
+    return {
+        "total_active": len(items),
+        "remote_count": remote_count,
+        "high_risk_count": high_risk_count,
+        "mobile_count": mobile_count,
+        "web_count": web_count,
+        "items": items,
+    }
+
+
+@router.delete("/sessions/{session_id}")
+async def revoke_my_session(
+    session_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Cierra remotamente una sesión específica perteneciente a la cuenta actual."""
+    import uuid as _uuid
+    from app.infrastructure.database.models.user_session import UserSession
+
+    try:
+        sid = _uuid.UUID(session_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="ID de sesión inválido")
+
+    sess = (
+        await db.execute(
+            select(UserSession).where(
+                UserSession.id == sid,
+                UserSession.user_id == current_user.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not sess:
+        raise HTTPException(status_code=404, detail="Sesión no encontrada")
+
+    sess.is_active = False
+    sess.revoked_at = datetime.now(timezone.utc)
+    await db.commit()
+    return {"status": "revoked", "id": str(sess.id)}
+
+
+@router.post("/sessions/revoke-others")
+async def revoke_other_my_sessions(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Cierra todas las demás sesiones activas del usuario excepto el dispositivo actual."""
+    from app.infrastructure.database.models.user_session import UserSession
+
+    current_sid = getattr(request.state, "session_id", None)
+    rows = (
+        await db.execute(
+            select(UserSession).where(
+                UserSession.user_id == current_user.id,
+                UserSession.is_active == True,
+            )
+        )
+    ).scalars().all()
+
+    now_utc = datetime.now(timezone.utc)
+    revoked = 0
+    for s in rows:
+        if current_sid and str(s.id) == str(current_sid):
+            continue
+        s.is_active = False
+        s.revoked_at = now_utc
+        revoked += 1
+    await db.commit()
+    return {"status": "ok", "revoked_count": revoked}

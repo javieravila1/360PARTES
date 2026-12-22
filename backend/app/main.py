@@ -29,6 +29,7 @@ import app.infrastructure.database.models.geo
 import app.infrastructure.database.models.payments
 import app.infrastructure.database.models.fiscal
 import app.infrastructure.database.models.password_history
+import app.infrastructure.database.models.user_session
 
 from contextlib import asynccontextmanager
 from sqlalchemy import text
@@ -177,7 +178,7 @@ app.add_middleware(
     ),
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Business-ID", "x-business-id", "Accept", "Origin"],
+    allow_headers=["Authorization", "Content-Type", "X-Business-ID", "x-business-id", "X-Client-Platform", "X-Device-Model", "Accept", "Origin"],
 )
 
 app.include_router(api_router, prefix="/api/v1")

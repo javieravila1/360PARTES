@@ -6,6 +6,7 @@ class Token(BaseModel):
 
 class TokenPayload(BaseModel):
     sub: str | None = None
+    sid: str | None = None
 
 class PasswordChange(BaseModel):
     current_password: str
