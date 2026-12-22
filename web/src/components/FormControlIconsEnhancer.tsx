@@ -63,80 +63,125 @@ function hasExistingLeftPadding(cls: string): boolean {
   return /\bpl-(8|9|10|11|12|14)\b/.test(cls);
 }
 
-function enhanceControlsInDom() {
-  // 1. Botones con texto que aún no tengan un SVG propio
-  const buttons = document.querySelectorAll<HTMLButtonElement>('button');
-  for (const btn of buttons) {
-    if (btn.dataset.noAutoIcon === 'true') continue;
-    if (btn.querySelector('svg, img')) {
-      if (btn.dataset.btnIcon) delete btn.dataset.btnIcon;
-      continue;
-    }
-    const text = (btn.textContent || '').trim();
-    if (text.length < 2 || text.length > 48) continue;
-    // Evitar botones puramente numéricos de paginación o badges pequeños sin clase de botón
-    if (/^\d+$/.test(text) || text === '...' || text === '×' || text === '✕') continue;
-    const cls = btn.className || '';
-    const isActionButton =
-      btn.type === 'submit' ||
-      btn.closest('form') !== null ||
-      /\b(btn-|bg-|border|rounded-xl|rounded-2xl|rounded-full|rounded-lg)\b/.test(cls);
-    if (!isActionButton) continue;
+const processedElements = new WeakSet<Element>();
 
-    const iconKey = classifyButtonIcon(text);
-    if (iconKey && btn.dataset.btnIcon !== iconKey) {
-      btn.dataset.btnIcon = iconKey;
+function processButton(btn: HTMLButtonElement) {
+  if (processedElements.has(btn)) return;
+  processedElements.add(btn);
+
+  if (btn.dataset.noAutoIcon === 'true') return;
+  if (btn.querySelector('svg, img')) {
+    if (btn.dataset.btnIcon) delete btn.dataset.btnIcon;
+    return;
+  }
+  const text = (btn.textContent || '').trim();
+  if (text.length < 2 || text.length > 48) return;
+  if (/^\d+$/.test(text) || text === '...' || text === '×' || text === '✕') return;
+  const cls = btn.className || '';
+  const isActionButton =
+    btn.type === 'submit' ||
+    btn.closest('form') !== null ||
+    /\b(btn-|bg-|border|rounded-xl|rounded-2xl|rounded-full|rounded-lg)\b/.test(cls);
+  if (!isActionButton) return;
+
+  const iconKey = classifyButtonIcon(text);
+  if (iconKey && btn.dataset.btnIcon !== iconKey) {
+    btn.dataset.btnIcon = iconKey;
+  }
+}
+
+function processField(field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) {
+  if (processedElements.has(field)) return;
+  processedElements.add(field);
+
+  if (field.dataset.noAutoIcon === 'true') return;
+  if (field.tagName === 'INPUT') {
+    const t = ((field as HTMLInputElement).type || 'text').toLowerCase();
+    if (['checkbox', 'radio', 'file', 'color', 'range', 'hidden', 'submit', 'button'].includes(t)) {
+      return;
+    }
+  }
+  const cls = field.className || '';
+  if (hasExistingLeftPadding(cls)) {
+    if (field.dataset.fieldIcon) delete field.dataset.fieldIcon;
+    return;
+  }
+  const parent = field.parentElement;
+  if (parent && parent.classList.contains('relative') && parent.querySelector(':scope > svg')) {
+    if (field.dataset.fieldIcon) delete field.dataset.fieldIcon;
+    return;
+  }
+
+  const iconKey = classifyFieldIcon(field);
+  if (iconKey && field.dataset.fieldIcon !== iconKey) {
+    field.dataset.fieldIcon = iconKey;
+  }
+}
+
+function enhanceSubtree(root: ParentNode) {
+  if (root instanceof HTMLElement) {
+    if (root.getAttribute('role') === 'tooltip') return;
+    if (root.tagName === 'BUTTON') processButton(root as HTMLButtonElement);
+    else if (root.tagName === 'INPUT' || root.tagName === 'SELECT' || root.tagName === 'TEXTAREA') {
+      processField(root as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement);
     }
   }
 
-  // 2. Inputs, Selects y Textareas que aún no tengan un ícono izquierdo manual
-  const fields = document.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+  const buttons = root.querySelectorAll<HTMLButtonElement>('button');
+  for (let i = 0; i < buttons.length; i++) {
+    processButton(buttons[i]);
+  }
+  const fields = root.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
     'input, select, textarea'
   );
-  for (const field of fields) {
-    if (field.dataset.noAutoIcon === 'true') continue;
-    if (field.tagName === 'INPUT') {
-      const t = ((field as HTMLInputElement).type || 'text').toLowerCase();
-      if (['checkbox', 'radio', 'file', 'color', 'range', 'hidden', 'submit', 'button'].includes(t)) {
-        continue;
-      }
-    }
-    const cls = field.className || '';
-    if (hasExistingLeftPadding(cls)) {
-      if (field.dataset.fieldIcon) delete field.dataset.fieldIcon;
-      continue;
-    }
-    // Verificar si el contenedor relativo inmediato ya tiene un ícono SVG posicionado a la izquierda
-    const parent = field.parentElement;
-    if (parent && parent.classList.contains('relative') && parent.querySelector(':scope > svg')) {
-      if (field.dataset.fieldIcon) delete field.dataset.fieldIcon;
-      continue;
-    }
-
-    const iconKey = classifyFieldIcon(field);
-    if (iconKey && field.dataset.fieldIcon !== iconKey) {
-      field.dataset.fieldIcon = iconKey;
-    }
+  for (let i = 0; i < fields.length; i++) {
+    processField(fields[i]);
   }
 }
 
 /**
- * Mejora global no invasiva: asigna `data-btn-icon` y `data-field-icon` semánticos a
- * botones, cajas de texto y dropdowns sin tocar el Virtual DOM de React.
+ * Mejora global de alto rendimiento: solo procesa nodos nuevos insertados en el DOM
+ * con debounce ligero y WeakSet, evitando re-escaneos completos durante scroll o hover.
  */
 export default function FormControlIconsEnhancer() {
   useEffect(() => {
-    let rafId: number | null = null;
-    const schedule = () => {
-      if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(() => {
-        rafId = null;
-        enhanceControlsInDom();
-      });
+    const pendingRoots = new Set<ParentNode>();
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+
+    const flush = () => {
+      timerId = null;
+      const roots = Array.from(pendingRoots);
+      pendingRoots.clear();
+      for (const r of roots) {
+        if (r === document || (r instanceof Node && document.body.contains(r))) {
+          enhanceSubtree(r);
+        }
+      }
     };
 
-    schedule();
-    const observer = new MutationObserver(schedule);
+    const scheduleRoot = (root: ParentNode) => {
+      pendingRoots.add(root);
+      if (timerId !== null) return;
+      timerId = setTimeout(flush, 90);
+    };
+
+    enhanceSubtree(document.body);
+
+    const observer = new MutationObserver((mutations) => {
+      for (let i = 0; i < mutations.length; i++) {
+        const added = mutations[i].addedNodes;
+        for (let j = 0; j < added.length; j++) {
+          const node = added[j];
+          if (node.nodeType !== 1) continue;
+          const el = node as HTMLElement;
+          if (el.getAttribute('role') === 'tooltip' || el.classList.contains('Toastify__toast')) {
+            continue;
+          }
+          scheduleRoot(el);
+        }
+      }
+    });
+
     observer.observe(document.body, {
       childList: true,
       subtree: true,
@@ -144,7 +189,7 @@ export default function FormControlIconsEnhancer() {
 
     return () => {
       observer.disconnect();
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (timerId !== null) clearTimeout(timerId);
     };
   }, []);
 

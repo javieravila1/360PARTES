@@ -112,36 +112,44 @@ export async function saveOfflineGetResponse(entry: CachedGetEntry): Promise<voi
     return;
   }
 
-  return new Promise((resolve) => {
-    try {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      store.put(entry);
+  const writeAsync = () =>
+    new Promise<void>((resolve) => {
+      try {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        store.put(entry);
 
-      // Limpieza ligera si excede el límite de entradas
-      const countReq = store.count();
-      countReq.onsuccess = () => {
-        if (countReq.result > MAX_CACHE_ENTRIES) {
-          const idx = store.index('updatedAt');
-          const excess = countReq.result - MAX_CACHE_ENTRIES;
-          let removed = 0;
-          idx.openCursor().onsuccess = (ev) => {
-            const cursor = (ev.target as IDBRequest<IDBCursorWithValue | null>).result;
-            if (cursor && removed < excess) {
-              cursor.delete();
-              removed++;
-              cursor.continue();
-            }
-          };
-        }
-      };
+        const countReq = store.count();
+        countReq.onsuccess = () => {
+          if (countReq.result > MAX_CACHE_ENTRIES) {
+            const idx = store.index('updatedAt');
+            const excess = countReq.result - MAX_CACHE_ENTRIES;
+            let removed = 0;
+            idx.openCursor().onsuccess = (ev) => {
+              const cursor = (ev.target as IDBRequest<IDBCursorWithValue | null>).result;
+              if (cursor && removed < excess) {
+                cursor.delete();
+                removed++;
+                cursor.continue();
+              }
+            };
+          }
+        };
 
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    } catch {
-      resolve();
-    }
-  });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+
+  if (typeof window !== 'undefined' && typeof (window as any).requestIdleCallback === 'function') {
+    (window as any).requestIdleCallback(() => {
+      void writeAsync();
+    }, { timeout: 1500 });
+    return;
+  }
+  return writeAsync();
 }
 
 export async function loadOfflineGetResponse(key: string): Promise<CachedGetEntry | null> {
