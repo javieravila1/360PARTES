@@ -759,24 +759,24 @@ async def reset_password(
 @router.get("/sessions")
 async def list_my_active_sessions(
     request: Request,
+    include_closed: bool = False,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Lista todas las sesiones activas de la cuenta del usuario actual (Web y App Móvil)."""
+    """Lista sesiones activas (y opcionalmente cerradas recientes) de la cuenta del usuario actual."""
     from app.core.session_tracker import format_location_label
     from app.infrastructure.database.models.user_session import UserSession
 
     now_utc = datetime.now(timezone.utc)
     current_sid = getattr(request.state, "session_id", None)
 
+    stmt = select(UserSession).where(UserSession.user_id == current_user.id)
+    if not include_closed:
+        stmt = stmt.where(UserSession.is_active == True)
+
     rows = (
         await db.execute(
-            select(UserSession)
-            .where(
-                UserSession.user_id == current_user.id,
-                UserSession.is_active == True,
-            )
-            .order_by(UserSession.last_seen_at.desc().nullslast(), UserSession.created_at.desc())
+            stmt.order_by(UserSession.is_active.desc(), UserSession.last_seen_at.desc().nullslast(), UserSession.created_at.desc()).limit(100)
         )
     ).scalars().all()
 
@@ -785,21 +785,25 @@ async def list_my_active_sessions(
     mobile_count = 0
     web_count = 0
     remote_count = 0
+    total_active = 0
 
     for s in rows:
         exp = s.expires_at.replace(tzinfo=timezone.utc) if s.expires_at and s.expires_at.tzinfo is None else s.expires_at
-        if exp and exp < now_utc:
+        if s.is_active and exp and exp < now_utc:
             s.is_active = False
-            continue
-        is_current = bool(current_sid and str(s.id) == str(current_sid))
-        if not is_current:
-            remote_count += 1
-        if s.risk_level == "high":
-            high_risk_count += 1
-        if s.device_type == "MOBILE":
-            mobile_count += 1
-        else:
-            web_count += 1
+            if not include_closed:
+                continue
+        is_current = bool(s.is_active and current_sid and str(s.id) == str(current_sid))
+        if s.is_active:
+            total_active += 1
+            if not is_current:
+                remote_count += 1
+            if s.risk_level == "high":
+                high_risk_count += 1
+            if s.device_type == "MOBILE":
+                mobile_count += 1
+            else:
+                web_count += 1
 
         items.append(
             {
@@ -816,16 +820,18 @@ async def list_my_active_sessions(
                 "isp": s.isp,
                 "location_label": format_location_label(s.city, s.region, s.country),
                 "risk_level": s.risk_level,
+                "is_active": bool(s.is_active),
                 "is_current": is_current,
                 "created_at": s.created_at.isoformat() if s.created_at else None,
                 "last_seen_at": s.last_seen_at.isoformat() if s.last_seen_at else None,
+                "revoked_at": s.revoked_at.isoformat() if s.revoked_at else None,
                 "expires_at": s.expires_at.isoformat() if s.expires_at else None,
             }
         )
 
     await db.commit()
     return {
-        "total_active": len(items),
+        "total_active": total_active,
         "remote_count": remote_count,
         "high_risk_count": high_risk_count,
         "mobile_count": mobile_count,

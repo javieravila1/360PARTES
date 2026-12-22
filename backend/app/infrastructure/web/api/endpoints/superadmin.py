@@ -1918,12 +1918,13 @@ async def list_all_platform_sessions(
     search: Optional[str] = None,
     device_type: Optional[str] = None,  # WEB | MOBILE
     owner_id: Optional[str] = None,
+    include_closed: bool = False,
     _admin: User = Depends(require_superadmin),
     db: AsyncSession = Depends(get_db),
 ):
     """
-    SuperAdmin: visualiza y controla TODAS las sesiones activas de dueños, empleados/encargados
-    y administradores de la plataforma (Web + App Móvil), con Ciudad y Departamento exactos.
+    SuperAdmin: visualiza y controla TODAS las sesiones activas (y opcionalmente cerradas recientes)
+    de dueños, empleados/encargados y administradores de la plataforma (Web + App Móvil).
     """
     from app.core.session_tracker import format_location_label
     from app.infrastructure.database.models.user_session import UserSession
@@ -1931,13 +1932,15 @@ async def list_all_platform_sessions(
     now_utc = datetime.now(timezone.utc)
     current_sid = getattr(request.state, "session_id", None)
 
-    stmt = select(UserSession).where(UserSession.is_active == True)
+    stmt = select(UserSession)
+    if not include_closed:
+        stmt = stmt.where(UserSession.is_active == True)
     if device_type and device_type.strip().upper() in {"WEB", "MOBILE"}:
         stmt = stmt.where(UserSession.device_type == device_type.strip().upper())
 
     rows = (
         await db.execute(
-            stmt.order_by(UserSession.last_seen_at.desc().nullslast(), UserSession.created_at.desc()).limit(300)
+            stmt.order_by(UserSession.is_active.desc(), UserSession.last_seen_at.desc().nullslast(), UserSession.created_at.desc()).limit(300)
         )
     ).scalars().all()
 
@@ -1977,12 +1980,14 @@ async def list_all_platform_sessions(
     mobile_count = 0
     web_count = 0
     remote_count = 0
+    total_active = 0
 
     for s in rows:
         exp = s.expires_at.replace(tzinfo=timezone.utc) if s.expires_at and s.expires_at.tzinfo is None else s.expires_at
-        if exp and exp < now_utc:
+        if s.is_active and exp and exp < now_utc:
             s.is_active = False
-            continue
+            if not include_closed:
+                continue
 
         u = user_map.get(s.user_id)
         if not u:
@@ -2025,15 +2030,17 @@ async def list_all_platform_sessions(
             if q not in haystack:
                 continue
 
-        is_current = bool(current_sid and str(s.id) == str(current_sid))
-        if not is_current:
-            remote_count += 1
-        if s.risk_level == "high":
-            high_risk_count += 1
-        if s.device_type == "MOBILE":
-            mobile_count += 1
-        else:
-            web_count += 1
+        is_current = bool(s.is_active and current_sid and str(s.id) == str(current_sid))
+        if s.is_active:
+            total_active += 1
+            if not is_current:
+                remote_count += 1
+            if s.risk_level == "high":
+                high_risk_count += 1
+            if s.device_type == "MOBILE":
+                mobile_count += 1
+            else:
+                web_count += 1
 
         items.append(
             {
@@ -2055,16 +2062,18 @@ async def list_all_platform_sessions(
                 "isp": s.isp,
                 "location_label": loc_label,
                 "risk_level": s.risk_level,
+                "is_active": bool(s.is_active),
                 "is_current": is_current,
                 "created_at": s.created_at.isoformat() if s.created_at else None,
                 "last_seen_at": s.last_seen_at.isoformat() if s.last_seen_at else None,
+                "revoked_at": s.revoked_at.isoformat() if s.revoked_at else None,
                 "expires_at": s.expires_at.isoformat() if s.expires_at else None,
             }
         )
 
     await db.commit()
     return {
-        "total_active": len(items),
+        "total_active": total_active,
         "remote_count": remote_count,
         "high_risk_count": high_risk_count,
         "mobile_count": mobile_count,

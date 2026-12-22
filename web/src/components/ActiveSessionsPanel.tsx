@@ -34,9 +34,11 @@ export interface ActiveSessionItem {
   isp?: string | null;
   location_label: string;
   risk_level: 'low' | 'medium' | 'high' | string;
+  is_active?: boolean;
   is_current: boolean;
   created_at?: string | null;
   last_seen_at?: string | null;
+  revoked_at?: string | null;
 }
 
 interface SessionsResponse {
@@ -104,12 +106,14 @@ export default function ActiveSessionsPanel({
   const [search, setSearch] = useState('');
   const [deviceFilter, setDeviceFilter] = useState<'ALL' | 'WEB' | 'MOBILE'>('ALL');
   const [ownerFilter, setOwnerFilter] = useState('');
+  const [includeClosed, setIncludeClosed] = useState(false);
 
   const loadSessions = async () => {
     setLoading(true);
     try {
       const endpoint = isSuperAdmin ? '/superadmin/sessions' : '/auth/sessions';
       const params: Record<string, string> = {};
+      if (includeClosed) params.include_closed = 'true';
       if (isSuperAdmin && deviceFilter !== 'ALL') params.device_type = deviceFilter;
       if (isSuperAdmin && ownerFilter) params.owner_id = ownerFilter;
       if (isSuperAdmin && search.trim()) params.search = search.trim();
@@ -125,7 +129,7 @@ export default function ActiveSessionsPanel({
 
   useEffect(() => {
     loadSessions();
-  }, [mode, deviceFilter, ownerFilter]);
+  }, [mode, deviceFilter, ownerFilter, includeClosed]);
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -203,6 +207,14 @@ export default function ActiveSessionsPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIncludeClosed((v) => !v)}
+            className={`btn-secondary text-xs px-3.5 py-2 ${includeClosed ? 'border-sky-500/60 text-sky-500' : ''}`}
+          >
+            <Clock size={14} />
+            {includeClosed ? 'Solo activas' : 'Historial de sesiones'}
+          </button>
           <button
             type="button"
             onClick={loadSessions}
@@ -482,7 +494,11 @@ export default function ActiveSessionsPanel({
 
                       {/* Acción */}
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                        {s.is_current ? (
+                        {s.is_active === false ? (
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-500/15 text-slate-400">
+                            Cerrada
+                          </span>
+                        ) : s.is_current ? (
                           <span className="text-xs italic text-slate-400">Sesión actual</span>
                         ) : (
                           <button

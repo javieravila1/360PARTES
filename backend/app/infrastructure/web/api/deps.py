@@ -94,6 +94,71 @@ async def get_current_user(
             raise
         except Exception:
             pass
+    else:
+        # Auto-registrar dispositivos con JWT legado (ej. App Móvil o navegador ya logueado antes del deploy)
+        try:
+            from datetime import timedelta
+            from app.core.session_tracker import (
+                extract_client_ip,
+                parse_client_device,
+                resolve_ip_geolocation,
+            )
+            from app.infrastructure.database.models.user_session import UserSession
+
+            client_ip = extract_client_ip(request)[:80]
+            ua = request.headers.get("user-agent") or ""
+            dev = parse_client_device(
+                ua,
+                client_platform=request.headers.get("x-client-platform"),
+                device_model=request.headers.get("x-device-model"),
+            )
+            existing_legacy = (
+                await db.execute(
+                    select(UserSession).where(
+                        UserSession.user_id == user.id,
+                        UserSession.ip_address == client_ip,
+                        UserSession.device_type == dev["device_type"],
+                        UserSession.is_active == True,
+                    )
+                )
+            ).scalars().first()
+            now_utc = datetime.now(timezone.utc)
+            if existing_legacy:
+                request.state.session_id = str(existing_legacy.id)
+                last_seen = existing_legacy.last_seen_at.replace(tzinfo=timezone.utc) if existing_legacy.last_seen_at and existing_legacy.last_seen_at.tzinfo is None else existing_legacy.last_seen_at
+                if not last_seen or (now_utc - last_seen).total_seconds() >= 60:
+                    existing_legacy.last_seen_at = now_utc
+                    await db.commit()
+            else:
+                geo = await resolve_ip_geolocation(
+                    client_ip,
+                    cf_city=request.headers.get("cf-ipcity"),
+                    cf_region=request.headers.get("cf-region"),
+                    cf_country=request.headers.get("cf-ipcountry"),
+                )
+                legacy_sess = UserSession(
+                    user_id=user.id,
+                    device_type=dev["device_type"],
+                    device_name=dev["device_name"],
+                    browser=dev["browser"],
+                    os_name=dev["os_name"],
+                    user_agent=ua[:1000] if ua else None,
+                    ip_address=client_ip,
+                    city=geo.get("city"),
+                    region=geo.get("region"),
+                    country=geo.get("country"),
+                    isp=geo.get("isp"),
+                    risk_level="low",
+                    is_active=True,
+                    last_seen_at=now_utc,
+                    expires_at=now_utc + timedelta(minutes=settings.JWT_ACCESS_EXPIRE),
+                )
+                db.add(legacy_sess)
+                await db.commit()
+                await db.refresh(legacy_sess)
+                request.state.session_id = str(legacy_sess.id)
+        except Exception:
+            pass
 
     return user
 
