@@ -64,6 +64,9 @@ import {
   FileText,
   MapPin,
   MonitorSmartphone,
+  Layers,
+  Landmark,
+  Cpu,
 } from 'lucide-react';
 
 interface ModuleMeta {
@@ -182,11 +185,33 @@ export default function SuperAdmin() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moduleSearch, setModuleSearch] = useState('');
   const [showAllSidebarBiz, setShowAllSidebarBiz] = useState(false);
-  const [openGroups, setOpenGroups] = useState<{ admin: boolean; businesses: boolean; ops: boolean }>({
-    admin: true,
+  const [openGroups, setOpenGroups] = useState<{
+    platform: boolean;
+    security: boolean;
+    fintech: boolean;
+    system: boolean;
+    businesses: boolean;
+    ops: boolean;
+  }>({
+    platform: true,
+    security: true,
+    fintech: false,
+    system: false,
     businesses: true,
-    ops: true,
+    ops: false,
   });
+
+  useEffect(() => {
+    if (activeTab === 'OWNERS' || activeTab === 'BUSINESSES' || activeTab === 'PLANS') {
+      setOpenGroups((g) => (g.platform ? g : { ...g, platform: true }));
+    } else if (activeTab === 'AUDIT' || activeTab === 'SESSIONS') {
+      setOpenGroups((g) => (g.security ? g : { ...g, security: true }));
+    } else if (activeTab === 'PAYMENTS' || activeTab === 'FISCAL') {
+      setOpenGroups((g) => (g.fintech ? g : { ...g, fintech: true }));
+    } else if (activeTab === 'GEO' || activeTab === 'AI' || activeTab === 'SETTINGS') {
+      setOpenGroups((g) => (g.system ? g : { ...g, system: true }));
+    }
+  }, [activeTab]);
   const [recentAudit, setRecentAudit] = useState<
     {
       id: string;
@@ -736,104 +761,145 @@ export default function SuperAdmin() {
     SETTINGS: 'Parametrización Operativa',
   };
 
-  const adminNavItems = [
+  type NavGroupKey = 'platform' | 'security' | 'fintech' | 'system';
+
+  const adminNavGroups: Array<{
+    id: NavGroupKey;
+    title: string;
+    icon: typeof Shield;
+    items: Array<{
+      key: SuperAdminTab;
+      label: string;
+      icon: typeof Shield;
+      badge?: string | number;
+      onClick: () => void;
+    }>;
+  }> = [
     {
-      key: 'OWNERS' as const,
-      label: 'Dueños y Tenants',
-      icon: Users,
-      badge: owners.length,
-      onClick: () => {
-        setActiveTab('OWNERS');
-        setMobileMenuOpen(false);
-      },
+      id: 'platform',
+      title: 'Plataforma SaaS',
+      icon: Layers,
+      items: [
+        {
+          key: 'OWNERS',
+          label: 'Dueños y Tenants',
+          icon: Users,
+          badge: owners.length,
+          onClick: () => {
+            setActiveTab('OWNERS');
+            setMobileMenuOpen(false);
+          },
+        },
+        {
+          key: 'BUSINESSES',
+          label: 'Negocios y Sedes',
+          icon: Building2,
+          badge: allBusinesses.length,
+          onClick: () => {
+            setActiveTab('BUSINESSES');
+            setMobileMenuOpen(false);
+          },
+        },
+        {
+          key: 'PLANS',
+          label: 'Planes y Licencias',
+          icon: Crown,
+          badge: platformSummary?.plans_count || undefined,
+          onClick: () => {
+            setActiveTab('PLANS');
+            setMobileMenuOpen(false);
+          },
+        },
+      ],
     },
     {
-      key: 'BUSINESSES' as const,
-      label: 'Negocios y Sedes',
-      icon: Building2,
-      badge: allBusinesses.length,
-      onClick: () => {
-        setActiveTab('BUSINESSES');
-        setMobileMenuOpen(false);
-      },
+      id: 'security',
+      title: 'Seguridad y Acceso',
+      icon: ShieldCheck,
+      items: [
+        {
+          key: 'SESSIONS',
+          label: 'Sesiones y Dispositivos',
+          icon: MonitorSmartphone,
+          onClick: () => {
+            setActiveTab('SESSIONS');
+            setMobileMenuOpen(false);
+          },
+        },
+        {
+          key: 'AUDIT',
+          label: 'Auditoría y Trazabilidad',
+          icon: Activity,
+          badge: auditStats.total_logs > 0 ? auditStats.total_logs : undefined,
+          onClick: () => {
+            setActiveTab('AUDIT');
+            setMobileMenuOpen(false);
+          },
+        },
+      ],
     },
     {
-      key: 'AUDIT' as const,
-      label: 'Auditoría y Trazabilidad',
-      icon: Activity,
-      badge: auditStats.total_logs > 0 ? auditStats.total_logs : undefined,
-      onClick: () => {
-        setActiveTab('AUDIT');
-        setMobileMenuOpen(false);
-      },
+      id: 'fintech',
+      title: 'Fintech y Gobierno',
+      icon: Landmark,
+      items: [
+        {
+          key: 'PAYMENTS',
+          label: 'Pagos y Pasarelas',
+          icon: CreditCard,
+          badge: platformSummary?.gateways_count || undefined,
+          onClick: () => {
+            setActiveTab('PAYMENTS');
+            setMobileMenuOpen(false);
+          },
+        },
+        {
+          key: 'FISCAL',
+          label: 'DIAN / Factus',
+          icon: FileText,
+          badge: platformSummary?.electronic_docs_count || undefined,
+          onClick: () => {
+            setActiveTab('FISCAL');
+            setMobileMenuOpen(false);
+          },
+        },
+      ],
     },
     {
-      key: 'SESSIONS' as const,
-      label: 'Sesiones y Dispositivos',
-      icon: MonitorSmartphone,
-      onClick: () => {
-        setActiveTab('SESSIONS');
-        setMobileMenuOpen(false);
-      },
-    },
-    {
-      key: 'AI' as const,
-      label: 'Copiloto IA (Groq)',
-      icon: Sparkles,
-      badge: aiSettings?.configured ? 'ON' : undefined,
-      onClick: () => {
-        setActiveTab('AI');
-        setMobileMenuOpen(false);
-      },
-    },
-    {
-      key: 'PLANS' as const,
-      label: 'Planes SaaS',
-      icon: Crown,
-      badge: platformSummary?.plans_count || undefined,
-      onClick: () => {
-        setActiveTab('PLANS');
-        setMobileMenuOpen(false);
-      },
-    },
-    {
-      key: 'GEO' as const,
-      label: 'Mapa Global y Países',
-      icon: MapPin,
-      badge: platformSummary ? `${platformSummary.geolocated_businesses}/${platformSummary.total_businesses}` : undefined,
-      onClick: () => {
-        setActiveTab('GEO');
-        setMobileMenuOpen(false);
-      },
-    },
-    {
-      key: 'PAYMENTS' as const,
-      label: 'Pagos y Pasarelas',
-      icon: CreditCard,
-      badge: platformSummary?.gateways_count || undefined,
-      onClick: () => {
-        setActiveTab('PAYMENTS');
-        setMobileMenuOpen(false);
-      },
-    },
-    {
-      key: 'FISCAL' as const,
-      label: 'DIAN / Factus',
-      icon: FileText,
-      badge: platformSummary?.electronic_docs_count || undefined,
-      onClick: () => {
-        setActiveTab('FISCAL');
-        setMobileMenuOpen(false);
-      },
-    },
-    {
-      key: 'SETTINGS' as const,
-      label: 'Parametrización',
-      icon: Sliders,
-      onClick: () => {
-        setActiveTab('SETTINGS');
-        setMobileMenuOpen(false);
-      },
+      id: 'system',
+      title: 'Sistema e IA',
+      icon: Cpu,
+      items: [
+        {
+          key: 'GEO',
+          label: 'Mapa Global y Países',
+          icon: MapPin,
+          badge: platformSummary ? `${platformSummary.geolocated_businesses}/${platformSummary.total_businesses}` : undefined,
+          onClick: () => {
+            setActiveTab('GEO');
+            setMobileMenuOpen(false);
+          },
+        },
+        {
+          key: 'AI',
+          label: 'Copiloto IA (Groq)',
+          icon: Sparkles,
+          badge: aiSettings?.configured ? 'ON' : undefined,
+          onClick: () => {
+            setActiveTab('AI');
+            setMobileMenuOpen(false);
+          },
+        },
+        {
+          key: 'SETTINGS',
+          label: 'Parametrización',
+          icon: Sliders,
+          onClick: () => {
+            setActiveTab('SETTINGS');
+            setMobileMenuOpen(false);
+          },
+        },
+      ],
     },
   ];
 
@@ -868,9 +934,18 @@ export default function SuperAdmin() {
   ];
 
   const qMod = moduleSearch.trim().toLowerCase();
-  const filteredAdminNav = qMod
-    ? adminNavItems.filter((i) => i.label.toLowerCase().includes(qMod))
-    : adminNavItems;
+  const filteredAdminGroups = adminNavGroups
+    .map((group) => ({
+      ...group,
+      items: qMod
+        ? group.items.filter(
+            (i) =>
+              i.label.toLowerCase().includes(qMod) ||
+              group.title.toLowerCase().includes(qMod)
+          )
+        : group.items,
+    }))
+    .filter((g) => g.items.length > 0);
   const filteredOpsNav = qMod
     ? opsNavItems.filter((i) => i.label.toLowerCase().includes(qMod))
     : opsNavItems;
@@ -920,7 +995,7 @@ export default function SuperAdmin() {
       {/* Navegación principal — Estilo YouTube con pills, guías curvas y flyouts en modo recogido */}
       <nav className="flex-1 overflow-y-auto overflow-x-hidden py-2 sidebar-scroll">
         <div className={expanded ? 'px-2.5 space-y-0.5' : 'px-2 space-y-1'}>
-          {/* Accesos directos principales */}
+          {/* Acceso directo principal */}
           <SidebarPillItem
             onClick={() => {
               setActiveTab('HOME');
@@ -932,42 +1007,20 @@ export default function SuperAdmin() {
             expanded={expanded}
             primaryColor={primaryColor}
           />
-          <SidebarPillItem
-            onClick={() => {
-              setActiveTab('OWNERS');
-              setMobileMenuOpen(false);
-            }}
-            icon={Users}
-            label="Dueños"
-            active={activeTab === 'OWNERS'}
-            expanded={expanded}
-            primaryColor={primaryColor}
-            badge={owners.length}
-          />
 
-          {/* Grupo Administración con guía curva / flyout */}
-          {filteredAdminNav.length > 0 && (
+          {/* Grupos divididos por dominio: Plataforma SaaS, Seguridad y Acceso, Fintech y Gobierno, Sistema e IA */}
+          {filteredAdminGroups.map((group) => (
             <SidebarTreeGroup
-              title="Administración"
-              icon={Shield}
-              isOpen={openGroups.admin}
-              onToggle={() => setOpenGroups((g) => ({ ...g, admin: !g.admin }))}
-              hasActiveChild={
-                activeTab === 'OWNERS' ||
-                activeTab === 'BUSINESSES' ||
-                activeTab === 'AUDIT' ||
-                activeTab === 'SESSIONS' ||
-                activeTab === 'AI' ||
-                activeTab === 'PLANS' ||
-                activeTab === 'GEO' ||
-                activeTab === 'PAYMENTS' ||
-                activeTab === 'FISCAL' ||
-                activeTab === 'SETTINGS'
-              }
+              key={group.id}
+              title={group.title}
+              icon={group.icon}
+              isOpen={Boolean(qMod) || openGroups[group.id]}
+              onToggle={() => setOpenGroups((g) => ({ ...g, [group.id]: !g[group.id] }))}
+              hasActiveChild={group.items.some((i) => i.key === activeTab)}
               expanded={expanded}
               primaryColor={primaryColor}
             >
-              {filteredAdminNav.map((item) => (
+              {group.items.map((item) => (
                 <SidebarPillItem
                   key={item.key}
                   onClick={item.onClick}
@@ -981,7 +1034,7 @@ export default function SuperAdmin() {
                 />
               ))}
             </SidebarTreeGroup>
-          )}
+          ))}
 
           {/* Grupo Dueños Contratados (clientes del SaaS) — disponible también en flyout recogido */}
           {filteredSidebarOwners.length > 0 && (
