@@ -28,7 +28,6 @@ import {
   Search,
   Shield,
   Sliders,
-  Menu,
   Layers,
   Briefcase,
   MoreHorizontal,
@@ -315,7 +314,7 @@ export default function Layout() {
       )}
 
       {/* Bodegas / Negocios (estilo Suscripciones con avatar circular, punto activo y Mostrar más) */}
-      {expanded && businesses.length > 0 && (
+      {businesses.length > 0 && (
         <SidebarTreeGroup
           title={bizPlural}
           icon={Store}
@@ -361,6 +360,7 @@ export default function Layout() {
               expanded={expanded}
               primaryColor={primaryColor}
               compact
+              keepFlyoutOpen
             />
           )}
         </SidebarTreeGroup>
@@ -394,146 +394,160 @@ export default function Layout() {
   );
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      {/* Sidebar Desktop — Liquid Glass sobrio y anclado */}
-      <aside
-        className={`${sidebarOpen ? 'w-[256px]' : 'w-[72px]'} hidden md:flex flex-col h-full shrink-0 liquid-glass-sidebar transition-all duration-200 select-none`}
-      >
-        <SidebarBrandHeader
-          expanded={sidebarOpen}
-          brandName={brandName}
-          brandSubtitle={brandSub}
-          logoUrl={branding?.logo_url}
-          primaryColor={primaryColor}
-          onToggle={() => setSidebarOpen((v) => !v)}
-        />
-
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden py-1.5 sidebar-scroll">
-          {renderNavLinks(sidebarOpen)}
-        </nav>
-      </aside>
-
-      {/* Drawer Móvil */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex">
-          <div className="w-[268px] h-full flex flex-col liquid-glass-sidebar shadow-2xl select-none">
+    <div className="flex flex-col h-screen overflow-hidden">
+      {/* Topbar global estilo YouTube: ☰ + Logo y Nombre siempre intactos incluso con sidebar recogido */}
+      <header className="h-14 shrink-0 z-30 flex items-center justify-between pr-4 sm:pr-6 liquid-glass-bar">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          {/* Desktop toggle + Brand siempre visible */}
+          <div className="hidden md:flex items-center shrink-0">
             <SidebarBrandHeader
-              expanded
-              isMobile
+              surface="topbar"
+              expanded={sidebarOpen}
               brandName={brandName}
               brandSubtitle={brandSub}
               logoUrl={branding?.logo_url}
               primaryColor={primaryColor}
-              onToggle={() => setMobileMenuOpen(false)}
+              onToggle={() => setSidebarOpen((v) => !v)}
             />
-            <nav className="flex-1 overflow-y-auto overflow-x-hidden py-1.5 sidebar-scroll">
-              {renderNavLinks(true)}
-            </nav>
           </div>
-          <div className="flex-1 bg-slate-950/45 backdrop-blur-md" onClick={() => setMobileMenuOpen(false)} />
+          {/* Móvil toggle + Brand */}
+          <div className="flex md:hidden items-center shrink-0">
+            <SidebarBrandHeader
+              surface="topbar"
+              expanded={false}
+              brandName={brandName}
+              logoUrl={branding?.logo_url}
+              primaryColor={primaryColor}
+              onToggle={() => setMobileMenuOpen(true)}
+            />
+          </div>
+
+          <span className="hidden sm:inline-block h-5 w-px bg-slate-300/70 dark:bg-white/[0.12] shrink-0" />
+          <div className="min-w-0 hidden sm:block">
+            <h2 className="text-sm sm:text-[15px] font-semibold tracking-tight truncate text-slate-800 dark:text-slate-100">
+              {pageTitle}
+            </h2>
+          </div>
         </div>
-      )}
 
-      {/* Área Principal con scroll continuo detrás del navbar translúcido */}
-      <div className="flex-1 h-full overflow-y-auto relative">
-        {/* Topbar Liquid Glass limpio (el contenido pasa y se difumina detrás al hacer scroll) */}
-        <header className="sticky top-0 z-30 h-14 flex items-center justify-between px-4 sm:px-6 liquid-glass-bar">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <NotificationBell />
+          <ThemeCustomizerPopover />
+
+          {/* Selector de Negocio con búsqueda integrada */}
+          <div ref={bizDropdownRef} className="relative">
             <button
-              onClick={() => setMobileMenuOpen(true)}
-              className="p-1.5 rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 md:hidden cursor-pointer"
-              title="Menú"
+              type="button"
+              onClick={() => setDropdownOpen(!dropdownOpen)}
+              className="flex items-center gap-2 px-3 py-1.5 liquid-glass-pill text-xs sm:text-[13px] cursor-pointer"
             >
-              <Menu size={19} />
+              <Store size={14} style={{ color: primaryColor }} className="shrink-0" />
+              <span className="font-medium max-w-[110px] sm:max-w-[175px] truncate">
+                {currentBusiness.name}
+              </span>
+              <ChevronDown size={13} className="text-slate-400 shrink-0" />
             </button>
-            <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-semibold tracking-tight truncate">{pageTitle}</h2>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            <NotificationBell />
-            <ThemeCustomizerPopover />
-
-            {/* Selector de Negocio con búsqueda integrada */}
-            <div ref={bizDropdownRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="flex items-center gap-2 px-3 py-1.5 liquid-glass-pill text-xs sm:text-[13px] cursor-pointer"
-              >
-                <Store size={14} style={{ color: primaryColor }} className="shrink-0" />
-                <span className="font-medium max-w-[110px] sm:max-w-[175px] truncate">
-                  {currentBusiness.name}
-                </span>
-                <ChevronDown size={13} className="text-slate-400 shrink-0" />
-              </button>
-
-              {dropdownOpen && (
-                <div className="absolute top-full right-0 mt-2.5 w-72 liquid-glass-popover py-1.5 z-50">
-                  <div className="px-3 py-2 border-b border-slate-200/70 dark:border-slate-800 space-y-2">
-                    <div className="text-[10px] font-mono-num uppercase tracking-widest text-slate-400">
-                      Cambiar {bizPlural.toLowerCase()}
-                    </div>
-                    <div className="relative">
-                      <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                      <input
-                        type="text"
-                        value={bizSearch}
-                        onChange={(e) => setBizSearch(e.target.value)}
-                        placeholder={`Buscar ${bizPlural.toLowerCase()}...`}
-                        className="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 outline-none focus:border-[var(--brand-primary)]"
-                        autoFocus
-                      />
-                    </div>
+            {dropdownOpen && (
+              <div className="absolute top-full right-0 mt-2.5 w-72 liquid-glass-popover py-1.5 z-50">
+                <div className="px-3 py-2 border-b border-slate-200/70 dark:border-slate-800 space-y-2">
+                  <div className="text-[10px] font-mono-num uppercase tracking-widest text-slate-400">
+                    Cambiar {bizPlural.toLowerCase()}
                   </div>
-                  <div className="py-1 px-1.5 max-h-64 overflow-y-auto">
-                    {filteredBusinesses.length === 0 ? (
-                      <div className="px-3 py-4 text-center text-xs text-slate-400">Sin coincidencias</div>
-                    ) : (
-                      filteredBusinesses.map((b) => (
-                        <button
-                          key={b.id}
-                          onClick={() => handleBusinessSwitch(b)}
-                          className={`w-full text-left flex items-center justify-between px-3 py-2 rounded-md text-sm transition ${
-                            b.id === currentBusiness.id
-                              ? 'font-semibold text-white'
-                              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                          }`}
-                          style={b.id === currentBusiness.id ? { backgroundColor: primaryColor } : undefined}
-                        >
-                          <span className="truncate flex items-center gap-2">
-                            <Store size={14} /> {b.name}
-                          </span>
-                          <span className="font-mono-num text-[10px] opacity-75">{b.currency}</span>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                  <div className="border-t border-slate-200/70 dark:border-slate-800 pt-1.5 px-1.5">
-                    <Link
-                      to="/businesses"
-                      onClick={() => setDropdownOpen(false)}
-                      className="block px-3 py-2 rounded-md text-xs font-semibold text-center hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-                      style={{ color: primaryColor }}
-                    >
-                      Ver todos los {bizPlural.toLowerCase()}
-                    </Link>
+                  <div className="relative">
+                    <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      value={bizSearch}
+                      onChange={(e) => setBizSearch(e.target.value)}
+                      placeholder={`Buscar ${bizPlural.toLowerCase()}...`}
+                      className="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 outline-none focus:border-[var(--brand-primary)]"
+                      autoFocus
+                    />
                   </div>
                 </div>
-              )}
+                <div className="py-1 px-1.5 max-h-64 overflow-y-auto">
+                  {filteredBusinesses.length === 0 ? (
+                    <div className="px-3 py-4 text-center text-xs text-slate-400">Sin coincidencias</div>
+                  ) : (
+                    filteredBusinesses.map((b) => (
+                      <button
+                        key={b.id}
+                        onClick={() => handleBusinessSwitch(b)}
+                        className={`w-full text-left flex items-center justify-between px-3 py-2 rounded-md text-sm transition ${
+                          b.id === currentBusiness.id
+                            ? 'font-semibold text-white'
+                            : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                        style={b.id === currentBusiness.id ? { backgroundColor: primaryColor } : undefined}
+                      >
+                        <span className="truncate flex items-center gap-2">
+                          <Store size={14} /> {b.name}
+                        </span>
+                        <span className="font-mono-num text-[10px] opacity-75">{b.currency}</span>
+                      </button>
+                    ))
+                  )}
+                </div>
+                <div className="border-t border-slate-200/70 dark:border-slate-800 pt-1.5 px-1.5">
+                  <Link
+                    to="/businesses"
+                    onClick={() => setDropdownOpen(false)}
+                    className="block px-3 py-2 rounded-md text-xs font-semibold text-center hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                    style={{ color: primaryColor }}
+                  >
+                    Ver todos los {bizPlural.toLowerCase()}
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <UserProfileMenu />
+        </div>
+      </header>
+
+      {/* Cuerpo inferior: Sidebar a la izquierda + Contenido principal con scroll independiente */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        {/* Sidebar Desktop — Liquid Glass sobrio y anclado */}
+        <aside
+          className={`${sidebarOpen ? 'w-[256px]' : 'w-[72px]'} hidden md:flex flex-col h-full shrink-0 liquid-glass-sidebar transition-all duration-200 select-none`}
+        >
+          <nav className="flex-1 overflow-y-auto overflow-x-hidden py-2 sidebar-scroll">
+            {renderNavLinks(sidebarOpen)}
+          </nav>
+        </aside>
+
+        {/* Drawer Móvil */}
+        {mobileMenuOpen && (
+          <div className="fixed inset-0 z-50 md:hidden flex">
+            <div className="w-[268px] h-full flex flex-col liquid-glass-sidebar shadow-2xl select-none">
+              <SidebarBrandHeader
+                expanded
+                isMobile
+                surface="sidebar"
+                brandName={brandName}
+                brandSubtitle={brandSub}
+                logoUrl={branding?.logo_url}
+                primaryColor={primaryColor}
+                onToggle={() => setMobileMenuOpen(false)}
+              />
+              <nav className="flex-1 overflow-y-auto overflow-x-hidden py-1.5 sidebar-scroll">
+                {renderNavLinks(true)}
+              </nav>
             </div>
-
-            <UserProfileMenu />
+            <div className="flex-1 bg-slate-950/45 backdrop-blur-md" onClick={() => setMobileMenuOpen(false)} />
           </div>
-        </header>
+        )}
 
-        {/* Contenido con animación suave al cambiar de vista */}
-        <main className="p-4 sm:p-6 pt-5">
-          <div key={location.pathname} className="animate-page-enter">
-            <Outlet />
-          </div>
-        </main>
+        {/* Área Principal con scroll */}
+        <div className="flex-1 h-full overflow-y-auto relative">
+          <main className="p-4 sm:p-6 pt-5">
+            <div key={location.pathname} className="animate-page-enter">
+              <Outlet />
+            </div>
+          </main>
+        </div>
       </div>
     </div>
   );

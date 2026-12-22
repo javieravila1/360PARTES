@@ -1,14 +1,28 @@
-import React from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Menu, X } from 'lucide-react';
 
+interface SidebarFlyoutCtxValue {
+  inFlyout: boolean;
+  closeFlyout: () => void;
+}
+
+const SidebarFlyoutContext = createContext<SidebarFlyoutCtxValue>({
+  inFlyout: false,
+  closeFlyout: () => {},
+});
+
 /**
- * Encabezado superior del sidebar al estilo YouTube:
- * Botón hamburguesa (☰) a la izquierda + logo y marca a la derecha.
+ * Encabezado de marca al estilo YouTube:
+ * Botón hamburguesa (☰) a la izquierda + logo y nombre siempre intactos a la derecha.
+ * - surface="topbar": vive en la barra superior (visible completo incluso con sidebar recogido)
+ * - surface="sidebar": vive dentro del drawer oscuro móvil
  */
 export function SidebarBrandHeader({
-  expanded,
+  expanded = true,
   isMobile = false,
+  surface = 'sidebar',
   brandName,
   brandSubtitle,
   logoUrl,
@@ -16,8 +30,9 @@ export function SidebarBrandHeader({
   fallbackIcon,
   onToggle,
 }: {
-  expanded: boolean;
+  expanded?: boolean;
   isMobile?: boolean;
+  surface?: 'sidebar' | 'topbar';
   brandName: string;
   brandSubtitle?: string;
   logoUrl?: string | null;
@@ -25,25 +40,36 @@ export function SidebarBrandHeader({
   fallbackIcon?: React.ReactNode;
   onToggle: () => void;
 }) {
+  const isTopbar = surface === 'topbar';
+  const showBrand = isTopbar || expanded;
+
   return (
     <div
       className={`h-14 flex items-center shrink-0 ${
-        expanded ? 'px-3 gap-2.5' : 'justify-center px-2'
+        isTopbar
+          ? 'pl-4 pr-2 gap-3'
+          : expanded
+            ? 'px-3 gap-2.5'
+            : 'justify-center px-2'
       }`}
     >
       <button
         type="button"
         onClick={onToggle}
         title={isMobile ? 'Cerrar menú' : expanded ? 'Contraer menú' : 'Expandir menú'}
-        className="w-10 h-10 rounded-full flex items-center justify-center text-slate-200 hover:bg-white/[0.12] active:scale-95 transition shrink-0 cursor-pointer"
+        className={`w-10 h-10 rounded-full flex items-center justify-center active:scale-95 transition shrink-0 cursor-pointer ${
+          isTopbar
+            ? 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-white/[0.12]'
+            : 'text-slate-200 hover:bg-white/[0.12]'
+        }`}
       >
         {isMobile ? <X size={20} strokeWidth={1.9} /> : <Menu size={20} strokeWidth={1.9} />}
       </button>
 
-      {expanded && (
-        <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-1">
+      {showBrand && (
+        <div className="flex items-center gap-2.5 min-w-0 pr-1">
           <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 overflow-hidden ${
+            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 overflow-hidden ${
               fallbackIcon && !logoUrl ? 'shadow-sm border border-white/15' : ''
             }`}
             style={{ backgroundColor: fallbackIcon && !logoUrl ? primaryColor : 'transparent' }}
@@ -61,11 +87,19 @@ export function SidebarBrandHeader({
             )}
           </div>
           <div className="min-w-0">
-            <div className="font-bold text-[14.5px] text-white truncate tracking-tight leading-tight">
+            <div
+              className={`font-bold text-[15px] truncate tracking-tight leading-tight ${
+                isTopbar ? 'text-slate-900 dark:text-white' : 'text-white'
+              }`}
+            >
               {brandName}
             </div>
             {brandSubtitle && (
-              <div className="text-[10.5px] text-slate-400 truncate leading-tight">
+              <div
+                className={`text-[10.5px] truncate leading-tight ${
+                  isTopbar ? 'text-slate-500 dark:text-slate-400' : 'text-slate-400'
+                }`}
+              >
                 {brandSubtitle}
               </div>
             )}
@@ -78,6 +112,8 @@ export function SidebarBrandHeader({
 
 /**
  * Ítem tipo cápsula (pill) — funciona tanto con react-router Link (`to`) como botón (`onClick`).
+ * Si se renderiza dentro de un Flyout flotante (`inFlyout`), siempre muestra etiqueta completa
+ * y cierra el flyout al seleccionarse (a menos que `keepFlyoutOpen` sea true).
  */
 export function SidebarPillItem({
   to,
@@ -92,6 +128,7 @@ export function SidebarPillItem({
   dotColor,
   livePulse = false,
   compact = false,
+  keepFlyoutOpen = false,
 }: {
   to?: string;
   onClick?: () => void;
@@ -105,8 +142,19 @@ export function SidebarPillItem({
   dotColor?: string;
   livePulse?: boolean;
   compact?: boolean;
+  keepFlyoutOpen?: boolean;
 }) {
-  const baseClass = expanded
+  const { inFlyout, closeFlyout } = useContext(SidebarFlyoutContext);
+  const effectiveExpanded = expanded || inFlyout;
+
+  const handleClick = () => {
+    onClick?.();
+    if (inFlyout && !keepFlyoutOpen) {
+      closeFlyout();
+    }
+  };
+
+  const baseClass = effectiveExpanded
     ? `group w-full flex items-center justify-between gap-2.5 px-3 ${
         compact ? 'py-[7px]' : 'py-[9px]'
       } rounded-full text-[13.5px] transition-colors duration-150 cursor-pointer ${
@@ -127,9 +175,9 @@ export function SidebarPillItem({
       }
     : undefined;
 
-  const content = expanded ? (
+  const content = effectiveExpanded ? (
     <>
-      <span className="flex items-center gap-3.5 min-w-0">
+      <span className="flex items-center gap-3 min-w-0">
         {avatar ? (
           <span className="shrink-0">{avatar}</span>
         ) : Icon ? (
@@ -183,8 +231,8 @@ export function SidebarPillItem({
     return (
       <Link
         to={to}
-        onClick={onClick}
-        title={!expanded ? label : undefined}
+        onClick={handleClick}
+        title={!effectiveExpanded ? label : undefined}
         className={baseClass}
         style={activeStyle}
       >
@@ -196,8 +244,8 @@ export function SidebarPillItem({
   return (
     <button
       type="button"
-      onClick={onClick}
-      title={!expanded ? label : undefined}
+      onClick={handleClick}
+      title={!effectiveExpanded ? label : undefined}
       className={baseClass}
       style={activeStyle}
     >
@@ -207,8 +255,10 @@ export function SidebarPillItem({
 }
 
 /**
- * Sección desplegable estilo YouTube con guía vertical curva (`╰`) conectando
- * desde el ícono del encabezado hasta el último sub-ítem.
+ * Sección desplegable estilo YouTube:
+ * - Expandido: acordeón con guía vertical curva (`╰`).
+ * - Recogido (`!expanded`): ícono circular único que al pasar el mouse (o hacer clic)
+ *   despliega un menú flotante lateral (flyout) con el título y todos los submenús utilizables.
  */
 export function SidebarTreeGroup({
   title,
@@ -229,10 +279,146 @@ export function SidebarTreeGroup({
   primaryColor: string;
   children: React.ReactNode;
 }) {
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const flyoutRef = useRef<HTMLDivElement | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [flyoutOpen, setFlyoutOpen] = useState(false);
+  const [flyoutPos, setFlyoutPos] = useState<{ top: number; left: number }>({ top: 72, left: 82 });
+
+  const clearCloseTimer = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  const computeAndOpenFlyout = () => {
+    clearCloseTimer();
+    const el = triggerRef.current;
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const estimatedMaxHeight = Math.min(440, window.innerHeight * 0.72);
+      let top = rect.top - 8;
+      if (top + estimatedMaxHeight > window.innerHeight - 16) {
+        top = Math.max(64, window.innerHeight - estimatedMaxHeight - 16);
+      }
+      setFlyoutPos({
+        top: Math.max(62, top),
+        left: rect.right + 12,
+      });
+    }
+    setFlyoutOpen(true);
+  };
+
+  const scheduleCloseFlyout = () => {
+    clearCloseTimer();
+    closeTimerRef.current = setTimeout(() => {
+      setFlyoutOpen(false);
+    }, 170);
+  };
+
+  const closeImmediately = () => {
+    clearCloseTimer();
+    setFlyoutOpen(false);
+  };
+
+  // Cerrar flyout al expandir el sidebar, presionar Escape o hacer clic fuera
+  useEffect(() => {
+    if (expanded) {
+      closeImmediately();
+    }
+  }, [expanded]);
+
+  useEffect(() => {
+    if (!flyoutOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeImmediately();
+    };
+    const onMouseDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        triggerRef.current &&
+        !triggerRef.current.contains(target) &&
+        flyoutRef.current &&
+        !flyoutRef.current.contains(target)
+      ) {
+        closeImmediately();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onMouseDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onMouseDown);
+    };
+  }, [flyoutOpen]);
+
+  useEffect(() => () => clearCloseTimer(), []);
+
   if (!expanded) {
+    const highlighted = flyoutOpen || hasActiveChild;
     return (
-      <div className="py-1.5 space-y-1 border-t border-white/[0.08] first:border-t-0">
-        {children}
+      <div className="py-0.5 flex justify-center">
+        <button
+          ref={triggerRef}
+          type="button"
+          onMouseEnter={computeAndOpenFlyout}
+          onMouseLeave={scheduleCloseFlyout}
+          onClick={() => (flyoutOpen ? closeImmediately() : computeAndOpenFlyout())}
+          aria-label={title}
+          aria-expanded={flyoutOpen}
+          className={`w-11 h-11 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer relative ${
+            highlighted
+              ? 'bg-white/[0.16] text-white'
+              : 'text-slate-300 hover:bg-white/[0.09] hover:text-white'
+          }`}
+          style={
+            highlighted
+              ? {
+                  backgroundColor: `color-mix(in srgb, ${primaryColor} 24%, rgba(255,255,255,0.1))`,
+                  boxShadow: `inset 0 1px 0 rgba(255,255,255,0.18), inset 0 0 0 1px color-mix(in srgb, ${primaryColor} 40%, rgba(255,255,255,0.12))`,
+                }
+              : undefined
+          }
+        >
+          <Icon size={20} strokeWidth={highlighted ? 2.15 : 1.8} />
+          {hasActiveChild && (
+            <span
+              className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full"
+              style={{ backgroundColor: '#38BDF8' }}
+            />
+          )}
+        </button>
+
+        {flyoutOpen &&
+          typeof document !== 'undefined' &&
+          createPortal(
+            <div
+              ref={flyoutRef}
+              onMouseEnter={clearCloseTimer}
+              onMouseLeave={scheduleCloseFlyout}
+              style={{ top: flyoutPos.top, left: flyoutPos.left }}
+              className="fixed z-[90] w-[248px] rounded-2xl bg-[#141c2c]/95 backdrop-blur-2xl border border-white/[0.13] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65)] py-2.5 px-2 select-none animate-in fade-in zoom-in-95 duration-100"
+            >
+              {/* Puente invisible para que el cursor cruce sin perder hover */}
+              <div
+                aria-hidden="true"
+                className="absolute top-0 bottom-0 -left-4 w-4"
+              />
+              <div className="px-3 pb-2 mb-1.5 border-b border-white/[0.09] flex items-center justify-between gap-2">
+                <span className="text-[14px] font-bold text-white tracking-tight truncate">
+                  {title}
+                </span>
+                <Icon size={15} className="text-slate-400 shrink-0" />
+              </div>
+              <SidebarFlyoutContext.Provider value={{ inFlyout: true, closeFlyout: closeImmediately }}>
+                <div className="max-h-[65vh] overflow-y-auto sidebar-scroll space-y-0.5 pr-0.5">
+                  {children}
+                </div>
+              </SidebarFlyoutContext.Provider>
+            </div>,
+            document.body
+          )}
       </div>
     );
   }

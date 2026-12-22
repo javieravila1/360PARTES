@@ -54,7 +54,6 @@ import {
   Home,
   ChevronDown,
   ChevronUp,
-  Menu,
   Sliders,
   ShieldCheck,
   MoreHorizontal,
@@ -877,19 +876,22 @@ export default function SuperAdmin() {
 
   const renderSidebarInner = (expanded: boolean, isMobile = false) => (
     <>
-      <SidebarBrandHeader
-        expanded={expanded}
-        isMobile={isMobile}
-        brandName={brandName}
-        brandSubtitle="SuperAdmin SaaS"
-        logoUrl={logoUrl}
-        primaryColor={primaryColor}
-        onToggle={() => (isMobile ? setMobileMenuOpen(false) : setSidebarOpen((v) => !v))}
-      />
+      {isMobile && (
+        <SidebarBrandHeader
+          expanded
+          isMobile
+          surface="sidebar"
+          brandName={brandName}
+          brandSubtitle="SuperAdmin SaaS"
+          logoUrl={logoUrl}
+          primaryColor={primaryColor}
+          onToggle={() => setMobileMenuOpen(false)}
+        />
+      )}
 
       {/* Buscador de módulos compacto */}
       {expanded && (
-        <div className="px-3 pt-1 pb-2 shrink-0">
+        <div className="px-3 pt-2 pb-2 shrink-0">
           <div className="relative">
             <Search size={13.5} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
@@ -903,8 +905,8 @@ export default function SuperAdmin() {
         </div>
       )}
 
-      {/* Navegación principal — Estilo YouTube con pills y guías curvas */}
-      <nav className="flex-1 overflow-y-auto overflow-x-hidden py-1.5 sidebar-scroll">
+      {/* Navegación principal — Estilo YouTube con pills, guías curvas y flyouts en modo recogido */}
+      <nav className="flex-1 overflow-y-auto overflow-x-hidden py-2 sidebar-scroll">
         <div className={expanded ? 'px-2.5 space-y-0.5' : 'px-2 space-y-1'}>
           {/* Accesos directos principales */}
           <SidebarPillItem
@@ -931,7 +933,7 @@ export default function SuperAdmin() {
             badge={owners.length}
           />
 
-          {/* Grupo Administración con guía curva */}
+          {/* Grupo Administración con guía curva / flyout */}
           {filteredAdminNav.length > 0 && (
             <SidebarTreeGroup
               title="Administración"
@@ -968,8 +970,8 @@ export default function SuperAdmin() {
             </SidebarTreeGroup>
           )}
 
-          {/* Grupo Dueños Contratados (clientes del SaaS) */}
-          {expanded && filteredSidebarOwners.length > 0 && (
+          {/* Grupo Dueños Contratados (clientes del SaaS) — disponible también en flyout recogido */}
+          {filteredSidebarOwners.length > 0 && (
             <SidebarTreeGroup
               title="Clientes (Dueños)"
               icon={Store}
@@ -1019,6 +1021,7 @@ export default function SuperAdmin() {
                   expanded={expanded}
                   primaryColor={primaryColor}
                   compact
+                  keepFlyoutOpen
                 />
               )}
             </SidebarTreeGroup>
@@ -1053,86 +1056,102 @@ export default function SuperAdmin() {
   );
 
   return (
-    <div className="flex h-screen overflow-hidden transition-colors">
-      {/* Sidebar Desktop SuperAdmin — Liquid Glass sobrio y anclado */}
-      <aside
-        className={`${sidebarOpen ? 'w-[256px]' : 'w-[72px]'} hidden md:flex flex-col h-full shrink-0 liquid-glass-sidebar transition-all duration-200 select-none`}
-      >
-        {renderSidebarInner(sidebarOpen, false)}
-      </aside>
-
-      {/* Drawer Móvil SuperAdmin */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex">
-          <div className="w-[268px] h-full flex flex-col liquid-glass-sidebar shadow-2xl select-none">
-            {renderSidebarInner(true, true)}
+    <div className="flex flex-col h-screen overflow-hidden transition-colors">
+      {/* Topbar global estilo YouTube: ☰ + Logo y Nombre siempre intactos incluso con sidebar recogido */}
+      <header className="h-14 shrink-0 z-30 flex items-center justify-between pr-4 sm:pr-6 gap-3 liquid-glass-bar">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="hidden md:flex items-center shrink-0">
+            <SidebarBrandHeader
+              surface="topbar"
+              expanded={sidebarOpen}
+              brandName={brandName}
+              brandSubtitle="SuperAdmin SaaS"
+              logoUrl={logoUrl}
+              primaryColor={primaryColor}
+              onToggle={() => setSidebarOpen((v) => !v)}
+            />
           </div>
-          <div className="flex-1 bg-slate-950/45 backdrop-blur-md" onClick={() => setMobileMenuOpen(false)} />
+          <div className="flex md:hidden items-center shrink-0">
+            <SidebarBrandHeader
+              surface="topbar"
+              expanded={false}
+              brandName={brandName}
+              logoUrl={logoUrl}
+              primaryColor={primaryColor}
+              onToggle={() => setMobileMenuOpen(true)}
+            />
+          </div>
+
+          <span className="hidden sm:inline-block h-5 w-px bg-slate-300/70 dark:bg-white/[0.12] shrink-0" />
+
+          {/* Breadcrumb píldora Liquid Glass */}
+          <div className="hidden sm:flex items-center gap-2 min-w-0 text-xs sm:text-sm">
+            <button
+              type="button"
+              onClick={() => setActiveTab('HOME')}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-semibold border transition cursor-pointer shrink-0 text-slate-900 dark:text-white"
+              style={{
+                backgroundColor: `color-mix(in srgb, ${primaryColor} 22%, transparent)`,
+                borderColor: `color-mix(in srgb, ${primaryColor} 48%, rgba(255,255,255,0.2))`,
+              }}
+            >
+              <Shield size={13} style={{ color: `color-mix(in srgb, ${primaryColor} 55%, #38bdf8)` }} />
+              <span>Consola</span>
+            </button>
+            <span className="text-slate-400">/</span>
+            <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+              {SECTION_LABELS[activeTab]}
+            </span>
+          </div>
         </div>
-      )}
 
-      {/* Área Principal con scroll continuo detrás del navbar translúcido */}
-      <div className="flex-1 h-full overflow-y-auto relative">
-        {/* Topbar SuperAdmin Liquid Glass limpio */}
-        <header className="sticky top-0 z-30 h-14 flex items-center justify-between px-4 sm:px-6 gap-3 liquid-glass-bar">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="p-1.5 rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 md:hidden cursor-pointer"
-              title="Menú"
-            >
-              <Menu size={19} />
-            </button>
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={fetchAll}
+            className="p-2 liquid-glass-pill text-slate-600 dark:text-slate-200 cursor-pointer"
+            title="Actualizar datos de plataforma"
+          >
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+          </button>
 
-            {/* Breadcrumb píldora Liquid Glass */}
-            <div className="flex items-center gap-2 min-w-0 text-xs sm:text-sm">
-              <button
-                type="button"
-                onClick={() => setActiveTab('HOME')}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-semibold border transition cursor-pointer shrink-0 text-slate-900 dark:text-white"
-                style={{
-                  backgroundColor: `color-mix(in srgb, ${primaryColor} 22%, transparent)`,
-                  borderColor: `color-mix(in srgb, ${primaryColor} 48%, rgba(255,255,255,0.2))`,
-                }}
-              >
-                <Shield size={13} style={{ color: `color-mix(in srgb, ${primaryColor} 55%, #38bdf8)` }} />
-                <span className="hidden sm:inline">{brandName}</span>
-                <span className="sm:hidden">Admin</span>
-              </button>
-              <span className="text-slate-400">/</span>
-              <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
-                {SECTION_LABELS[activeTab]}
-              </span>
+          <NotificationBell />
+          <ThemeCustomizerPopover />
+
+          <button
+            type="button"
+            onClick={openCreateOwner}
+            className="hidden sm:inline-flex btn-primary text-xs px-3 py-1.5"
+          >
+            <Plus size={14} /> Nuevo Dueño
+          </button>
+
+          <UserProfileMenu />
+        </div>
+      </header>
+
+      {/* Cuerpo inferior: Sidebar a la izquierda + Contenido con scroll independiente */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        {/* Sidebar Desktop SuperAdmin — Liquid Glass sobrio y anclado */}
+        <aside
+          className={`${sidebarOpen ? 'w-[256px]' : 'w-[72px]'} hidden md:flex flex-col h-full shrink-0 liquid-glass-sidebar transition-all duration-200 select-none`}
+        >
+          {renderSidebarInner(sidebarOpen, false)}
+        </aside>
+
+        {/* Drawer Móvil SuperAdmin */}
+        {mobileMenuOpen && (
+          <div className="fixed inset-0 z-50 md:hidden flex">
+            <div className="w-[268px] h-full flex flex-col liquid-glass-sidebar shadow-2xl select-none">
+              {renderSidebarInner(true, true)}
             </div>
+            <div className="flex-1 bg-slate-950/45 backdrop-blur-md" onClick={() => setMobileMenuOpen(false)} />
           </div>
+        )}
 
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={fetchAll}
-              className="p-2 liquid-glass-pill text-slate-600 dark:text-slate-200 cursor-pointer"
-              title="Actualizar datos de plataforma"
-            >
-              <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
-            </button>
-
-            <NotificationBell />
-            <ThemeCustomizerPopover />
-
-            <button
-              type="button"
-              onClick={openCreateOwner}
-              className="hidden sm:inline-flex btn-primary text-xs px-3 py-1.5"
-            >
-              <Plus size={14} /> Nuevo Dueño
-            </button>
-
-            <UserProfileMenu />
-          </div>
-        </header>
-
-        <main className="px-4 sm:px-6 lg:px-8 py-6">
+        {/* Área Principal con scroll */}
+        <div className="flex-1 h-full overflow-y-auto relative">
+          <main className="px-4 sm:px-6 lg:px-8 py-6">
           <div key={activeTab} className="max-w-7xl mx-auto space-y-6 animate-page-enter">
             {/* VISTA INICIO HUB — Estilo Imagen 3 */}
             {activeTab === 'HOME' ? (
@@ -2116,7 +2135,8 @@ export default function SuperAdmin() {
               </>
             )}
           </div>
-        </main>
+          </main>
+        </div>
       </div>
 
       {/* DRAWER CREAR / CONFIGURAR DUEÑO (4 PESTAÑAS) */}
