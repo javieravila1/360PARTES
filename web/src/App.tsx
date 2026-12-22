@@ -4,6 +4,7 @@ import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 import ErrorBoundary from "./components/ErrorBoundary";
+import GlobalSystemTooltip from "./components/SystemTooltip";
 import ReadingGuideOverlay from "./components/ReadingGuideOverlay";
 import LiquidGlassLight from "./components/LiquidGlassLight";
 import {
@@ -622,6 +623,7 @@ function App() {
         <SubscriptionBannerAndGate />
         <ReadingGuideOverlay />
         <LiquidGlassLight />
+        <GlobalSystemTooltip />
         <ToastContainer
           position="top-right"
           autoClose={3200}

@@ -176,3 +176,23 @@ describe('AuthStore billing module enforcement', () => {
     expect(hasModule('inventory')).toBe(false);
   });
 });
+
+
+describe('SystemTooltip positioning', () => {
+  it('places sidebar tooltips to the right and flips near viewport edges', async () => {
+    const { computeTooltipPosition } = await import('../components/SystemTooltip');
+    const rightPos = computeTooltipPosition(
+      { top: 120, bottom: 164, left: 14, right: 58, width: 44, height: 44 },
+      { width: 1280, height: 800 },
+      'right'
+    );
+    expect(rightPos.placement).toBe('right');
+    expect(rightPos.left).toBe(68);
+
+    const topBarAuto = computeTooltipPosition(
+      { top: 10, bottom: 46, left: 600, right: 636, width: 36, height: 36 },
+      { width: 1280, height: 800 }
+    );
+    expect(topBarAuto.placement).toBe('bottom');
+  });
+});

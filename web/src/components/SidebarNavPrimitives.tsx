@@ -56,7 +56,8 @@ export function SidebarBrandHeader({
       <button
         type="button"
         onClick={onToggle}
-        title={isMobile ? 'Cerrar menú' : expanded ? 'Contraer menú' : 'Expandir menú'}
+        data-tooltip={isMobile ? 'Cerrar menú' : expanded ? 'Contraer menú' : 'Expandir menú'}
+        data-tooltip-placement="bottom"
         className={`w-10 h-10 rounded-full flex items-center justify-center active:scale-95 transition shrink-0 cursor-pointer ${
           isTopbar
             ? 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-white/[0.12]'
@@ -232,7 +233,8 @@ export function SidebarPillItem({
       <Link
         to={to}
         onClick={handleClick}
-        title={!effectiveExpanded ? label : undefined}
+        data-tooltip={!effectiveExpanded ? label : undefined}
+        data-tooltip-placement={!effectiveExpanded ? 'right' : undefined}
         className={baseClass}
         style={activeStyle}
       >
@@ -245,7 +247,8 @@ export function SidebarPillItem({
     <button
       type="button"
       onClick={handleClick}
-      title={!effectiveExpanded ? label : undefined}
+      data-tooltip={!effectiveExpanded ? label : undefined}
+      data-tooltip-placement={!effectiveExpanded ? 'right' : undefined}
       className={baseClass}
       style={activeStyle}
     >
