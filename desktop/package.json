@@ -1,7 +1,7 @@
 {
   "name": "360partes-desktop",
   "productName": "360PARTES",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "360PARTES ERP & Punto de Venta para Windows con modo Offline-First",
   "author": "360PARTES",
   "main": "main.cjs",
@@ -19,6 +19,13 @@
     "appId": "cloud.360partes.desktop",
     "productName": "360PARTES",
     "copyright": "Copyright © 2026 360PARTES",
+    "compression": "normal",
+    "protocols": [
+      {
+        "name": "360PARTES Desktop",
+        "schemes": ["360partes"]
+      }
+    ],
     "directories": {
       "output": "release"
     },
