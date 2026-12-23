@@ -6,7 +6,6 @@ import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { getTenantSubdomain, ROOT_DOMAIN, sanitizeNextUrl } from '../../utils/routes';
 import apiClient from '../../api/client';
 import {
-  clearOriginAuthCache,
   useAuthStore,
   type LoginDesignConfig,
   type TenantBranding,
@@ -122,9 +121,24 @@ export default function Login() {
       formData.append('username', data.email.trim());
       formData.append('password', data.password.trim());
 
-      await apiClient.post('/auth/login', formData, {
+      const loginRes = await apiClient.post<{
+        access_token: string;
+        token_type: string;
+        handoff_code?: string | null;
+        handoff_origin?: string | null;
+      }>('/auth/login', formData, {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       });
+
+      // Si el usuario pertenece a otro subdominio/host, transferir sesión mediante código efímero
+      // sin sobrescribir la sesión ni localStorage del origen actual (permite SuperAdmin + Dueño en paralelo).
+      if (loginRes.data?.handoff_code && loginRes.data?.handoff_origin) {
+        const qs = new URLSearchParams({ code: loginRes.data.handoff_code });
+        if (nextUrl) qs.set('next', nextUrl);
+        window.location.replace(`${loginRes.data.handoff_origin}/auth-handoff?${qs.toString()}`);
+        return;
+      }
+
       setAuthenticated(true);
       const me = await fetchMe();
       toast.success('Sesión iniciada correctamente');
@@ -139,23 +153,6 @@ export default function Login() {
           : me?.is_staff_only
             ? '/availability'
             : '/businesses');
-
-      // SuperAdmin siempre opera en el dominio raíz (360partes.cloud), nunca en el subdominio de un cliente
-      const host = window.location.hostname.toLowerCase();
-      const isProdDomain = host === ROOT_DOMAIN || host.endsWith(`.${ROOT_DOMAIN}`);
-      if (me?.is_superadmin && isProdDomain && host !== ROOT_DOMAIN) {
-        clearOriginAuthCache();
-        window.location.replace(`https://${ROOT_DOMAIN}${targetPath}`);
-        return;
-      }
-
-      // Redirigir automáticamente al subdominio propio del dueño (ej. automax.360partes.cloud)
-      const ownerSlug = !me?.is_superadmin ? me?.tenant_config?.slug?.trim().toLowerCase() : null;
-      if (ownerSlug && isProdDomain && host !== `${ownerSlug}.${ROOT_DOMAIN}`) {
-        clearOriginAuthCache();
-        window.location.replace(`https://${ownerSlug}.${ROOT_DOMAIN}${targetPath}`);
-        return;
-      }
 
       navigate(targetPath, { replace: true });
     } catch (error: any) {

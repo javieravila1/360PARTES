@@ -36,6 +36,7 @@ import {
 // Code-splitting por ruta (React.lazy) para carga ultrarrápida de Landing y Login
 const LandingPage = lazy(() => import("./pages/landing/LandingPage"));
 const Login = lazy(() => import("./pages/auth/Login"));
+const AuthHandoff = lazy(() => import("./pages/auth/AuthHandoff"));
 const DesktopHandoff = lazy(() => import("./pages/auth/DesktopHandoff"));
 const ForgotPassword = lazy(() => import("./pages/auth/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/auth/ResetPassword"));
@@ -373,6 +374,7 @@ const SecurityComplianceGate = () => {
 
 const PUBLIC_AUTH_PATHS = new Set([
   "/login",
+  "/auth-handoff",
   "/desktop-handoff",
   "/forgot-password",
   "/reset-password",
@@ -440,8 +442,36 @@ const TenantSubdomainEnforcer = () => {
       location.pathname,
       location.search,
     );
-    clearOriginAuthCache();
-    window.location.replace(`${expectedOrigin}${targetPath}`);
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data } = await apiClient.post<{
+          handoff_code?: string;
+          handoff_origin?: string;
+        }>("/auth/subdomain-handoff", { next_path: targetPath });
+        if (cancelled) return;
+        clearOriginAuthCache();
+        if (data?.handoff_code && data?.handoff_origin) {
+          const qs = new URLSearchParams({
+            code: data.handoff_code,
+            next: targetPath,
+          });
+          window.location.replace(`${data.handoff_origin}/auth-handoff?${qs.toString()}`);
+          return;
+        }
+      } catch {
+        // fallback al login del origen destino
+      }
+      if (!cancelled) {
+        clearOriginAuthCache();
+        window.location.replace(`${expectedOrigin}/login`);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [userLoaded, isAuthenticated, user, location.pathname, location.search]);
 
   return null;
@@ -652,6 +682,7 @@ function App() {
         <Route path="/privacidad" element={<PrivacyPolicyPage />} />
         <Route path="/terminos" element={<TermsOfServicePage />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/auth-handoff" element={<AuthHandoff />} />
         <Route path="/desktop-handoff" element={<DesktopHandoff />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
