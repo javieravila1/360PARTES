@@ -16,8 +16,10 @@ from app.core.permissions import (
     merge_permissions,
     serialize_tenant_config,
 )
+from app.core.email import send_branded_html_email
+from app.core.pricing_engine import normalize_price_lists
 from app.core.secrets import encrypt_secret
-from app.core.settings_resolver import INDUSTRY_CUSTOM_FIELD_PRESETS
+from app.core.settings_resolver import INDUSTRY_CUSTOM_FIELD_PRESETS, sanitize_smtp_config
 from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.business_user import BusinessUser, BusinessRole
 from app.infrastructure.database.models.document_sequence import DocumentSequence
@@ -45,6 +47,13 @@ class TenantOperationalSettingsUpdate(BaseModel):
     customer_custom_fields_schema: Optional[list[dict[str, Any]]] = None
     sale_custom_fields_schema: Optional[list[dict[str, Any]]] = None
     barcode_label_config: Optional[dict[str, Any]] = None
+    price_lists_config: Optional[list[dict[str, Any]]] = None
+    public_catalog_config: Optional[dict[str, Any]] = None
+    workspace_customization: Optional[dict[str, Any]] = None
+    automations_config: Optional[dict[str, Any]] = None
+    smtp_config: Optional[dict[str, Any]] = None
+    smtp_password: Optional[str] = None
+    clear_smtp_password: Optional[bool] = False
     notifications_config: Optional[dict[str, Any]] = None
     ai_config: Optional[dict[str, Any]] = None
     maps_config: Optional[dict[str, Any]] = None
@@ -325,12 +334,31 @@ async def update_tenant_operational_settings(
         "customer_custom_fields_schema",
         "sale_custom_fields_schema",
         "barcode_label_config",
+        "public_catalog_config",
+        "workspace_customization",
+        "automations_config",
         "notifications_config",
         "ai_config",
         "maps_config",
     ):
         if json_field in data and data[json_field] is not None:
             setattr(cfg, json_field, data[json_field])
+
+    if "price_lists_config" in data and data["price_lists_config"] is not None:
+        cfg.price_lists_config = normalize_price_lists(data["price_lists_config"])
+
+    if "smtp_config" in data or "smtp_password" in data or data.get("clear_smtp_password"):
+        existing_smtp = dict(cfg.smtp_config or {})
+        incoming_smtp = data.get("smtp_config") or {}
+        if isinstance(incoming_smtp, dict):
+            for k in ("enabled", "host", "port", "username", "from_email", "from_name", "use_tls"):
+                if k in incoming_smtp:
+                    existing_smtp[k] = incoming_smtp[k]
+        if data.get("clear_smtp_password"):
+            existing_smtp.pop("password_encrypted", None)
+        elif data.get("smtp_password") and str(data["smtp_password"]).strip():
+            existing_smtp["password_encrypted"] = encrypt_secret(str(data["smtp_password"]).strip())
+        cfg.smtp_config = existing_smtp
 
     if "ai_custom_api_key" in data:
         cfg.ai_custom_api_key_encrypted = encrypt_secret(data["ai_custom_api_key"])
@@ -343,6 +371,55 @@ async def update_tenant_operational_settings(
         "status": "ok",
         "tenant_config": serialize_tenant_config(cfg),
     }
+
+
+class SmtpTestPayload(BaseModel):
+    to_email: Optional[str] = None
+
+
+@router.post("/smtp/test")
+async def test_custom_smtp(
+    payload: SmtpTestPayload,
+    current_user: User = Depends(require_owner_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Envía un correo de prueba usando el SMTP corporativo configurado por el dueño."""
+    cfg = (
+        await db.execute(select(TenantConfig).where(TenantConfig.owner_id == current_user.id))
+    ).scalar_one_or_none()
+    target_email = (payload.to_email or current_user.email or "").strip()
+    if not target_email or "@" not in target_email:
+        raise HTTPException(status_code=400, detail="Indica un correo de destino válido.")
+
+    brand_name = (cfg.brand_name if cfg else None) or "360PARTES"
+    primary = (cfg.primary_color if cfg else None) or "#0F4C81"
+    html = (
+        f'<div style="font-family:Segoe UI,Arial,sans-serif;max-width:540px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">'
+        f'<div style="background:{primary};color:#ffffff;padding:18px 22px;"><h2 style="margin:0;font-size:18px;">{brand_name} · Prueba de Correo SMTP</h2></div>'
+        f'<div style="padding:22px;color:#0f172a;font-size:14px;line-height:1.5;">'
+        f"<p>¡Conexión verificada correctamente!</p>"
+        f"<p>Los correos automáticos de recuperación, cierres diarios y alertas de <strong>{brand_name}</strong> se enviarán usando esta configuración.</p>"
+        f"</div></div>"
+    )
+    try:
+        res = await send_branded_html_email(
+            to_email=target_email,
+            subject=f"{brand_name} · Verificación de correo corporativo SMTP",
+            html_content=html,
+            plain_text=f"Prueba de correo corporativo de {brand_name} verificada con éxito.",
+            brand_name=brand_name,
+            tenant_smtp_config=cfg.smtp_config if cfg else None,
+            raise_on_error=True,
+        )
+        return {
+            "ok": True,
+            "sent_to": target_email,
+            "is_custom_smtp": res.get("is_custom_smtp", False),
+            "smtp": sanitize_smtp_config(cfg.smtp_config if cfg else None),
+            "message": f"Correo de prueba enviado a {target_email}.",
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @router.put("/business/{business_id}")

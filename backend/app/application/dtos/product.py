@@ -18,6 +18,7 @@ class ProductBase(BaseModel):
     selling_price: float = 0.0
     wholesale_price: Optional[float] = None
     min_price: Optional[float] = None
+    price_overrides: Optional[Dict[str, float]] = None
     
     track_inventory: bool = True
     current_stock: float = 0.0

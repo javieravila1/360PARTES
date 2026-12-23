@@ -65,6 +65,7 @@ class SelfBrandingUpdate(BaseModel):
     border_radius: Optional[str] = None  # sharp | md | rounded
     theme_mode: Optional[str] = None  # system | light | dark
     dashboard_widgets: Optional[dict[str, bool]] = None
+    workspace_customization: Optional[dict[str, Any]] = None
     industry_type: Optional[str] = None
     item_label_singular: Optional[str] = None
     item_label_plural: Optional[str] = None
@@ -656,6 +657,12 @@ async def update_my_branding(
                 merged_w.update(val)
                 cfg.dashboard_widgets = merge_dashboard_widgets(merged_w)
             continue
+        if field_name == "workspace_customization":
+            if isinstance(val, dict):
+                merged_ws = dict(getattr(cfg, "workspace_customization", None) or {})
+                merged_ws.update(val)
+                cfg.workspace_customization = merged_ws
+            continue
         if field_name == "font_family" and val not in VALID_FONT_FAMILIES:
             continue
         if field_name == "ui_density" and val not in VALID_UI_DENSITIES:
@@ -852,6 +859,11 @@ async def forgot_password(
     footer_tpl = msg_tpls.get("email_brand_footer") or ""
     footer_text = render_message_template(footer_tpl, {"empresa": brand_name})
 
+    owner_uid = user.owner_id or user.id
+    owner_tcfg = (
+        await db.execute(select(TenantConfig).where(TenantConfig.owner_id == owner_uid))
+    ).scalar_one_or_none()
+
     await send_reset_pin_email(
         user.email,
         pin,
@@ -860,6 +872,7 @@ async def forgot_password(
         primary_color=primary_color,
         logo_url=brand.get("logo_url"),
         footer_text=footer_text,
+        tenant_smtp_config=owner_tcfg.smtp_config if owner_tcfg else None,
     )
 
     return {"message": "Si el correo está registrado, se ha enviado un PIN."}

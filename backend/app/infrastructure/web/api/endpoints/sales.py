@@ -441,7 +441,32 @@ async def delete_sale(
                 )
                 db.add(mov)
 
+    sale_total = float(sale.total or 0)
+    sale_doc = sale.invoice_number or str(sale.id)[:8].upper()
+
     await db.delete(sale)
+
+    # Automatización: notificar al dueño si se anula/elimina una venta
+    try:
+        from app.infrastructure.database.models.saas_platform import Notification
+
+        eff_cfg = await get_effective_tenant_config(db, current_user, business_id=business_id)
+        auto_cfg = (eff_cfg.get("settings") or {}).get("automations") or {}
+        if auto_cfg.get("sale_void_alert_enabled", True):
+            owner_target = current_user.owner_id or current_user.id
+            db.add(
+                Notification(
+                    user_id=owner_target,
+                    business_id=business_id,
+                    category="SALE_VOID",
+                    severity="warning",
+                    title=f"Venta anulada ({sale_doc})",
+                    message=f"{current_user.first_name or current_user.email} anuló una venta por ${sale_total:,.0f}.",
+                )
+            )
+    except Exception:
+        pass
+
     await db.commit()
     return {"status": "ok", "message": "Venta eliminada y stock restaurado"}
 

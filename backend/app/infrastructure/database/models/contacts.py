@@ -1,4 +1,4 @@
-﻿import uuid
+import uuid
 from sqlalchemy import String, Boolean, ForeignKey, Numeric
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID, JSONB
@@ -25,6 +25,7 @@ class Customer(BaseModel):
     latitude: Mapped[float | None] = mapped_column(Numeric(10, 7), nullable=True)
     longitude: Mapped[float | None] = mapped_column(Numeric(10, 7), nullable=True)
     credit_limit: Mapped[float | None] = mapped_column(Numeric(14, 2), nullable=True)
+    price_list_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
     custom_attributes: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
     notes: Mapped[str | None] = mapped_column(String, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)

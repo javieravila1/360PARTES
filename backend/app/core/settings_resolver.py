@@ -1,6 +1,8 @@
 from copy import deepcopy
 from typing import Any, Optional
 
+from app.core.pricing_engine import DEFAULT_PRICE_LISTS, normalize_price_lists
+
 DEFAULT_LOCALIZATION = {
     "country_iso2": "CO",
     "currency": "COP",
@@ -40,7 +42,76 @@ DEFAULT_RECEIPT_CONFIG = {
     "footer_text": "¡Gracias por su compra!",
     "warranty_policy": "",
     "social_footer": "",
+    "show_signature": False,
+    "signature_image_url": "",
+    "signature_label": "Firma Autorizada",
+    "stamp_image_url": "",
 }
+
+DEFAULT_PUBLIC_CATALOG_CONFIG = {
+    "enabled": False,
+    "title": "",
+    "subtitle": "Explora nuestro catálogo actualizado y haz tu pedido directo.",
+    "hero_banner_url": "",
+    "show_prices": True,
+    "show_stock": True,
+    "show_out_of_stock": False,
+    "whatsapp_number": "",
+    "allow_online_checkout": True,
+    "branch_id": None,
+    "primary_cta_label": "Pedir por WhatsApp",
+    "welcome_message": "Hola {empresa}, quiero hacer el siguiente pedido desde tu catálogo en línea:",
+}
+
+DEFAULT_WORKSPACE_CUSTOMIZATION = {
+    "nav_labels": {},
+    "hidden_nav_keys": [],
+    "nav_order": [],
+    "pinned_shortcuts": [],
+    "table_columns": {},
+}
+
+DEFAULT_AUTOMATIONS_CONFIG = {
+    "daily_closing_enabled": False,
+    "daily_closing_hour": "20:00",
+    "daily_closing_email": "",
+    "low_stock_auto_email": False,
+    "low_stock_recipient_email": "",
+    "debt_reminder_auto_enabled": False,
+    "debt_reminder_days_before": 3,
+    "high_discount_alert_enabled": True,
+    "high_discount_threshold_pct": 20.0,
+    "sale_void_alert_enabled": True,
+}
+
+DEFAULT_SMTP_CONFIG = {
+    "enabled": False,
+    "host": "",
+    "port": 465,
+    "username": "",
+    "from_email": "",
+    "from_name": "",
+    "use_tls": True,
+    "has_password": False,
+}
+
+
+def sanitize_smtp_config(raw: Optional[dict[str, Any]]) -> dict[str, Any]:
+    out = deepcopy(DEFAULT_SMTP_CONFIG)
+    if not isinstance(raw, dict):
+        return out
+    out["enabled"] = bool(raw.get("enabled", False))
+    out["host"] = str(raw.get("host") or "").strip()
+    try:
+        out["port"] = max(1, min(65535, int(raw.get("port") or 465)))
+    except (TypeError, ValueError):
+        out["port"] = 465
+    out["username"] = str(raw.get("username") or "").strip()
+    out["from_email"] = str(raw.get("from_email") or "").strip()
+    out["from_name"] = str(raw.get("from_name") or "").strip()
+    out["use_tls"] = bool(raw.get("use_tls", True))
+    out["has_password"] = bool(raw.get("password_encrypted"))
+    return out
 
 DEFAULT_BARCODE_LABEL_CONFIG = {
     "size": "50x25mm",  # 40x20mm | 50x25mm | 60x40mm
@@ -182,6 +253,11 @@ def default_operational_settings(industry_type: str = "REPUESTOS") -> dict[str, 
         "customer_custom_fields_schema": [],
         "sale_custom_fields_schema": [],
         "barcode_label": deepcopy(DEFAULT_BARCODE_LABEL_CONFIG),
+        "price_lists": deepcopy(DEFAULT_PRICE_LISTS),
+        "public_catalog": deepcopy(DEFAULT_PUBLIC_CATALOG_CONFIG),
+        "workspace_customization": deepcopy(DEFAULT_WORKSPACE_CUSTOMIZATION),
+        "automations": deepcopy(DEFAULT_AUTOMATIONS_CONFIG),
+        "smtp": deepcopy(DEFAULT_SMTP_CONFIG),
         "notifications": deepcopy(DEFAULT_NOTIFICATIONS_CONFIG),
         "ai_config": deepcopy(DEFAULT_AI_CONFIG),
         "maps": deepcopy(DEFAULT_MAPS_CONFIG),
@@ -211,11 +287,18 @@ def resolve_effective_settings(
             "inventory_rules": getattr(tenant_cfg, "inventory_rules", None) or {},
             "catalogs": getattr(tenant_cfg, "catalogs_config", None) or {},
             "barcode_label": getattr(tenant_cfg, "barcode_label_config", None) or {},
+            "public_catalog": getattr(tenant_cfg, "public_catalog_config", None) or {},
+            "workspace_customization": getattr(tenant_cfg, "workspace_customization", None) or {},
+            "automations": getattr(tenant_cfg, "automations_config", None) or {},
             "notifications": getattr(tenant_cfg, "notifications_config", None) or {},
             "ai_config": getattr(tenant_cfg, "ai_config", None) or {},
             "maps": getattr(tenant_cfg, "maps_config", None) or {},
         }
         effective = deep_merge_dict(effective, tenant_layer)
+        effective["smtp"] = sanitize_smtp_config(getattr(tenant_cfg, "smtp_config", None))
+        raw_price_lists = getattr(tenant_cfg, "price_lists_config", None)
+        if isinstance(raw_price_lists, list) and len(raw_price_lists) > 0:
+            effective["price_lists"] = normalize_price_lists(raw_price_lists)
         schema = getattr(tenant_cfg, "custom_fields_schema", None)
         if isinstance(schema, list):
             effective["custom_fields_schema"] = deepcopy(schema)

@@ -24,6 +24,7 @@ class Product(BaseModel):
     selling_price: Mapped[float] = mapped_column(Numeric(12, 2), default=0)
     wholesale_price: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
     min_price: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    price_overrides: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
     
     # Inventory control
     track_inventory: Mapped[bool] = mapped_column(Boolean, default=True)

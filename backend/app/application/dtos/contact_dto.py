@@ -22,6 +22,7 @@ class CustomerBase(BaseModel):
     latitude: Optional[float] = None
     longitude: Optional[float] = None
     credit_limit: Optional[float] = None
+    price_list_id: Optional[str] = None
     custom_attributes: Optional[dict[str, Any]] = None
     notes: Optional[str] = None
     is_active: bool = True
