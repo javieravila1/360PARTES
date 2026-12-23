@@ -320,10 +320,6 @@ export default function Login() {
             Términos de Servicio SaaS
           </Link>
         </div>
-        <div className="flex items-center justify-between text-[11px] opacity-80">
-          <span>La autorización se solicita únicamente en tu primer ingreso.</span>
-          <span className="font-mono-num">v2026</span>
-        </div>
       </div>
     </div>
   );
