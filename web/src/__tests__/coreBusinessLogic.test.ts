@@ -270,3 +270,61 @@ describe('Message templates & Code128 barcode helpers', () => {
     expect(width).toBeGreaterThan(100);
   });
 });
+
+describe('Enterprise pricing engine & receipt signature', () => {
+  it('applies customer price list, product fixed override, and automatic volume tier', async () => {
+    const { DEFAULT_PRICE_LISTS, resolveUnitPrice } = await import('../utils/pricingEngine');
+
+    const workshop = resolveUnitPrice(100000, DEFAULT_PRICE_LISTS, 'workshop', 2);
+    expect(workshop.unitPrice).toBe(90000);
+    expect(workshop.appliedListId).toBe('workshop');
+    expect(workshop.isVolumeTier).toBe(false);
+
+    const volume = resolveUnitPrice(100000, DEFAULT_PRICE_LISTS, 'public', 6);
+    expect(volume.unitPrice).toBe(82000);
+    expect(volume.appliedListId).toBe('wholesale');
+    expect(volume.isVolumeTier).toBe(true);
+
+    const fixedOverride = resolveUnitPrice(100000, DEFAULT_PRICE_LISTS, 'workshop', 1, {
+      workshop: 84500,
+    });
+    expect(fixedOverride.unitPrice).toBe(84500);
+  });
+
+  it('renders authorized signature and commercial stamp in receipt HTML when enabled', async () => {
+    const { buildReceiptHtml } = await import('../utils/formatting');
+    const html = buildReceiptHtml({
+      invoiceNumber: 'FAC-999',
+      dateStr: '2026-12-23',
+      paymentMethod: 'EFECTIVO',
+      subtotal: 50000,
+      discount: 0,
+      tax: 0,
+      total: 50000,
+      items: [{ name: 'Filtro', quantity: 1, unit_price: 50000, total: 50000 }],
+      businessName: 'AutoMax',
+      settings: {
+        receipt: {
+          paper_width: 'A4',
+          show_logo: true,
+          show_tax_id: true,
+          show_address: true,
+          show_phone: true,
+          show_tax_breakdown: true,
+          show_payment_method: true,
+          show_qr: false,
+          header_text: '',
+          footer_text: 'Gracias',
+          warranty_text: '',
+          show_signature: true,
+          signature_label: 'Gerencia Comercial',
+          signature_image_url: '/uploads/firma.png',
+          stamp_image_url: '/uploads/sello.png',
+        },
+      },
+    });
+    expect(html).toContain('Gerencia Comercial');
+    expect(html).toContain('/uploads/firma.png');
+    expect(html).toContain('/uploads/sello.png');
+  });
+});
