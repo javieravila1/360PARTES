@@ -247,3 +247,26 @@ describe('Login Design customization helper', () => {
     expect(custom.button_text).toBe(DEFAULT_LOGIN_DESIGN.button_text);
   });
 });
+
+describe('Message templates & Code128 barcode helpers', () => {
+  it('renders WhatsApp message templates and normalizes Colombian mobile numbers', async () => {
+    const { renderMessageTemplate, buildWhatsAppUrl } = await import('../utils/messageTemplates');
+    const text = renderMessageTemplate(
+      'Hola {cliente}, factura {factura} en {empresa} por {total}.',
+      { cliente: 'Luis', factura: 'FAC-100', empresa: 'AutoMax', total: '$120.000' }
+    );
+    expect(text).toBe('Hola Luis, factura FAC-100 en AutoMax por $120.000.');
+
+    const url = buildWhatsAppUrl('310 369 0094', text);
+    expect(url.startsWith('https://wa.me/573103690094?text=')).toBe(true);
+    expect(decodeURIComponent(url.split('?text=')[1])).toBe(text);
+  });
+
+  it('generates valid Code128B SVG markup for product SKUs', async () => {
+    const { encodeCode128BSvg } = await import('../components/BarcodeLabelModal');
+    const { svg, width } = encodeCode128BSvg('REP-4501');
+    expect(svg).toContain('<svg');
+    expect(svg).toContain('<rect');
+    expect(width).toBeGreaterThan(100);
+  });
+});
