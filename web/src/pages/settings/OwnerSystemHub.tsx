@@ -22,12 +22,14 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
-import { useAuthStore, type TenantBranding, type TenantBillingInfo } from '../../store/authStore';
+import { useAuthStore, type LoginDesignConfig, type TenantBranding, type TenantBillingInfo } from '../../store/authStore';
 import { useThemeStore } from '../../store/themeStore';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import ThemeCustomizerPopover from '../../components/ThemeCustomizerPopover';
 import UserProfileMenu from '../../components/UserProfileMenu';
 import ActiveSessionsPanel from '../../components/ActiveSessionsPanel';
+import LoginDesignCustomizer from '../../components/LoginDesignCustomizer';
+import EmployeePermissionsManager from '../../components/EmployeePermissionsManager';
 
 interface SystemInfoResponse {
   user: {
@@ -62,6 +64,7 @@ interface SystemInfoResponse {
     businesses: { id: string; name: string; currency: string }[];
   };
   tenant_config: {
+    slug?: string | null;
     branding: TenantBranding;
     enabled_modules: Record<string, boolean>;
     permissions_matrix: Record<string, Record<string, boolean>>;
@@ -155,6 +158,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
   const [tab, setTab] = useState<'overview' | 'modules' | 'permissions' | 'appearance' | 'sessions'>(
     initialTabFromState || 'overview'
   );
+  const [permSubTab, setPermSubTab] = useState<'employees' | 'owner'>('employees');
 
   useEffect(() => {
     const nextTab = (location.state as any)?.initialTab as
@@ -295,7 +299,18 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
     updateBrandingLocal(safePatch);
 
     // Autoguardado silencioso con coalesce y debounce
-    pendingPatchRef.current = { ...pendingPatchRef.current, ...safePatch };
+    pendingPatchRef.current = {
+      ...pendingPatchRef.current,
+      ...safePatch,
+      ...(safePatch.login_config
+        ? {
+            login_config: {
+              ...(pendingPatchRef.current.login_config || {}),
+              ...safePatch.login_config,
+            },
+          }
+        : {}),
+    };
     setSyncState('saving');
     if (saveTimerRef.current) {
       clearTimeout(saveTimerRef.current);
@@ -303,6 +318,11 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
     saveTimerRef.current = setTimeout(() => {
       flushPendingBranding();
     }, debounceMs);
+  };
+
+  const applyLoginConfigChange = (patch: Partial<LoginDesignConfig>, debounceMs = 250) => {
+    const currentLogin = brandingRef.current?.login_config || {};
+    applyBrandingChange({ login_config: { ...currentLogin, ...patch } }, debounceMs);
   };
 
   const handleUploadLogo = async (file: File) => {
@@ -668,6 +688,14 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
               )}
             </div>
           </div>
+
+          {/* Diseño de la Pantalla de Login con Vista Previa en Vivo */}
+          <LoginDesignCustomizer
+            branding={branding}
+            tenantSlug={data.tenant_config.slug}
+            ownerId={data.user.id}
+            onChangeLoginConfig={applyLoginConfigChange}
+          />
         </div>
       )}
 
@@ -714,42 +742,81 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
 
       {/* TAB 3: MATRIZ DE PERMISOS */}
       {tab === 'permissions' && (
-        <div className="table-container overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-left text-xs uppercase tracking-wider text-slate-500">
-                <th className="px-4 py-3 font-semibold">Recurso</th>
-                <th className="px-4 py-3 font-semibold">Acciones habilitadas / restringidas</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
-              {data.catalogs.permissions.map((res) => (
-                <tr key={res.resource} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                  <td className="px-4 py-3 font-medium whitespace-nowrap">{res.label}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap gap-2">
-                      {res.actions.map((act) => {
-                        const ok = Boolean(perms[res.resource]?.[act.key]);
-                        return (
-                          <span
-                            key={act.key}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium border ${
-                              ok
-                                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                                : 'bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 line-through'
-                            }`}
-                          >
-                            {ok ? <Check size={12} /> : <Lock size={11} />}
-                            {act.label}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="space-y-4">
+          {!data.user.is_employee && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex rounded-xl border border-slate-200 dark:border-white/[0.1] p-1 bg-slate-100/70 dark:bg-white/[0.04]">
+                <button
+                  type="button"
+                  data-no-auto-icon="true"
+                  onClick={() => setPermSubTab('employees')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    permSubTab === 'employees'
+                      ? 'text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                  style={permSubTab === 'employees' ? { backgroundColor: branding.primary_color } : undefined}
+                >
+                  Permisos de mis Empleados (Editable)
+                </button>
+                <button
+                  type="button"
+                  data-no-auto-icon="true"
+                  onClick={() => setPermSubTab('owner')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    permSubTab === 'owner'
+                      ? 'text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                  style={permSubTab === 'owner' ? { backgroundColor: branding.primary_color } : undefined}
+                >
+                  Mis Permisos del Plan (Dueño)
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!data.user.is_employee && permSubTab === 'employees' ? (
+            <EmployeePermissionsManager />
+          ) : (
+            <div className="table-container overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-left text-xs uppercase tracking-wider text-slate-500">
+                    <th className="px-4 py-3 font-semibold">Recurso</th>
+                    <th className="px-4 py-3 font-semibold">Acciones habilitadas / restringidas</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
+                  {data.catalogs.permissions.map((res) => (
+                    <tr key={res.resource} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                      <td className="px-4 py-3 font-medium whitespace-nowrap">{res.label}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap gap-2">
+                          {res.actions.map((act) => {
+                            const ok = Boolean(perms[res.resource]?.[act.key]);
+                            return (
+                              <span
+                                key={act.key}
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium border ${
+                                  ok
+                                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 line-through'
+                                }`}
+                              >
+                                {ok ? <Check size={12} /> : <Lock size={11} />}
+                                {act.label}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
@@ -1150,6 +1217,14 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
               ))}
             </div>
           </div>
+
+          {/* Diseño de la Pantalla de Login con Vista Previa en Vivo */}
+          <LoginDesignCustomizer
+            branding={branding}
+            tenantSlug={data.tenant_config.slug}
+            ownerId={data.user.id}
+            onChangeLoginConfig={applyLoginConfigChange}
+          />
         </div>
       )}
 
@@ -1377,6 +1452,14 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
               </div>
             </div>
           </div>
+
+          {/* Diseño de la Pantalla de Login con Vista Previa en Vivo */}
+          <LoginDesignCustomizer
+            branding={branding}
+            tenantSlug={data.tenant_config.slug}
+            ownerId={data.user.id}
+            onChangeLoginConfig={applyLoginConfigChange}
+          />
         </div>
       )}
       {tab === 'sessions' && (

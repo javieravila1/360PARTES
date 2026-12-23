@@ -228,3 +228,22 @@ describe('Offline-First Desktop API Cache', () => {
     expect(loaded?.data).toEqual([{ id: 'p1', name: 'Filtro de aceite' }]);
   });
 });
+
+describe('Login Design customization helper', () => {
+  it('merges custom login config with safe defaults', async () => {
+    const { resolveLoginDesign, DEFAULT_LOGIN_DESIGN } = await import('../pages/auth/Login');
+    const custom = resolveLoginDesign({
+      layout: 'centered',
+      theme: 'dark',
+      background_style: 'gradient',
+      headline: 'Portal Comercial AutoMax',
+      show_feature_cards: false,
+    });
+    expect(custom.layout).toBe('centered');
+    expect(custom.theme).toBe('dark');
+    expect(custom.background_style).toBe('gradient');
+    expect(custom.headline).toBe('Portal Comercial AutoMax');
+    expect(custom.show_feature_cards).toBe(false);
+    expect(custom.button_text).toBe(DEFAULT_LOGIN_DESIGN.button_text);
+  });
+});

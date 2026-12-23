@@ -1,0 +1,670 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ShieldCheck,
+  Users,
+  Sparkles,
+  Check,
+  Lock,
+  Save,
+  Plus,
+  Trash2,
+  Layers,
+  KeyRound,
+  UserCheck,
+  RefreshCw,
+} from 'lucide-react';
+import { toast } from 'react-toastify';
+import apiClient from '../api/client';
+
+interface DelegableModule {
+  key: string;
+  label: string;
+  category: string;
+  description: string;
+}
+
+interface DelegableResource {
+  resource: string;
+  label: string;
+  actions: { key: string; label: string }[];
+}
+
+interface StaffPreset {
+  key: string;
+  label: string;
+  description: string;
+  enabled_modules: Record<string, boolean>;
+  permissions_matrix: Record<string, Record<string, boolean>>;
+}
+
+interface CustomRoleTemplate {
+  id: string;
+  name: string;
+  description?: string | null;
+  enabled_modules: Record<string, boolean>;
+  permissions_matrix: Record<string, Record<string, boolean>>;
+}
+
+interface StaffMemberSummary {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  is_active: boolean;
+  business_names: string[];
+  has_all_businesses: boolean;
+  enabled_modules: Record<string, boolean>;
+  permissions_matrix: Record<string, Record<string, boolean>>;
+}
+
+interface EmployeePolicyResponse {
+  schema: {
+    modules: DelegableModule[];
+    permissions: DelegableResource[];
+    presets: StaffPreset[];
+  };
+  policy: {
+    default_modules: Record<string, boolean>;
+    default_permissions: Record<string, Record<string, boolean>>;
+    enforce_ceiling: boolean;
+  };
+  role_templates: CustomRoleTemplate[];
+  staff: StaffMemberSummary[];
+}
+
+export default function EmployeePermissionsManager() {
+  const [data, setData] = useState<EmployeePolicyResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  // '__POLICY__' = Política Global/Base de Empleados, o UUID de un empleado específico
+  const [targetId, setTargetId] = useState<string>('__POLICY__');
+  const [modulesMap, setModulesMap] = useState<Record<string, boolean>>({});
+  const [permsMap, setPermsMap] = useState<Record<string, Record<string, boolean>>>({});
+  const [enforceCeiling, setEnforceCeiling] = useState<boolean>(false);
+
+  // Guardar como plantilla reutilizable del dueño
+  const [showNewTemplate, setShowNewTemplate] = useState(false);
+  const [newTplName, setNewTplName] = useState('');
+  const [newTplDesc, setNewTplDesc] = useState('');
+  const [savingTpl, setSavingTpl] = useState(false);
+
+  const normalizeModules = (
+    mods: DelegableModule[],
+    source?: Record<string, boolean>
+  ): Record<string, boolean> => {
+    const out: Record<string, boolean> = {};
+    for (const m of mods) {
+      out[m.key] = Boolean(source?.[m.key]);
+    }
+    return out;
+  };
+
+  const normalizePerms = (
+    resources: DelegableResource[],
+    source?: Record<string, Record<string, boolean>>
+  ): Record<string, Record<string, boolean>> => {
+    const out: Record<string, Record<string, boolean>> = {};
+    for (const r of resources) {
+      out[r.resource] = {};
+      for (const a of r.actions) {
+        out[r.resource][a.key] = Boolean(source?.[r.resource]?.[a.key]);
+      }
+    }
+    return out;
+  };
+
+  const syncEditorFromSelection = (res: EmployeePolicyResponse, selectedId: string) => {
+    if (selectedId === '__POLICY__') {
+      setModulesMap(normalizeModules(res.schema.modules, res.policy.default_modules));
+      setPermsMap(normalizePerms(res.schema.permissions, res.policy.default_permissions));
+      setEnforceCeiling(Boolean(res.policy.enforce_ceiling));
+      return;
+    }
+    const emp = res.staff.find((s) => s.id === selectedId);
+    if (emp) {
+      setModulesMap(normalizeModules(res.schema.modules, emp.enabled_modules));
+      setPermsMap(normalizePerms(res.schema.permissions, emp.permissions_matrix));
+    }
+  };
+
+  const loadPolicy = async (preserveTarget = true) => {
+    setLoading(true);
+    try {
+      const res = await apiClient.get<EmployeePolicyResponse>('/staff/employee-policy');
+      setData(res.data);
+      const nextTarget =
+        preserveTarget &&
+        (targetId === '__POLICY__' || res.data.staff.some((s) => s.id === targetId))
+          ? targetId
+          : '__POLICY__';
+      setTargetId(nextTarget);
+      syncEditorFromSelection(res.data, nextTarget);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.detail || 'No se pudieron cargar los permisos de empleados');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadPolicy(false);
+  }, []);
+
+  const handleSelectTarget = (nextId: string) => {
+    setTargetId(nextId);
+    if (data) syncEditorFromSelection(data, nextId);
+  };
+
+  const toggleModule = (key: string) => {
+    setModulesMap((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const toggleAction = (resource: string, action: string) => {
+    setPermsMap((prev) => ({
+      ...prev,
+      [resource]: {
+        ...(prev[resource] || {}),
+        [action]: !prev[resource]?.[action],
+      },
+    }));
+  };
+
+  const toggleWholeResource = (res: DelegableResource) => {
+    const allEnabled = res.actions.every((a) => Boolean(permsMap[res.resource]?.[a.key]));
+    setPermsMap((prev) => ({
+      ...prev,
+      [res.resource]: Object.fromEntries(res.actions.map((a) => [a.key, !allEnabled])),
+    }));
+  };
+
+  const applyTemplate = (
+    label: string,
+    enabledModules: Record<string, boolean>,
+    permissionsMatrix: Record<string, Record<string, boolean>>
+  ) => {
+    if (!data) return;
+    setModulesMap(normalizeModules(data.schema.modules, enabledModules));
+    setPermsMap(normalizePerms(data.schema.permissions, permissionsMatrix));
+    toast.info(`Plantilla "${label}" cargada. Recuerda guardar los cambios.`);
+  };
+
+  const handleSave = async (applyToAllExisting = false) => {
+    setSaving(true);
+    try {
+      if (targetId === '__POLICY__') {
+        const res = await apiClient.put('/staff/employee-policy', {
+          default_modules: modulesMap,
+          default_permissions: permsMap,
+          enforce_ceiling: enforceCeiling,
+          apply_to_all_existing: applyToAllExisting,
+        });
+        toast.success(
+          applyToAllExisting
+            ? `Política guardada y aplicada a ${res.data?.applied_count ?? 0} empleado(s).`
+            : 'Política de permisos para empleados guardada correctamente.'
+        );
+      } else {
+        await apiClient.put(`/staff/${targetId}/permissions`, {
+          enabled_modules: modulesMap,
+          permissions_matrix: permsMap,
+        });
+        const emp = data?.staff.find((s) => s.id === targetId);
+        toast.success(
+          `Permisos actualizados solo para ${emp ? `${emp.first_name} ${emp.last_name}`.trim() : 'el empleado'}.`
+        );
+      }
+      await loadPolicy(true);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.detail || 'No se pudieron guardar los permisos');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCreateTemplate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newTplName.trim().length < 2) {
+      toast.warning('Escribe un nombre para la plantilla de rol');
+      return;
+    }
+    setSavingTpl(true);
+    try {
+      await apiClient.post('/settings/role-templates', {
+        name: newTplName.trim(),
+        description: newTplDesc.trim() || null,
+        enabled_modules: modulesMap,
+        permissions_matrix: permsMap,
+      });
+      toast.success(`Plantilla "${newTplName.trim()}" guardada`);
+      setNewTplName('');
+      setNewTplDesc('');
+      setShowNewTemplate(false);
+      await loadPolicy(true);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'No se pudo guardar la plantilla');
+    } finally {
+      setSavingTpl(false);
+    }
+  };
+
+  const handleDeleteTemplate = async (id: string, name: string) => {
+    try {
+      await apiClient.delete(`/settings/role-templates/${id}`);
+      toast.success(`Plantilla "${name}" eliminada`);
+      await loadPolicy(true);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'No se pudo eliminar la plantilla');
+    }
+  };
+
+  const groupedModules = useMemo(() => {
+    const out: Record<string, DelegableModule[]> = {};
+    for (const m of data?.schema.modules || []) {
+      out[m.category] = out[m.category] || [];
+      out[m.category].push(m);
+    }
+    return out;
+  }, [data?.schema.modules]);
+
+  if (loading) {
+    return (
+      <div className="floating-card p-8 text-center text-sm text-slate-500">
+        Cargando gestor de permisos de empleados...
+      </div>
+    );
+  }
+
+  if (!data) return null;
+
+  const isGlobalPolicy = targetId === '__POLICY__';
+  const activeEmployee = !isGlobalPolicy ? data.staff.find((s) => s.id === targetId) : null;
+  const activeModCount = Object.values(modulesMap).filter(Boolean).length;
+
+  return (
+    <div className="space-y-5">
+      {/* Aviso de seguridad: solo aplica a empleados */}
+      <div className="floating-card p-4 border border-emerald-500/25 bg-emerald-500/[0.05] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <ShieldCheck size={18} className="text-emerald-500 shrink-0 mt-0.5" />
+          <div>
+            <div className="text-xs font-bold text-slate-900 dark:text-white">
+              Control exclusivo para tus empleados / encargados
+            </div>
+            <p className="text-[11.5px] text-slate-600 dark:text-slate-300 mt-0.5">
+              Cualquier restricción o permiso que configures aquí aplica <strong>únicamente a tus empleados</strong>.
+              Tus permisos como Dueño permanecen intactos y ningún empleado podrá exceder lo que tu plan habilita.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => loadPolicy(true)}
+          className="btn-secondary text-xs px-3 py-1.5"
+        >
+          <RefreshCw size={13} /> Actualizar
+        </button>
+      </div>
+
+      {/* Selector de objetivo: Política Global o Empleado individual */}
+      <div className="floating-card p-4 space-y-3">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <Users size={14} /> ¿A quién deseas personalizar los permisos?
+          </div>
+          <span className="text-[11px] text-slate-500 font-mono-num">
+            {data.staff.length} empleado{data.staff.length === 1 ? '' : 's'} registrado{data.staff.length === 1 ? '' : 's'}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => handleSelectTarget('__POLICY__')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-2 cursor-pointer ${
+              isGlobalPolicy
+                ? 'text-white border-transparent shadow-sm'
+                : 'border-slate-200 dark:border-white/[0.1] bg-slate-50/70 dark:bg-white/[0.03] text-slate-700 dark:text-slate-200 hover:border-slate-400'
+            }`}
+            style={isGlobalPolicy ? { backgroundColor: 'var(--brand-primary)' } : undefined}
+          >
+            <ShieldCheck size={14} />
+            <span>Política Base / Global de Empleados</span>
+          </button>
+
+          {data.staff.map((emp) => {
+            const active = targetId === emp.id;
+            const fullName = `${emp.first_name} ${emp.last_name}`.trim() || emp.email;
+            return (
+              <button
+                key={emp.id}
+                type="button"
+                onClick={() => handleSelectTarget(emp.id)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-2 cursor-pointer ${
+                  active
+                    ? 'text-white border-transparent shadow-sm'
+                    : 'border-slate-200 dark:border-white/[0.1] bg-slate-50/70 dark:bg-white/[0.03] text-slate-700 dark:text-slate-200 hover:border-slate-400'
+                }`}
+                style={active ? { backgroundColor: 'var(--brand-primary)' } : undefined}
+              >
+                <UserCheck size={14} />
+                <span>{fullName}</span>
+                {!emp.is_active && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[9px] bg-rose-500/20 text-rose-300">
+                    Inactivo
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {isGlobalPolicy && (
+          <label className="mt-2 p-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.05] flex items-start justify-between gap-3 cursor-pointer">
+            <div>
+              <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                Activar como tope máximo obligatorio para todos mis empleados
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                Si está activado, aunque un empleado tenga un permiso marcado individualmente, ningún empleado
+                podrá usar módulos o acciones desmarcadas en esta política base.
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              checked={enforceCeiling}
+              onChange={(e) => setEnforceCeiling(e.target.checked)}
+              className="mt-0.5 rounded cursor-pointer"
+            />
+          </label>
+        )}
+
+        {activeEmployee && (
+          <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-2 pt-1">
+            <span>
+              Editando permisos individuales de{' '}
+              <strong className="text-slate-900 dark:text-white">
+                {activeEmployee.first_name} {activeEmployee.last_name}
+              </strong>{' '}
+              ({activeEmployee.email})
+            </span>
+            <span>·</span>
+            <span>
+              {activeEmployee.has_all_businesses
+                ? 'Todas tus sedes'
+                : activeEmployee.business_names.join(', ') || 'Sin sedes'}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Plantillas rápidas + Plantillas personalizadas del dueño */}
+      <div className="floating-card p-4 space-y-3">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <Sparkles size={14} className="text-amber-500" />
+            Perfiles rápidos y plantillas de rol propias
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowNewTemplate((v) => !v)}
+            className="btn-secondary text-xs px-3 py-1.5"
+          >
+            <Plus size={13} /> Guardar matriz actual como plantilla
+          </button>
+        </div>
+
+        {showNewTemplate && (
+          <form
+            onSubmit={handleCreateTemplate}
+            className="p-3.5 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/80 dark:bg-white/[0.03] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end"
+          >
+            <div className="sm:col-span-4">
+              <label className="label-field">Nombre de la plantilla *</label>
+              <input
+                required
+                value={newTplName}
+                onChange={(e) => setNewTplName(e.target.value)}
+                placeholder="Ej. Cajero Turno Tarde"
+                className="input-field text-xs"
+              />
+            </div>
+            <div className="sm:col-span-5">
+              <label className="label-field">Descripción (opcional)</label>
+              <input
+                value={newTplDesc}
+                onChange={(e) => setNewTplDesc(e.target.value)}
+                placeholder="Vende en POS, consulta inventario y clientes"
+                className="input-field text-xs"
+              />
+            </div>
+            <div className="sm:col-span-3 flex gap-2">
+              <button
+                type="submit"
+                disabled={savingTpl}
+                className="btn-primary text-xs py-2 flex-1"
+              >
+                {savingTpl ? 'Guardando...' : 'Crear'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowNewTemplate(false)}
+                className="btn-secondary text-xs py-2 px-3"
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+          {data.schema.presets.map((pr) => (
+            <button
+              key={pr.key}
+              type="button"
+              onClick={() => applyTemplate(pr.label, pr.enabled_modules, pr.permissions_matrix)}
+              className="text-left p-3 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white/80 dark:bg-white/[0.03] hover:border-sky-500/50 transition cursor-pointer"
+            >
+              <div className="text-xs font-semibold text-slate-900 dark:text-white">{pr.label}</div>
+              <div className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
+                {pr.description}
+              </div>
+            </button>
+          ))}
+
+          {data.role_templates.map((tpl) => (
+            <div
+              key={tpl.id}
+              className="p-3 rounded-xl border border-sky-500/30 bg-sky-500/[0.05] flex items-start justify-between gap-2"
+            >
+              <button
+                type="button"
+                onClick={() => applyTemplate(tpl.name, tpl.enabled_modules, tpl.permissions_matrix)}
+                className="text-left flex-1 min-w-0 cursor-pointer"
+              >
+                <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                  {tpl.name}
+                </div>
+                <div className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
+                  {tpl.description || 'Plantilla personalizada'}
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDeleteTemplate(tpl.id, tpl.name)}
+                className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 transition cursor-pointer shrink-0"
+                title="Eliminar plantilla"
+              >
+                <Trash2 size={13} />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Módulos delegables */}
+      <div className="floating-card p-5 space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <Layers size={15} style={{ color: 'var(--brand-primary)' }} />
+              Módulos permitidos para empleados ({activeModCount}/{data.schema.modules.length})
+            </h3>
+            <p className="text-xs text-slate-500">
+              Activa o desactiva los módulos del menú que podrá ver este perfil de empleado.
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          {Object.entries(groupedModules).map(([cat, list]) => (
+            <div key={cat} className="space-y-2">
+              <div className="text-[11px] font-semibold uppercase tracking-widest text-slate-500">{cat}</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {list.map((m) => {
+                  const enabled = Boolean(modulesMap[m.key]);
+                  return (
+                    <label
+                      key={m.key}
+                      className={`p-3 rounded-xl border flex items-start justify-between gap-2.5 cursor-pointer transition ${
+                        enabled
+                          ? 'border-sky-500/40 bg-sky-500/[0.06]'
+                          : 'border-slate-200 dark:border-white/[0.08] bg-slate-50/40 dark:bg-white/[0.02] opacity-80'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                          {m.label}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                          {m.description}
+                        </div>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={enabled}
+                        onChange={() => toggleModule(m.key)}
+                        className="mt-0.5 rounded cursor-pointer shrink-0"
+                      />
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Matriz granular de acciones */}
+      <div className="table-container overflow-x-auto">
+        <div className="p-4 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <KeyRound size={15} style={{ color: 'var(--brand-primary)' }} />
+              Acciones granulares por recurso (Ver, Crear, Editar, Eliminar, Exportar)
+            </h3>
+            <p className="text-xs text-slate-500">
+              Haz clic en cada permiso para habilitarlo o restringirlo a tus empleados.
+            </p>
+          </div>
+        </div>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-left text-xs uppercase tracking-wider text-slate-500">
+              <th className="px-4 py-3 font-semibold">Recurso</th>
+              <th className="px-4 py-3 font-semibold">Permisos para empleados</th>
+              <th className="px-4 py-3 font-semibold text-right">Rápido</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
+            {data.schema.permissions.map((res) => {
+              const allOn = res.actions.every((a) => Boolean(permsMap[res.resource]?.[a.key]));
+              return (
+                <tr key={res.resource} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                  <td className="px-4 py-3 font-medium whitespace-nowrap text-xs sm:text-sm">
+                    {res.label}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex flex-wrap gap-2">
+                      {res.actions.map((act) => {
+                        const ok = Boolean(permsMap[res.resource]?.[act.key]);
+                        return (
+                          <button
+                            key={act.key}
+                            type="button"
+                            data-no-auto-icon="true"
+                            onClick={() => toggleAction(res.resource, act.key)}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition cursor-pointer ${
+                              ok
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 hover:border-slate-400'
+                            }`}
+                          >
+                            {ok ? <Check size={12} /> : <Lock size={11} />}
+                            {act.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      data-no-auto-icon="true"
+                      onClick={() => toggleWholeResource(res)}
+                      className="text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
+                    >
+                      {allOn ? 'Quitar todos' : 'Marcar todos'}
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Barra inferior de guardado */}
+      <div className="flex flex-wrap items-center justify-end gap-2.5">
+        {isGlobalPolicy ? (
+          <>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => handleSave(false)}
+              className="btn-secondary text-xs px-4 py-2.5"
+            >
+              <Save size={14} />
+              {saving ? 'Guardando...' : 'Guardar política base de empleados'}
+            </button>
+            {data.staff.length > 0 && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleSave(true)}
+                className="btn-primary text-xs px-4 py-2.5"
+              >
+                <Users size={14} />
+                {saving
+                  ? 'Aplicando...'
+                  : `Guardar y aplicar a todos los empleados (${data.staff.length})`}
+              </button>
+            )}
+          </>
+        ) : (
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => handleSave(false)}
+            className="btn-primary text-xs px-5 py-2.5"
+          >
+            <Save size={14} />
+            {saving
+              ? 'Guardando...'
+              : `Guardar permisos de ${activeEmployee?.first_name || 'empleado'}`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

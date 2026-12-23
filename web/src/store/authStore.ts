@@ -6,6 +6,20 @@ import { useBusinessStore } from "./businessStore";
 import { useThemeStore, type PersonalVisualPrefs } from "./themeStore";
 import type { OperationalSettings } from "../utils/formatting";
 
+export interface LoginDesignConfig {
+  layout?: "split" | "split_reversed" | "centered" | string;
+  theme?: "light" | "dark" | "brand" | string;
+  background_style?: "photo" | "gradient" | "solid" | string;
+  background_image_url?: string | null;
+  badge_text?: string;
+  headline?: string;
+  description?: string;
+  form_title?: string;
+  form_subtitle?: string;
+  button_text?: string;
+  show_feature_cards?: boolean;
+}
+
 export interface TenantBranding {
   brand_name: string;
   brand_subtitle: string;
@@ -28,6 +42,7 @@ export interface TenantBranding {
   item_label_plural: string;
   business_label_singular: string;
   business_label_plural: string;
+  login_config?: LoginDesignConfig;
 }
 
 export interface AISubscription {

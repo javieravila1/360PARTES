@@ -57,6 +57,13 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [businesses, setBusinesses] = useState<OwnerBusiness[]>([]);
   const [schema, setSchema] = useState<StaffSchema>({ modules: [], permissions: [], presets: [] });
+  const [customTemplates, setCustomTemplates] = useState<
+    { id: string; name: string; description?: string | null; enabled_modules: Record<string, boolean>; permissions_matrix: Record<string, Record<string, boolean>> }[]
+  >([]);
+  const [defaultEmployeePolicy, setDefaultEmployeePolicy] = useState<{
+    default_modules: Record<string, boolean>;
+    default_permissions: Record<string, Record<string, boolean>>;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [showModal, setShowModal] = useState(false);
@@ -104,13 +111,18 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const [staffRes, bizRes, schemaRes] = await Promise.all([
+      const [staffRes, bizRes, schemaRes, policyRes] = await Promise.all([
         apiClient.get<StaffMember[]>('/staff/'),
         apiClient.get('/businesses/'),
         apiClient.get<StaffSchema>('/staff/schema'),
+        apiClient.get('/staff/employee-policy').catch(() => ({ data: null })),
       ]);
       setStaffList(staffRes.data);
       setSchema(schemaRes.data);
+      if (policyRes.data) {
+        setCustomTemplates(policyRes.data.role_templates || []);
+        setDefaultEmployeePolicy(policyRes.data.policy || null);
+      }
       setBusinesses(
         bizRes.data
           .filter((item: any) => item.role === 'OWNER' || item.role === 'SUPERADMIN')
@@ -141,8 +153,14 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
       is_active: true,
       all_businesses: true,
       business_ids: businesses.map((b) => b.id),
-      enabled_modules: buildEmptyModules(schema, { availability: true }),
-      permissions_matrix: buildEmptyPerms(schema, {}),
+      enabled_modules: buildEmptyModules(
+        schema,
+        defaultEmployeePolicy?.default_modules || { availability: true }
+      ),
+      permissions_matrix: buildEmptyPerms(
+        schema,
+        defaultEmployeePolicy?.default_permissions || {}
+      ),
     });
     setShowModal(true);
   };
@@ -425,11 +443,11 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
           </div>
 
           <form id="staff-member-form" onSubmit={handleSave} className="space-y-5">
-            {/* Perfiles rápidos visibles siempre en pestañas módulos/permisos */}
-            {schema.presets.length > 0 && modalTab !== 'account' && (
+            {/* Perfiles rápidos y plantillas propias del dueño */}
+            {(schema.presets.length > 0 || customTemplates.length > 0) && modalTab !== 'account' && (
               <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
-                  <Sparkles size={12} /> Perfiles rápidos (1 clic)
+                  <Sparkles size={12} /> Perfiles rápidos y plantillas propias (1 clic)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                   {schema.presets.map((pr) => (
@@ -441,6 +459,27 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
                     >
                       <div className="text-xs font-semibold">{pr.label}</div>
                       <div className="text-[10.5px] text-slate-500 mt-0.5 line-clamp-2">{pr.description}</div>
+                    </button>
+                  ))}
+                  {customTemplates.map((tpl) => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() =>
+                        applyPreset({
+                          key: tpl.id,
+                          label: tpl.name,
+                          description: tpl.description || 'Plantilla propia',
+                          enabled_modules: tpl.enabled_modules,
+                          permissions_matrix: tpl.permissions_matrix,
+                        })
+                      }
+                      className="text-left p-2.5 rounded border border-sky-500/35 bg-sky-500/[0.06] hover:border-sky-500 transition cursor-pointer"
+                    >
+                      <div className="text-xs font-semibold text-sky-700 dark:text-sky-300">{tpl.name}</div>
+                      <div className="text-[10.5px] text-slate-500 mt-0.5 line-clamp-2">
+                        {tpl.description || 'Plantilla personalizada del dueño'}
+                      </div>
                     </button>
                   ))}
                 </div>
