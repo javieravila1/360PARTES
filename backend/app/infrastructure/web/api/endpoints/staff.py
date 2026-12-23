@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
-from app.core.security import get_password_hash
+from app.core.security import get_password_hash, verify_password
 from app.core.permissions import (
     MODULES_CATALOG,
     PERMISSIONS_CATALOG,
@@ -18,14 +18,16 @@ from app.core.permissions import (
     get_effective_tenant_config,
     merge_staff_modules,
     merge_staff_permissions,
+    merge_employee_operational_rules,
     intersect_modules,
     intersect_permissions,
     sanitize_staff_modules as _sanitize_staff_modules,
     sanitize_staff_permissions as _sanitize_staff_permissions,
     has_in_business_modules,
     is_readonly_accountant_permissions,
+    resolve_owner_id_for_user,
 )
-from app.infrastructure.web.api.deps import require_owner_or_admin, require_access
+from app.infrastructure.web.api.deps import get_current_user, require_owner_or_admin, require_access
 from app.infrastructure.database.models.user import User, UserRoleGlobal
 from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.business_user import BusinessUser, BusinessRole
@@ -66,6 +68,13 @@ class EmployeePolicyUpdate(BaseModel):
     default_permissions: dict[str, dict[str, bool]] = {}
     enforce_ceiling: bool = False
     apply_to_all_existing: bool = False
+    operational_rules: Optional[dict] = None
+    supervisor_pin: Optional[str] = None
+    clear_supervisor_pin: bool = False
+
+
+class VerifySupervisorPinPayload(BaseModel):
+    pin: str = Field(..., min_length=4, max_length=12)
 
 
 class StaffPermissionsOnlyUpdate(BaseModel):
@@ -195,6 +204,7 @@ def _serialize_employee_policy(raw_policy: Optional[dict], owner_cfg: dict) -> d
         "default_modules": _sanitize_staff_modules(raw.get("default_modules"), owner_cfg),
         "default_permissions": _sanitize_staff_permissions(raw.get("default_permissions"), owner_cfg),
         "enforce_ceiling": bool(raw.get("enforce_ceiling", False)),
+        "operational_rules": merge_employee_operational_rules(raw.get("operational_rules"), include_hash=False),
     }
 
 
@@ -304,10 +314,32 @@ async def update_employee_permissions_policy(
         )
         db.add(tenant_row)
 
+    prev_policy = getattr(tenant_row, "employee_permissions_policy", None)
+    prev_rules = prev_policy.get("operational_rules") if isinstance(prev_policy, dict) else {}
+    merged_rules = merge_employee_operational_rules(
+        payload.operational_rules if payload.operational_rules is not None else prev_rules,
+        include_hash=False,
+    )
+    # Preservar o actualizar hash del PIN de supervisor (nunca en texto plano)
+    existing_hash = prev_rules.get("supervisor_pin_hash") if isinstance(prev_rules, dict) else None
+    if payload.clear_supervisor_pin:
+        existing_hash = None
+    elif payload.supervisor_pin and payload.supervisor_pin.strip():
+        clean_pin = payload.supervisor_pin.strip()
+        if len(clean_pin) < 4 or len(clean_pin) > 8 or not clean_pin.isdigit():
+            raise HTTPException(status_code=400, detail="El PIN de supervisor debe tener entre 4 y 8 dígitos numéricos")
+        existing_hash = get_password_hash(clean_pin)
+
+    rules_to_store = dict(merged_rules)
+    rules_to_store.pop("has_supervisor_pin", None)
+    if existing_hash:
+        rules_to_store["supervisor_pin_hash"] = existing_hash
+
     new_policy = {
         "default_modules": clean_mods,
         "default_permissions": clean_perms,
         "enforce_ceiling": bool(payload.enforce_ceiling),
+        "operational_rules": rules_to_store,
     }
     tenant_row.employee_permissions_policy = new_policy
 
@@ -343,9 +375,32 @@ async def update_employee_permissions_policy(
     await db.commit()
     return {
         "status": "ok",
-        "policy": new_policy,
+        "policy": _serialize_employee_policy(new_policy, owner_cfg),
         "applied_count": applied_count,
     }
+
+
+@router.post("/verify-supervisor-pin")
+async def verify_supervisor_pin(
+    payload: VerifySupervisorPinPayload,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Valida el PIN de autorización del dueño/supervisor para acciones protegidas en POS."""
+    owner_id = await resolve_owner_id_for_user(db, current_user)
+    if not owner_id:
+        raise HTTPException(status_code=400, detail="No se pudo identificar el propietario de la empresa")
+    tc = (
+        await db.execute(select(TenantConfig).where(TenantConfig.owner_id == owner_id))
+    ).scalar_one_or_none()
+    pol = getattr(tc, "employee_permissions_policy", None) if tc else None
+    rules = pol.get("operational_rules") if isinstance(pol, dict) else None
+    pin_hash = rules.get("supervisor_pin_hash") if isinstance(rules, dict) else None
+    if not pin_hash:
+        raise HTTPException(status_code=400, detail="El dueño aún no ha configurado un PIN de supervisor")
+    if not verify_password(payload.pin.strip(), pin_hash):
+        raise HTTPException(status_code=403, detail="PIN de supervisor incorrecto")
+    return {"valid": True}
 
 
 @router.put("/{staff_id}/permissions")

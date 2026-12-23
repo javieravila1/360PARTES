@@ -31,8 +31,11 @@ class TenantConfig(BaseModel):
     dark_text_color: Mapped[str] = mapped_column(String, default="#F1F5F9")
     contrast_level: Mapped[str] = mapped_column(String, default="standard")  # soft | standard | high
     font_scale: Mapped[str] = mapped_column(String, default="md")  # sm | md | lg | xl
+    font_family: Mapped[str] = mapped_column(String, default="albert")  # albert | inter | jakarta | dm | ibm
+    ui_density: Mapped[str] = mapped_column(String, default="standard")  # compact | standard | comfortable
     border_radius: Mapped[str] = mapped_column(String, default="md")  # sharp | md | rounded
     theme_mode: Mapped[str] = mapped_column(String, default="system")  # system | light | dark
+    dashboard_widgets: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
 
     industry_type: Mapped[str] = mapped_column(String, default="REPUESTOS")
     item_label_singular: Mapped[str] = mapped_column(String, default="Producto")
@@ -75,6 +78,9 @@ class TenantConfig(BaseModel):
     inventory_rules: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
     catalogs_config: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
     custom_fields_schema: Mapped[list | None] = mapped_column(JSONB, default=list, nullable=True)
+    customer_custom_fields_schema: Mapped[list | None] = mapped_column(JSONB, default=list, nullable=True)
+    sale_custom_fields_schema: Mapped[list | None] = mapped_column(JSONB, default=list, nullable=True)
+    barcode_label_config: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
     notifications_config: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
     ai_config: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
     maps_config: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)

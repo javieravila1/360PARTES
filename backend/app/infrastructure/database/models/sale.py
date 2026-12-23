@@ -1,7 +1,7 @@
 import uuid
 from sqlalchemy import String, Boolean, ForeignKey, Numeric
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import UUID, JSONB
 from typing import List
 from app.infrastructure.database.models.base import BaseModel
 
@@ -21,6 +21,7 @@ class Sale(BaseModel):
     payment_method: Mapped[str] = mapped_column(String) # CASH, CARD, TRANSFER, CREDIT
     payment_status: Mapped[str] = mapped_column(String) # PAID, PENDING, PARTIAL
     notes: Mapped[str | None] = mapped_column(String, nullable=True)
+    custom_attributes: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
     receipt_url: Mapped[str | None] = mapped_column(String, nullable=True) # PDF on MinIO
     invoice_number: Mapped[str | None] = mapped_column(String, index=True, nullable=True)
 

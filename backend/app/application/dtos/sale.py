@@ -1,4 +1,4 @@
-from typing import Optional, List
+from typing import Any, Optional, List
 from pydantic import BaseModel
 import uuid
 from datetime import datetime
@@ -22,10 +22,12 @@ class SaleBase(BaseModel):
     payment_method: str
     payment_status: str
     notes: Optional[str] = None
+    custom_attributes: Optional[dict[str, Any]] = None
     sale_date: Optional[str] = None
 
 class SaleCreate(SaleBase):
     details: List[SaleDetailCreate]
+    supervisor_pin: Optional[str] = None
 
 class SaleResponse(SaleBase):
     id: uuid.UUID

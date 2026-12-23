@@ -437,6 +437,123 @@ def merge_login_config(raw: Optional[dict]) -> dict:
     return cfg
 
 
+DEFAULT_DASHBOARD_WIDGETS = {
+    "kpis": True,
+    "quick_actions": True,
+    "sales_chart": True,
+    "top_products": True,
+    "low_stock": True,
+    "recent_sales": True,
+}
+
+VALID_FONT_FAMILIES = {"albert", "inter", "jakarta", "dm", "ibm"}
+VALID_UI_DENSITIES = {"compact", "standard", "comfortable"}
+
+DEFAULT_EMPLOYEE_OPERATIONAL_RULES = {
+    "hide_costs_and_margins": False,
+    "max_discount_pct": 100.0,
+    "require_supervisor_pin_cancel": False,
+    "require_supervisor_pin_discount": False,
+    "work_schedule_enabled": False,
+    "work_schedule_start": "07:00",
+    "work_schedule_end": "20:00",
+    "work_schedule_days": [1, 2, 3, 4, 5, 6],  # ISO 1=Lun .. 7=Dom
+    "work_schedule_timezone": "America/Bogota",
+}
+
+
+def merge_dashboard_widgets(raw: Optional[dict]) -> dict[str, bool]:
+    out = dict(DEFAULT_DASHBOARD_WIDGETS)
+    if isinstance(raw, dict):
+        for k in out:
+            if k in raw:
+                out[k] = bool(raw[k])
+    return out
+
+
+def merge_employee_operational_rules(raw: Optional[dict], include_hash: bool = False) -> dict:
+    out = dict(DEFAULT_EMPLOYEE_OPERATIONAL_RULES)
+    src = raw if isinstance(raw, dict) else {}
+    out["hide_costs_and_margins"] = bool(src.get("hide_costs_and_margins", False))
+    try:
+        disc = float(src.get("max_discount_pct", 100.0))
+        out["max_discount_pct"] = max(0.0, min(100.0, disc))
+    except (TypeError, ValueError):
+        out["max_discount_pct"] = 100.0
+    out["require_supervisor_pin_cancel"] = bool(src.get("require_supervisor_pin_cancel", False))
+    out["require_supervisor_pin_discount"] = bool(src.get("require_supervisor_pin_discount", False))
+    out["work_schedule_enabled"] = bool(src.get("work_schedule_enabled", False))
+
+    for time_key, fallback in (("work_schedule_start", "07:00"), ("work_schedule_end", "20:00")):
+        val = str(src.get(time_key) or fallback).strip()
+        if len(val) == 5 and val[2] == ":" and val[:2].isdigit() and val[3:].isdigit():
+            hh, mm = int(val[:2]), int(val[3:])
+            if 0 <= hh <= 23 and 0 <= mm <= 59:
+                out[time_key] = f"{hh:02d}:{mm:02d}"
+
+    raw_days = src.get("work_schedule_days")
+    if isinstance(raw_days, list):
+        clean_days = sorted({int(d) for d in raw_days if isinstance(d, (int, float)) and 1 <= int(d) <= 7})
+        if clean_days:
+            out["work_schedule_days"] = clean_days
+
+    tz_val = str(src.get("work_schedule_timezone") or "America/Bogota").strip()
+    if tz_val:
+        out["work_schedule_timezone"] = tz_val
+
+    pin_hash = src.get("supervisor_pin_hash")
+    out["has_supervisor_pin"] = bool(pin_hash)
+    if include_hash and pin_hash:
+        out["supervisor_pin_hash"] = pin_hash
+    return out
+
+
+def is_within_work_schedule(rules: Optional[dict], now_utc: Optional[datetime] = None) -> tuple[bool, str]:
+    """
+    Verifica si la hora actual cae dentro del horario laboral configurado para empleados.
+    Soporta turnos normales (ej. 07:00-20:00) y turnos nocturnos (ej. 22:00-06:00).
+    """
+    merged = merge_employee_operational_rules(rules)
+    if not merged["work_schedule_enabled"]:
+        return True, ""
+
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+
+    try:
+        tz = ZoneInfo(merged["work_schedule_timezone"])
+    except Exception:
+        try:
+            tz = ZoneInfo("America/Bogota")
+        except Exception:
+            tz = timezone(timedelta(hours=-5))
+
+    current = (now_utc or datetime.now(timezone.utc)).astimezone(tz)
+    iso_day = current.isoweekday()
+    allowed_days = merged["work_schedule_days"]
+    start_s = merged["work_schedule_start"]
+    end_s = merged["work_schedule_end"]
+
+    if iso_day not in allowed_days:
+        return False, f"Acceso para empleados restringido hoy. Horario permitido: {start_s} - {end_s}."
+
+    cur_min = current.hour * 60 + current.minute
+    sh, sm = int(start_s[:2]), int(start_s[3:])
+    eh, em = int(end_s[:2]), int(end_s[3:])
+    start_min = sh * 60 + sm
+    end_min = eh * 60 + em
+
+    if start_min <= end_min:
+        allowed = start_min <= cur_min <= end_min
+    else:
+        # Turno nocturno que cruza medianoche
+        allowed = cur_min >= start_min or cur_min <= end_min
+
+    if not allowed:
+        return False, f"Acceso restringido fuera del horario laboral permitido ({start_s} - {end_s})."
+    return True, ""
+
+
 def default_branding() -> dict:
     return {
         "brand_name": "360PARTES",
@@ -453,6 +570,8 @@ def default_branding() -> dict:
         "dark_text_color": "#F1F5F9",
         "contrast_level": "standard",
         "font_scale": "md",
+        "font_family": "albert",
+        "ui_density": "standard",
         "border_radius": "md",
         "theme_mode": "system",
         "industry_type": "REPUESTOS",
@@ -460,6 +579,7 @@ def default_branding() -> dict:
         "item_label_plural": "Productos",
         "business_label_singular": "Negocio",
         "business_label_plural": "Negocios",
+        "dashboard_widgets": dict(DEFAULT_DASHBOARD_WIDGETS),
         "login_config": default_login_config(),
     }
 
@@ -621,6 +741,7 @@ def serialize_tenant_config(
     if not cfg:
         return {
             "branding": default_branding(),
+            "employee_rules": merge_employee_operational_rules(None),
             "enabled_modules": default_modules(),
             "permissions_matrix": default_permissions(),
             "max_businesses": None,
@@ -653,6 +774,8 @@ def serialize_tenant_config(
             "dark_text_color": getattr(cfg, "dark_text_color", None) or "#F1F5F9",
             "contrast_level": getattr(cfg, "contrast_level", None) or "standard",
             "font_scale": getattr(cfg, "font_scale", None) or "md",
+            "font_family": getattr(cfg, "font_family", None) or "albert",
+            "ui_density": getattr(cfg, "ui_density", None) or "standard",
             "border_radius": getattr(cfg, "border_radius", None) or "md",
             "theme_mode": getattr(cfg, "theme_mode", None) or "system",
             "industry_type": cfg.industry_type or "REPUESTOS",
@@ -660,8 +783,12 @@ def serialize_tenant_config(
             "item_label_plural": cfg.item_label_plural or "Productos",
             "business_label_singular": cfg.business_label_singular or "Negocio",
             "business_label_plural": cfg.business_label_plural or "Negocios",
+            "dashboard_widgets": merge_dashboard_widgets(getattr(cfg, "dashboard_widgets", None)),
             "login_config": merge_login_config(getattr(cfg, "login_config", None)),
         },
+        "employee_rules": merge_employee_operational_rules(
+            (getattr(cfg, "employee_permissions_policy", None) or {}).get("operational_rules")
+        ),
         "enabled_modules": merge_modules(cfg.enabled_modules),
         "permissions_matrix": merge_permissions(cfg.permissions_matrix),
         "max_businesses": cfg.max_businesses,

@@ -60,8 +60,11 @@ class SelfBrandingUpdate(BaseModel):
     dark_text_color: Optional[str] = None
     contrast_level: Optional[str] = None  # soft | standard | high
     font_scale: Optional[str] = None  # sm | md | lg | xl
+    font_family: Optional[str] = None  # albert | inter | jakarta | dm | ibm
+    ui_density: Optional[str] = None  # compact | standard | comfortable
     border_radius: Optional[str] = None  # sharp | md | rounded
     theme_mode: Optional[str] = None  # system | light | dark
+    dashboard_widgets: Optional[dict[str, bool]] = None
     industry_type: Optional[str] = None
     item_label_singular: Optional[str] = None
     item_label_plural: Optional[str] = None
@@ -240,6 +243,20 @@ async def login(
 
     if not user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
+
+    # Control de horario laboral exclusivo para empleados (dueños y SuperAdmin siempre tienen acceso 24/7)
+    if await is_user_employee(db, user):
+        from app.core.permissions import is_within_work_schedule, resolve_owner_id_for_user
+        owner_id_for_sched = await resolve_owner_id_for_user(db, user)
+        if owner_id_for_sched:
+            owner_tc = (
+                await db.execute(select(TenantConfig).where(TenantConfig.owner_id == owner_id_for_sched))
+            ).scalar_one_or_none()
+            emp_pol = getattr(owner_tc, "employee_permissions_policy", None) if owner_tc else None
+            rules = emp_pol.get("operational_rules") if isinstance(emp_pol, dict) else None
+            allowed_now, sched_msg = is_within_work_schedule(rules)
+            if not allowed_now:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=sched_msg)
 
     # Limpiar contadores de fallos tras login exitoso
     _LOGIN_FAILURES.pop(lock_key, None)
@@ -613,7 +630,12 @@ async def update_my_branding(
         )
         db.add(cfg)
 
-    from app.core.permissions import merge_login_config
+    from app.core.permissions import (
+        VALID_FONT_FAMILIES,
+        VALID_UI_DENSITIES,
+        merge_dashboard_widgets,
+        merge_login_config,
+    )
 
     valid_contrast = {"soft", "standard", "high"}
     valid_font = {"sm", "md", "lg", "xl"}
@@ -627,6 +649,16 @@ async def update_my_branding(
                 merged_login = dict(getattr(cfg, "login_config", None) or {})
                 merged_login.update(val)
                 cfg.login_config = merge_login_config(merged_login)
+            continue
+        if field_name == "dashboard_widgets":
+            if isinstance(val, dict):
+                merged_w = dict(getattr(cfg, "dashboard_widgets", None) or {})
+                merged_w.update(val)
+                cfg.dashboard_widgets = merge_dashboard_widgets(merged_w)
+            continue
+        if field_name == "font_family" and val not in VALID_FONT_FAMILIES:
+            continue
+        if field_name == "ui_density" and val not in VALID_UI_DENSITIES:
             continue
         if field_name == "contrast_level" and val not in valid_contrast:
             continue
@@ -809,7 +841,26 @@ async def forgot_password(
     db.add(user)
     await db.commit()
 
-    await send_reset_pin_email(user.email, pin, user.first_name)
+    from app.core.message_templates import render_message_template
+    eff_cfg = await get_effective_tenant_config(db, user)
+    brand = eff_cfg.get("branding") or {}
+    notif = (eff_cfg.get("settings") or {}).get("notifications") or {}
+    msg_tpls = notif.get("message_templates") or {}
+    brand_name = brand.get("brand_name") or "360PARTES"
+    use_brand_colors = bool(msg_tpls.get("email_use_brand_colors", True))
+    primary_color = (brand.get("primary_color") or "#0F4C81") if use_brand_colors else "#0F4C81"
+    footer_tpl = msg_tpls.get("email_brand_footer") or ""
+    footer_text = render_message_template(footer_tpl, {"empresa": brand_name})
+
+    await send_reset_pin_email(
+        user.email,
+        pin,
+        user.first_name,
+        brand_name=brand_name,
+        primary_color=primary_color,
+        logo_url=brand.get("logo_url"),
+        footer_text=footer_text,
+    )
 
     return {"message": "Si el correo está registrado, se ha enviado un PIN."}
 

@@ -6,6 +6,7 @@ from typing import List, Optional
 import uuid
 
 from app.core.database import get_db
+from app.core.permissions import get_effective_tenant_config, is_user_employee
 from app.infrastructure.web.api.deps import get_current_business_id, get_current_user, require_access
 from app.infrastructure.database.models.product import Product
 from app.infrastructure.database.models.brand import Brand
@@ -195,10 +196,26 @@ async def create_product(
     result = await db.execute(stmt)
     return result.scalar_one()
 
+async def _should_hide_costs_for_user(db: AsyncSession, user: User, business_id: uuid.UUID) -> bool:
+    if not await is_user_employee(db, user, business_id=business_id):
+        return False
+    cfg = await get_effective_tenant_config(db, user, business_id=business_id)
+    rules = cfg.get("employee_rules") or {}
+    return bool(rules.get("hide_costs_and_margins", False))
+
+
+def _mask_product_costs(product: Product) -> dict:
+    data = ProductResponse.model_validate(product).model_dump()
+    data["cost_price"] = 0
+    for b in data.get("batches") or []:
+        b["cost_price"] = 0
+    return data
+
+
 @router.get("/", response_model=List[ProductResponse])
 async def read_products(
     business_id: uuid.UUID = Depends(get_current_business_id),
-    _perm: User = Depends(require_access("inventory", "products", "view")),
+    current_user: User = Depends(require_access("inventory", "products", "view")),
     skip: int = 0,
     limit: Optional[int] = None,
     db: AsyncSession = Depends(get_db)
@@ -225,12 +242,16 @@ async def read_products(
         result = await db.execute(stmt)
         products = result.scalars().all()
 
+    if await _should_hide_costs_for_user(db, current_user, business_id):
+        return [_mask_product_costs(p) for p in products]
+
     return products
 
 @router.get("/{product_id}", response_model=ProductResponse)
 async def read_product(
     product_id: uuid.UUID,
     business_id: uuid.UUID = Depends(get_current_business_id),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = select(Product).options(selectinload(Product.batches)).where(Product.id == product_id, Product.business_id == business_id)
@@ -244,6 +265,9 @@ async def read_product(
         await db.commit()
         result = await db.execute(stmt)
         product = result.scalar_one()
+
+    if await _should_hide_costs_for_user(db, current_user, business_id):
+        return _mask_product_costs(product)
         
     return product
 

@@ -55,7 +55,26 @@ async def create_sale(
         allow_negative_stock = bool(inv_rules.get("allow_negative_stock", False))
         block_below_cost = bool(inv_rules.get("block_sale_below_cost", False))
         enforce_min_price = bool(inv_rules.get("enforce_min_price", False))
-        max_disc_staff = float(inv_rules.get("max_discount_pct_staff") or 100.0)
+        emp_rules = effective.get("employee_rules") or {}
+        max_disc_inv = float(inv_rules.get("max_discount_pct_staff") or 100.0)
+        max_disc_emp = float(emp_rules.get("max_discount_pct") if emp_rules.get("max_discount_pct") is not None else 100.0)
+        max_disc_staff = min(max_disc_inv, max_disc_emp)
+
+        # Verificar PIN de supervisor si se envía para autorizar descuento superior al tope de empleados
+        supervisor_override_ok = False
+        if is_emp and sale_in.supervisor_pin:
+            from app.core.permissions import resolve_owner_id_for_user
+            from app.core.security import verify_password
+            from app.infrastructure.database.models.tenant_config import TenantConfig
+            oid = await resolve_owner_id_for_user(db, current_user, business_id=business_id)
+            if oid:
+                tc_row = (await db.execute(select(TenantConfig).where(TenantConfig.owner_id == oid))).scalar_one_or_none()
+                pol = getattr(tc_row, "employee_permissions_policy", None) if tc_row else None
+                r = pol.get("operational_rules") if isinstance(pol, dict) else None
+                pin_h = r.get("supervisor_pin_hash") if isinstance(r, dict) else None
+                if pin_h and verify_password(sale_in.supervisor_pin.strip(), pin_h):
+                    supervisor_override_ok = True
+
         lot_strategy = (inv_rules.get("lot_deduction_strategy") or "FIFO").upper()
         default_low_threshold = float(inv_rules.get("default_low_stock_threshold") or 5)
 
@@ -67,24 +86,24 @@ async def create_sale(
             unit_price = D(str(detail.unit_price))
             line_disc = D(str(detail.discount or 0))
             line_gross = qty * unit_price
-            if is_emp and line_gross > 0 and max_disc_staff < 100:
+            if is_emp and not supervisor_override_ok and line_gross > 0 and max_disc_staff < 100:
                 pct = float((line_disc / line_gross) * D("100"))
                 if pct > max_disc_staff + 0.01:
                     raise HTTPException(
                         status_code=403,
-                        detail=f"El descuento por ítem ({pct:.1f}%) supera el máximo permitido para encargados ({max_disc_staff:.1f}%)",
+                        detail=f"El descuento por ítem ({pct:.1f}%) supera el máximo permitido para empleados ({max_disc_staff:.1f}%). Requiere PIN de supervisor.",
                     )
             computed_subtotal += line_gross
             computed_line_discount += line_disc
 
         global_discount = D(str(sale_in.discount or 0))
         total_discount = computed_line_discount + global_discount
-        if is_emp and computed_subtotal > 0 and max_disc_staff < 100:
+        if is_emp and not supervisor_override_ok and computed_subtotal > 0 and max_disc_staff < 100:
             total_pct = float((total_discount / computed_subtotal) * D("100"))
             if total_pct > max_disc_staff + 0.01:
                 raise HTTPException(
                     status_code=403,
-                    detail=f"El descuento total ({total_pct:.1f}%) supera el máximo permitido ({max_disc_staff:.1f}%)",
+                    detail=f"El descuento total ({total_pct:.1f}%) supera el máximo permitido ({max_disc_staff:.1f}%). Requiere PIN de supervisor.",
                 )
 
         net_base = max(D("0"), computed_subtotal - total_discount)
@@ -114,6 +133,7 @@ async def create_sale(
             payment_method=sale_in.payment_method,
             payment_status=sale_in.payment_status,
             notes=sale_in.notes,
+            custom_attributes=sale_in.custom_attributes or {},
             sale_date=actual_sale_date,
             invoice_number=invoice_number
         )

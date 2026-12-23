@@ -16,6 +16,8 @@ from app.core.permissions import (
     check_permission_allowed,
     has_in_business_modules,
     is_user_employee,
+    is_within_work_schedule,
+    resolve_owner_id_for_user,
 )
 from app.infrastructure.database.models.user import User, UserRoleGlobal
 from app.infrastructure.database.models.business import Business
@@ -60,6 +62,28 @@ async def get_current_user(
         raise credentials_exception
     if not user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
+
+    # Control de horario laboral para empleados (si el dueño lo activó; nunca restringe a dueños/SuperAdmin)
+    if user.global_role != UserRoleGlobal.SUPERADMIN:
+        try:
+            if await is_user_employee(db, user):
+                from app.infrastructure.database.models.tenant_config import TenantConfig
+                owner_id_sched = await resolve_owner_id_for_user(db, user)
+                if owner_id_sched:
+                    owner_tc = (
+                        await db.execute(
+                            select(TenantConfig).where(TenantConfig.owner_id == owner_id_sched)
+                        )
+                    ).scalar_one_or_none()
+                    emp_pol = getattr(owner_tc, "employee_permissions_policy", None) if owner_tc else None
+                    rules = emp_pol.get("operational_rules") if isinstance(emp_pol, dict) else None
+                    allowed_now, sched_msg = is_within_work_schedule(rules)
+                    if not allowed_now:
+                        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=sched_msg)
+        except HTTPException:
+            raise
+        except Exception:
+            pass
 
     # Validar sesión activa si el token incluye sid (cierre remoto inmediato)
     request.state.session_id = token_data.sid

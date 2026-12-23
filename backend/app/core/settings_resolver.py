@@ -22,7 +22,10 @@ DEFAULT_TAX_CONFIG = {
 DEFAULT_RECEIPT_CONFIG = {
     "paper_width": "80mm",  # 58mm | 80mm | A4
     "show_logo": True,
+    "logo_alignment": "center",  # left | center | right
+    "header_color": "",  # vacío = usa primary_color de la marca
     "show_document_id": True,
+    "show_customer_doc": True,
     "show_address": True,
     "show_phone": True,
     "show_seller": True,
@@ -31,9 +34,22 @@ DEFAULT_RECEIPT_CONFIG = {
     "show_qr": True,
     "qr_with_logo": True,
     "qr_style": "rounded",
+    "show_watermark": False,
+    "watermark_text": "PAGADO",
     "header_text": "",
     "footer_text": "¡Gracias por su compra!",
     "warranty_policy": "",
+    "social_footer": "",
+}
+
+DEFAULT_BARCODE_LABEL_CONFIG = {
+    "size": "50x25mm",  # 40x20mm | 50x25mm | 60x40mm
+    "show_name": True,
+    "show_sku": True,
+    "show_price": True,
+    "show_brand": False,
+    "show_logo": False,
+    "price_prefix": "$",
 }
 
 DEFAULT_INVENTORY_RULES = {
@@ -92,6 +108,13 @@ DEFAULT_NOTIFICATIONS_CONFIG = {
     "notify_fiscal_errors": True,
     "email_notifications": False,
     "whatsapp_webhook_url": "",
+    "message_templates": {
+        "whatsapp_sale_receipt": "Hola {cliente}, gracias por tu compra en {empresa} ({sede}). Comprobante #{factura} por {total}. ¡Gracias por preferirnos!",
+        "whatsapp_payment_link": "Hola {cliente}, te compartimos el link de pago seguro de {empresa} para el pedido #{factura} por {total}: {link_pago}",
+        "whatsapp_debt_reminder": "Hola {cliente}, te saludamos desde {empresa}. Te recordamos tu saldo pendiente de {saldo}. Quedamos atentos para ayudarte.",
+        "email_brand_footer": "Enviado automáticamente desde el portal comercial de {empresa}.",
+        "email_use_brand_colors": True,
+    },
 }
 
 DEFAULT_AI_CONFIG = {
@@ -156,6 +179,9 @@ def default_operational_settings(industry_type: str = "REPUESTOS") -> dict[str, 
         "inventory_rules": deepcopy(DEFAULT_INVENTORY_RULES),
         "catalogs": deepcopy(DEFAULT_CATALOGS_CONFIG),
         "custom_fields_schema": deepcopy(INDUSTRY_CUSTOM_FIELD_PRESETS.get(industry_type, [])),
+        "customer_custom_fields_schema": [],
+        "sale_custom_fields_schema": [],
+        "barcode_label": deepcopy(DEFAULT_BARCODE_LABEL_CONFIG),
         "notifications": deepcopy(DEFAULT_NOTIFICATIONS_CONFIG),
         "ai_config": deepcopy(DEFAULT_AI_CONFIG),
         "maps": deepcopy(DEFAULT_MAPS_CONFIG),
@@ -184,6 +210,7 @@ def resolve_effective_settings(
             "receipt": getattr(tenant_cfg, "receipt_config", None) or {},
             "inventory_rules": getattr(tenant_cfg, "inventory_rules", None) or {},
             "catalogs": getattr(tenant_cfg, "catalogs_config", None) or {},
+            "barcode_label": getattr(tenant_cfg, "barcode_label_config", None) or {},
             "notifications": getattr(tenant_cfg, "notifications_config", None) or {},
             "ai_config": getattr(tenant_cfg, "ai_config", None) or {},
             "maps": getattr(tenant_cfg, "maps_config", None) or {},
@@ -192,6 +219,12 @@ def resolve_effective_settings(
         schema = getattr(tenant_cfg, "custom_fields_schema", None)
         if isinstance(schema, list):
             effective["custom_fields_schema"] = deepcopy(schema)
+        cust_schema = getattr(tenant_cfg, "customer_custom_fields_schema", None)
+        if isinstance(cust_schema, list):
+            effective["customer_custom_fields_schema"] = deepcopy(cust_schema)
+        sale_schema = getattr(tenant_cfg, "sale_custom_fields_schema", None)
+        if isinstance(sale_schema, list):
+            effective["sale_custom_fields_schema"] = deepcopy(sale_schema)
 
     if business_settings and isinstance(business_settings, dict):
         effective = deep_merge_dict(effective, business_settings)

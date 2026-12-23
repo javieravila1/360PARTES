@@ -1,5 +1,5 @@
 from pydantic import BaseModel, field_validator
-from typing import Optional, List
+from typing import Any, Optional, List
 from datetime import datetime
 import uuid
 
@@ -22,6 +22,7 @@ class CustomerBase(BaseModel):
     latitude: Optional[float] = None
     longitude: Optional[float] = None
     credit_limit: Optional[float] = None
+    custom_attributes: Optional[dict[str, Any]] = None
     notes: Optional[str] = None
     is_active: bool = True
 

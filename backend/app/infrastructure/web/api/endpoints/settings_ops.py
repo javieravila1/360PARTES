@@ -4,6 +4,7 @@ import re
 import uuid
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select, desc, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -41,6 +42,9 @@ class TenantOperationalSettingsUpdate(BaseModel):
     inventory_rules: Optional[dict[str, Any]] = None
     catalogs_config: Optional[dict[str, Any]] = None
     custom_fields_schema: Optional[list[dict[str, Any]]] = None
+    customer_custom_fields_schema: Optional[list[dict[str, Any]]] = None
+    sale_custom_fields_schema: Optional[list[dict[str, Any]]] = None
+    barcode_label_config: Optional[dict[str, Any]] = None
     notifications_config: Optional[dict[str, Any]] = None
     ai_config: Optional[dict[str, Any]] = None
     maps_config: Optional[dict[str, Any]] = None
@@ -178,6 +182,71 @@ async def get_public_branding(
     }
 
 
+@router.get("/public/manifest.webmanifest")
+async def get_public_pwa_manifest(
+    slug: Optional[str] = Query(default=None),
+    host: Optional[str] = Header(default=None, alias="Host"),
+    x_forwarded_host: Optional[str] = Header(default=None, alias="X-Forwarded-Host"),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Devuelve un manifest.webmanifest dinámico White-Label por subdominio (<slug>.360partes.cloud),
+    permitiendo que cada empresa instale la PWA con su nombre comercial, logo y colores propios.
+    """
+    effective_host = x_forwarded_host or host
+    resolved_slug = (slug or "").strip().lower() or _extract_subdomain_from_host(effective_host)
+
+    cfg = None
+    if resolved_slug:
+        cfg = (
+            await db.execute(select(TenantConfig).where(TenantConfig.slug == resolved_slug))
+        ).scalar_one_or_none()
+
+    b = serialize_tenant_config(cfg)["branding"]
+    brand_name = (b.get("brand_name") or "360PARTES").strip()
+    subtitle = (b.get("brand_subtitle") or "ERP, Inventario y POS").strip()
+    theme_color = b.get("primary_color") or "#0f4c81"
+    bg_color = b.get("dark_background_color") or "#060a13"
+    logo_url = b.get("logo_url")
+
+    icons = [
+        {"src": "/favicon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+        {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+    ]
+    if logo_url and (logo_url.startswith("/") or logo_url.startswith("https://")):
+        icons = [
+            {"src": logo_url, "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": logo_url, "sizes": "512x512", "type": "image/png", "purpose": "any"},
+        ] + icons
+
+    manifest = {
+        "id": f"/{resolved_slug}" if resolved_slug else "/",
+        "name": f"{brand_name} — {subtitle}",
+        "short_name": brand_name[:20],
+        "description": f"Portal comercial {brand_name} con inventario, punto de venta POS offline y facturación electrónica.",
+        "start_url": "/?source=pwa",
+        "scope": "/",
+        "display": "standalone",
+        "display_override": ["window-controls-overlay", "standalone"],
+        "orientation": "any",
+        "background_color": bg_color,
+        "theme_color": theme_color,
+        "lang": "es-CO",
+        "categories": ["business", "finance", "productivity"],
+        "icons": icons,
+        "shortcuts": [
+            {"name": "Mis Negocios", "short_name": "Negocios", "url": "/businesses"},
+            {"name": "Punto de Venta", "short_name": "POS", "url": "/sales"},
+            {"name": "Inventario", "short_name": "Inventario", "url": "/inventory"},
+        ],
+    }
+    return JSONResponse(
+        content=manifest,
+        media_type="application/manifest+json",
+        headers={"Cache-Control": "no-cache, max-age=0"},
+    )
+
+
 @router.get("/effective")
 async def get_effective_settings(
     x_business_id: Optional[str] = Header(default=None, alias="X-Business-ID"),
@@ -253,6 +322,9 @@ async def update_tenant_operational_settings(
         "inventory_rules",
         "catalogs_config",
         "custom_fields_schema",
+        "customer_custom_fields_schema",
+        "sale_custom_fields_schema",
+        "barcode_label_config",
         "notifications_config",
         "ai_config",
         "maps_config",
