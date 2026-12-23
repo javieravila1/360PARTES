@@ -118,6 +118,8 @@ const TenantThemeSync = () => {
 
     root.setAttribute("data-contrast", effectiveContrast);
     root.setAttribute("data-font-scale", effectiveFontScale);
+    root.setAttribute("data-font-family", b?.font_family || "albert");
+    root.setAttribute("data-density", b?.ui_density || "standard");
     root.setAttribute("data-radius", effectiveRadius);
 
     if (personalPrefs?.reduced_motion) {

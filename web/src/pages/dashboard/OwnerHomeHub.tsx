@@ -72,6 +72,12 @@ export default function OwnerHomeHub() {
 
   const lowStock: any[] = metrics?.low_stock || [];
   const recentActivity: any[] = metrics?.recent_activity || [];
+  const widgets = branding?.dashboard_widgets || {};
+  const showQuickActions = widgets.quick_actions !== false;
+  const showKpis = widgets.kpis !== false;
+  const showLowStock = widgets.low_stock !== false;
+  const showRecentSales = widgets.recent_sales !== false;
+  const hideCosts = Boolean(user?.is_employee && user?.tenant_config?.employee_rules?.hide_costs_and_margins);
 
   return (
     <div className="max-w-7xl mx-auto">
@@ -90,6 +96,7 @@ export default function OwnerHomeHub() {
           </div>
 
           {/* Bloque 1: Operación comercial diaria */}
+          {showQuickActions && (
           <section className="space-y-3">
             <div className="flex items-start gap-2.5">
               <Store size={18} style={{ color: primaryColor }} className="shrink-0 mt-0.5" />
@@ -209,6 +216,7 @@ export default function OwnerHomeHub() {
               )}
             </div>
           </section>
+          )}
 
           {/* Bloque 2: Administración, Pagos, Gobierno y Entorno */}
           <section className="space-y-3 pt-1">
@@ -405,6 +413,7 @@ export default function OwnerHomeHub() {
         {/* Columna lateral derecha de resúmenes vivos (4 cols — estilo SuperAdmin) */}
         <aside className="xl:col-span-4 space-y-4">
           {/* Tarjeta 1: Resumen financiero del mes */}
+          {showKpis && (
           <div className="floating-card p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
@@ -443,12 +452,14 @@ export default function OwnerHomeHub() {
                   {formatMoney(metrics?.inventory_value ?? 0, opSettings)}
                 </span>
               </div>
+              {!hideCosts && (
               <div className="flex items-center justify-between">
                 <span className="text-slate-500 dark:text-slate-400">Costo invertido</span>
                 <span className="font-mono-num text-slate-700 dark:text-slate-300">
                   {formatMoney(metrics?.inventory_cost ?? 0, opSettings)}
                 </span>
               </div>
+              )}
               <div className="flex items-center justify-between">
                 <span className="text-slate-500 dark:text-slate-400">Cuentas por pagar</span>
                 <span className="font-mono-num text-rose-400">
@@ -457,8 +468,10 @@ export default function OwnerHomeHub() {
               </div>
             </div>
           </div>
+          )}
 
           {/* Tarjeta 2: Stock crítico */}
+          {showLowStock && (
           <div className="floating-card p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
@@ -492,8 +505,10 @@ export default function OwnerHomeHub() {
               </div>
             )}
           </div>
+          )}
 
           {/* Tarjeta 3: Actividad reciente */}
+          {showRecentSales && (
           <div className="floating-card p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
@@ -529,6 +544,7 @@ export default function OwnerHomeHub() {
               </div>
             )}
           </div>
+          )}
         </aside>
       </div>
     </div>

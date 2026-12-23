@@ -17,6 +17,7 @@
   --erp-radius: 16px;
   --erp-radius-sm: 10px;
   --erp-radius-lg: 22px;
+  --erp-font-family: "Albert Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   /* Apple iOS 26 Liquid Glass — Óptica equilibrada y optimizada para 60fps */
   --lg-blur: 10px;
@@ -155,6 +156,39 @@ html[data-reduced-motion="true"] *::after {
   scroll-behavior: auto !important;
 }
 
+/* Tipografía corporativa configurable por dueño */
+html[data-font-family="albert"],
+html:not([data-font-family]) {
+  --erp-font-family: "Albert Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+html[data-font-family="inter"] {
+  --erp-font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+html[data-font-family="jakarta"] {
+  --erp-font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+html[data-font-family="dm"] {
+  --erp-font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+html[data-font-family="ibm"] {
+  --erp-font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* Densidad visual de tablas y tarjetas */
+html[data-density="compact"] table td,
+html[data-density="compact"] table th {
+  padding-top: 0.42rem !important;
+  padding-bottom: 0.42rem !important;
+}
+html[data-density="compact"] .floating-card {
+  padding: 0.85rem;
+}
+html[data-density="comfortable"] table td,
+html[data-density="comfortable"] table th {
+  padding-top: 0.95rem !important;
+  padding-bottom: 0.95rem !important;
+}
+
 /* Radios parametrizables */
 html[data-radius="sharp"] {
   --erp-radius: 6px;
@@ -165,6 +199,7 @@ html[data-radius="md"] {
   --erp-radius: 16px;
   --erp-radius-sm: 10px;
   --erp-radius-lg: 22px;
+  --erp-font-family: "Albert Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 html[data-radius="rounded"] {
   --erp-radius: 22px;
@@ -193,12 +228,7 @@ html[data-radius="rounded"] {
         transparent 64%
       );
     color: var(--erp-text);
-    font-family:
-      "Albert Sans",
-      -apple-system,
-      BlinkMacSystemFont,
-      "Segoe UI",
-      sans-serif;
+    font-family: var(--erp-font-family);
     letter-spacing: -0.008em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -248,14 +278,14 @@ html[data-radius="rounded"] {
 
 .font-mono-num,
 .font-mono {
-  font-family: "Albert Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--erp-font-family);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
   letter-spacing: -0.01em;
 }
 
 .font-display {
-  font-family: "Albert Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--erp-font-family);
 }
 
 @layer components {

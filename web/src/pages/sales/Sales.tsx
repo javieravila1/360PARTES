@@ -2,10 +2,11 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import apiClient from '../../api/client';
-import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, Banknote, Landmark, User, History, Receipt, Printer, AlertTriangle, CheckCircle2, Tag, FolderTree, Link2, FileText, Package, X, WifiOff, RefreshCw, CloudUpload } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, Banknote, Landmark, User, History, Receipt, Printer, AlertTriangle, CheckCircle2, Tag, FolderTree, Link2, FileText, Package, X, WifiOff, RefreshCw, CloudUpload, MessageCircle, KeyRound } from 'lucide-react';
 import { useBusinessStore } from '../../store/businessStore';
 import { useAuthStore } from '../../store/authStore';
 import { buildReceiptHtml, formatMoney } from '../../utils/formatting';
+import { buildWhatsAppUrl, DEFAULT_MESSAGE_TEMPLATES, renderMessageTemplate } from '../../utils/messageTemplates';
 import { toast } from 'react-toastify';
 import { generateBrandedQrDataUrl } from '../../utils/brandedQr';
 import { ExcelActions } from '../../components/ExcelActions';
@@ -59,7 +60,13 @@ export default function Sales() {
   const hasModule = useAuthStore((state) => state.hasModule);
   const opSettings = authUser?.tenant_config?.settings;
   const branding = authUser?.tenant_config?.branding;
+  const employeeRules = authUser?.tenant_config?.employee_rules;
+  const isEmployee = Boolean(authUser?.is_employee);
+  const hideCosts = Boolean(isEmployee && employeeRules?.hide_costs_and_margins);
+  const saleCustomFields = opSettings?.sale_custom_fields_schema || [];
   const [discountAmount, setDiscountAmount] = useState<number>(0);
+  const [supervisorPin, setSupervisorPin] = useState<string>('');
+  const [saleCustomAttrs, setSaleCustomAttrs] = useState<Record<string, any>>({});
   const [creatingLink, setCreatingLink] = useState(false);
 
   // POS States
@@ -447,6 +454,29 @@ export default function Sales() {
       : Math.round(netAfterDiscount * taxRate * 100) / 100
     : 0;
   const total = taxEnabled && !pricesIncludeTax ? Math.round((netAfterDiscount + taxAmount) * 100) / 100 : netAfterDiscount;
+  const effectiveMaxDiscountPct = Math.min(
+    Number(opSettings?.inventory_rules?.max_discount_pct_staff ?? 100),
+    Number(employeeRules?.max_discount_pct ?? 100)
+  );
+  const currentDiscountPct = subtotal > 0 ? (Math.max(0, discountAmount || 0) / subtotal) * 100 : 0;
+  const needsSupervisorPinForDiscount =
+    isEmployee && currentDiscountPct > effectiveMaxDiscountPct && effectiveMaxDiscountPct < 100;
+
+  const shareSaleWhatsApp = (sale: any) => {
+    const cust = customers.find((c) => c.id === sale.customer_id);
+    const tpl =
+      opSettings?.notifications?.message_templates?.whatsapp_sale_receipt ||
+      DEFAULT_MESSAGE_TEMPLATES.whatsapp_sale_receipt;
+    const docNum = sale.invoice_number || `#${sale.id?.substring(0, 8).toUpperCase() || 'N/A'}`;
+    const msg = renderMessageTemplate(tpl, {
+      cliente: sale.customer_name || cust?.name || 'Cliente',
+      empresa: branding?.brand_name || currentBusiness?.name || '360PARTES',
+      sede: currentBusiness?.name || '',
+      factura: docNum,
+      total: formatMoney(sale.total ?? 0, opSettings),
+    });
+    window.open(buildWhatsAppUrl(cust?.phone || sale.customer_phone, msg), '_blank');
+  };
 
   const printReceipt = async (sale: any) => {
     const printWindow = window.open('', '_blank');
@@ -485,11 +515,17 @@ export default function Sales() {
       total: Number(sale.total ?? 0),
       items: (sale.details || []).map((d: any) => ({
         name: d.product_name || 'Producto',
+        sku: d.product_sku || d.sku || null,
         quantity: Number(d.quantity || 1),
         unit_price: Number(d.unit_price || 0),
         total: Number(d.quantity || 1) * Number(d.unit_price || 0),
       })),
       customerName: sale.customer_name || 'Consumidor Final',
+      customerDocument:
+        sale.customer_document ||
+        customers.find((c) => c.id === sale.customer_id)?.document_id ||
+        null,
+      sellerName: `${authUser?.first_name || ''} ${authUser?.last_name || ''}`.trim() || null,
       businessName: currentBusiness?.name || branding?.brand_name || 'Mi Negocio',
       businessTaxId: currentBusiness?.tax_id,
       businessAddress: currentBusiness?.address,
@@ -565,6 +601,9 @@ export default function Sales() {
     if (cart.length === 0) return;
     setIsSubmitting(true);
 
+    const cleanedAttrs = Object.fromEntries(
+      Object.entries(saleCustomAttrs).filter(([, v]) => v !== '' && v !== null && v !== undefined)
+    );
     const saleData = {
       customer_id: selectedCustomerId || null,
       sale_date: saleDate,
@@ -574,6 +613,8 @@ export default function Sales() {
       total,
       payment_method: paymentMethod,
       payment_status: 'PAID',
+      custom_attributes: Object.keys(cleanedAttrs).length > 0 ? cleanedAttrs : undefined,
+      supervisor_pin: supervisorPin.trim() || undefined,
       details: cart.map(item => ({
         product_id: item.id,
         batch_id: item.batch_id || null,
@@ -630,6 +671,8 @@ export default function Sales() {
       toast.success('Venta registrada con éxito');
       setCart([]);
       setDiscountAmount(0);
+      setSupervisorPin('');
+      setSaleCustomAttrs({});
       setSelectedCustomerId('');
       setShowConfirmSaleModal(false);
       fetchData();
@@ -1117,6 +1160,33 @@ export default function Sales() {
                 </div>
               </div>
 
+              {/* Campos personalizados de venta (ej. Placa, Kilometraje, Técnico) */}
+              {saleCustomFields.length > 0 && (
+                <div className="p-3 rounded-2xl bg-white/80 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.08] space-y-2">
+                  <div className="text-[10px] font-mono-num uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                    Datos adicionales de la venta
+                  </div>
+                  <div className="grid grid-cols-1 gap-2">
+                    {saleCustomFields.map((cf) => (
+                      <div key={cf.key}>
+                        <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-0.5">
+                          {cf.label}
+                        </label>
+                        <input
+                          type={cf.type === 'number' ? 'number' : cf.type === 'date' ? 'date' : 'text'}
+                          value={saleCustomAttrs[cf.key] ?? ''}
+                          onChange={(e) =>
+                            setSaleCustomAttrs((prev) => ({ ...prev, [cf.key]: e.target.value }))
+                          }
+                          className="input-field py-1.5 text-xs"
+                          placeholder={cf.label}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Descuento + Impuestos + Total */}
               <div className="p-3.5 rounded-2xl bg-white/80 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.08] space-y-2">
                 <div className="flex items-center justify-between gap-2 text-xs">
@@ -1130,6 +1200,22 @@ export default function Sales() {
                     className="w-28 text-right px-2.5 py-1 rounded-xl border border-slate-200/80 dark:border-white/[0.10] bg-slate-50 dark:bg-black/25 font-mono-num text-xs outline-none focus:border-sky-400"
                   />
                 </div>
+                {needsSupervisorPinForDiscount && (
+                  <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-1.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                      <KeyRound size={12} /> Descuento ({currentDiscountPct.toFixed(1)}%) supera tu tope ({effectiveMaxDiscountPct}%)
+                    </div>
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={8}
+                      value={supervisorPin}
+                      onChange={(e) => setSupervisorPin(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                      placeholder="PIN de supervisor para autorizar"
+                      className="input-field py-1 text-xs font-mono-num"
+                    />
+                  </div>
+                )}
                 {taxEnabled && (
                   <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                     <span>
@@ -1289,6 +1375,13 @@ export default function Sales() {
                           >
                             <Printer size={18} />
                           </button>
+                          <button
+                            onClick={() => shareSaleWhatsApp(sale)}
+                            className="bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/60 text-emerald-600 dark:text-emerald-400 p-2 rounded-lg transition"
+                            title="Enviar comprobante por WhatsApp"
+                          >
+                            <MessageCircle size={18} />
+                          </button>
                           <button 
                             onClick={() => setSaleToDelete(sale)} 
                             className="bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 p-2 rounded-lg transition"
@@ -1346,9 +1439,11 @@ export default function Sales() {
                 >
                   <div>
                     <div className="text-[11px] font-mono-num text-slate-400 mb-1">LOTE {batch.id.substring(0, 8).toUpperCase()}</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400 font-mono-num">
-                      Costo: ${Number(batch.cost_price).toLocaleString()}
-                    </div>
+                    {!hideCosts && (
+                      <div className="text-xs text-slate-500 dark:text-slate-400 font-mono-num">
+                        Costo: ${Number(batch.cost_price).toLocaleString()}
+                      </div>
+                    )}
                     <div className="text-lg font-mono-num font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
                       ${Number(batch.selling_price).toLocaleString()}
                     </div>

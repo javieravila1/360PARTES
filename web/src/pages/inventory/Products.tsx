@@ -1,12 +1,13 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import apiClient from '../../api/client';
-import { Plus, Edit, Trash2, Image as ImageIcon, Search, X, Upload, FolderTree, Tag } from 'lucide-react';
+import { Plus, Edit, Trash2, Image as ImageIcon, Search, X, Upload, FolderTree, Tag, Barcode } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useBusinessStore } from '../../store/businessStore';
 import { useAuthStore } from '../../store/authStore';
 import { ExcelActions } from '../../components/ExcelActions';
 import ExcelProductImportModal from '../../components/ExcelProductImportModal';
+import BarcodeLabelModal from '../../components/BarcodeLabelModal';
 import { SideDrawer } from '../../components/SideDrawer';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import TablePagination from '../../components/TablePagination';
@@ -33,7 +34,12 @@ interface Category { id: string; name: string; }
 export default function Products() {
   const { currentBusiness } = useBusinessStore();
   const [searchParams, setSearchParams] = useSearchParams();
-  const customFieldsSchema = useAuthStore((s) => s.user?.tenant_config?.settings?.custom_fields_schema || []);
+  const authUser = useAuthStore((s) => s.user);
+  const customFieldsSchema = authUser?.tenant_config?.settings?.custom_fields_schema || [];
+  const hideCosts = Boolean(
+    authUser?.is_employee && authUser?.tenant_config?.employee_rules?.hide_costs_and_margins
+  );
+  const [barcodeProduct, setBarcodeProduct] = useState<Product | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [userBusinesses, setUserBusinesses] = useState<any[]>([]);
   const [currentPage, setCurrentPage] = useState<number>(() => {
@@ -488,6 +494,7 @@ export default function Products() {
                       <button onClick={() => { setSelectedProductId(p.id); setStockToAdd(0); setCostPriceToAdd(p.cost_price); setSellingPriceToAdd(p.selling_price); setShowStockModal(true); }} className="px-2 py-1 rounded text-[11px] font-medium bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 hover:bg-emerald-500/20 transition">
                         + Stock
                       </button>
+                      <button onClick={() => setBarcodeProduct(p)} className="p-1.5 rounded text-slate-500 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-sky-500/10 transition" title="Imprimir etiqueta código de barras"><Barcode size={15} /></button>
                       <button onClick={() => handleEdit(p)} className="p-1.5 rounded text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Editar"><Edit size={15} /></button>
                       <button onClick={() => setDeleteConfirmId(p.id)} className="p-1.5 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-500/10 transition" title="Eliminar"><Trash2 size={15} /></button>
                     </div>
@@ -599,11 +606,13 @@ export default function Products() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="label-field">Costo ($)</label>
-              <input type="text" inputMode="numeric" value={!formData.cost_price ? '' : formData.cost_price.toLocaleString('es-CO')} onChange={e => { const val = e.target.value.replace(/\D/g, ''); let num = Number(val); if (num > 1000000000) num = 1000000000; setFormData({ ...formData, cost_price: num }); }} className="input-field font-mono-num" placeholder="0" />
-            </div>
+          <div className={`grid grid-cols-1 ${hideCosts ? '' : 'sm:grid-cols-2'} gap-4`}>
+            {!hideCosts && (
+              <div>
+                <label className="label-field">Costo ($)</label>
+                <input type="text" inputMode="numeric" value={!formData.cost_price ? '' : formData.cost_price.toLocaleString('es-CO')} onChange={e => { const val = e.target.value.replace(/\D/g, ''); let num = Number(val); if (num > 1000000000) num = 1000000000; setFormData({ ...formData, cost_price: num }); }} className="input-field font-mono-num" placeholder="0" />
+              </div>
+            )}
             <div>
               <label className="label-field">Precio Sugerido de Venta ($)</label>
               <input type="text" inputMode="numeric" required value={!formData.selling_price ? '' : formData.selling_price.toLocaleString('es-CO')} onChange={e => { const val = e.target.value.replace(/\D/g, ''); let num = Number(val); if (num > 1000000000) num = 1000000000; setFormData({ ...formData, selling_price: num }); }} className="input-field font-mono-num" placeholder="0" />
@@ -766,17 +775,19 @@ export default function Products() {
               placeholder="0"
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="label-field">Nuevo Costo ($)</label>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={!costPriceToAdd ? '' : costPriceToAdd.toLocaleString('es-CO')}
-                onChange={e => { const val = e.target.value.replace(/\D/g, ''); let num = Number(val); if (num > 1000000000) num = 1000000000; setCostPriceToAdd(num); }}
-                className="input-field font-mono-num"
-              />
-            </div>
+          <div className={`grid ${hideCosts ? 'grid-cols-1' : 'grid-cols-2'} gap-4`}>
+            {!hideCosts && (
+              <div>
+                <label className="label-field">Nuevo Costo ($)</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={!costPriceToAdd ? '' : costPriceToAdd.toLocaleString('es-CO')}
+                  onChange={e => { const val = e.target.value.replace(/\D/g, ''); let num = Number(val); if (num > 1000000000) num = 1000000000; setCostPriceToAdd(num); }}
+                  className="input-field font-mono-num"
+                />
+              </div>
+            )}
             <div>
               <label className="label-field">Nuevo P. Venta ($)</label>
               <input
@@ -790,6 +801,24 @@ export default function Products() {
           </div>
         </div>
       </SideDrawer>
+
+      {/* Modal de Etiqueta de Código de Barras Térmica */}
+      <BarcodeLabelModal
+        open={!!barcodeProduct}
+        onClose={() => setBarcodeProduct(null)}
+        product={
+          barcodeProduct
+            ? {
+                name: barcodeProduct.name,
+                sku: barcodeProduct.sku,
+                sale_price: barcodeProduct.selling_price,
+              }
+            : null
+        }
+        brandName={currentBusiness?.name || authUser?.tenant_config?.branding?.brand_name || '360PARTES'}
+        logoUrl={currentBusiness?.logo || authUser?.tenant_config?.branding?.logo_url}
+        settings={authUser?.tenant_config?.settings}
+      />
 
       {/* Drawer: Historial de Stock */}
       <SideDrawer

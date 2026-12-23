@@ -35,6 +35,9 @@ export interface TenantBranding {
   dark_text_color?: string;
   contrast_level?: "soft" | "standard" | "high" | string;
   font_scale?: "sm" | "md" | "lg" | "xl" | string;
+  font_family?: "albert" | "inter" | "jakarta" | "dm" | "ibm" | string;
+  ui_density?: "compact" | "standard" | "comfortable" | string;
+  dashboard_widgets?: Record<string, boolean>;
   border_radius?: "sharp" | "md" | "rounded" | string;
   theme_mode?: "system" | "light" | "dark" | string;
   industry_type: string;
@@ -77,6 +80,19 @@ export interface TenantBillingInfo {
   billing_notes?: string | null;
 }
 
+export interface EmployeeOperationalRules {
+  hide_costs_and_margins: boolean;
+  max_discount_pct: number;
+  require_supervisor_pin_cancel: boolean;
+  require_supervisor_pin_discount: boolean;
+  has_supervisor_pin?: boolean;
+  work_schedule_enabled: boolean;
+  work_schedule_start: string;
+  work_schedule_end: string;
+  work_schedule_days: number[];
+  work_schedule_timezone: string;
+}
+
 export interface TenantConfig {
   slug?: string | null;
   plan_id?: string | null;
@@ -88,6 +104,7 @@ export interface TenantConfig {
   branding: TenantBranding;
   enabled_modules: Record<string, boolean>;
   permissions_matrix: Record<string, Record<string, boolean>>;
+  employee_rules?: EmployeeOperationalRules;
   settings?: OperationalSettings;
   max_businesses?: number | null;
   max_staff?: number | null;

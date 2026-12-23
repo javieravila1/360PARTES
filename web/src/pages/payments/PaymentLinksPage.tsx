@@ -17,12 +17,14 @@ import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { formatMoney } from '../../utils/formatting';
+import { buildWhatsAppUrl, DEFAULT_MESSAGE_TEMPLATES, renderMessageTemplate } from '../../utils/messageTemplates';
 import QrCodeCanvas from '../../components/QrCodeCanvas';
 
 type TabKey = 'links' | 'gateways' | 'transactions';
 
 export default function PaymentLinksPage() {
-  const settings = useAuthStore((s) => s.user?.tenant_config?.settings);
+  const authUser = useAuthStore((s) => s.user);
+  const settings = authUser?.tenant_config?.settings;
   const [tab, setTab] = useState<TabKey>('links');
   const [links, setLinks] = useState<any[]>([]);
   const [gateways, setGateways] = useState<any[]>([]);
@@ -216,13 +218,16 @@ export default function PaymentLinksPage() {
 
   const shareWhatsapp = (lk: any) => {
     const url = `${window.location.origin}/pay/${lk.code}`;
-    const msg = `Hola${lk.payer_name ? ` ${lk.payer_name}` : ''}, aquí tienes tu enlace de pago seguro por ${formatMoney(
-      lk.total,
-      settings,
-      lk.currency
-    )} (${lk.title}): ${url}`;
-    const phone = (lk.payer_phone || '').replace(/[^0-9]/g, '');
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+    const tpl =
+      settings?.notifications?.message_templates?.whatsapp_payment_link ||
+      DEFAULT_MESSAGE_TEMPLATES.whatsapp_payment_link;
+    const msg = renderMessageTemplate(tpl, {
+      cliente: lk.payer_name || 'Cliente',
+      empresa: authUser?.tenant_config?.branding?.brand_name || '360PARTES',
+      total: formatMoney(lk.total, settings, lk.currency),
+      link_pago: url,
+    });
+    window.open(buildWhatsAppUrl(lk.payer_phone, msg), '_blank');
   };
 
   return (

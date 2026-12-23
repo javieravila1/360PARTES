@@ -12,9 +12,13 @@ import {
   KeyRound,
   UserCheck,
   RefreshCw,
+  Clock,
+  EyeOff,
+  Percent,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import apiClient from '../api/client';
+import type { EmployeeOperationalRules } from '../store/authStore';
 
 interface DelegableModule {
   key: string;
@@ -67,6 +71,7 @@ interface EmployeePolicyResponse {
     default_modules: Record<string, boolean>;
     default_permissions: Record<string, Record<string, boolean>>;
     enforce_ceiling: boolean;
+    operational_rules?: EmployeeOperationalRules;
   };
   role_templates: CustomRoleTemplate[];
   staff: StaffMemberSummary[];
@@ -82,6 +87,20 @@ export default function EmployeePermissionsManager() {
   const [modulesMap, setModulesMap] = useState<Record<string, boolean>>({});
   const [permsMap, setPermsMap] = useState<Record<string, Record<string, boolean>>>({});
   const [enforceCeiling, setEnforceCeiling] = useState<boolean>(false);
+  const [opRules, setOpRules] = useState<EmployeeOperationalRules>({
+    hide_costs_and_margins: false,
+    max_discount_pct: 15,
+    require_supervisor_pin_cancel: false,
+    require_supervisor_pin_discount: false,
+    has_supervisor_pin: false,
+    work_schedule_enabled: false,
+    work_schedule_start: '07:00',
+    work_schedule_end: '20:00',
+    work_schedule_days: [1, 2, 3, 4, 5, 6],
+    work_schedule_timezone: 'America/Bogota',
+  });
+  const [supervisorPinInput, setSupervisorPinInput] = useState('');
+  const [clearSupervisorPin, setClearSupervisorPin] = useState(false);
 
   // Guardar como plantilla reutilizable del dueño
   const [showNewTemplate, setShowNewTemplate] = useState(false);
@@ -119,6 +138,24 @@ export default function EmployeePermissionsManager() {
       setModulesMap(normalizeModules(res.schema.modules, res.policy.default_modules));
       setPermsMap(normalizePerms(res.schema.permissions, res.policy.default_permissions));
       setEnforceCeiling(Boolean(res.policy.enforce_ceiling));
+      if (res.policy.operational_rules) {
+        setOpRules({
+          hide_costs_and_margins: Boolean(res.policy.operational_rules.hide_costs_and_margins),
+          max_discount_pct: Number(res.policy.operational_rules.max_discount_pct ?? 15),
+          require_supervisor_pin_cancel: Boolean(res.policy.operational_rules.require_supervisor_pin_cancel),
+          require_supervisor_pin_discount: Boolean(res.policy.operational_rules.require_supervisor_pin_discount),
+          has_supervisor_pin: Boolean(res.policy.operational_rules.has_supervisor_pin),
+          work_schedule_enabled: Boolean(res.policy.operational_rules.work_schedule_enabled),
+          work_schedule_start: res.policy.operational_rules.work_schedule_start || '07:00',
+          work_schedule_end: res.policy.operational_rules.work_schedule_end || '20:00',
+          work_schedule_days: Array.isArray(res.policy.operational_rules.work_schedule_days)
+            ? res.policy.operational_rules.work_schedule_days
+            : [1, 2, 3, 4, 5, 6],
+          work_schedule_timezone: res.policy.operational_rules.work_schedule_timezone || 'America/Bogota',
+        });
+      }
+      setSupervisorPinInput('');
+      setClearSupervisorPin(false);
       return;
     }
     const emp = res.staff.find((s) => s.id === selectedId);
@@ -198,11 +235,26 @@ export default function EmployeePermissionsManager() {
           default_permissions: permsMap,
           enforce_ceiling: enforceCeiling,
           apply_to_all_existing: applyToAllExisting,
+          operational_rules: {
+            hide_costs_and_margins: opRules.hide_costs_and_margins,
+            max_discount_pct: Number(opRules.max_discount_pct),
+            require_supervisor_pin_cancel: opRules.require_supervisor_pin_cancel,
+            require_supervisor_pin_discount: opRules.require_supervisor_pin_discount,
+            work_schedule_enabled: opRules.work_schedule_enabled,
+            work_schedule_start: opRules.work_schedule_start,
+            work_schedule_end: opRules.work_schedule_end,
+            work_schedule_days: opRules.work_schedule_days,
+            work_schedule_timezone: opRules.work_schedule_timezone,
+          },
+          supervisor_pin: supervisorPinInput.trim() || undefined,
+          clear_supervisor_pin: clearSupervisorPin,
         });
+        setSupervisorPinInput('');
+        setClearSupervisorPin(false);
         toast.success(
           applyToAllExisting
             ? `Política guardada y aplicada a ${res.data?.applied_count ?? 0} empleado(s).`
-            : 'Política de permisos para empleados guardada correctamente.'
+            : 'Política de permisos y control operativo guardada correctamente.'
         );
       } else {
         await apiClient.put(`/staff/${targetId}/permissions`, {
@@ -501,6 +553,217 @@ export default function EmployeePermissionsManager() {
           ))}
         </div>
       </div>
+
+      {/* Reglas de Seguridad y Control Operativo (solo en Política Base) */}
+      {isGlobalPolicy && (
+        <div className="floating-card p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold flex items-center gap-2">
+                <ShieldCheck size={15} className="text-amber-500" />
+                Reglas de Seguridad y Control Operativo para Empleados
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Protege tus márgenes, limita descuentos en caja, exige PIN de supervisor y restringe horarios de acceso (nunca afecta al Dueño).
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+            {/* Costos + Descuentos + PIN */}
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700/80 space-y-3.5">
+              <label className="flex items-start justify-between gap-3 cursor-pointer">
+                <div className="flex items-start gap-2">
+                  <EyeOff size={15} className="text-rose-500 shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-semibold text-slate-900 dark:text-white">
+                      Ocultar costos de compra y márgenes a empleados
+                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      Los empleados solo verán precio de venta y stock; el costo de compra y la utilidad quedan enmascarados desde el servidor.
+                    </p>
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={opRules.hide_costs_and_margins}
+                  onChange={(e) => setOpRules({ ...opRules, hide_costs_and_margins: e.target.checked })}
+                  className="mt-0.5"
+                />
+              </label>
+
+              <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="label-field flex items-center gap-1">
+                    <Percent size={12} /> Tope máximo de descuento POS (%)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={0.5}
+                    value={opRules.max_discount_pct}
+                    onChange={(e) =>
+                      setOpRules({
+                        ...opRules,
+                        max_discount_pct: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
+                      })
+                    }
+                    className="input-field font-mono-num"
+                  />
+                </div>
+                <div>
+                  <label className="label-field flex items-center justify-between">
+                    <span>PIN Supervisor (4–8 dígitos)</span>
+                    <span
+                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                        opRules.has_supervisor_pin && !clearSupervisorPin
+                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                          : 'bg-slate-200 dark:bg-slate-700 text-slate-500'
+                      }`}
+                    >
+                      {opRules.has_supervisor_pin && !clearSupervisorPin ? 'Configurado' : 'Sin configurar'}
+                    </span>
+                  </label>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={8}
+                      value={supervisorPinInput}
+                      onChange={(e) => {
+                        setSupervisorPinInput(e.target.value.replace(/\D/g, '').slice(0, 8));
+                        setClearSupervisorPin(false);
+                      }}
+                      placeholder={opRules.has_supervisor_pin ? 'Nuevo PIN (opcional)' : 'Ej. 4829'}
+                      className="input-field font-mono-num flex-1"
+                    />
+                    {opRules.has_supervisor_pin && !clearSupervisorPin && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setClearSupervisorPin(true);
+                          setSupervisorPinInput('');
+                        }}
+                        className="btn-secondary text-[11px] px-2 text-rose-500"
+                        title="Quitar PIN"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={opRules.require_supervisor_pin_discount}
+                    onChange={(e) =>
+                      setOpRules({ ...opRules, require_supervisor_pin_discount: e.target.checked })
+                    }
+                  />
+                  Permitir superar el tope de descuento en POS con PIN de supervisor
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={opRules.require_supervisor_pin_cancel}
+                    onChange={(e) =>
+                      setOpRules({ ...opRules, require_supervisor_pin_cancel: e.target.checked })
+                    }
+                  />
+                  Exigir PIN de supervisor para anulaciones o devoluciones críticas
+                </label>
+              </div>
+            </div>
+
+            {/* Horario laboral permitido */}
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700/80 space-y-3.5">
+              <label className="flex items-start justify-between gap-3 cursor-pointer">
+                <div className="flex items-start gap-2">
+                  <Clock size={15} className="text-sky-500 shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-semibold text-slate-900 dark:text-white">
+                      Restringir acceso por horario laboral
+                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      Bloquea automáticamente el ingreso y sesiones de empleados fuera de los días y horas autorizadas.
+                    </p>
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={opRules.work_schedule_enabled}
+                  onChange={(e) => setOpRules({ ...opRules, work_schedule_enabled: e.target.checked })}
+                  className="mt-0.5"
+                />
+              </label>
+
+              <div className={`space-y-3 transition ${opRules.work_schedule_enabled ? '' : 'opacity-50 pointer-events-none'}`}>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="label-field">Hora de inicio</label>
+                    <input
+                      type="time"
+                      value={opRules.work_schedule_start}
+                      onChange={(e) => setOpRules({ ...opRules, work_schedule_start: e.target.value })}
+                      className="input-field font-mono-num"
+                    />
+                  </div>
+                  <div>
+                    <label className="label-field">Hora de cierre</label>
+                    <input
+                      type="time"
+                      value={opRules.work_schedule_end}
+                      onChange={(e) => setOpRules({ ...opRules, work_schedule_end: e.target.value })}
+                      className="input-field font-mono-num"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="label-field">Días permitidos</label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { d: 1, l: 'Lun' },
+                      { d: 2, l: 'Mar' },
+                      { d: 3, l: 'Mié' },
+                      { d: 4, l: 'Jue' },
+                      { d: 5, l: 'Vie' },
+                      { d: 6, l: 'Sáb' },
+                      { d: 7, l: 'Dom' },
+                    ].map(({ d, l }) => {
+                      const active = opRules.work_schedule_days.includes(d);
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          data-no-auto-icon="true"
+                          onClick={() => {
+                            const next = active
+                              ? opRules.work_schedule_days.filter((x) => x !== d)
+                              : [...opRules.work_schedule_days, d].sort((a, b) => a - b);
+                            setOpRules({ ...opRules, work_schedule_days: next });
+                          }}
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                            active
+                              ? 'bg-sky-600 text-white border-sky-600'
+                              : 'border-slate-200 dark:border-slate-700 text-slate-500'
+                          }`}
+                        >
+                          {l}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Módulos delegables */}
       <div className="floating-card p-5 space-y-4">

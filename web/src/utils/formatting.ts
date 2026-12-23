@@ -19,17 +19,43 @@ export interface TaxSettings {
 export interface ReceiptSettings {
   paper_width: '58mm' | '80mm' | 'A4' | string;
   show_logo: boolean;
+  logo_alignment?: 'left' | 'center' | 'right' | string;
+  header_color?: string;
   show_tax_id: boolean;
   show_address: boolean;
   show_phone: boolean;
+  show_customer_doc?: boolean;
+  show_seller?: boolean;
+  show_sku?: boolean;
   show_tax_breakdown: boolean;
   show_payment_method: boolean;
   show_qr: boolean;
   qr_with_logo?: boolean;
   qr_style?: 'rounded' | 'classic';
+  show_watermark?: boolean;
+  watermark_text?: string;
   header_text: string;
   footer_text: string;
   warranty_text: string;
+  social_footer?: string;
+}
+
+export interface BarcodeLabelSettings {
+  size: '40x20mm' | '50x25mm' | '60x40mm' | string;
+  show_name: boolean;
+  show_sku: boolean;
+  show_price: boolean;
+  show_brand: boolean;
+  show_logo: boolean;
+  price_prefix: string;
+}
+
+export interface MessageTemplatesSettings {
+  whatsapp_sale_receipt: string;
+  whatsapp_payment_link: string;
+  whatsapp_debt_reminder: string;
+  email_brand_footer: string;
+  email_use_brand_colors: boolean;
 }
 
 export interface InventoryRulesSettings {
@@ -75,6 +101,7 @@ export interface NotificationsSettings {
   credit_due_days_before: number;
   online_payment_alert: boolean;
   fiscal_error_alert: boolean;
+  message_templates?: MessageTemplatesSettings;
 }
 
 export interface AISettings {
@@ -95,9 +122,12 @@ export interface OperationalSettings {
   localization: LocalizationSettings;
   tax: TaxSettings;
   receipt: ReceiptSettings;
+  barcode_label?: BarcodeLabelSettings;
   inventory_rules: InventoryRulesSettings;
   catalogs: CatalogsSettings;
   custom_fields_schema: CustomFieldDef[];
+  customer_custom_fields_schema?: CustomFieldDef[];
+  sale_custom_fields_schema?: CustomFieldDef[];
   notifications: NotificationsSettings;
   ai_config?: AISettings;
   maps?: MapsSettings;
@@ -169,8 +199,10 @@ export function buildReceiptHtml(params: {
   discount: number;
   tax: number;
   total: number;
-  items: Array<{ name: string; quantity: number; unit_price: number; total: number }>;
+  items: Array<{ name: string; sku?: string | null; quantity: number; unit_price: number; total: number }>;
   customerName?: string;
+  customerDocument?: string | null;
+  sellerName?: string | null;
   businessName: string;
   businessTaxId?: string | null;
   businessAddress?: string | null;
@@ -189,7 +221,9 @@ export function buildReceiptHtml(params: {
   const is58 = paper === '58mm';
   const widthCss = is58 ? '54mm' : isA4 ? '186mm' : '74mm';
   const fontSize = is58 ? '10.5px' : isA4 ? '12.5px' : '11.5px';
-  const primary = params.primaryColor || '#0F4C81';
+  const primary = rc?.header_color || params.primaryColor || '#0F4C81';
+  const align = rc?.logo_alignment === 'left' || rc?.logo_alignment === 'right' ? rc.logo_alignment : 'center';
+  const imgMargin = align === 'left' ? '0 auto 6px 0' : align === 'right' ? '0 0 6px auto' : '0 auto 6px';
   const displayName = params.businessName || params.brandName || 'Comercio';
   const initials = displayName.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase() || 'ERP';
   const fmt = (v: number) => formatMoney(v, params.settings);
@@ -197,7 +231,7 @@ export function buildReceiptHtml(params: {
   const logoBlock =
     rc?.show_logo !== false
       ? params.logoUrl
-        ? `<img src="${params.logoUrl}" alt="logo" style="max-height:${isA4 ? '54px' : '44px'};max-width:140px;object-fit:contain;margin:0 auto 6px;display:block;" />`
+        ? `<img src="${params.logoUrl}" alt="logo" style="max-height:${isA4 ? '54px' : '44px'};max-width:140px;object-fit:contain;margin:${imgMargin};display:block;" />`
         : `<div style="width:${isA4 ? '48px' : '40px'};height:${isA4 ? '48px' : '40px'};border-radius:10px;background:${primary};color:#ffffff;font-weight:800;font-size:${isA4 ? '15px' : '13px'};display:inline-flex;align-items:center;justify-content:center;margin-bottom:6px;letter-spacing:-0.02em;">${initials}</div>`
       : '';
 
@@ -206,7 +240,7 @@ export function buildReceiptHtml(params: {
       (it) => `
       <tr>
         <td style="padding:${isA4 ? '8px 6px' : '4px 0'};text-align:left;border-bottom:1px solid #e2e8f0;">
-          <div style="font-weight:600;color:#0f172a;">${it.name}</div>
+          <div style="font-weight:600;color:#0f172a;">${it.name}${rc?.show_sku && it.sku ? ` <span style="font-size:0.8em;color:#64748b;font-weight:500;">[${it.sku}]</span>` : ''}</div>
           <div style="color:#64748b;font-size:0.86em;">${it.quantity} × ${fmt(it.unit_price)}</div>
         </td>
         <td style="padding:${isA4 ? '8px 6px' : '4px 0'};text-align:right;white-space:nowrap;vertical-align:top;font-weight:600;border-bottom:1px solid #e2e8f0;">${fmt(it.total)}</td>
@@ -235,7 +269,23 @@ export function buildReceiptHtml(params: {
     .center { text-align: center; }
     .divider { border-top: 1px dashed #94a3b8; margin: 9px 0; }
     .header-box {
-      ${isA4 ? `border-bottom: 2px solid ${primary}; padding-bottom: 12px; margin-bottom: 12px;` : ''}
+      text-align: ${align};
+      border-bottom: ${isA4 ? `2.5px solid ${primary}` : `1.5px solid ${primary}`};
+      padding-bottom: ${isA4 ? '12px' : '8px'};
+      margin-bottom: ${isA4 ? '12px' : '8px'};
+    }
+    .watermark {
+      position: fixed;
+      top: 44%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-32deg);
+      font-size: ${isA4 ? '46px' : '22px'};
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: rgba(15, 23, 42, 0.065);
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 0;
     }
     .badge-doc {
       display: inline-block;
@@ -292,9 +342,10 @@ export function buildReceiptHtml(params: {
   </style>
 </head>
 <body>
-  <div class="center header-box">
+  ${rc?.show_watermark ? `<div class="watermark">${(rc.watermark_text || displayName).replace(/</g, '&lt;')}</div>` : ''}
+  <div class="header-box" style="position:relative;z-index:1;">
     ${logoBlock}
-    <div style="font-weight:800;font-size:1.2em;letter-spacing:0.01em;">${displayName}</div>
+    <div style="font-weight:800;font-size:1.2em;letter-spacing:0.01em;color:${primary};">${displayName}</div>
     ${rc?.show_tax_id !== false && params.businessTaxId ? `<div style="color:#334155;">NIT / ID: ${params.businessTaxId}</div>` : ''}
     ${rc?.show_address !== false && params.businessAddress ? `<div style="color:#475569;">${params.businessAddress}</div>` : ''}
     ${rc?.show_phone !== false && params.businessPhone ? `<div style="color:#475569;">Tel: ${params.businessPhone}</div>` : ''}
@@ -302,9 +353,11 @@ export function buildReceiptHtml(params: {
     <div><span class="badge-doc">${params.invoiceNumber}</span></div>
   </div>
 
-  <div class="meta-grid">
+  <div class="meta-grid" style="position:relative;z-index:1;">
     <div><strong>Fecha:</strong> ${params.dateStr}</div>
     ${params.customerName ? `<div><strong>Cliente:</strong> ${params.customerName}</div>` : ''}
+    ${rc?.show_customer_doc !== false && params.customerDocument ? `<div><strong>Doc / NIT:</strong> ${params.customerDocument}</div>` : ''}
+    ${rc?.show_seller !== false && params.sellerName ? `<div><strong>Atendido por:</strong> ${params.sellerName}</div>` : ''}
     ${rc?.show_payment_method !== false ? `<div><strong>Pago:</strong> ${params.paymentMethod}</div>` : ''}
   </div>
 
@@ -340,6 +393,7 @@ export function buildReceiptHtml(params: {
 
   ${rc?.warranty_text ? `<div class="center warranty">${rc.warranty_text}</div>` : ''}
   ${rc?.footer_text ? `<div class="center" style="margin-top:10px;font-weight:700;font-size:0.95em;">${rc.footer_text}</div>` : ''}
+  ${rc?.social_footer ? `<div class="center" style="margin-top:5px;font-size:0.82em;color:#475569;">${rc.social_footer}</div>` : ''}
 </body>
 </html>`;
 }

@@ -2,11 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { useBusinessStore } from '../../store/businessStore';
-import { Plus, Edit, Trash2, Users, Search } from 'lucide-react';
+import { useAuthStore } from '../../store/authStore';
+import { Plus, Edit, Trash2, Users, Search, MessageCircle } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { ExcelActions } from '../../components/ExcelActions';
 import { SideDrawer } from '../../components/SideDrawer';
 import TablePagination from '../../components/TablePagination';
+import { buildWhatsAppUrl, DEFAULT_MESSAGE_TEMPLATES, renderMessageTemplate } from '../../utils/messageTemplates';
 
 interface Customer {
   id: string;
@@ -14,6 +16,7 @@ interface Customer {
   document_id?: string;
   phone?: string;
   email?: string;
+  custom_attributes?: Record<string, any> | null;
   is_active: boolean;
 }
 
@@ -24,6 +27,10 @@ interface Business {
 
 export default function Customers() {
   const currentBusiness = useBusinessStore((state) => state.currentBusiness);
+  const authUser = useAuthStore((state) => state.user);
+  const opSettings = authUser?.tenant_config?.settings;
+  const branding = authUser?.tenant_config?.branding;
+  const customerCustomFields = opSettings?.customer_custom_fields_schema || [];
   const [searchParams, setSearchParams] = useSearchParams();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>(() => searchParams.get('q') || '');
@@ -59,7 +66,13 @@ export default function Customers() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [formData, setFormData] = useState({ name: '', document_id: '', phone: '', email: '' });
+  const [formData, setFormData] = useState<{
+    name: string;
+    document_id: string;
+    phone: string;
+    email: string;
+    custom_attributes: Record<string, any>;
+  }>({ name: '', document_id: '', phone: '', email: '', custom_attributes: {} });
 
   // Multi-business
   const [allBusinesses, setAllBusinesses] = useState<Business[]>([]);
@@ -91,10 +104,23 @@ export default function Customers() {
   }, [currentBusiness]);
 
   const openNewModal = () => {
-    setFormData({ name: '', document_id: '', phone: '', email: '' });
+    setFormData({ name: '', document_id: '', phone: '', email: '', custom_attributes: {} });
     setEditingId(null);
     setSelectedBusinessIds(currentBusiness ? [currentBusiness.id] : []);
     setShowModal(true);
+  };
+
+  const openWhatsAppContact = (c: Customer) => {
+    const tpl =
+      opSettings?.notifications?.message_templates?.whatsapp_debt_reminder ||
+      DEFAULT_MESSAGE_TEMPLATES.whatsapp_debt_reminder;
+    const msg = renderMessageTemplate(tpl, {
+      cliente: c.name,
+      empresa: branding?.brand_name || currentBusiness?.name || '360PARTES',
+      sede: currentBusiness?.name || '',
+      saldo: 'pendiente',
+    });
+    window.open(buildWhatsAppUrl(c.phone, msg), '_blank');
   };
 
   const toggleBusiness = (id: string) => {
@@ -121,7 +147,7 @@ export default function Customers() {
       }
       setShowModal(false);
       setEditingId(null);
-      setFormData({ name: '', document_id: '', phone: '', email: '' });
+      setFormData({ name: '', document_id: '', phone: '', email: '', custom_attributes: {} });
       fetchCustomers();
     } catch (error) {
       toast.error('Error al guardar cliente');
@@ -198,9 +224,24 @@ export default function Customers() {
                   <td className="px-6 py-3.5 text-sm text-slate-500 dark:text-slate-400">{c.email || '—'}</td>
                   <td className="px-6 py-3.5 text-right">
                     <div className="inline-flex items-center gap-1">
+                      {c.phone && (
+                        <button
+                          onClick={() => openWhatsAppContact(c)}
+                          className="p-2 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition cursor-pointer"
+                          title="Enviar mensaje por WhatsApp"
+                        >
+                          <MessageCircle size={16} />
+                        </button>
+                      )}
                       <button
                         onClick={() => {
-                          setFormData({ name: c.name, document_id: c.document_id || '', phone: c.phone || '', email: c.email || '' });
+                          setFormData({
+                            name: c.name,
+                            document_id: c.document_id || '',
+                            phone: c.phone || '',
+                            email: c.email || '',
+                            custom_attributes: c.custom_attributes || {},
+                          });
                           setEditingId(c.id);
                           setSelectedBusinessIds([]);
                           setShowModal(true);
@@ -266,6 +307,33 @@ export default function Customers() {
             <label className="label-field">Correo Electrónico</label>
             <input type="email" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} className="input-field" />
           </div>
+
+          {customerCustomFields.length > 0 && (
+            <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-3">
+              <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Campos personalizados de cliente
+              </div>
+              {customerCustomFields.map((cf) => (
+                <div key={cf.key}>
+                  <label className="label-field">{cf.label}</label>
+                  <input
+                    type={cf.type === 'number' ? 'number' : cf.type === 'date' ? 'date' : 'text'}
+                    value={formData.custom_attributes?.[cf.key] ?? ''}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        custom_attributes: {
+                          ...(formData.custom_attributes || {}),
+                          [cf.key]: e.target.value,
+                        },
+                      })
+                    }
+                    className="input-field"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
 
           {!editingId && allBusinesses.length > 1 && (
             <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800">

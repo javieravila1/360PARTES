@@ -104,6 +104,26 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Manifest PWA dinámico por subdominio: Network-First con fallback a caché offline
+  if (url.pathname === '/api/v1/settings/public/manifest.webmanifest') {
+    event.respondWith(
+      (async () => {
+        const cache = await getLatestShellCache();
+        try {
+          const res = await fetchWithTimeout(request, 2500);
+          if (res && res.ok) {
+            cache.put(request, res.clone()).catch(() => {});
+            return res;
+          }
+        } catch {
+          // Offline: responder manifest cacheado o estático
+        }
+        return (await cache.match(request)) || (await caches.match('/manifest.webmanifest')) || new Response('{}', { status: 200, headers: { 'Content-Type': 'application/manifest+json' } });
+      })()
+    );
+    return;
+  }
+
   // Nunca interceptar API, descargas binarias .exe ni archivos de control del SW
   if (
     url.pathname.startsWith('/api/') ||

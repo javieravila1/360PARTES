@@ -14,6 +14,8 @@ import {
   Trash2,
   Hash,
   Eye,
+  Barcode,
+  MessageSquare,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { generateBrandedQrDataUrl } from '../../utils/brandedQr';
@@ -22,9 +24,15 @@ import { useAuthStore } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
 import {
   buildReceiptHtml,
+  type BarcodeLabelSettings,
   type CustomFieldDef,
   type OperationalSettings,
 } from '../../utils/formatting';
+import {
+  DEFAULT_MESSAGE_TEMPLATES,
+  renderMessageTemplate,
+} from '../../utils/messageTemplates';
+import { BarcodeLabelPreview } from '../../components/BarcodeLabelModal';
 import BranchMapPicker from '../../components/BranchMapPicker';
 
 type SubTab =
@@ -90,6 +98,10 @@ export default function OperationalSettingsPanel() {
   const [newRoleName, setNewRoleName] = useState('');
   const [newRoleDesc, setNewRoleDesc] = useState('');
   const [previewQrDataUrl, setPreviewQrDataUrl] = useState<string>('');
+  const [cfEntity, setCfEntity] = useState<'products' | 'customers' | 'sales'>('products');
+  const [activeMsgTemplate, setActiveMsgTemplate] = useState<
+    'whatsapp_sale_receipt' | 'whatsapp_payment_link' | 'whatsapp_debt_reminder'
+  >('whatsapp_sale_receipt');
 
   useEffect(() => {
     const sampleUrl = `${window.location.origin}/pay/FAC-000128`;
@@ -183,9 +195,12 @@ export default function OperationalSettingsPanel() {
         localization_config: settings.localization,
         tax_config: settings.tax,
         receipt_config: settings.receipt,
+        barcode_label_config: settings.barcode_label,
         inventory_rules: settings.inventory_rules,
         catalogs_config: settings.catalogs,
         custom_fields_schema: settings.custom_fields_schema,
+        customer_custom_fields_schema: settings.customer_custom_fields_schema || [],
+        sale_custom_fields_schema: settings.sale_custom_fields_schema || [],
         notifications_config: settings.notifications,
         ai_config: settings.ai_config,
         maps_config: settings.maps,
@@ -327,9 +342,11 @@ export default function OperationalSettingsPanel() {
     tax: demoTax,
     total: demoTotal,
     items: [
-      { name: 'Artículo de Demostración', quantity: 2, unit_price: 50000, total: 100000 },
+      { name: 'Artículo de Demostración', sku: 'REP-4501', quantity: 2, unit_price: 50000, total: 100000 },
     ],
     customerName: 'Cliente Ejemplo',
+    customerDocument: '1045678901',
+    sellerName: `${user?.first_name || 'Asesor'} ${user?.last_name || ''}`.trim(),
     businessName: activeBusiness?.name || user?.tenant_config?.branding?.brand_name || 'Mi Negocio',
     businessTaxId: activeBusiness?.tax_id || '900123456-7',
     businessAddress: activeBusiness?.address || 'Calle 10 # 20-30',
@@ -564,6 +581,57 @@ export default function OperationalSettingsPanel() {
                 ))}
               </div>
             </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-slate-500 mb-1">Alineación de cabecera y logo</label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      ['left', 'Izquierda'],
+                      ['center', 'Centrado'],
+                      ['right', 'Derecha'],
+                    ] as const
+                  ).map(([val, lbl]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() =>
+                        setSettings({ ...settings, receipt: { ...settings.receipt, logo_alignment: val } })
+                      }
+                      className={`py-1.5 px-2 rounded-lg border font-medium cursor-pointer ${
+                        (settings.receipt.logo_alignment || 'center') === val
+                          ? 'bg-sky-600 text-white border-sky-600'
+                          : 'border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-slate-500 mb-1">Color de cabecera / acento PDF</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={settings.receipt.header_color || user?.tenant_config?.branding?.primary_color || '#0F4C81'}
+                    onChange={(e) =>
+                      setSettings({ ...settings, receipt: { ...settings.receipt, header_color: e.target.value } })
+                    }
+                    className="w-9 h-8 rounded cursor-pointer border-0 bg-transparent p-0"
+                  />
+                  <input
+                    value={settings.receipt.header_color || ''}
+                    placeholder="Usa color de marca"
+                    onChange={(e) =>
+                      setSettings({ ...settings, receipt: { ...settings.receipt, header_color: e.target.value } })
+                    }
+                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
+                  />
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
@@ -571,6 +639,9 @@ export default function OperationalSettingsPanel() {
                   ['show_tax_id', 'Mostrar NIT/RUC'],
                   ['show_address', 'Mostrar dirección'],
                   ['show_phone', 'Mostrar teléfono'],
+                  ['show_customer_doc', 'Documento del cliente'],
+                  ['show_seller', 'Nombre del vendedor'],
+                  ['show_sku', 'Código SKU por ítem'],
                   ['show_tax_breakdown', 'Desglose impuesto'],
                   ['show_payment_method', 'Método de pago'],
                   ['show_qr', 'Mostrar QR'],
@@ -579,7 +650,11 @@ export default function OperationalSettingsPanel() {
                 <label key={key} className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={Boolean((settings.receipt as any)[key])}
+                    checked={
+                      key === 'show_customer_doc' || key === 'show_seller'
+                        ? (settings.receipt as any)[key] !== false
+                        : Boolean((settings.receipt as any)[key])
+                    }
                     onChange={(e) =>
                       setSettings({
                         ...settings,
@@ -603,7 +678,33 @@ export default function OperationalSettingsPanel() {
                 />
                 Logo en el QR (estilo marca)
               </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(settings.receipt.show_watermark)}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      receipt: { ...settings.receipt, show_watermark: e.target.checked },
+                    })
+                  }
+                />
+                Marca de agua de fondo
+              </label>
             </div>
+            {settings.receipt.show_watermark && (
+              <div>
+                <label className="block text-slate-500 mb-1">Texto de marca de agua</label>
+                <input
+                  value={settings.receipt.watermark_text || ''}
+                  onChange={(e) =>
+                    setSettings({ ...settings, receipt: { ...settings.receipt, watermark_text: e.target.value } })
+                  }
+                  placeholder={activeBusiness?.name || user?.tenant_config?.branding?.brand_name || 'PAGADO / ORIGINAL'}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+              </div>
+            )}
             {settings.receipt.show_qr && (
               <div>
                 <label className="block text-slate-500 mb-1">Estilo visual del código QR</label>
@@ -666,6 +767,17 @@ export default function OperationalSettingsPanel() {
                   setSettings({ ...settings, receipt: { ...settings.receipt, footer_text: e.target.value } })
                 }
                 placeholder="¡Gracias por su compra!"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-500 mb-1">Redes sociales / WhatsApp en pie de recibo</label>
+              <input
+                value={settings.receipt.social_footer || ''}
+                onChange={(e) =>
+                  setSettings({ ...settings, receipt: { ...settings.receipt, social_footer: e.target.value } })
+                }
+                placeholder="WhatsApp: +57 300 000 0000 · @miempresa"
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
             </div>
@@ -987,103 +1099,269 @@ export default function OperationalSettingsPanel() {
         </div>
       )}
 
-      {/* 6. CAMPOS PERSONALIZADOS POR INDUSTRIA */}
-      {tab === 'custom_fields' && (
-        <div className="floating-container p-5 space-y-4 text-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                Campos Personalizados de Productos (Multi-Industria)
-              </h3>
-              <p className="text-slate-500">
-                Adapta la ficha de inventario a cualquier negocio sin tocar código.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {['REPUESTOS', 'FARMACIA', 'MODA', 'TECNOLOGIA'].map((ind) => (
-                <button
-                  key={ind}
-                  type="button"
-                  onClick={() => applyIndustryPreset(ind)}
-                  className="px-2.5 py-1 rounded-lg border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-900/30"
-                >
-                  Preset {ind}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() =>
-                  setSettings({
-                    ...settings,
-                    custom_fields_schema: [
-                      ...(settings.custom_fields_schema || []),
-                      { key: `campo_${(settings.custom_fields_schema || []).length + 1}`, label: 'Nuevo Campo', type: 'text', show_in_table: true },
-                    ],
-                  })
-                }
-                className="px-3 py-1 rounded-lg bg-sky-600 text-white font-medium flex items-center gap-1"
-              >
-                <Plus className="w-3.5 h-3.5" /> Añadir Campo
-              </button>
-            </div>
-          </div>
+      {/* 6. CAMPOS PERSONALIZADOS MULTI-ENTIDAD + DISEÑADOR DE ETIQUETAS */}
+      {tab === 'custom_fields' && (() => {
+        const schemaField =
+          cfEntity === 'customers'
+            ? 'customer_custom_fields_schema'
+            : cfEntity === 'sales'
+            ? 'sale_custom_fields_schema'
+            : 'custom_fields_schema';
+        const activeFields: CustomFieldDef[] = (settings as any)[schemaField] || [];
+        const updateActiveFields = (next: CustomFieldDef[]) =>
+          setSettings({ ...settings, [schemaField]: next } as OperationalSettings);
 
-          <div className="space-y-2">
-            {(settings.custom_fields_schema || []).map((cf, idx) => (
-              <div key={`${cf.key}-${idx}`} className="grid grid-cols-12 gap-2 items-center p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
-                <input
-                  value={cf.key}
-                  placeholder="clave_tecnica"
-                  onChange={(e) => {
-                    const next = [...settings.custom_fields_schema];
-                    next[idx] = { ...cf, key: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') };
-                    setSettings({ ...settings, custom_fields_schema: next });
-                  }}
-                  className="col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
-                />
-                <input
-                  value={cf.label}
-                  placeholder="Etiqueta visible"
-                  onChange={(e) => {
-                    const next = [...settings.custom_fields_schema];
-                    next[idx] = { ...cf, label: e.target.value };
-                    setSettings({ ...settings, custom_fields_schema: next });
-                  }}
-                  className="col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
-                />
-                <select
-                  value={cf.type}
-                  onChange={(e) => {
-                    const next = [...settings.custom_fields_schema];
-                    next[idx] = { ...cf, type: e.target.value };
-                    setSettings({ ...settings, custom_fields_schema: next });
-                  }}
-                  className="col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
-                >
-                  <option value="text">Texto</option>
-                  <option value="number">Número</option>
-                  <option value="date">Fecha</option>
-                  <option value="select">Lista desplegable</option>
-                </select>
-                <div className="col-span-2 flex justify-end">
+        const bcCfg: BarcodeLabelSettings = {
+          size: settings.barcode_label?.size || '50x25mm',
+          show_name: settings.barcode_label?.show_name !== false,
+          show_sku: settings.barcode_label?.show_sku !== false,
+          show_price: settings.barcode_label?.show_price !== false,
+          show_brand: settings.barcode_label?.show_brand !== false,
+          show_logo: Boolean(settings.barcode_label?.show_logo),
+          price_prefix: settings.barcode_label?.price_prefix ?? 'PVP',
+        };
+        const updateBc = (patch: Partial<BarcodeLabelSettings>) =>
+          setSettings({ ...settings, barcode_label: { ...bcCfg, ...patch } });
+
+        return (
+        <div className="space-y-4 text-xs">
+          <div className="floating-container p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  Campos Personalizados por Industria (Productos, Clientes y Ventas)
+                </h3>
+                <p className="text-slate-500">
+                  Agrega datos clave de tu operación (ej. Placa, Kilometraje, Técnico, Chasis, Talla) sin tocar código.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {cfEntity === 'products' &&
+                  ['REPUESTOS', 'FARMACIA', 'MODA', 'TECNOLOGIA'].map((ind) => (
+                    <button
+                      key={ind}
+                      type="button"
+                      onClick={() => applyIndustryPreset(ind)}
+                      className="px-2.5 py-1 rounded-lg border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-900/30"
+                    >
+                      Preset {ind}
+                    </button>
+                  ))}
+                {cfEntity === 'customers' && (
                   <button
                     type="button"
-                    onClick={() =>
-                      setSettings({
-                        ...settings,
-                        custom_fields_schema: settings.custom_fields_schema.filter((_, i) => i !== idx),
-                      })
-                    }
-                    className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg"
+                    onClick={() => {
+                      updateActiveFields([
+                        { key: 'placa_vehiculo', label: 'Placa vehículo', type: 'text', show_in_table: true },
+                        { key: 'tipo_cliente', label: 'Tipo cliente (Taller / Final)', type: 'text', show_in_table: true },
+                      ]);
+                      toast.info('Preset de clientes cargado. Recuerda guardar.');
+                    }}
+                    className="px-2.5 py-1 rounded-lg border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    Preset Taller / Repuestos
                   </button>
+                )}
+                {cfEntity === 'sales' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateActiveFields([
+                        { key: 'placa', label: 'Placa / Orden de trabajo', type: 'text', show_in_receipt: true },
+                        { key: 'kilometraje', label: 'Kilometraje', type: 'number', show_in_receipt: true },
+                        { key: 'tecnico', label: 'Técnico / Mecánico asignado', type: 'text', show_in_receipt: true },
+                      ]);
+                      toast.info('Preset de ventas cargado. Recuerda guardar.');
+                    }}
+                    className="px-2.5 py-1 rounded-lg border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300"
+                  >
+                    Preset Orden de Servicio
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateActiveFields([
+                      ...activeFields,
+                      {
+                        key: `campo_${activeFields.length + 1}`,
+                        label: 'Nuevo Campo',
+                        type: 'text',
+                        show_in_table: true,
+                      },
+                    ])
+                  }
+                  className="px-3 py-1 rounded-lg bg-sky-600 text-white font-medium flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Añadir Campo
+                </button>
+              </div>
+            </div>
+
+            {/* Selector de entidad */}
+            <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-700 pb-3">
+              {(
+                [
+                  ['products', `Productos (${(settings.custom_fields_schema || []).length})`],
+                  ['customers', `Clientes (${(settings.customer_custom_fields_schema || []).length})`],
+                  ['sales', `Ventas / POS (${(settings.sale_custom_fields_schema || []).length})`],
+                ] as const
+              ).map(([ek, lbl]) => (
+                <button
+                  key={ek}
+                  type="button"
+                  onClick={() => setCfEntity(ek)}
+                  className={`px-3 py-1.5 rounded-xl font-semibold border transition cursor-pointer ${
+                    cfEntity === ek
+                      ? 'bg-sky-600 text-white border-sky-600'
+                      : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+
+            {activeFields.length === 0 ? (
+              <p className="text-slate-500 py-3">
+                No hay campos personalizados configurados para esta entidad. Usa «Añadir Campo» o un preset rápido.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {activeFields.map((cf, idx) => (
+                  <div key={`${cf.key}-${idx}`} className="grid grid-cols-12 gap-2 items-center p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <input
+                      value={cf.key}
+                      placeholder="clave_tecnica"
+                      onChange={(e) => {
+                        const next = [...activeFields];
+                        next[idx] = { ...cf, key: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') };
+                        updateActiveFields(next);
+                      }}
+                      className="col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
+                    />
+                    <input
+                      value={cf.label}
+                      placeholder="Etiqueta visible"
+                      onChange={(e) => {
+                        const next = [...activeFields];
+                        next[idx] = { ...cf, label: e.target.value };
+                        updateActiveFields(next);
+                      }}
+                      className="col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    />
+                    <select
+                      value={cf.type}
+                      onChange={(e) => {
+                        const next = [...activeFields];
+                        next[idx] = { ...cf, type: e.target.value };
+                        updateActiveFields(next);
+                      }}
+                      className="col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    >
+                      <option value="text">Texto</option>
+                      <option value="number">Número</option>
+                      <option value="date">Fecha</option>
+                      <option value="select">Lista desplegable</option>
+                    </select>
+                    <div className="col-span-2 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => updateActiveFields(activeFields.filter((_, i) => i !== idx))}
+                        className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Diseñador de Etiquetas de Código de Barras Térmicas */}
+          <div className="floating-container p-5 grid grid-cols-1 lg:grid-cols-2 gap-5 items-center">
+            <div className="space-y-3.5">
+              <div className="flex items-center gap-2">
+                <Barcode className="w-4 h-4 text-sky-500" />
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  Diseñador de Etiquetas de Código de Barras (Impresora Térmica)
+                </h3>
+              </div>
+              <p className="text-slate-500">
+                Configura el formato por defecto para imprimir etiquetas Code128 directamente desde tu Inventario.
+              </p>
+
+              <div>
+                <label className="block text-slate-500 mb-1">Tamaño del rollo térmico</label>
+                <div className="flex gap-2">
+                  {(['40x20mm', '50x25mm', '60x40mm'] as const).map((sz) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      onClick={() => updateBc({ size: sz })}
+                      className={`px-3 py-1.5 rounded-xl border font-semibold cursor-pointer ${
+                        bcCfg.size === sz
+                          ? 'bg-sky-600 text-white border-sky-600'
+                          : 'border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      {sz}
+                    </button>
+                  ))}
                 </div>
               </div>
-            ))}
+
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    ['show_name', 'Mostrar nombre producto'],
+                    ['show_sku', 'Mostrar código / SKU'],
+                    ['show_price', 'Mostrar precio venta'],
+                    ['show_brand', 'Mostrar nombre marca'],
+                    ['show_logo', 'Mostrar logo en miniatura'],
+                  ] as const
+                ).map(([k, lbl]) => (
+                  <label key={k} className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean((bcCfg as any)[k])}
+                      onChange={(e) => updateBc({ [k]: e.target.checked })}
+                    />
+                    {lbl}
+                  </label>
+                ))}
+              </div>
+
+              <div>
+                <label className="block text-slate-500 mb-1">Prefijo del precio (opcional)</label>
+                <input
+                  value={bcCfg.price_prefix}
+                  onChange={(e) => updateBc({ price_prefix: e.target.value })}
+                  placeholder="Ej. PVP"
+                  className="w-48 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+              </div>
+            </div>
+
+            <div className="p-5 rounded-xl bg-slate-100/90 dark:bg-slate-950/70 border border-dashed border-slate-300 dark:border-slate-700 space-y-2.5 text-center">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                Vista previa etiqueta ({bcCfg.size})
+              </div>
+              <BarcodeLabelPreview
+                name="Pastillas de Freno Cerámica Delantera"
+                code="REP-4501-CER"
+                price={145000}
+                brandName={activeBusiness?.name || user?.tenant_config?.branding?.brand_name || '360PARTES'}
+                logoUrl={activeBusiness?.logo || user?.tenant_config?.branding?.logo_url}
+                config={bcCfg}
+                settings={settings}
+              />
+            </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* 7. PLANTILLAS DE ROLES REUTILIZABLES */}
       {tab === 'roles' && (
@@ -1130,9 +1408,33 @@ export default function OperationalSettingsPanel() {
         </div>
       )}
 
-      {/* 8. ALERTAS E IA */}
-      {tab === 'ai_notif' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+      {/* 8. ALERTAS, PLANTILLAS WHATSAPP/EMAIL E IA */}
+      {tab === 'ai_notif' && (() => {
+        const msgTemplates = {
+          ...DEFAULT_MESSAGE_TEMPLATES,
+          ...(settings.notifications.message_templates || {}),
+        };
+        const updateMsgTemplate = (patch: Partial<typeof msgTemplates>) =>
+          setSettings({
+            ...settings,
+            notifications: {
+              ...settings.notifications,
+              message_templates: { ...msgTemplates, ...patch },
+            },
+          });
+        const sampleVars = {
+          cliente: 'Carlos Pérez',
+          empresa: user?.tenant_config?.branding?.brand_name || 'Mi Empresa',
+          sede: activeBusiness?.name || 'Sede Principal',
+          factura: 'FAC-000128',
+          total: '$145.000',
+          saldo: '$85.000',
+          link_pago: `${window.location.origin}/pay/ejemplo`,
+        };
+
+        return (
+        <div className="space-y-4 text-xs">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="floating-container p-5 space-y-3">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
               <BellRing className="w-4 h-4 text-amber-500" /> Reglas de Notificaciones en Tiempo Real
@@ -1223,7 +1525,108 @@ export default function OperationalSettingsPanel() {
           </div>
           )}
         </div>
-      )}
+
+        {/* Plantillas Editables de WhatsApp y Correos White-Label */}
+        <div className="floating-container p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-emerald-500" /> Plantillas de Mensajes (WhatsApp y Correos White-Label)
+              </h3>
+              <p className="text-slate-500 mt-0.5">
+                Personaliza el tono y texto de tus mensajes enviados por WhatsApp y la firma de los correos de tu marca.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="space-y-3">
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    ['whatsapp_sale_receipt', 'Comprobante de venta'],
+                    ['whatsapp_payment_link', 'Link de pago'],
+                    ['whatsapp_debt_reminder', 'Recordatorio de cartera'],
+                  ] as const
+                ).map(([k, lbl]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setActiveMsgTemplate(k)}
+                    className={`px-3 py-1.5 rounded-xl border font-semibold cursor-pointer ${
+                      activeMsgTemplate === k
+                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        : 'border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+
+              <textarea
+                rows={4}
+                value={msgTemplates[activeMsgTemplate]}
+                onChange={(e) => updateMsgTemplate({ [activeMsgTemplate]: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              />
+
+              <div className="space-y-1">
+                <span className="text-[11px] text-slate-500">Haz clic para insertar variable dinámica:</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {['{cliente}', '{empresa}', '{sede}', '{factura}', '{total}', '{saldo}', '{link_pago}'].map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() =>
+                        updateMsgTemplate({
+                          [activeMsgTemplate]: `${msgTemplates[activeMsgTemplate]} ${v}`.trim(),
+                        })
+                      }
+                      className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-[11px] hover:border-emerald-500 cursor-pointer"
+                    >
+                      {v}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="p-4 rounded-xl bg-emerald-500/[0.08] border border-emerald-500/25 space-y-2">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                  Vista previa en WhatsApp
+                </div>
+                <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">
+                  {renderMessageTemplate(msgTemplates[activeMsgTemplate], sampleVars)}
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+                <label className="flex items-center gap-2 cursor-pointer font-medium">
+                  <input
+                    type="checkbox"
+                    checked={msgTemplates.email_use_brand_colors !== false}
+                    onChange={(e) => updateMsgTemplate({ email_use_brand_colors: e.target.checked })}
+                  />
+                  Usar mi logo y color corporativo en correos del sistema (recuperación y avisos)
+                </label>
+                <div>
+                  <label className="block text-slate-500 mb-1">Pie de firma para correos electrónicos</label>
+                  <input
+                    value={msgTemplates.email_brand_footer}
+                    onChange={(e) => updateMsgTemplate({ email_brand_footer: e.target.value })}
+                    placeholder="Ej. Atentamente, el equipo de Mi Empresa · +57 300 000 0000"
+                    className="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+        );
+      })()}
 
       {/* 9. UBICACIÓN GEOGRÁFICA DE LA SEDE */}
       {tab === 'branch_geo' && (

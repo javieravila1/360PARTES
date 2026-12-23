@@ -1018,6 +1018,61 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
               </h3>
 
               <div>
+                <label className="label-field">Tipografía corporativa</label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {[
+                    { k: 'albert', label: 'Albert Sans', sample: 'Moderna' },
+                    { k: 'inter', label: 'Inter', sample: 'Técnica' },
+                    { k: 'jakarta', label: 'Plus Jakarta', sample: 'Comercial' },
+                    { k: 'dm', label: 'DM Sans', sample: 'Minimalista' },
+                    { k: 'ibm', label: 'IBM Plex', sample: 'Corporativa' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.k}
+                      type="button"
+                      onClick={() => applyBrandingChange({ font_family: opt.k }, 150)}
+                      className={`py-2 px-2.5 rounded-md text-left border transition cursor-pointer ${
+                        (branding.font_family || 'albert') === opt.k
+                          ? 'text-white border-transparent'
+                          : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                      style={(branding.font_family || 'albert') === opt.k ? { backgroundColor: branding.primary_color } : undefined}
+                    >
+                      <div className="text-xs font-semibold leading-tight">{opt.label}</div>
+                      <div className={`text-[10px] ${(branding.font_family || 'albert') === opt.k ? 'text-white/80' : 'text-slate-400'}`}>
+                        {opt.sample}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="label-field">Densidad de tablas y tarjetas</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { k: 'compact', label: 'Compacta' },
+                    { k: 'standard', label: 'Estándar' },
+                    { k: 'comfortable', label: 'Amplia' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.k}
+                      type="button"
+                      onClick={() => applyBrandingChange({ ui_density: opt.k }, 150)}
+                      className={`py-2 px-2 rounded-md text-xs font-medium border transition cursor-pointer ${
+                        (branding.ui_density || 'standard') === opt.k
+                          ? 'text-white border-transparent'
+                          : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                      style={(branding.ui_density || 'standard') === opt.k ? { backgroundColor: branding.primary_color } : undefined}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
                 <label className="label-field">Tamaño de letra del sistema</label>
                 <div className="grid grid-cols-4 gap-2">
                   {[
@@ -1215,6 +1270,72 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+
+          {/* Widgets del Dashboard / Inicio y PWA White-Label */}
+          <div className="floating-card p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+                  Widgets del Inicio / Dashboard y App Instalable (PWA)
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Elige qué bloques operativos aparecen en tu pantalla de inicio. Tu PWA instalada en{' '}
+                  <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
+                    {data.tenant_config.slug ? `${data.tenant_config.slug}.360partes.cloud` : '360partes.cloud'}
+                  </span>{' '}
+                  toma automáticamente tu marca, colores y logo.
+                </p>
+              </div>
+              <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                PWA White-Label Activa
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {[
+                { key: 'quick_actions', label: 'Accesos Rápidos', desc: 'Tarjetas de operación comercial y módulos' },
+                { key: 'kpis', label: 'Resumen Financiero (KPIs)', desc: 'Ventas, gastos, balance e inventario del mes' },
+                { key: 'low_stock', label: 'Alertas de Stock Crítico', desc: 'Productos por debajo del mínimo' },
+                { key: 'recent_sales', label: 'Actividad Reciente', desc: 'Últimos movimientos y ventas en vivo' },
+                { key: 'sales_chart', label: 'Gráficas de Ventas', desc: 'Tendencias en la vista de Analítica BI' },
+                { key: 'top_products', label: 'Top Productos', desc: 'Artículos más vendidos en Analítica BI' },
+              ].map((w) => {
+                const currentWidgets = branding.dashboard_widgets || {};
+                const enabled = currentWidgets[w.key] !== false;
+                return (
+                  <label
+                    key={w.key}
+                    className={`flex items-start gap-2.5 p-3 rounded-xl border transition cursor-pointer ${
+                      enabled
+                        ? 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40'
+                        : 'border-slate-200/60 dark:border-slate-800 opacity-65'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={enabled}
+                      onChange={(e) =>
+                        applyBrandingChange(
+                          {
+                            dashboard_widgets: {
+                              ...currentWidgets,
+                              [w.key]: e.target.checked,
+                            },
+                          },
+                          200
+                        )
+                      }
+                      className="mt-0.5"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-slate-900 dark:text-white">{w.label}</div>
+                      <div className="text-[11px] text-slate-500 leading-snug">{w.desc}</div>
+                    </div>
+                  </label>
+                );
+              })}
             </div>
           </div>
 
