@@ -37,7 +37,8 @@ async def get_current_user(
     )
 
     actual_token = (
-        request.cookies.get("session_token")
+        request.cookies.get("host_session_token")
+        or request.cookies.get("session_token")
         or request.cookies.get("access_token")
         or token
     )

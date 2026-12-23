@@ -94,11 +94,112 @@ def _client_ip(request: Request) -> str:
     )
 
 
-from app.core.subdomains import resolve_cookie_domain_for_host
+from app.core.subdomains import (
+    HOST_SESSION_COOKIE,
+    LEGACY_SESSION_COOKIES,
+    normalize_host,
+    resolve_expected_host_for_user,
+    resolve_legacy_wildcard_domain,
+)
 
 
-def _resolve_cookie_domain(request: Request) -> Optional[str]:
-    return resolve_cookie_domain_for_host(request.headers.get("host"))
+def _clear_legacy_cookies(request: Request, response: Response) -> None:
+    is_secure = _is_https_request(request)
+    legacy_domain = resolve_legacy_wildcard_domain(request.headers.get("host"))
+    for cname in LEGACY_SESSION_COOKIES:
+        response.delete_cookie(key=cname, path="/", samesite="lax", secure=is_secure)
+        if legacy_domain:
+            response.delete_cookie(
+                key=cname,
+                path="/",
+                domain=legacy_domain,
+                samesite="lax",
+                secure=is_secure,
+            )
+
+
+def _set_host_session_cookie(request: Request, response: Response, access_token: str) -> None:
+    """
+    Emite la cookie estrictamente aislada por host (host-only, sin Domain wildcard)
+    y expira cualquier cookie heredada .360partes.cloud para impedir colisiones entre pestañas.
+    """
+    is_secure = _is_https_request(request)
+    _clear_legacy_cookies(request, response)
+    response.set_cookie(
+        key=HOST_SESSION_COOKIE,
+        value=access_token,
+        httponly=True,
+        max_age=settings.JWT_ACCESS_EXPIRE * 60,
+        expires=settings.JWT_ACCESS_EXPIRE * 60,
+        path="/",
+        domain=None,
+        samesite="lax",
+        secure=is_secure,
+    )
+
+
+async def _resolve_user_owner_slug(db: AsyncSession, user: User) -> Optional[str]:
+    if user.global_role == UserRoleGlobal.SUPERADMIN:
+        return None
+    from app.core.permissions import resolve_owner_id_for_user
+    owner_id = await resolve_owner_id_for_user(db, user)
+    if not owner_id:
+        return None
+    slug = (
+        await db.execute(select(TenantConfig.slug).where(TenantConfig.owner_id == owner_id))
+    ).scalar_one_or_none()
+    return slug.strip().lower() if isinstance(slug, str) and slug.strip() else None
+
+
+async def _create_subdomain_handoff_code(
+    db: AsyncSession,
+    user_id: str,
+    session_id: Optional[str],
+    target_host: str,
+    next_path: str = "/",
+) -> str:
+    import hashlib
+    import json as _json
+    import secrets as _secrets
+    from app.infrastructure.database.models.system_setting import SystemSetting
+
+    now_utc = datetime.now(timezone.utc)
+    expires_at = now_utc + timedelta(seconds=60)
+    code = _secrets.token_urlsafe(32)
+    code_hash = hashlib.sha256(code.encode("utf-8")).hexdigest()
+
+    # Limpieza oportunista de handoffs vencidos
+    stale = (
+        await db.execute(
+            select(SystemSetting).where(SystemSetting.key.like("subdomain_handoff:%"))
+        )
+    ).scalars().all()
+    for row in stale:
+        try:
+            meta = _json.loads(row.value or "{}")
+            exp = meta.get("expires_at")
+            if exp and datetime.fromisoformat(exp) < now_utc:
+                await db.delete(row)
+        except Exception:
+            await db.delete(row)
+
+    safe_next = next_path if next_path.startswith("/") and not next_path.startswith("//") else "/"
+    db.add(
+        SystemSetting(
+            key=f"subdomain_handoff:{code_hash}",
+            value=_json.dumps(
+                {
+                    "user_id": user_id,
+                    "session_id": session_id,
+                    "target_host": normalize_host(target_host),
+                    "next_path": safe_next[:300],
+                    "expires_at": expires_at.isoformat(),
+                }
+            ),
+        )
+    )
+    await db.commit()
+    return code
 
 
 @router.post("/login", response_model=Token)
@@ -204,31 +305,28 @@ async def login(
         session_id=new_session.id,
     )
 
-    is_secure = _is_https_request(request)
-    cookie_domain = _resolve_cookie_domain(request)
-    # Limpiar cookies heredadas host-only / access_token para impedir shadowing entre subdominios y dominio raíz
-    response.delete_cookie(key="access_token", path="/", samesite="lax", secure=is_secure)
-    if cookie_domain:
-        response.delete_cookie(
-            key="access_token",
-            path="/",
-            domain=cookie_domain,
-            samesite="lax",
-            secure=is_secure,
-        )
-        response.delete_cookie(key="session_token", path="/", samesite="lax", secure=is_secure)
-    response.set_cookie(
-        key="session_token",
-        value=access_token,
-        httponly=True,
-        max_age=settings.JWT_ACCESS_EXPIRE * 60,
-        expires=settings.JWT_ACCESS_EXPIRE * 60,
-        path="/",
-        domain=cookie_domain,
-        samesite="lax",
-        secure=is_secure,
-    )
+    is_superadmin = user.global_role == UserRoleGlobal.SUPERADMIN
+    owner_slug = await _resolve_user_owner_slug(db, user)
+    req_host = request.headers.get("x-forwarded-host") or request.headers.get("host")
+    expected_host = resolve_expected_host_for_user(req_host, is_superadmin, owner_slug)
 
+    if expected_host:
+        # El usuario pertenece a otro subdominio/host: NO sobrescribir la cookie del host actual
+        # (permite tener SuperAdmin en 360partes.cloud y dueños en *.360partes.cloud simultáneamente).
+        handoff_code = await _create_subdomain_handoff_code(
+            db=db,
+            user_id=str(user.id),
+            session_id=str(new_session.id),
+            target_host=expected_host,
+        )
+        return {
+            "access_token": access_token,
+            "token_type": "bearer",
+            "handoff_code": handoff_code,
+            "handoff_origin": f"https://{expected_host}",
+        }
+
+    _set_host_session_cookie(request, response, access_token)
     return {"access_token": access_token, "token_type": "bearer"}
 
 
@@ -246,7 +344,12 @@ async def logout(
 
         auth_hdr = request.headers.get("authorization") or ""
         bearer = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else None
-        raw_tok = request.cookies.get("session_token") or request.cookies.get("access_token") or bearer
+        raw_tok = (
+            request.cookies.get(HOST_SESSION_COOKIE)
+            or request.cookies.get("session_token")
+            or request.cookies.get("access_token")
+            or bearer
+        )
         if raw_tok:
             payload = _jwt.decode(raw_tok, settings.JWT_SECRET, algorithms=["HS256"])
             sid = payload.get("sid")
@@ -262,17 +365,9 @@ async def logout(
         pass
 
     is_secure = _is_https_request(request)
-    cookie_domain = _resolve_cookie_domain(request)
-    for cookie_name in ("session_token", "access_token"):
-        response.delete_cookie(key=cookie_name, path="/", samesite="lax", secure=is_secure)
-        if cookie_domain:
-            response.delete_cookie(
-                key=cookie_name,
-                path="/",
-                domain=cookie_domain,
-                samesite="lax",
-                secure=is_secure,
-            )
+    # Eliminar SOLO la cookie host-only de ESTE subdominio (sin afectar otros subdominios abiertos)
+    response.delete_cookie(key=HOST_SESSION_COOKIE, path="/", samesite="lax", secure=is_secure)
+    _clear_legacy_cookies(request, response)
     return {"message": "Logged out successfully"}
 
 
@@ -283,20 +378,18 @@ async def read_current_user(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    # Limpiar automáticamente cookie legada access_token si ya existe session_token compartida
-    if request.cookies.get("session_token") and request.cookies.get("access_token"):
-        is_secure = _is_https_request(request)
-        cookie_domain = _resolve_cookie_domain(request)
-        response.delete_cookie(key="access_token", path="/", samesite="lax", secure=is_secure)
-        if cookie_domain:
-            response.delete_cookie(
-                key="access_token",
-                path="/",
-                domain=cookie_domain,
-                samesite="lax",
-                secure=is_secure,
-            )
     is_superadmin = current_user.global_role == UserRoleGlobal.SUPERADMIN
+    # Migración transparente: si el navegador aún venía con cookie wildcard legada y ya está
+    # en su host correcto, promover a host_session_token aislada y limpiar la wildcard vieja.
+    if not request.cookies.get(HOST_SESSION_COOKIE):
+        legacy_tok = request.cookies.get("session_token") or request.cookies.get("access_token")
+        if legacy_tok:
+            owner_slug = await _resolve_user_owner_slug(db, current_user)
+            req_host = request.headers.get("x-forwarded-host") or request.headers.get("host")
+            if resolve_expected_host_for_user(req_host, is_superadmin, owner_slug) is None:
+                _set_host_session_cookie(request, response, legacy_tok)
+    elif request.cookies.get("session_token") or request.cookies.get("access_token"):
+        _clear_legacy_cookies(request, response)
     if is_superadmin:
         total_biz = (await db.execute(select(func.count(Business.id)).where(Business.is_active == True))).scalar() or 0
         tenant_config = await get_effective_tenant_config(db, current_user)
@@ -1103,22 +1196,134 @@ async def exchange_desktop_handoff(
         session_id=new_session.id,
     )
 
-    is_secure = _is_https_request(request)
-    cookie_domain = _resolve_cookie_domain(request)
-    response.set_cookie(
-        key="session_token",
-        value=access_token,
-        httponly=True,
-        max_age=settings.JWT_ACCESS_EXPIRE * 60,
-        expires=settings.JWT_ACCESS_EXPIRE * 60,
-        path="/",
-        domain=cookie_domain,
-        samesite="lax",
-        secure=is_secure,
-    )
+    _set_host_session_cookie(request, response, access_token)
 
     return {
         "status": "ok",
         "target_path": meta.get("target_path") or "/businesses",
         "session_id": str(new_session.id),
+    }
+
+
+# ==================== HANDOFF SEGURO ENTRE SUBDOMINIOS (COOKIES AISLADAS) ====================
+
+class SubdomainHandoffCreateRequest(BaseModel):
+    next_path: Optional[str] = "/"
+
+
+class SubdomainHandoffExchangeRequest(BaseModel):
+    code: str
+
+
+@router.post("/subdomain-handoff")
+async def create_subdomain_handoff(
+    payload: SubdomainHandoffCreateRequest,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Genera un código de un solo uso (60s) para transferir la sesión al subdominio propio del usuario."""
+    is_superadmin = current_user.global_role == UserRoleGlobal.SUPERADMIN
+    owner_slug = await _resolve_user_owner_slug(db, current_user)
+    req_host = request.headers.get("x-forwarded-host") or request.headers.get("host")
+    expected_host = resolve_expected_host_for_user(req_host, is_superadmin, owner_slug)
+    if not expected_host:
+        return {"same_origin": True, "next_path": payload.next_path or "/"}
+
+    current_sid = getattr(request.state, "session_id", None)
+    code = await _create_subdomain_handoff_code(
+        db=db,
+        user_id=str(current_user.id),
+        session_id=str(current_sid) if current_sid else None,
+        target_host=expected_host,
+        next_path=payload.next_path or "/",
+    )
+    return {
+        "same_origin": False,
+        "handoff_code": code,
+        "handoff_origin": f"https://{expected_host}",
+        "next_path": payload.next_path or "/",
+    }
+
+
+@router.post("/subdomain-handoff/exchange")
+async def exchange_subdomain_handoff(
+    payload: SubdomainHandoffExchangeRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Canjea el código efímero en el subdominio destino, verificando que el Host coincida
+    exactamente con target_host y emitiendo una cookie host-only estrictamente aislada.
+    """
+    import hashlib
+    import json as _json
+    import uuid as _uuid
+    from app.infrastructure.database.models.system_setting import SystemSetting
+    from app.infrastructure.database.models.user_session import UserSession
+
+    code = (payload.code or "").strip()
+    if len(code) < 16:
+        raise HTTPException(status_code=400, detail="Código de acceso inválido")
+
+    code_hash = hashlib.sha256(code.encode("utf-8")).hexdigest()
+    key = f"subdomain_handoff:{code_hash}"
+    row = (
+        await db.execute(select(SystemSetting).where(SystemSetting.key == key))
+    ).scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=401, detail="El enlace de acceso expiró o ya fue utilizado.")
+
+    try:
+        meta = _json.loads(row.value or "{}")
+    except Exception:
+        await db.delete(row)
+        await db.commit()
+        raise HTTPException(status_code=401, detail="Enlace de acceso inválido.")
+
+    # Borrar de inmediato: uso único estricto
+    await db.delete(row)
+    await db.commit()
+
+    now_utc = datetime.now(timezone.utc)
+    exp_str = meta.get("expires_at")
+    if not exp_str or datetime.fromisoformat(exp_str) < now_utc:
+        raise HTTPException(status_code=401, detail="El enlace expiró. Inicia sesión nuevamente.")
+
+    req_host = normalize_host(request.headers.get("x-forwarded-host") or request.headers.get("host"))
+    target_host = normalize_host(meta.get("target_host"))
+    if target_host and req_host and target_host != req_host:
+        raise HTTPException(status_code=403, detail="Host de destino no coincide con el enlace de sesión.")
+
+    user = (
+        await db.execute(select(User).where(User.id == _uuid.UUID(meta["user_id"])))
+    ).scalar_one_or_none()
+    if not user or not user.is_active:
+        raise HTTPException(status_code=401, detail="Usuario no disponible.")
+
+    session_id_val = meta.get("session_id")
+    if session_id_val:
+        sess = (
+            await db.execute(
+                select(UserSession).where(
+                    UserSession.id == _uuid.UUID(session_id_val),
+                    UserSession.user_id == user.id,
+                    UserSession.is_active == True,
+                )
+            )
+        ).scalar_one_or_none()
+        if not sess:
+            raise HTTPException(status_code=401, detail="Sesión revocada.")
+
+    access_token_expires = timedelta(minutes=settings.JWT_ACCESS_EXPIRE)
+    access_token = create_access_token(
+        subject=str(user.id),
+        expires_delta=access_token_expires,
+        session_id=session_id_val,
+    )
+    _set_host_session_cookie(request, response, access_token)
+    return {
+        "status": "ok",
+        "next_path": meta.get("next_path") or "/",
     }

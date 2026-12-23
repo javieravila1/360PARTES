@@ -3,6 +3,8 @@ from pydantic import BaseModel
 class Token(BaseModel):
     access_token: str
     token_type: str
+    handoff_code: str | None = None
+    handoff_origin: str | None = None
 
 class TokenPayload(BaseModel):
     sub: str | None = None

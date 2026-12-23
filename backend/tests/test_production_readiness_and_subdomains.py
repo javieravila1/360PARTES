@@ -1,6 +1,8 @@
 from app.core.subdomains import (
     extract_subdomain_from_host,
     resolve_cookie_domain_for_host,
+    resolve_legacy_wildcard_domain,
+    resolve_expected_host_for_user,
 )
 from app.infrastructure.services.fiscal.factus_adapter import FactusFiscalAdapter
 from app.infrastructure.services.payments.wompi_adapter import (
@@ -19,11 +21,23 @@ def test_subdomain_extraction_and_reserved_blocking():
     assert extract_subdomain_from_host("evil.otherdomain.com") is None
 
 
-def test_cookie_domain_sso_resolution():
-    assert resolve_cookie_domain_for_host("360partes.cloud") == ".360partes.cloud"
-    assert resolve_cookie_domain_for_host("automax.360partes.cloud") == ".360partes.cloud"
+def test_cookie_domain_host_only_isolation_and_expected_host():
+    # Cookies estrictamente host-only (None) para aislar SuperAdmin y cada subdominio de dueño
+    assert resolve_cookie_domain_for_host("360partes.cloud") is None
+    assert resolve_cookie_domain_for_host("automax.360partes.cloud") is None
     assert resolve_cookie_domain_for_host("localhost:8000") is None
-    assert resolve_cookie_domain_for_host("127.0.0.1:8000") is None
+
+    # Dominio wildcard legado solo para expirar cookies viejas
+    assert resolve_legacy_wildcard_domain("360partes.cloud") == ".360partes.cloud"
+    assert resolve_legacy_wildcard_domain("automax.360partes.cloud") == ".360partes.cloud"
+    assert resolve_legacy_wildcard_domain("localhost:8000") is None
+
+    # Enrutamiento canónico de host esperado
+    assert resolve_expected_host_for_user("360partes.cloud", True, None) is None
+    assert resolve_expected_host_for_user("automax.360partes.cloud", True, None) == "360partes.cloud"
+    assert resolve_expected_host_for_user("360partes.cloud", False, "automax") == "automax.360partes.cloud"
+    assert resolve_expected_host_for_user("automax.360partes.cloud", False, "automax") is None
+    assert resolve_expected_host_for_user("localhost:5173", False, "automax") is None
 
 
 def test_factus_download_prefix_by_document_type():
