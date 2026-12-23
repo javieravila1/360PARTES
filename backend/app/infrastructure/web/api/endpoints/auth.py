@@ -67,6 +67,7 @@ class SelfBrandingUpdate(BaseModel):
     item_label_plural: Optional[str] = None
     business_label_singular: Optional[str] = None
     business_label_plural: Optional[str] = None
+    login_config: Optional[dict[str, Any]] = None
 
 
 # Protección anti fuerza bruta por correo/IP (8 intentos fallidos en 10 min -> bloqueo 15 min)
@@ -519,6 +520,8 @@ async def update_my_branding(
         )
         db.add(cfg)
 
+    from app.core.permissions import merge_login_config
+
     valid_contrast = {"soft", "standard", "high"}
     valid_font = {"sm", "md", "lg", "xl"}
     valid_radius = {"sharp", "md", "rounded"}
@@ -526,6 +529,12 @@ async def update_my_branding(
 
     data = payload.model_dump(exclude_unset=True)
     for field_name, val in data.items():
+        if field_name == "login_config":
+            if isinstance(val, dict):
+                merged_login = dict(getattr(cfg, "login_config", None) or {})
+                merged_login.update(val)
+                cfg.login_config = merge_login_config(merged_login)
+            continue
         if field_name == "contrast_level" and val not in valid_contrast:
             continue
         if field_name == "font_scale" and val not in valid_font:

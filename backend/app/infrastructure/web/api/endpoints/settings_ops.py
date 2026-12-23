@@ -115,37 +115,61 @@ from app.core.subdomains import RESERVED_SUBDOMAINS, extract_subdomain_from_host
 @router.get("/public/branding")
 async def get_public_branding(
     slug: Optional[str] = Query(default=None),
+    owner_id: Optional[str] = Query(default=None),
     host: Optional[str] = Header(default=None, alias="Host"),
     db: AsyncSession = Depends(get_db),
 ):
-    """Devuelve identidad visual pública para pantallas de Login, Subdominio propio y Checkout White-Label."""
+    """
+    Devuelve la identidad visual pública y diseño de pantalla de Login para:
+    - Subdominio propio del cliente (<slug>.360partes.cloud)
+    - Enlace directo (?slug=... o ?owner_id=...)
+    - Dominio raíz (360partes.cloud): aplica la personalización del SuperAdmin si existe, o base 360PARTES.
+    """
+    cfg = None
     resolved_slug = (slug or "").strip().lower() or _extract_subdomain_from_host(host)
-    if not resolved_slug:
-        return {
-            "found": False,
-            "branding": {
-                "brand_name": "360PARTES",
-                "brand_subtitle": "Sistema de Gestión Comercial",
-                "logo_url": None,
-                "primary_color": "#0F4C81",
-                "accent_color": "#D97706",
-            },
-        }
-    clean = resolved_slug
-    cfg = (
-        await db.execute(select(TenantConfig).where(TenantConfig.slug == clean))
-    ).scalar_one_or_none()
+
+    if resolved_slug:
+        cfg = (
+            await db.execute(select(TenantConfig).where(TenantConfig.slug == resolved_slug))
+        ).scalar_one_or_none()
+        # Permitir también pasar UUID del dueño como slug/tenant para vista previa sin subdominio
+        if not cfg:
+            try:
+                oid = uuid.UUID(resolved_slug)
+                cfg = (
+                    await db.execute(select(TenantConfig).where(TenantConfig.owner_id == oid))
+                ).scalar_one_or_none()
+            except ValueError:
+                pass
+
+    if not cfg and owner_id:
+        try:
+            oid = uuid.UUID(owner_id.strip())
+            cfg = (
+                await db.execute(select(TenantConfig).where(TenantConfig.owner_id == oid))
+            ).scalar_one_or_none()
+        except ValueError:
+            pass
+
+    if not cfg and not resolved_slug and not owner_id:
+        # Dominio raíz: usar configuración visual del SuperAdmin si personalizó su portal
+        sa_user = (
+            await db.execute(
+                select(User).where(User.global_role == UserRoleGlobal.SUPERADMIN).limit(1)
+            )
+        ).scalar_one_or_none()
+        if sa_user:
+            cfg = (
+                await db.execute(select(TenantConfig).where(TenantConfig.owner_id == sa_user.id))
+            ).scalar_one_or_none()
+
     if not cfg:
+        fallback = serialize_tenant_config(None)["branding"]
         return {
             "found": False,
-            "branding": {
-                "brand_name": "360PARTES",
-                "brand_subtitle": "Sistema de Gestión Comercial",
-                "logo_url": None,
-                "primary_color": "#0F4C81",
-                "accent_color": "#D97706",
-            },
+            "branding": fallback,
         }
+
     serialized = serialize_tenant_config(cfg)
     return {
         "found": True,

@@ -67,6 +67,8 @@ SAFE_ADDITIVE_DDL = [
     "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS addons_monthly_price INTEGER DEFAULT 0",
     "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS billing_payment_url VARCHAR",
     "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS billing_notes VARCHAR",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS login_config JSONB DEFAULT '{}'::jsonb",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS employee_permissions_policy JSONB DEFAULT '{}'::jsonb",
     "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS localization_config JSONB DEFAULT '{}'::jsonb",
     "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS tax_config JSONB DEFAULT '{}'::jsonb",
     "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS receipt_config JSONB DEFAULT '{}'::jsonb",

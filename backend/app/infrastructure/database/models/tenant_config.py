@@ -67,6 +67,8 @@ class TenantConfig(BaseModel):
     billing_notes: Mapped[str | None] = mapped_column(String, nullable=True)
 
     # Parametrización operativa, fiscal, catálogos, multi-industria, alertas e IA
+    login_config: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
+    employee_permissions_policy: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
     localization_config: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
     tax_config: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
     receipt_config: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)

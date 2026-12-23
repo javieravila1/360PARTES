@@ -382,6 +382,61 @@ def default_staff_permissions() -> dict[str, dict[str, bool]]:
     return default_permissions(all_true=False)
 
 
+def default_login_config() -> dict:
+    return {
+        "layout": "split",  # split | split_reversed | centered
+        "theme": "light",  # light | dark | brand
+        "background_style": "photo",  # photo | gradient | solid
+        "background_image_url": None,
+        "badge_text": "Operación Multi-Sucursal",
+        "headline": "Control preciso de tus inventarios, ventas y equipos.",
+        "description": "Centraliza múltiples sedes en una plataforma única: trazabilidad por lotes, pagos online omnicanales, facturación DIAN o Factus y auditoría completa.",
+        "form_title": "Iniciar sesión",
+        "form_subtitle": "Ingresa tus credenciales corporativas para operar tus sedes.",
+        "button_text": "Ingresar a la plataforma",
+        "show_feature_cards": True,
+    }
+
+
+def merge_login_config(raw: Optional[dict]) -> dict:
+    cfg = default_login_config()
+    if not isinstance(raw, dict):
+        return cfg
+
+    valid_layouts = {"split", "split_reversed", "centered"}
+    valid_themes = {"light", "dark", "brand"}
+    valid_bgs = {"photo", "gradient", "solid"}
+
+    if raw.get("layout") in valid_layouts:
+        cfg["layout"] = raw["layout"]
+    if raw.get("theme") in valid_themes:
+        cfg["theme"] = raw["theme"]
+    if raw.get("background_style") in valid_bgs:
+        cfg["background_style"] = raw["background_style"]
+
+    if "background_image_url" in raw:
+        val = raw.get("background_image_url")
+        cfg["background_image_url"] = val.strip() if isinstance(val, str) and val.strip() else None
+
+    for text_key, max_len in (
+        ("badge_text", 60),
+        ("headline", 140),
+        ("description", 320),
+        ("form_title", 60),
+        ("form_subtitle", 160),
+        ("button_text", 50),
+    ):
+        if text_key in raw and isinstance(raw[text_key], str):
+            cleaned = raw[text_key].strip()
+            if cleaned:
+                cfg[text_key] = cleaned[:max_len]
+
+    if "show_feature_cards" in raw:
+        cfg["show_feature_cards"] = bool(raw["show_feature_cards"])
+
+    return cfg
+
+
 def default_branding() -> dict:
     return {
         "brand_name": "360PARTES",
@@ -405,6 +460,7 @@ def default_branding() -> dict:
         "item_label_plural": "Productos",
         "business_label_singular": "Negocio",
         "business_label_plural": "Negocios",
+        "login_config": default_login_config(),
     }
 
 
@@ -462,6 +518,27 @@ def intersect_permissions(
             for a in res["actions"]
         }
     return out
+
+
+OWNER_ONLY_MODULES = {"staff", "backups", "consolidated_report"}
+OWNER_ONLY_RESOURCES = {"businesses", "staff", "system"}
+
+
+def sanitize_staff_modules(raw_mods: Optional[dict], owner_cfg: dict) -> dict[str, bool]:
+    merged = merge_staff_modules(raw_mods)
+    for k in OWNER_ONLY_MODULES:
+        merged[k] = False
+    return intersect_modules(owner_cfg.get("enabled_modules", {}), merged)
+
+
+def sanitize_staff_permissions(
+    raw_perms: Optional[dict], owner_cfg: dict
+) -> dict[str, dict[str, bool]]:
+    merged = merge_staff_permissions(raw_perms)
+    for rk in OWNER_ONLY_RESOURCES:
+        if rk in merged:
+            merged[rk] = {ak: False for ak in merged[rk]}
+    return intersect_permissions(owner_cfg.get("permissions_matrix", {}), merged)
 
 
 def is_readonly_accountant_permissions(perms_matrix: Optional[dict]) -> bool:
@@ -583,6 +660,7 @@ def serialize_tenant_config(
             "item_label_plural": cfg.item_label_plural or "Productos",
             "business_label_singular": cfg.business_label_singular or "Negocio",
             "business_label_plural": cfg.business_label_plural or "Negocios",
+            "login_config": merge_login_config(getattr(cfg, "login_config", None)),
         },
         "enabled_modules": merge_modules(cfg.enabled_modules),
         "permissions_matrix": merge_permissions(cfg.permissions_matrix),
@@ -754,8 +832,16 @@ async def get_effective_tenant_config(
     ).scalar_one_or_none()
     serialized = serialize_tenant_config(cfg, country_defaults=country_defaults, business_settings=business_settings)
 
-    # Si el usuario actual es EMPLOYEE, intersectar sus módulos y permisos con los del dueño
+    # Si el usuario actual es EMPLOYEE, aplicar tope opcional de política de empleados del dueño
+    # y luego intersectar con la configuración individual del encargado (el dueño nunca se ve restringido)
     if await is_user_employee(db, user, business_id=business_id):
+        emp_policy = getattr(cfg, "employee_permissions_policy", None) if cfg else None
+        if isinstance(emp_policy, dict) and emp_policy.get("enforce_ceiling"):
+            pol_mods = merge_staff_modules(emp_policy.get("default_modules"))
+            pol_perms = merge_staff_permissions(emp_policy.get("default_permissions"))
+            serialized["enabled_modules"] = intersect_modules(serialized["enabled_modules"], pol_mods)
+            serialized["permissions_matrix"] = intersect_permissions(serialized["permissions_matrix"], pol_perms)
+
         staff_cfg = (
             await db.execute(select(StaffConfig).where(StaffConfig.user_id == user.id))
         ).scalar_one_or_none()

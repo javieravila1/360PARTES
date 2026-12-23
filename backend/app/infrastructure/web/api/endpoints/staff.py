@@ -13,11 +13,15 @@ from app.core.permissions import (
     MODULES_CATALOG,
     PERMISSIONS_CATALOG,
     STAFF_ROLE_PRESETS,
+    OWNER_ONLY_MODULES,
+    OWNER_ONLY_RESOURCES,
     get_effective_tenant_config,
     merge_staff_modules,
     merge_staff_permissions,
     intersect_modules,
     intersect_permissions,
+    sanitize_staff_modules as _sanitize_staff_modules,
+    sanitize_staff_permissions as _sanitize_staff_permissions,
     has_in_business_modules,
     is_readonly_accountant_permissions,
 )
@@ -26,12 +30,10 @@ from app.infrastructure.database.models.user import User, UserRoleGlobal
 from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.business_user import BusinessUser, BusinessRole
 from app.infrastructure.database.models.staff_config import StaffConfig
+from app.infrastructure.database.models.tenant_config import TenantConfig
+from app.infrastructure.database.models.saas_platform import CustomRoleTemplate
 
 router = APIRouter()
-
-# Módulos que nunca pueden delegarse a un encargado (exclusivos del dueño)
-OWNER_ONLY_MODULES = {"staff", "backups", "consolidated_report"}
-OWNER_ONLY_RESOURCES = {"businesses", "staff", "system"}
 
 
 class StaffCreate(BaseModel):
@@ -59,6 +61,18 @@ class StaffUpdate(BaseModel):
     permissions_matrix: Optional[dict[str, dict[str, bool]]] = None
 
 
+class EmployeePolicyUpdate(BaseModel):
+    default_modules: dict[str, bool] = {}
+    default_permissions: dict[str, dict[str, bool]] = {}
+    enforce_ceiling: bool = False
+    apply_to_all_existing: bool = False
+
+
+class StaffPermissionsOnlyUpdate(BaseModel):
+    enabled_modules: dict[str, bool] = {}
+    permissions_matrix: dict[str, dict[str, bool]] = {}
+
+
 async def _get_owner_active_businesses(db: AsyncSession, owner: User) -> dict[uuid.UUID, Business]:
     if owner.global_role == UserRoleGlobal.SUPERADMIN:
         businesses = (
@@ -77,21 +91,6 @@ async def _get_owner_active_businesses(db: AsyncSession, owner: User) -> dict[uu
     )
     businesses = (await db.execute(stmt)).scalars().all()
     return {b.id: b for b in businesses}
-
-
-def _sanitize_staff_modules(raw_mods: Optional[dict], owner_cfg: dict) -> dict[str, bool]:
-    merged = merge_staff_modules(raw_mods)
-    for k in OWNER_ONLY_MODULES:
-        merged[k] = False
-    return intersect_modules(owner_cfg.get("enabled_modules", {}), merged)
-
-
-def _sanitize_staff_permissions(raw_perms: Optional[dict], owner_cfg: dict) -> dict[str, dict[str, bool]]:
-    merged = merge_staff_permissions(raw_perms)
-    for rk in OWNER_ONLY_RESOURCES:
-        if rk in merged:
-            merged[rk] = {ak: False for ak in merged[rk]}
-    return intersect_permissions(owner_cfg.get("permissions_matrix", {}), merged)
 
 
 def _serialize_staff(
@@ -160,6 +159,240 @@ async def get_staff_permission_schema(
         "permissions": delegable_permissions,
         "presets": STAFF_ROLE_PRESETS,
     }
+
+
+def _build_delegable_schema(owner_cfg: dict) -> dict:
+    owner_mods = owner_cfg.get("enabled_modules", {})
+    owner_perms = owner_cfg.get("permissions_matrix", {})
+    delegable_modules = [
+        m for m in MODULES_CATALOG
+        if m["key"] not in OWNER_ONLY_MODULES and bool(owner_mods.get(m["key"], False))
+    ]
+    delegable_permissions = []
+    for res in PERMISSIONS_CATALOG:
+        if res["resource"] in OWNER_ONLY_RESOURCES:
+            continue
+        allowed_actions = [
+            a for a in res["actions"]
+            if bool(owner_perms.get(res["resource"], {}).get(a["key"], False))
+        ]
+        if allowed_actions:
+            delegable_permissions.append({
+                "resource": res["resource"],
+                "label": res["label"],
+                "actions": allowed_actions,
+            })
+    return {
+        "modules": delegable_modules,
+        "permissions": delegable_permissions,
+        "presets": STAFF_ROLE_PRESETS,
+    }
+
+
+def _serialize_employee_policy(raw_policy: Optional[dict], owner_cfg: dict) -> dict:
+    raw = raw_policy if isinstance(raw_policy, dict) else {}
+    return {
+        "default_modules": _sanitize_staff_modules(raw.get("default_modules"), owner_cfg),
+        "default_permissions": _sanitize_staff_permissions(raw.get("default_permissions"), owner_cfg),
+        "enforce_ceiling": bool(raw.get("enforce_ceiling", False)),
+    }
+
+
+@router.get("/employee-policy")
+async def get_employee_permissions_policy(
+    current_user: User = Depends(require_owner_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Devuelve la configuración completa de permisos exclusivos para empleados del dueño:
+    - Esquema delegable (nunca excede los módulos/permisos del dueño)
+    - Política base/global de empleados del dueño
+    - Plantillas de rol personalizadas del dueño
+    - Lista de empleados actuales con sus permisos efectivos
+    """
+    owner_cfg = await get_effective_tenant_config(db, current_user)
+    tenant_row = (
+        await db.execute(select(TenantConfig).where(TenantConfig.owner_id == current_user.id))
+    ).scalar_one_or_none()
+    policy = _serialize_employee_policy(
+        getattr(tenant_row, "employee_permissions_policy", None) if tenant_row else None,
+        owner_cfg,
+    )
+
+    tpl_rows = (
+        await db.execute(
+            select(CustomRoleTemplate)
+            .where(CustomRoleTemplate.owner_id == current_user.id, CustomRoleTemplate.is_active == True)
+            .order_by(CustomRoleTemplate.name)
+        )
+    ).scalars().all()
+    role_templates = [
+        {
+            "id": str(r.id),
+            "name": r.name,
+            "description": r.description,
+            "enabled_modules": _sanitize_staff_modules(r.enabled_modules, owner_cfg),
+            "permissions_matrix": _sanitize_staff_permissions(r.permissions_matrix, owner_cfg),
+        }
+        for r in tpl_rows
+    ]
+
+    owner_businesses = await _get_owner_active_businesses(db, current_user)
+    staff_members: list[dict] = []
+    if owner_businesses:
+        bu_rows = (
+            await db.execute(
+                select(BusinessUser)
+                .options(selectinload(BusinessUser.user))
+                .where(
+                    BusinessUser.business_id.in_(list(owner_businesses.keys())),
+                    BusinessUser.role == BusinessRole.EMPLOYEE,
+                )
+            )
+        ).scalars().all()
+        by_user: dict[uuid.UUID, tuple[User, set[uuid.UUID]]] = {}
+        for bu in bu_rows:
+            if not bu.user or bu.user.id == current_user.id:
+                continue
+            if bu.user.id not in by_user:
+                by_user[bu.user.id] = (bu.user, set())
+            by_user[bu.user.id][1].add(bu.business_id)
+        staff_ids = list(by_user.keys())
+        cfg_map: dict[uuid.UUID, StaffConfig] = {}
+        if staff_ids:
+            cfgs = (
+                await db.execute(select(StaffConfig).where(StaffConfig.user_id.in_(staff_ids)))
+            ).scalars().all()
+            cfg_map = {c.user_id: c for c in cfgs}
+        staff_members = [
+            _serialize_staff(u, assigned_ids, owner_businesses, cfg_map.get(u.id), owner_cfg)
+            for u, assigned_ids in by_user.values()
+        ]
+        staff_members.sort(key=lambda s: ((s["first_name"] or "").lower(), (s["email"] or "").lower()))
+
+    return {
+        "schema": _build_delegable_schema(owner_cfg),
+        "policy": policy,
+        "role_templates": role_templates,
+        "staff": staff_members,
+    }
+
+
+@router.put("/employee-policy")
+async def update_employee_permissions_policy(
+    payload: EmployeePolicyUpdate,
+    current_user: User = Depends(require_owner_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Guarda la política de permisos exclusiva para empleados del dueño (sin alterar
+    los permisos del dueño). Opcionalmente aplica esa matriz a todos los empleados actuales.
+    """
+    owner_cfg = await get_effective_tenant_config(db, current_user)
+    clean_mods = _sanitize_staff_modules(payload.default_modules, owner_cfg)
+    clean_perms = _sanitize_staff_permissions(payload.default_permissions, owner_cfg)
+
+    tenant_row = (
+        await db.execute(select(TenantConfig).where(TenantConfig.owner_id == current_user.id))
+    ).scalar_one_or_none()
+    if not tenant_row:
+        from app.core.permissions import merge_modules, merge_permissions
+        tenant_row = TenantConfig(
+            owner_id=current_user.id,
+            enabled_modules=merge_modules(None),
+            permissions_matrix=merge_permissions(None),
+        )
+        db.add(tenant_row)
+
+    new_policy = {
+        "default_modules": clean_mods,
+        "default_permissions": clean_perms,
+        "enforce_ceiling": bool(payload.enforce_ceiling),
+    }
+    tenant_row.employee_permissions_policy = new_policy
+
+    applied_count = 0
+    if payload.apply_to_all_existing:
+        owner_businesses = await _get_owner_active_businesses(db, current_user)
+        if owner_businesses:
+            emp_ids = (
+                await db.execute(
+                    select(BusinessUser.user_id)
+                    .where(
+                        BusinessUser.business_id.in_(list(owner_businesses.keys())),
+                        BusinessUser.role == BusinessRole.EMPLOYEE,
+                        BusinessUser.user_id != current_user.id,
+                    )
+                    .distinct()
+                )
+            ).scalars().all()
+            if emp_ids:
+                existing_cfgs = (
+                    await db.execute(select(StaffConfig).where(StaffConfig.user_id.in_(emp_ids)))
+                ).scalars().all()
+                cfg_by_uid = {c.user_id: c for c in existing_cfgs}
+                for uid in emp_ids:
+                    sc = cfg_by_uid.get(uid)
+                    if not sc:
+                        sc = StaffConfig(user_id=uid, owner_id=current_user.id)
+                        db.add(sc)
+                    sc.enabled_modules = dict(clean_mods)
+                    sc.permissions_matrix = {rk: dict(rv) for rk, rv in clean_perms.items()}
+                    applied_count += 1
+
+    await db.commit()
+    return {
+        "status": "ok",
+        "policy": new_policy,
+        "applied_count": applied_count,
+    }
+
+
+@router.put("/{staff_id}/permissions")
+async def update_single_staff_permissions(
+    staff_id: uuid.UUID,
+    payload: StaffPermissionsOnlyUpdate,
+    current_user: User = Depends(require_owner_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Actualiza rápidamente los módulos y permisos de un empleado específico sin alterar al dueño."""
+    if staff_id == current_user.id:
+        raise HTTPException(status_code=400, detail="No puedes modificar tus propios permisos de dueño aquí")
+
+    owner_businesses = await _get_owner_active_businesses(db, current_user)
+    if not owner_businesses:
+        raise HTTPException(status_code=403, detail="No tienes negocios activos como propietario")
+
+    owner_cfg = await get_effective_tenant_config(db, current_user)
+    links = (
+        await db.execute(
+            select(BusinessUser).where(
+                BusinessUser.user_id == staff_id,
+                BusinessUser.business_id.in_(list(owner_businesses.keys())),
+                BusinessUser.role == BusinessRole.EMPLOYEE,
+            )
+        )
+    ).scalars().all()
+    if not links:
+        raise HTTPException(status_code=404, detail="Empleado no encontrado")
+
+    staff_user = await db.get(User, staff_id)
+    if not staff_user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+
+    staff_cfg = (
+        await db.execute(select(StaffConfig).where(StaffConfig.user_id == staff_id))
+    ).scalar_one_or_none()
+    if not staff_cfg:
+        staff_cfg = StaffConfig(user_id=staff_id, owner_id=current_user.id)
+        db.add(staff_cfg)
+
+    staff_cfg.enabled_modules = _sanitize_staff_modules(payload.enabled_modules, owner_cfg)
+    staff_cfg.permissions_matrix = _sanitize_staff_permissions(payload.permissions_matrix, owner_cfg)
+    await db.commit()
+
+    assigned_ids = {l.business_id for l in links}
+    return _serialize_staff(staff_user, assigned_ids, owner_businesses, staff_cfg, owner_cfg)
 
 
 @router.get("/")
@@ -279,11 +512,25 @@ async def create_staff(
             )
         )
 
+    # Si el dueño personalizó una política por defecto de empleados y el payload no envió módulos/permisos, heredarla
+    raw_mods = payload.enabled_modules
+    raw_perms = payload.permissions_matrix
+    if raw_mods is None or raw_perms is None:
+        tenant_row = (
+            await db.execute(select(TenantConfig).where(TenantConfig.owner_id == current_user.id))
+        ).scalar_one_or_none()
+        emp_policy = getattr(tenant_row, "employee_permissions_policy", None) if tenant_row else None
+        if isinstance(emp_policy, dict):
+            if raw_mods is None and emp_policy.get("default_modules"):
+                raw_mods = emp_policy.get("default_modules")
+            if raw_perms is None and emp_policy.get("default_permissions"):
+                raw_perms = emp_policy.get("default_permissions")
+
     staff_cfg = StaffConfig(
         user_id=new_user.id,
         owner_id=current_user.id,
-        enabled_modules=_sanitize_staff_modules(payload.enabled_modules, owner_cfg),
-        permissions_matrix=_sanitize_staff_permissions(payload.permissions_matrix, owner_cfg),
+        enabled_modules=_sanitize_staff_modules(raw_mods, owner_cfg),
+        permissions_matrix=_sanitize_staff_permissions(raw_perms, owner_cfg),
     )
     db.add(staff_cfg)
 
