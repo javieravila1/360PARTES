@@ -91,6 +91,12 @@ export default function Layout() {
   const fetchMe = useAuthStore((state) => state.fetchMe);
 
   const branding = user?.tenant_config?.branding;
+  const wsCustom = user?.tenant_config?.settings?.workspace_customization;
+  const navLabels = wsCustom?.nav_labels || {};
+  const hiddenNavSet = new Set(wsCustom?.hidden_nav_keys || []);
+  const navLabel = (key: string, fallback: string) =>
+    (navLabels[key] && navLabels[key].trim()) || fallback;
+  const isNavShown = (key: string) => !hiddenNavSet.has(key);
   const brandName = branding?.brand_name || '360PARTES';
   const brandSub = branding?.brand_subtitle || 'Gestión comercial';
   const primaryColor = branding?.primary_color || '#0F4C81';
@@ -258,60 +264,60 @@ export default function Layout() {
   const renderNavLinks = (expanded: boolean) => (
     <div className={expanded ? 'px-2.5 space-y-0.5' : 'px-2 space-y-1'}>
       {/* Accesos principales directos (estilo Principal / Shorts de YouTube) */}
-      {hasModule('dashboard') && (
-        <SidebarPillItem to={navTo('principal')} icon={Home} label="Principal" active={isRouteActive('principal')} expanded={expanded} primaryColor={primaryColor} />
+      {hasModule('dashboard') && isNavShown('principal') && (
+        <SidebarPillItem to={navTo('principal')} icon={Home} label={navLabel('principal', 'Principal')} active={isRouteActive('principal')} expanded={expanded} primaryColor={primaryColor} />
       )}
-      {hasModule('dashboard') && (
-        <SidebarPillItem to={navTo('analitica')} icon={BarChart3} label="Analítica BI" active={isRouteActive('analitica')} expanded={expanded} primaryColor={primaryColor} />
+      {hasModule('dashboard') && isNavShown('analitica') && (
+        <SidebarPillItem to={navTo('analitica')} icon={BarChart3} label={navLabel('analitica', 'Analítica BI')} active={isRouteActive('analitica')} expanded={expanded} primaryColor={primaryColor} />
       )}
-      {hasModule('pos') && (
-        <SidebarPillItem to={navTo('punto-de-venta')} icon={ShoppingCart} label="Punto de Venta" active={isRouteActive('punto-de-venta')} expanded={expanded} primaryColor={primaryColor} />
+      {hasModule('pos') && isNavShown('punto-de-venta') && (
+        <SidebarPillItem to={navTo('punto-de-venta')} icon={ShoppingCart} label={navLabel('punto-de-venta', 'Punto de Venta')} active={isRouteActive('punto-de-venta')} expanded={expanded} primaryColor={primaryColor} />
       )}
 
       {/* Inventario con guía vertical curva */}
       {invCount > 0 && (
-        <SidebarTreeGroup title="Inventario" icon={Layers} isOpen={openSections.inventory} onToggle={() => toggleSection('inventory')} hasActiveChild={activeSection === 'inventory'} expanded={expanded} primaryColor={primaryColor}>
-          {hasModule('inventory') && (
-            <SidebarPillItem to={navTo('inventario')} icon={Package} label={itemPlural} active={isRouteActive('inventario')} expanded={expanded} primaryColor={primaryColor} compact />
+        <SidebarTreeGroup title={navLabel('group_inventory', 'Inventario')} icon={Layers} isOpen={openSections.inventory} onToggle={() => toggleSection('inventory')} hasActiveChild={activeSection === 'inventory'} expanded={expanded} primaryColor={primaryColor}>
+          {hasModule('inventory') && isNavShown('inventario') && (
+            <SidebarPillItem to={navTo('inventario')} icon={Package} label={navLabel('inventario', itemPlural)} active={isRouteActive('inventario')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
-          {hasModule('availability') && (
-            <SidebarPillItem to={navTo('disponibilidad')} icon={Search} label="Disponibilidad Global" active={isRouteActive('disponibilidad')} expanded={expanded} primaryColor={primaryColor} compact />
+          {hasModule('availability') && isNavShown('disponibilidad') && (
+            <SidebarPillItem to={navTo('disponibilidad')} icon={Search} label={navLabel('disponibilidad', 'Disponibilidad Global')} active={isRouteActive('disponibilidad')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
-          {hasModule('categories') && (
-            <SidebarPillItem to={navTo('categorias')} icon={FolderTree} label="Categorías" active={isRouteActive('categorias')} expanded={expanded} primaryColor={primaryColor} compact />
+          {hasModule('categories') && isNavShown('categorias') && (
+            <SidebarPillItem to={navTo('categorias')} icon={FolderTree} label={navLabel('categorias', 'Categorías')} active={isRouteActive('categorias')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
-          {hasModule('brands') && (
-            <SidebarPillItem to={navTo('marcas')} icon={Tag} label="Marcas" active={isRouteActive('marcas')} expanded={expanded} primaryColor={primaryColor} compact />
+          {hasModule('brands') && isNavShown('marcas') && (
+            <SidebarPillItem to={navTo('marcas')} icon={Tag} label={navLabel('marcas', 'Marcas')} active={isRouteActive('marcas')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
         </SidebarTreeGroup>
       )}
 
       {/* Administración con guía vertical curva */}
       {mgmtCount > 0 && (
-        <SidebarTreeGroup title="Administración" icon={Briefcase} isOpen={openSections.management} onToggle={() => toggleSection('management')} hasActiveChild={activeSection === 'management'} expanded={expanded} primaryColor={primaryColor}>
-          {(hasModule('purchases_expenses') || hasModule('debts')) && (
-            <SidebarPillItem to={navTo('compras')} icon={Truck} label="Compras y Gastos" active={isRouteActive('compras')} expanded={expanded} primaryColor={primaryColor} compact />
+        <SidebarTreeGroup title={navLabel('group_management', 'Administración')} icon={Briefcase} isOpen={openSections.management} onToggle={() => toggleSection('management')} hasActiveChild={activeSection === 'management'} expanded={expanded} primaryColor={primaryColor}>
+          {(hasModule('purchases_expenses') || hasModule('debts')) && isNavShown('compras') && (
+            <SidebarPillItem to={navTo('compras')} icon={Truck} label={navLabel('compras', 'Compras y Gastos')} active={isRouteActive('compras')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
-          {hasModule('customers') && (
-            <SidebarPillItem to={navTo('clientes')} icon={Users} label="Clientes" active={isRouteActive('clientes')} expanded={expanded} primaryColor={primaryColor} compact />
+          {hasModule('customers') && isNavShown('clientes') && (
+            <SidebarPillItem to={navTo('clientes')} icon={Users} label={navLabel('clientes', 'Clientes')} active={isRouteActive('clientes')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
-          {hasModule('suppliers') && (
-            <SidebarPillItem to={navTo('proveedores')} icon={Store} label="Proveedores" active={isRouteActive('proveedores')} expanded={expanded} primaryColor={primaryColor} compact />
+          {hasModule('suppliers') && isNavShown('proveedores') && (
+            <SidebarPillItem to={navTo('proveedores')} icon={Store} label={navLabel('proveedores', 'Proveedores')} active={isRouteActive('proveedores')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
-          {hasModule('returns') && (
-            <SidebarPillItem to={navTo('devoluciones')} icon={Undo2} label="Devoluciones" active={isRouteActive('devoluciones')} expanded={expanded} primaryColor={primaryColor} compact />
+          {hasModule('returns') && isNavShown('devoluciones') && (
+            <SidebarPillItem to={navTo('devoluciones')} icon={Undo2} label={navLabel('devoluciones', 'Devoluciones')} active={isRouteActive('devoluciones')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
-          {hasModule('online_payments') && (
-            <SidebarPillItem to={navTo('pagos-online')} icon={CreditCard} label="Pagos Online y QR" active={isRouteActive('pagos-online')} expanded={expanded} primaryColor={primaryColor} compact />
+          {hasModule('online_payments') && isNavShown('pagos-online') && (
+            <SidebarPillItem to={navTo('pagos-online')} icon={CreditCard} label={navLabel('pagos-online', 'Pagos Online y QR')} active={isRouteActive('pagos-online')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
-          {hasModule('electronic_invoicing') && (
-            <SidebarPillItem to={navTo('facturacion-dian')} icon={FileText} label="Facturación DIAN/Factus" active={isRouteActive('facturacion-dian')} expanded={expanded} primaryColor={primaryColor} compact />
+          {hasModule('electronic_invoicing') && isNavShown('facturacion-dian') && (
+            <SidebarPillItem to={navTo('facturacion-dian')} icon={FileText} label={navLabel('facturacion-dian', 'Facturación DIAN/Factus')} active={isRouteActive('facturacion-dian')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
-          {hasModule('geo_maps') && (
-            <SidebarPillItem to={navTo('mapa-sedes')} icon={MapPin} label="Mapa de Sedes" active={isRouteActive('mapa-sedes')} expanded={expanded} primaryColor={primaryColor} compact />
+          {hasModule('geo_maps') && isNavShown('mapa-sedes') && (
+            <SidebarPillItem to={navTo('mapa-sedes')} icon={MapPin} label={navLabel('mapa-sedes', 'Mapa de Sedes')} active={isRouteActive('mapa-sedes')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
-          {hasModule('accounting_bridge') && (
-            <SidebarPillItem to={navTo('contabilidad')} icon={FileText} label="Puente Contable" active={isRouteActive('contabilidad')} expanded={expanded} primaryColor={primaryColor} compact />
+          {hasModule('accounting_bridge') && isNavShown('contabilidad') && (
+            <SidebarPillItem to={navTo('contabilidad')} icon={FileText} label={navLabel('contabilidad', 'Puente Contable')} active={isRouteActive('contabilidad')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
         </SidebarTreeGroup>
       )}

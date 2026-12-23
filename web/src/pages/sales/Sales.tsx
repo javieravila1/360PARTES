@@ -7,6 +7,7 @@ import { useBusinessStore } from '../../store/businessStore';
 import { useAuthStore } from '../../store/authStore';
 import { buildReceiptHtml, formatMoney } from '../../utils/formatting';
 import { buildWhatsAppUrl, DEFAULT_MESSAGE_TEMPLATES, renderMessageTemplate } from '../../utils/messageTemplates';
+import { DEFAULT_PRICE_LISTS, resolveUnitPrice } from '../../utils/pricingEngine';
 import { toast } from 'react-toastify';
 import { generateBrandedQrDataUrl } from '../../utils/brandedQr';
 import { ExcelActions } from '../../components/ExcelActions';
@@ -36,6 +37,7 @@ interface Product {
   name: string;
   sku: string;
   selling_price: number;
+  price_overrides?: Record<string, number> | null;
   current_stock: number;
   brand_id?: string;
   category_id?: string;
@@ -48,6 +50,9 @@ interface CartItem extends Product {
   cart_quantity: number;
   cart_key: string;
   batch_id?: string;
+  base_selling_price: number;
+  applied_price_label?: string;
+  is_volume_tier?: boolean;
 }
 
 export default function Sales() {
@@ -64,6 +69,17 @@ export default function Sales() {
   const isEmployee = Boolean(authUser?.is_employee);
   const hideCosts = Boolean(isEmployee && employeeRules?.hide_costs_and_margins);
   const saleCustomFields = opSettings?.sale_custom_fields_schema || [];
+  const priceLists =
+    opSettings?.price_lists && opSettings.price_lists.length > 0
+      ? opSettings.price_lists
+      : DEFAULT_PRICE_LISTS;
+  const branchDefaultPriceList = (currentBusiness as any)?.settings?.default_price_list_id || '';
+  const defaultPriceListId =
+    branchDefaultPriceList ||
+    priceLists.find((l) => l.is_default)?.id ||
+    priceLists[0]?.id ||
+    'public';
+  const [selectedPriceListId, setSelectedPriceListId] = useState<string>(defaultPriceListId);
   const [discountAmount, setDiscountAmount] = useState<number>(0);
   const [supervisorPin, setSupervisorPin] = useState<string>('');
   const [saleCustomAttrs, setSaleCustomAttrs] = useState<Record<string, any>>({});
@@ -402,7 +418,7 @@ export default function Sales() {
     }
 
     const currentStock = selectedBatch ? selectedBatch.current_stock : product.current_stock;
-    const sellingPrice = selectedBatch ? selectedBatch.selling_price : product.selling_price;
+    const baseSellingPrice = selectedBatch ? selectedBatch.selling_price : product.selling_price;
     const batchId = selectedBatch ? selectedBatch.id : undefined;
     const cartKey = batchId ? `${product.id}-${batchId}` : product.id;
 
@@ -418,11 +434,82 @@ export default function Sales() {
           toast.warning('Stock máximo alcanzado para este lote');
           return prev;
         }
-        return prev.map(item => item.cart_key === cartKey ? { ...item, cart_quantity: item.cart_quantity + 1 } : item);
+        const nextQty = existing.cart_quantity + 1;
+        const resolved = resolveUnitPrice(
+          existing.base_selling_price,
+          priceLists,
+          selectedPriceListId,
+          nextQty,
+          existing.price_overrides
+        );
+        return prev.map(item =>
+          item.cart_key === cartKey
+            ? {
+                ...item,
+                cart_quantity: nextQty,
+                selling_price: resolved.unitPrice,
+                applied_price_label: resolved.appliedListName,
+                is_volume_tier: resolved.isVolumeTier,
+              }
+            : item
+        );
       }
-      return [...prev, { ...product, cart_quantity: 1, selling_price: sellingPrice, current_stock: currentStock, batch_id: batchId, cart_key: cartKey }];
+      const resolved = resolveUnitPrice(
+        baseSellingPrice,
+        priceLists,
+        selectedPriceListId,
+        1,
+        product.price_overrides
+      );
+      return [
+        ...prev,
+        {
+          ...product,
+          cart_quantity: 1,
+          base_selling_price: baseSellingPrice,
+          selling_price: resolved.unitPrice,
+          applied_price_label: resolved.appliedListName,
+          is_volume_tier: resolved.isVolumeTier,
+          current_stock: currentStock,
+          batch_id: batchId,
+          cart_key: cartKey,
+        },
+      ];
     });
     setBatchModalProduct(null);
+  };
+
+  const applyPriceListToCart = (nextListId: string) => {
+    setSelectedPriceListId(nextListId);
+    setCart((prev) =>
+      prev.map((item) => {
+        const resolved = resolveUnitPrice(
+          item.base_selling_price ?? item.selling_price,
+          priceLists,
+          nextListId,
+          item.cart_quantity,
+          item.price_overrides
+        );
+        return {
+          ...item,
+          selling_price: resolved.unitPrice,
+          applied_price_label: resolved.appliedListName,
+          is_volume_tier: resolved.isVolumeTier,
+        };
+      })
+    );
+  };
+
+  const handleSelectCustomer = (custId: string) => {
+    setSelectedCustomerId(custId);
+    const cust = customers.find((c) => c.id === custId);
+    if (cust?.price_list_id) {
+      applyPriceListToCart(cust.price_list_id);
+      const pl = priceLists.find((l) => l.id === cust.price_list_id);
+      if (pl) toast.info(`Tarifa aplicada automáticamente: ${pl.name}`);
+    } else {
+      applyPriceListToCart(defaultPriceListId);
+    }
   };
 
   const updateQuantity = (cart_key: string, delta: number) => {
@@ -433,7 +520,21 @@ export default function Sales() {
           toast.warning('No hay más stock disponible');
           return item;
         }
-        return newQ > 0 ? { ...item, cart_quantity: newQ } : item;
+        if (newQ <= 0) return item;
+        const resolved = resolveUnitPrice(
+          item.base_selling_price ?? item.selling_price,
+          priceLists,
+          selectedPriceListId,
+          newQ,
+          item.price_overrides
+        );
+        return {
+          ...item,
+          cart_quantity: newQ,
+          selling_price: resolved.unitPrice,
+          applied_price_label: resolved.appliedListName,
+          is_volume_tier: resolved.isVolumeTier,
+        };
       }
       return item;
     }));
@@ -1032,11 +1133,18 @@ export default function Sales() {
                         <h4 className="font-semibold text-slate-900 dark:text-white text-[13px] leading-snug line-clamp-1">
                           {item.name}
                         </h4>
-                        {item.batch_id && (
-                          <span className="text-[10.5px] font-mono-num text-sky-500 dark:text-sky-300">
-                            Lote #{item.batch_id.substring(0, 6)}
-                          </span>
-                        )}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {item.batch_id && (
+                            <span className="text-[10.5px] font-mono-num text-sky-500 dark:text-sky-300">
+                              Lote #{item.batch_id.substring(0, 6)}
+                            </span>
+                          )}
+                          {item.applied_price_label && item.selling_price !== item.base_selling_price && (
+                            <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                              {item.applied_price_label}{item.is_volume_tier ? ' · Vol.' : ''}
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <button
                         type="button"
@@ -1105,7 +1213,7 @@ export default function Sales() {
                   </label>
                   <SearchableSelect
                     value={selectedCustomerId}
-                    onChange={setSelectedCustomerId}
+                    onChange={handleSelectCustomer}
                     options={customers.map(c => ({ value: c.id, label: c.name, sublabel: c.phone || c.email }))}
                     placeholder="Consumidor Final"
                     emptyLabel="Consumidor Final"
@@ -1126,6 +1234,24 @@ export default function Sales() {
                     />
                   </div>
                 </div>
+                {priceLists.length > 1 && (
+                  <div className="sm:col-span-12">
+                    <label className="block text-[10px] font-mono-num uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400 mb-1">
+                      Lista de Precios
+                    </label>
+                    <select
+                      value={selectedPriceListId}
+                      onChange={(e) => applyPriceListToCart(e.target.value)}
+                      className="input-field py-1.5 text-xs"
+                    >
+                      {priceLists.map((pl) => (
+                        <option key={pl.id} value={pl.id}>
+                          {pl.name} {pl.discount_pct > 0 ? `(-${pl.discount_pct}%)` : ''} {pl.min_qty > 1 ? `· auto x${pl.min_qty}+` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
 
               {/* Método de pago — Cápsulas segmentadas */}

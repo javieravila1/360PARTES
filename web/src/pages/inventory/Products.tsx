@@ -11,6 +11,8 @@ import BarcodeLabelModal from '../../components/BarcodeLabelModal';
 import { SideDrawer } from '../../components/SideDrawer';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import TablePagination from '../../components/TablePagination';
+import ColumnVisibilityMenu, { useColumnVisibility } from '../../components/ColumnVisibilityMenu';
+import { DEFAULT_PRICE_LISTS } from '../../utils/pricingEngine';
 
 interface Product {
   id: string;
@@ -19,6 +21,7 @@ interface Product {
   description?: string;
   cost_price: number;
   selling_price: number;
+  price_overrides?: Record<string, number> | null;
   current_stock: number;
   min_stock: number;
   brand_id?: string;
@@ -36,9 +39,27 @@ export default function Products() {
   const [searchParams, setSearchParams] = useSearchParams();
   const authUser = useAuthStore((s) => s.user);
   const customFieldsSchema = authUser?.tenant_config?.settings?.custom_fields_schema || [];
+  const priceLists =
+    authUser?.tenant_config?.settings?.price_lists && authUser.tenant_config.settings.price_lists.length > 0
+      ? authUser.tenant_config.settings.price_lists
+      : DEFAULT_PRICE_LISTS;
   const hideCosts = Boolean(
     authUser?.is_employee && authUser?.tenant_config?.employee_rules?.hide_costs_and_margins
   );
+  const productTableCols = [
+    { key: 'img', label: 'Imagen' },
+    { key: 'sku', label: 'SKU' },
+    { key: 'brand', label: 'Marca' },
+    { key: 'category', label: 'Categoría' },
+    { key: 'price', label: 'Precio' },
+    { key: 'stock', label: 'Stock' },
+    ...customFieldsSchema.map((cf) => ({ key: `cf_${cf.key}`, label: cf.label })),
+  ];
+  const {
+    isVisible: isColVisible,
+    toggleColumn: toggleProdCol,
+    resetColumns: resetProdCols,
+  } = useColumnVisibility('products', productTableCols);
   const [barcodeProduct, setBarcodeProduct] = useState<Product | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [userBusinesses, setUserBusinesses] = useState<any[]>([]);
@@ -126,9 +147,9 @@ export default function Products() {
   const [costPriceToAdd, setCostPriceToAdd] = useState(0);
   const [sellingPriceToAdd, setSellingPriceToAdd] = useState(0);
   const [formData, setFormData] = useState<{
-    name: string, sku: string, selling_price: number, cost_price: number, current_stock: number, image: string, brand_id: string, category_id: string, extra_business_ids: string[], custom_attributes: Record<string, any>
+    name: string, sku: string, selling_price: number, cost_price: number, current_stock: number, image: string, brand_id: string, category_id: string, extra_business_ids: string[], custom_attributes: Record<string, any>, price_overrides: Record<string, number>
   }>({
-    name: '', sku: '', selling_price: 0, cost_price: 0, current_stock: 0, image: '', brand_id: '', category_id: '', extra_business_ids: [], custom_attributes: {}
+    name: '', sku: '', selling_price: 0, cost_price: 0, current_stock: 0, image: '', brand_id: '', category_id: '', extra_business_ids: [], custom_attributes: {}, price_overrides: {}
   });
   const [uploadingImage, setUploadingImage] = useState(false);
 
@@ -234,6 +255,7 @@ export default function Products() {
       category_id: (p as any).category_id || '',
       extra_business_ids: [],
       custom_attributes: p.custom_attributes || {},
+      price_overrides: p.price_overrides || {},
     });
     setShowModal(true);
   };
@@ -291,7 +313,7 @@ export default function Products() {
             className="btn-primary text-xs sm:text-sm"
             onClick={() => {
               setSelectedProductId('');
-              setFormData({ name: '', sku: '', selling_price: 0, cost_price: 0, current_stock: 0, image: '', brand_id: '', category_id: '', extra_business_ids: [], custom_attributes: {} });
+              setFormData({ name: '', sku: '', selling_price: 0, cost_price: 0, current_stock: 0, image: '', brand_id: '', category_id: '', extra_business_ids: [], custom_attributes: {}, price_overrides: {} });
               setShowModal(true);
             }}
           >
@@ -393,30 +415,44 @@ export default function Products() {
               );
             })}
           </div>
+          <ColumnVisibilityMenu
+            columns={productTableCols}
+            isVisible={isColVisible}
+            onToggle={toggleProdCol}
+            onReset={resetProdCols}
+          />
         </div>
 
         <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[820px]">
           <thead className="bg-slate-100/70 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
             <tr>
-              <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">Img</th>
-              <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">SKU</th>
+              {isColVisible('img') && <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">Img</th>}
+              {isColVisible('sku') && <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">SKU</th>}
               <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">Nombre</th>
-              <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">Marca</th>
-              <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">Categoría</th>
-              <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">Precio</th>
-              <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">Stock</th>
+              {isColVisible('brand') && <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">Marca</th>}
+              {isColVisible('category') && <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">Categoría</th>}
+              {isColVisible('price') && <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">Precio</th>}
+              {isColVisible('stock') && <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">Stock</th>}
+              {customFieldsSchema.map((cf) =>
+                isColVisible(`cf_${cf.key}`) ? (
+                  <th key={cf.key} className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider">
+                    {cf.label}
+                  </th>
+                ) : null
+              )}
               <th className="px-4 py-3 text-[11px] font-mono-num font-semibold text-slate-500 uppercase tracking-wider text-right">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80">
             {loading ? (
-              <tr><td colSpan={8} className="px-4 py-8 text-center text-sm text-slate-500">Cargando inventario...</td></tr>
+              <tr><td colSpan={15} className="px-4 py-8 text-center text-sm text-slate-500">Cargando inventario...</td></tr>
             ) : filteredProducts.length === 0 ? (
-              <tr><td colSpan={8} className="px-4 py-8 text-center text-sm text-slate-500">No se encontraron productos con los filtros aplicados</td></tr>
+              <tr><td colSpan={15} className="px-4 py-8 text-center text-sm text-slate-500">No se encontraron productos con los filtros aplicados</td></tr>
             ) : (
               currentItems.map(p => (
                 <tr key={p.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                  {isColVisible('img') && (
                   <td className="px-4 py-3">
                     {(p.image || p.image_url) ? (
                       <img src={p.image || p.image_url} alt={p.name} className="w-10 h-10 rounded-md object-cover border border-slate-200 dark:border-slate-700" />
@@ -426,8 +462,10 @@ export default function Products() {
                       </div>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-xs text-slate-500 font-mono-num">{p.sku || '—'}</td>
+                  )}
+                  {isColVisible('sku') && <td className="px-4 py-3 text-xs text-slate-500 font-mono-num">{p.sku || '—'}</td>}
                   <td className="px-4 py-3 text-sm font-medium text-slate-900 dark:text-slate-100">{p.name}</td>
+                  {isColVisible('brand') && (
                   <td className="px-4 py-3 text-xs">
                     {p.brand_id && brandsMap.has(p.brand_id) ? (
                       <span className="erp-badge bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
@@ -437,6 +475,8 @@ export default function Products() {
                       <span className="text-slate-400">—</span>
                     )}
                   </td>
+                  )}
+                  {isColVisible('category') && (
                   <td className="px-4 py-3 text-xs">
                     {p.category_id && categoriesMap.has(p.category_id) ? (
                       <span className="erp-badge bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
@@ -446,7 +486,9 @@ export default function Products() {
                       <span className="text-slate-400">—</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-sm font-mono-num font-semibold text-slate-900 dark:text-white">${Number(p.selling_price).toLocaleString()}</td>
+                  )}
+                  {isColVisible('price') && <td className="px-4 py-3 text-sm font-mono-num font-semibold text-slate-900 dark:text-white">${Number(p.selling_price).toLocaleString()}</td>}
+                  {isColVisible('stock') && (
                   <td className="px-4 py-3">
                     {(() => {
                       const qty = Number(p.current_stock || 0);
@@ -477,6 +519,14 @@ export default function Products() {
                       );
                     })()}
                   </td>
+                  )}
+                  {customFieldsSchema.map((cf) =>
+                    isColVisible(`cf_${cf.key}`) ? (
+                      <td key={cf.key} className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
+                        {p.custom_attributes?.[cf.key] ?? '—'}
+                      </td>
+                    ) : null
+                  )}
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex items-center justify-end gap-1.5">
                       <button onClick={async () => {
@@ -618,6 +668,46 @@ export default function Products() {
               <input type="text" inputMode="numeric" required value={!formData.selling_price ? '' : formData.selling_price.toLocaleString('es-CO')} onChange={e => { const val = e.target.value.replace(/\D/g, ''); let num = Number(val); if (num > 1000000000) num = 1000000000; setFormData({ ...formData, selling_price: num }); }} className="input-field font-mono-num" placeholder="0" />
             </div>
           </div>
+
+          {priceLists.length > 1 && (
+            <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 space-y-2.5">
+              <div>
+                <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                  Precios fijos por Lista (Opcional)
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Si dejas un campo vacío, se calcula automáticamente con el % de descuento de la lista.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {priceLists.filter((pl) => !pl.is_default).map((pl) => (
+                  <div key={pl.id}>
+                    <label className="block text-[11px] text-slate-500 mb-1">
+                      {pl.name} ({pl.discount_pct > 0 ? `-${pl.discount_pct}% auto` : 'Manual'})
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={
+                        formData.price_overrides?.[pl.id]
+                          ? Number(formData.price_overrides[pl.id]).toLocaleString('es-CO')
+                          : ''
+                      }
+                      onChange={(e) => {
+                        const raw = e.target.value.replace(/\D/g, '');
+                        const next = { ...(formData.price_overrides || {}) };
+                        if (raw && Number(raw) > 0) next[pl.id] = Number(raw);
+                        else delete next[pl.id];
+                        setFormData({ ...formData, price_overrides: next });
+                      }}
+                      placeholder="Automático"
+                      className="input-field font-mono-num py-1.5 text-xs"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>

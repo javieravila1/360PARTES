@@ -1339,6 +1339,113 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
             </div>
           </div>
 
+          {/* Personalización del Menú Lateral (Sidebar) y Vocabulario */}
+          <div className="floating-card p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+                  Menú Lateral (Sidebar) y Vocabulario del Negocio
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Renombra cualquier módulo a tu industria (ej. Clientes → Talleres/Pacientes, Ventas → Órdenes) u oculta accesos del menú que no usas a diario.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await apiClient.put('/auth/my-branding', {
+                      workspace_customization: { nav_labels: {}, hidden_nav_keys: [] },
+                    });
+                    await fetchMe();
+                    await loadData();
+                    toast.info('Menú lateral restablecido a nombres por defecto.');
+                  } catch {
+                    toast.error('No se pudo restablecer el menú.');
+                  }
+                }}
+                className="btn-secondary text-xs px-3 py-1.5"
+              >
+                <RotateCcw size={13} /> Restablecer menú
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+              {[
+                { key: 'principal', def: 'Principal' },
+                { key: 'analitica', def: 'Analítica BI' },
+                { key: 'punto-de-venta', def: 'Punto de Venta' },
+                { key: 'inventario', def: branding.item_label_plural || 'Productos' },
+                { key: 'disponibilidad', def: 'Disponibilidad Global' },
+                { key: 'categorias', def: 'Categorías' },
+                { key: 'marcas', def: 'Marcas' },
+                { key: 'compras', def: 'Compras y Gastos' },
+                { key: 'clientes', def: 'Clientes' },
+                { key: 'proveedores', def: 'Proveedores' },
+                { key: 'devoluciones', def: 'Devoluciones' },
+                { key: 'pagos-online', def: 'Pagos Online y QR' },
+                { key: 'facturacion-dian', def: 'Facturación DIAN/Factus' },
+                { key: 'mapa-sedes', def: 'Mapa de Sedes' },
+                { key: 'contabilidad', def: 'Puente Contable' },
+              ].map((item) => {
+                const ws = authUser?.tenant_config?.settings?.workspace_customization || {};
+                const labels = ws.nav_labels || {};
+                const hiddenList = ws.hidden_nav_keys || [];
+                const isHidden = hiddenList.includes(item.key);
+                return (
+                  <div
+                    key={item.key}
+                    className={`p-2.5 rounded-xl border flex items-center gap-2 ${
+                      isHidden
+                        ? 'border-slate-200/60 dark:border-slate-800 opacity-60'
+                        : 'border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={!isHidden}
+                      title="Mostrar u ocultar en menú lateral"
+                      onChange={async (e) => {
+                        const nextHidden = e.target.checked
+                          ? hiddenList.filter((k) => k !== item.key)
+                          : [...hiddenList, item.key];
+                        try {
+                          await apiClient.put('/auth/my-branding', {
+                            workspace_customization: { ...ws, nav_labels: labels, hidden_nav_keys: nextHidden },
+                          });
+                          await fetchMe();
+                        } catch {
+                          toast.error('No se pudo actualizar visibilidad.');
+                        }
+                      }}
+                    />
+                    <input
+                      defaultValue={labels[item.key] || ''}
+                      placeholder={item.def}
+                      onBlur={async (e) => {
+                        const val = e.target.value.trim();
+                        if (val === (labels[item.key] || '')) return;
+                        const nextLabels = { ...labels };
+                        if (val) nextLabels[item.key] = val;
+                        else delete nextLabels[item.key];
+                        try {
+                          await apiClient.put('/auth/my-branding', {
+                            workspace_customization: { ...ws, nav_labels: nextLabels, hidden_nav_keys: hiddenList },
+                          });
+                          await fetchMe();
+                          toast.success('Etiqueta de menú actualizada');
+                        } catch {
+                          toast.error('No se pudo guardar la etiqueta.');
+                        }
+                      }}
+                      className="flex-1 bg-transparent text-xs font-medium outline-none border-b border-transparent focus:border-sky-500 py-0.5"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Diseño de la Pantalla de Login con Vista Previa en Vivo */}
           <LoginDesignCustomizer
             branding={branding}

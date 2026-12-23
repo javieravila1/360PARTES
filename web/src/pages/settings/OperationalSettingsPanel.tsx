@@ -16,6 +16,11 @@ import {
   Eye,
   Barcode,
   MessageSquare,
+  BadgePercent,
+  Building2,
+  ShoppingBag,
+  Zap,
+  Upload,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { generateBrandedQrDataUrl } from '../../utils/brandedQr';
@@ -34,10 +39,20 @@ import {
 } from '../../utils/messageTemplates';
 import { BarcodeLabelPreview } from '../../components/BarcodeLabelModal';
 import BranchMapPicker from '../../components/BranchMapPicker';
+import {
+  AutomationsAndSmtpTab,
+  BranchOverridesTab,
+  PriceListsTab,
+  PublicCatalogTab,
+} from './EnterprisePersonalizationTabs';
 
 type SubTab =
   | 'localization'
   | 'receipt'
+  | 'price_lists'
+  | 'branch_overrides'
+  | 'public_catalog'
+  | 'automations'
   | 'sequences'
   | 'catalogs'
   | 'rules'
@@ -102,6 +117,10 @@ export default function OperationalSettingsPanel() {
   const [activeMsgTemplate, setActiveMsgTemplate] = useState<
     'whatsapp_sale_receipt' | 'whatsapp_payment_link' | 'whatsapp_debt_reminder'
   >('whatsapp_sale_receipt');
+  const [smtpPassword, setSmtpPassword] = useState('');
+  const [clearSmtpPassword, setClearSmtpPassword] = useState(false);
+  const [ownerBusinesses, setOwnerBusinesses] = useState<Array<{ id: string; name: string }>>([]);
+  const [uploadingAsset, setUploadingAsset] = useState<string | null>(null);
 
   useEffect(() => {
     const sampleUrl = `${window.location.origin}/pay/FAC-000128`;
@@ -173,8 +192,17 @@ export default function OperationalSettingsPanel() {
           });
         }
       }
-      const rtRes = await apiClient.get('/settings/role-templates').catch(() => ({ data: [] }));
+      const [rtRes, bizListRes] = await Promise.all([
+        apiClient.get('/settings/role-templates').catch(() => ({ data: [] })),
+        apiClient.get('/businesses/').catch(() => ({ data: [] })),
+      ]);
       setRoleTemplates(rtRes.data || []);
+      setOwnerBusinesses(
+        (bizListRes.data || []).map((b: any) => ({
+          id: b.business?.id || b.id,
+          name: b.business?.name || b.name,
+        }))
+      );
     } catch {
       toast.error('No se pudo cargar la configuración operativa.');
     } finally {
@@ -196,6 +224,13 @@ export default function OperationalSettingsPanel() {
         tax_config: settings.tax,
         receipt_config: settings.receipt,
         barcode_label_config: settings.barcode_label,
+        price_lists_config: settings.price_lists,
+        public_catalog_config: settings.public_catalog,
+        workspace_customization: settings.workspace_customization,
+        automations_config: settings.automations,
+        smtp_config: settings.smtp,
+        smtp_password: smtpPassword.trim() || undefined,
+        clear_smtp_password: clearSmtpPassword || undefined,
         inventory_rules: settings.inventory_rules,
         catalogs_config: settings.catalogs,
         custom_fields_schema: settings.custom_fields_schema,
@@ -207,7 +242,10 @@ export default function OperationalSettingsPanel() {
         ai_custom_api_key: aiByokKey.trim() || undefined,
       });
       setAiByokKey('');
+      setSmtpPassword('');
+      setClearSmtpPassword(false);
       await fetchMe();
+      await loadAll();
       toast.success('Parametrización guardada y aplicada en todo el sistema.');
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'Error al guardar configuración.');
@@ -314,14 +352,44 @@ export default function OperationalSettingsPanel() {
   const tabs: Array<{ id: SubTab; label: string; icon: any }> = [
     { id: 'localization', label: 'País e Impuestos', icon: Globe },
     { id: 'receipt', label: 'Ticket / Recibo', icon: Receipt },
+    { id: 'price_lists', label: 'Listas de Precios', icon: BadgePercent },
+    { id: 'branch_overrides', label: 'Overrides Sede', icon: Building2 },
+    { id: 'public_catalog', label: 'Catálogo Público', icon: ShoppingBag },
+    { id: 'automations', label: 'Automatizaciones y SMTP', icon: Zap },
     { id: 'sequences', label: 'Consecutivos', icon: Hash },
     { id: 'catalogs', label: 'Catálogos', icon: ListChecks },
     { id: 'rules', label: 'Reglas Stock/Precio', icon: PackageCheck },
-    { id: 'custom_fields', label: 'Campos por Industria', icon: Sliders },
+    { id: 'custom_fields', label: 'Campos y Etiquetas', icon: Sliders },
     { id: 'roles', label: 'Plantillas de Roles', icon: ShieldCheck },
-    { id: 'ai_notif', label: hasModule('ai_copilot') ? 'Alertas e IA' : 'Alertas', icon: Sparkles },
+    { id: 'ai_notif', label: hasModule('ai_copilot') ? 'Alertas, Plantillas e IA' : 'Alertas y Plantillas', icon: Sparkles },
     ...(hasModule('geo_maps') ? [{ id: 'branch_geo' as SubTab, label: 'Ubicación de Sede', icon: MapPin }] : []),
   ];
+
+  const handleUploadReceiptAsset = async (
+    field: 'signature_image_url' | 'stamp_image_url',
+    file?: File | null
+  ) => {
+    if (!file || !settings) return;
+    setUploadingAsset(field);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const { data } = await apiClient.post('/files/upload', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      if (data?.url) {
+        setSettings({
+          ...settings,
+          receipt: { ...settings.receipt, [field]: data.url, show_signature: true },
+        });
+        toast.success('Imagen cargada. Recuerda guardar los cambios.');
+      }
+    } catch {
+      toast.error('No se pudo subir la imagen.');
+    } finally {
+      setUploadingAsset(null);
+    }
+  };
 
   const demoRate = Number(settings.tax.default_rate || 19) / 100;
   const showDemoTax = settings.tax.enabled || settings.receipt.show_tax_breakdown;
@@ -384,7 +452,7 @@ export default function OperationalSettingsPanel() {
           })}
         </div>
 
-        {tab !== 'sequences' && tab !== 'roles' && tab !== 'branch_geo' && (
+        {tab !== 'sequences' && tab !== 'roles' && tab !== 'branch_geo' && tab !== 'branch_overrides' && (
           <button
             type="button"
             disabled={saving}
@@ -781,6 +849,55 @@ export default function OperationalSettingsPanel() {
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
             </div>
+
+            {/* Firma digital y sello comercial en facturas/cotizaciones */}
+            <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+              <label className="flex items-center justify-between font-semibold cursor-pointer">
+                <span>Incluir firma autorizada y/o sello comercial</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(settings.receipt.show_signature)}
+                  onChange={(e) =>
+                    setSettings({ ...settings, receipt: { ...settings.receipt, show_signature: e.target.checked } })
+                  }
+                />
+              </label>
+              {settings.receipt.show_signature && (
+                <div className="space-y-2">
+                  <div>
+                    <label className="block text-slate-500 mb-1">Etiqueta bajo la firma</label>
+                    <input
+                      value={settings.receipt.signature_label || ''}
+                      onChange={(e) =>
+                        setSettings({ ...settings, receipt: { ...settings.receipt, signature_label: e.target.value } })
+                      }
+                      placeholder="Firma Autorizada / Gerencia"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <label className="btn-secondary text-[11px] py-1.5 px-2.5 cursor-pointer justify-center">
+                      <Upload size={13} /> {uploadingAsset === 'signature_image_url' ? 'Subiendo...' : 'Subir Firma PNG'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handleUploadReceiptAsset('signature_image_url', e.target.files?.[0])}
+                      />
+                    </label>
+                    <label className="btn-secondary text-[11px] py-1.5 px-2.5 cursor-pointer justify-center">
+                      <Upload size={13} /> {uploadingAsset === 'stamp_image_url' ? 'Subiendo...' : 'Subir Sello PNG'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handleUploadReceiptAsset('stamp_image_url', e.target.files?.[0])}
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="floating-container p-5 space-y-3">
@@ -800,6 +917,46 @@ export default function OperationalSettingsPanel() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* 2B. LISTAS DE PRECIOS */}
+      {tab === 'price_lists' && (
+        <PriceListsTab settings={settings} setSettings={setSettings} />
+      )}
+
+      {/* 2C. OVERRIDES POR SEDE */}
+      {tab === 'branch_overrides' && (
+        <BranchOverridesTab
+          activeBusiness={activeBusiness}
+          settings={settings}
+          onSaved={async () => {
+            await fetchMe();
+            await loadAll();
+          }}
+        />
+      )}
+
+      {/* 2D. CATÁLOGO PÚBLICO */}
+      {tab === 'public_catalog' && (
+        <PublicCatalogTab
+          settings={settings}
+          setSettings={setSettings}
+          slug={slug}
+          businesses={ownerBusinesses}
+        />
+      )}
+
+      {/* 2E. AUTOMATIZACIONES Y SMTP CORPORATIVO */}
+      {tab === 'automations' && (
+        <AutomationsAndSmtpTab
+          settings={settings}
+          setSettings={setSettings}
+          smtpPassword={smtpPassword}
+          setSmtpPassword={setSmtpPassword}
+          clearSmtpPassword={clearSmtpPassword}
+          setClearSmtpPassword={setClearSmtpPassword}
+          userEmail={user?.email}
+        />
       )}
 
       {/* 3. CONSECUTIVOS ATÓMICOS */}

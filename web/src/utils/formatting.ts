@@ -1,3 +1,5 @@
+import type { PriceListDef } from './pricingEngine';
+
 export interface LocalizationSettings {
   country_iso2: string;
   currency: string;
@@ -38,6 +40,57 @@ export interface ReceiptSettings {
   footer_text: string;
   warranty_text: string;
   social_footer?: string;
+  show_signature?: boolean;
+  signature_image_url?: string;
+  signature_label?: string;
+  stamp_image_url?: string;
+}
+
+export interface PublicCatalogSettings {
+  enabled: boolean;
+  title?: string;
+  subtitle?: string;
+  hero_banner_url?: string;
+  show_prices: boolean;
+  show_stock: boolean;
+  show_out_of_stock: boolean;
+  whatsapp_number?: string;
+  allow_online_checkout: boolean;
+  branch_id?: string | null;
+  primary_cta_label?: string;
+  welcome_message?: string;
+}
+
+export interface WorkspaceCustomizationSettings {
+  nav_labels?: Record<string, string>;
+  hidden_nav_keys?: string[];
+  nav_order?: string[];
+  pinned_shortcuts?: string[];
+  table_columns?: Record<string, string[]>;
+}
+
+export interface AutomationsSettings {
+  daily_closing_enabled: boolean;
+  daily_closing_hour: string;
+  daily_closing_email?: string;
+  low_stock_auto_email: boolean;
+  low_stock_recipient_email?: string;
+  debt_reminder_auto_enabled: boolean;
+  debt_reminder_days_before: number;
+  high_discount_alert_enabled: boolean;
+  high_discount_threshold_pct: number;
+  sale_void_alert_enabled: boolean;
+}
+
+export interface SmtpSettings {
+  enabled: boolean;
+  host: string;
+  port: number;
+  username: string;
+  from_email: string;
+  from_name: string;
+  use_tls: boolean;
+  has_password?: boolean;
 }
 
 export interface BarcodeLabelSettings {
@@ -123,6 +176,11 @@ export interface OperationalSettings {
   tax: TaxSettings;
   receipt: ReceiptSettings;
   barcode_label?: BarcodeLabelSettings;
+  price_lists?: PriceListDef[];
+  public_catalog?: PublicCatalogSettings;
+  workspace_customization?: WorkspaceCustomizationSettings;
+  automations?: AutomationsSettings;
+  smtp?: SmtpSettings;
   inventory_rules: InventoryRulesSettings;
   catalogs: CatalogsSettings;
   custom_fields_schema: CustomFieldDef[];
@@ -391,6 +449,17 @@ export function buildReceiptHtml(params: {
       : ''
   }
 
+  ${
+    rc?.show_signature
+      ? `<div style="margin-top:16px;padding-top:10px;display:flex;align-items:flex-end;justify-content:center;gap:18px;flex-wrap:wrap;">
+          <div style="text-align:center;min-width:120px;">
+            ${rc.signature_image_url ? `<img src="${rc.signature_image_url}" alt="Firma" style="max-height:${isA4 ? '54px' : '38px'};max-width:150px;object-fit:contain;display:block;margin:0 auto 4px;" />` : '<div style="height:28px;"></div>'}
+            <div style="border-top:1px solid #334155;padding-top:3px;font-size:0.8em;font-weight:600;color:#334155;">${(rc.signature_label || 'Firma Autorizada').replace(/</g, '&lt;')}</div>
+          </div>
+          ${rc.stamp_image_url ? `<img src="${rc.stamp_image_url}" alt="Sello" style="max-height:${isA4 ? '62px' : '44px'};max-width:74px;object-fit:contain;opacity:0.88;" />` : ''}
+        </div>`
+      : ''
+  }
   ${rc?.warranty_text ? `<div class="center warranty">${rc.warranty_text}</div>` : ''}
   ${rc?.footer_text ? `<div class="center" style="margin-top:10px;font-weight:700;font-size:0.95em;">${rc.footer_text}</div>` : ''}
   ${rc?.social_footer ? `<div class="center" style="margin-top:5px;font-size:0.82em;color:#475569;">${rc.social_footer}</div>` : ''}

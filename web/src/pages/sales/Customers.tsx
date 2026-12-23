@@ -8,7 +8,9 @@ import { toast } from 'react-toastify';
 import { ExcelActions } from '../../components/ExcelActions';
 import { SideDrawer } from '../../components/SideDrawer';
 import TablePagination from '../../components/TablePagination';
+import ColumnVisibilityMenu, { useColumnVisibility } from '../../components/ColumnVisibilityMenu';
 import { buildWhatsAppUrl, DEFAULT_MESSAGE_TEMPLATES, renderMessageTemplate } from '../../utils/messageTemplates';
+import { DEFAULT_PRICE_LISTS } from '../../utils/pricingEngine';
 
 interface Customer {
   id: string;
@@ -16,6 +18,7 @@ interface Customer {
   document_id?: string;
   phone?: string;
   email?: string;
+  price_list_id?: string | null;
   custom_attributes?: Record<string, any> | null;
   is_active: boolean;
 }
@@ -31,6 +34,19 @@ export default function Customers() {
   const opSettings = authUser?.tenant_config?.settings;
   const branding = authUser?.tenant_config?.branding;
   const customerCustomFields = opSettings?.customer_custom_fields_schema || [];
+  const priceLists =
+    opSettings?.price_lists && opSettings.price_lists.length > 0
+      ? opSettings.price_lists
+      : DEFAULT_PRICE_LISTS;
+  const priceListMap = new Map(priceLists.map((pl) => [pl.id, pl.name]));
+  const tableCols = [
+    { key: 'document_id', label: 'Documento' },
+    { key: 'phone', label: 'Teléfono' },
+    { key: 'email', label: 'Email' },
+    { key: 'price_list', label: 'Lista de Precios' },
+    ...customerCustomFields.map((cf) => ({ key: `cf_${cf.key}`, label: cf.label })),
+  ];
+  const { isVisible, toggleColumn, resetColumns } = useColumnVisibility('customers', tableCols);
   const [searchParams, setSearchParams] = useSearchParams();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>(() => searchParams.get('q') || '');
@@ -71,8 +87,9 @@ export default function Customers() {
     document_id: string;
     phone: string;
     email: string;
+    price_list_id: string;
     custom_attributes: Record<string, any>;
-  }>({ name: '', document_id: '', phone: '', email: '', custom_attributes: {} });
+  }>({ name: '', document_id: '', phone: '', email: '', price_list_id: '', custom_attributes: {} });
 
   // Multi-business
   const [allBusinesses, setAllBusinesses] = useState<Business[]>([]);
@@ -104,7 +121,7 @@ export default function Customers() {
   }, [currentBusiness]);
 
   const openNewModal = () => {
-    setFormData({ name: '', document_id: '', phone: '', email: '', custom_attributes: {} });
+    setFormData({ name: '', document_id: '', phone: '', email: '', price_list_id: '', custom_attributes: {} });
     setEditingId(null);
     setSelectedBusinessIds(currentBusiness ? [currentBusiness.id] : []);
     setShowModal(true);
@@ -147,7 +164,7 @@ export default function Customers() {
       }
       setShowModal(false);
       setEditingId(null);
-      setFormData({ name: '', document_id: '', phone: '', email: '', custom_attributes: {} });
+      setFormData({ name: '', document_id: '', phone: '', email: '', price_list_id: '', custom_attributes: {} });
       fetchCustomers();
     } catch (error) {
       toast.error('Error al guardar cliente');
@@ -194,9 +211,17 @@ export default function Customers() {
               className="input-field pl-9 py-1.5 text-xs"
             />
           </div>
-          <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400">
-            {filteredCustomers.length} clientes
-          </span>
+          <div className="flex items-center gap-2.5">
+            <ColumnVisibilityMenu
+              columns={tableCols}
+              isVisible={isVisible}
+              onToggle={toggleColumn}
+              onReset={resetColumns}
+            />
+            <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400">
+              {filteredCustomers.length} clientes
+            </span>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -204,24 +229,48 @@ export default function Customers() {
           <thead>
             <tr>
               <th className="px-6 py-3.5">Nombre</th>
-              <th className="px-6 py-3.5">Documento</th>
-              <th className="px-6 py-3.5">Teléfono</th>
-              <th className="px-6 py-3.5">Email</th>
+              {isVisible('document_id') && <th className="px-6 py-3.5">Documento</th>}
+              {isVisible('phone') && <th className="px-6 py-3.5">Teléfono</th>}
+              {isVisible('email') && <th className="px-6 py-3.5">Email</th>}
+              {isVisible('price_list') && <th className="px-6 py-3.5">Tarifa</th>}
+              {customerCustomFields.map((cf) =>
+                isVisible(`cf_${cf.key}`) ? (
+                  <th key={cf.key} className="px-6 py-3.5">{cf.label}</th>
+                ) : null
+              )}
               <th className="px-6 py-3.5 text-right">Acciones</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={5} className="px-6 py-8 text-center text-sm text-slate-400">Cargando...</td></tr>
+              <tr><td colSpan={12} className="px-6 py-8 text-center text-sm text-slate-400">Cargando...</td></tr>
             ) : filteredCustomers.length === 0 ? (
-              <tr><td colSpan={5} className="px-6 py-8 text-center text-sm text-slate-500 dark:text-slate-400">No hay clientes registrados</td></tr>
+              <tr><td colSpan={12} className="px-6 py-8 text-center text-sm text-slate-500 dark:text-slate-400">No hay clientes registrados</td></tr>
             ) : (
               filteredCustomers.slice(indexOfFirstItem, indexOfLastItem).map(c => (
                 <tr key={c.id}>
                   <td className="px-6 py-3.5 text-sm font-semibold text-slate-800 dark:text-slate-100">{c.name}</td>
-                  <td className="px-6 py-3.5 text-xs font-mono-num text-slate-500 dark:text-slate-400">{c.document_id || '—'}</td>
-                  <td className="px-6 py-3.5 text-xs font-mono-num text-slate-500 dark:text-slate-400">{c.phone || '—'}</td>
-                  <td className="px-6 py-3.5 text-sm text-slate-500 dark:text-slate-400">{c.email || '—'}</td>
+                  {isVisible('document_id') && <td className="px-6 py-3.5 text-xs font-mono-num text-slate-500 dark:text-slate-400">{c.document_id || '—'}</td>}
+                  {isVisible('phone') && <td className="px-6 py-3.5 text-xs font-mono-num text-slate-500 dark:text-slate-400">{c.phone || '—'}</td>}
+                  {isVisible('email') && <td className="px-6 py-3.5 text-sm text-slate-500 dark:text-slate-400">{c.email || '—'}</td>}
+                  {isVisible('price_list') && (
+                    <td className="px-6 py-3.5 text-xs">
+                      {c.price_list_id && priceListMap.has(c.price_list_id) ? (
+                        <span className="erp-badge bg-sky-500/12 text-sky-700 dark:text-sky-300 border border-sky-500/25">
+                          {priceListMap.get(c.price_list_id)}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">Default</span>
+                      )}
+                    </td>
+                  )}
+                  {customerCustomFields.map((cf) =>
+                    isVisible(`cf_${cf.key}`) ? (
+                      <td key={cf.key} className="px-6 py-3.5 text-xs text-slate-600 dark:text-slate-300">
+                        {c.custom_attributes?.[cf.key] ?? '—'}
+                      </td>
+                    ) : null
+                  )}
                   <td className="px-6 py-3.5 text-right">
                     <div className="inline-flex items-center gap-1">
                       {c.phone && (
@@ -240,6 +289,7 @@ export default function Customers() {
                             document_id: c.document_id || '',
                             phone: c.phone || '',
                             email: c.email || '',
+                            price_list_id: c.price_list_id || '',
                             custom_attributes: c.custom_attributes || {},
                           });
                           setEditingId(c.id);
@@ -306,6 +356,21 @@ export default function Customers() {
           <div>
             <label className="label-field">Correo Electrónico</label>
             <input type="email" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} className="input-field" />
+          </div>
+          <div>
+            <label className="label-field">Lista de Precios Asignada (POS)</label>
+            <select
+              value={formData.price_list_id}
+              onChange={e => setFormData({ ...formData, price_list_id: e.target.value })}
+              className="input-field"
+            >
+              <option value="">Tarifa por defecto del negocio</option>
+              {priceLists.map((pl) => (
+                <option key={pl.id} value={pl.id}>
+                  {pl.name} {pl.discount_pct > 0 ? `(-${pl.discount_pct}%)` : ''}
+                </option>
+              ))}
+            </select>
           </div>
 
           {customerCustomFields.length > 0 && (

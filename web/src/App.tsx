@@ -42,6 +42,7 @@ const ForgotPassword = lazy(() => import("./pages/auth/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/auth/ResetPassword"));
 const TermsOfServicePage = lazy(() => import("./components/TermsOfServicePage"));
 const PublicCheckout = lazy(() => import("./pages/payments/PublicCheckout"));
+const PublicCatalogPage = lazy(() => import("./pages/catalog/PublicCatalogPage"));
 const Maintenance = lazy(() => import("./pages/Maintenance"));
 const BusinessSelect = lazy(() => import("./pages/businesses/BusinessSelect"));
 const BusinessCreate = lazy(() => import("./pages/businesses/BusinessCreate"));
@@ -386,7 +387,10 @@ const PUBLIC_AUTH_PATHS = new Set([
 ]);
 
 const isPublicOrAuthPath = (pathname: string) =>
-  PUBLIC_AUTH_PATHS.has(pathname) || pathname.startsWith("/pay/");
+  PUBLIC_AUTH_PATHS.has(pathname) ||
+  pathname.startsWith("/pay/") ||
+  pathname === "/catalogo" ||
+  pathname.startsWith("/catalogo/");
 
 const getExpectedOriginForUser = (user: AuthUser | null): string | null => {
   if (!user || typeof window === "undefined") return null;
@@ -689,6 +693,8 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/pay/:code" element={<PublicCheckout />} />
+        <Route path="/catalogo" element={<PublicCatalogPage />} />
+        <Route path="/catalogo/:slug" element={<PublicCatalogPage />} />
 
         {/* Panel SuperAdmin Global */}
         <Route
