@@ -1,4 +1,3 @@
-from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 import uuid
 
@@ -8,7 +7,7 @@ from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.bi_engine import aggregate_bi_rows
+from app.core.bi_engine import aggregate_bi_rows, resolve_bi_since
 from app.core.database import get_db
 from app.infrastructure.database.models.bi_report import SavedBiReport
 from app.infrastructure.database.models.brand import Brand
@@ -18,7 +17,7 @@ from app.infrastructure.database.models.expense import Expense
 from app.infrastructure.database.models.product import Product
 from app.infrastructure.database.models.sale import Sale, SaleDetail
 from app.infrastructure.database.models.user import User
-from app.infrastructure.web.api.deps import get_current_business_id, get_current_user
+from app.infrastructure.web.api.deps import get_current_business_id, require_access
 
 router = APIRouter()
 
@@ -36,23 +35,10 @@ class BiReportCreatePayload(BiRunPayload):
     description: Optional[str] = None
 
 
-def _resolve_since(date_range: str) -> Optional[datetime]:
-    now = datetime.now(timezone.utc)
-    if date_range == "7d":
-        return now - timedelta(days=7)
-    if date_range == "30d":
-        return now - timedelta(days=30)
-    if date_range == "90d":
-        return now - timedelta(days=90)
-    if date_range == "year":
-        return now - timedelta(days=365)
-    return None
-
-
 @router.get("/")
 async def list_saved_reports(
     business_id: uuid.UUID = Depends(get_current_business_id),
-    _user: User = Depends(get_current_user),
+    _user: User = Depends(require_access(module_key="bi_builder")),
     db: AsyncSession = Depends(get_db),
 ):
     rows = (
@@ -82,7 +68,7 @@ async def list_saved_reports(
 async def create_saved_report(
     payload: BiReportCreatePayload,
     business_id: uuid.UUID = Depends(get_current_business_id),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access(module_key="bi_builder")),
     db: AsyncSession = Depends(get_db),
 ):
     rep = SavedBiReport(
@@ -115,7 +101,7 @@ async def create_saved_report(
 async def delete_saved_report(
     report_id: uuid.UUID,
     business_id: uuid.UUID = Depends(get_current_business_id),
-    _user: User = Depends(get_current_user),
+    _user: User = Depends(require_access(module_key="bi_builder")),
     db: AsyncSession = Depends(get_db),
 ):
     rep = (
@@ -137,10 +123,10 @@ async def delete_saved_report(
 async def run_bi_report(
     payload: BiRunPayload,
     business_id: uuid.UUID = Depends(get_current_business_id),
-    _user: User = Depends(get_current_user),
+    _user: User = Depends(require_access(module_key="bi_builder")),
     db: AsyncSession = Depends(get_db),
 ):
-    since = _resolve_since(payload.date_range)
+    since = resolve_bi_since(payload.date_range)
     records: list[dict[str, Any]] = []
 
     if payload.data_source == "sales":

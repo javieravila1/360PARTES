@@ -14,7 +14,7 @@ from app.infrastructure.database.models.inventory import InventoryMovement
 from app.infrastructure.database.models.product import Product
 from app.infrastructure.database.models.sale import Sale, SaleDetail
 from app.infrastructure.database.models.user import User
-from app.infrastructure.web.api.deps import get_current_business_id, get_current_user
+from app.infrastructure.web.api.deps import get_current_business_id, require_access
 
 router = APIRouter()
 
@@ -106,7 +106,7 @@ async def list_commercial_docs(
     status_filter: Optional[str] = Query(default=None, alias="status"),
     q: Optional[str] = Query(default=None),
     business_id: uuid.UUID = Depends(get_current_business_id),
-    _user: User = Depends(get_current_user),
+    _user: User = Depends(require_access(module_key="commercial_docs")),
     db: AsyncSession = Depends(get_db),
 ):
     stmt = select(CommercialDocument).where(CommercialDocument.business_id == business_id)
@@ -131,7 +131,7 @@ async def list_commercial_docs(
 async def create_commercial_doc(
     payload: CommercialDocCreate,
     business_id: uuid.UUID = Depends(get_current_business_id),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access(module_key="commercial_docs")),
     db: AsyncSession = Depends(get_db),
 ):
     dtype = payload.doc_type.strip().upper()
@@ -200,7 +200,7 @@ async def update_commercial_doc(
     doc_id: uuid.UUID,
     payload: CommercialDocUpdate,
     business_id: uuid.UUID = Depends(get_current_business_id),
-    _user: User = Depends(get_current_user),
+    _user: User = Depends(require_access(module_key="commercial_docs")),
     db: AsyncSession = Depends(get_db),
 ):
     doc = (
@@ -256,7 +256,7 @@ async def convert_commercial_doc_to_sale(
     doc_id: uuid.UUID,
     payload: ConvertToSalePayload,
     business_id: uuid.UUID = Depends(get_current_business_id),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access(module_key="commercial_docs")),
     db: AsyncSession = Depends(get_db),
 ):
     """Convierte una Cotización u Orden de Servicio en una Venta real descontando inventario."""
@@ -371,7 +371,7 @@ async def convert_commercial_doc_to_sale(
 async def delete_commercial_doc(
     doc_id: uuid.UUID,
     business_id: uuid.UUID = Depends(get_current_business_id),
-    _user: User = Depends(get_current_user),
+    _user: User = Depends(require_access(module_key="commercial_docs")),
     db: AsyncSession = Depends(get_db),
 ):
     doc = (

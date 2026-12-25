@@ -14,7 +14,7 @@ from sqlalchemy.orm import selectinload
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.email import send_branded_html_email
-from app.core.permissions import serialize_tenant_config
+from app.core.permissions import check_module_enabled, serialize_tenant_config
 from app.core.subdomains import extract_subdomain_from_host
 from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.business_user import BusinessRole, BusinessUser
@@ -88,6 +88,13 @@ async def _resolve_portal_tenant(
             cfg = None
     if not cfg:
         raise HTTPException(status_code=404, detail="Comercio no encontrado.")
+
+    serialized_cfg = serialize_tenant_config(cfg)
+    if not check_module_enabled(serialized_cfg, "customer_portal"):
+        raise HTTPException(
+            status_code=403,
+            detail="El Portal de Clientes B2B no está habilitado para este negocio.",
+        )
 
     bu_rows = (
         await db.execute(

@@ -9,6 +9,9 @@ ADDON_MODULES = frozenset({
     "accounting_bridge",
     "geo_maps",
     "ai_copilot",
+    "bi_builder",
+    "commercial_docs",
+    "customer_portal",
 })
 
 TERMS_OF_SERVICE_VERSION = "2026.1"
@@ -211,6 +214,9 @@ ADDON_MODULE_LABELS: Dict[str, str] = {
     "accounting_bridge": "Puente Contable",
     "geo_maps": "Mapa de Sedes",
     "ai_copilot": "Copiloto IA",
+    "bi_builder": "Constructor Visual BI",
+    "commercial_docs": "Cotizaciones y Órdenes",
+    "customer_portal": "Portal de Clientes B2B",
 }
 
 

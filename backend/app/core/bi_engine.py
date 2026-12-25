@@ -3,7 +3,22 @@ Motor puro de agregación para el Constructor Visual de Reportes BI.
 Agrupa registros por dimensión y calcula métricas sin dependencias de BD.
 """
 
-from typing import Any
+from datetime import datetime, timedelta, timezone
+from typing import Any, Optional
+
+
+def resolve_bi_since(date_range: str) -> Optional[datetime]:
+    """Devuelve fecha inicial UTC naive compatible con columnas TIMESTAMP WITHOUT TIME ZONE."""
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    if date_range == "7d":
+        return now - timedelta(days=7)
+    if date_range == "30d":
+        return now - timedelta(days=30)
+    if date_range == "90d":
+        return now - timedelta(days=90)
+    if date_range == "year":
+        return now - timedelta(days=365)
+    return None
 
 
 def aggregate_bi_rows(

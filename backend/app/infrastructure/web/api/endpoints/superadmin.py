@@ -1708,6 +1708,9 @@ async def renew_owner_subscription(
             "online_payments": "Pagos Online",
             "accounting_bridge": "Puente Contable",
             "geo_maps": "Mapa de Sedes",
+            "bi_builder": "Constructor Visual BI",
+            "commercial_docs": "Cotizaciones y Órdenes",
+            "customer_portal": "Portal de Clientes B2B",
             "ai_copilot": "Copiloto IA",
         }
         enabled_mods = cfg.enabled_modules if isinstance(cfg.enabled_modules, dict) else {}

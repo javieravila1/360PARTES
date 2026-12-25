@@ -36,6 +36,9 @@ MODULES_CATALOG = [
     {"key": "electronic_invoicing", "label": "Facturación Electrónica (DIAN / Factus)", "category": "Gobierno y Fiscal", "description": "Emisión de facturas electrónicas, notas crédito y documentos soporte (DIAN Directo UBL 2.1 o Factus API)", "default": False},
     {"key": "accounting_bridge", "label": "Puente Contable (Siigo / Alegra / World Office)", "category": "Gobierno y Fiscal", "description": "Resumen de IVA/utilidad y exportación de libros contables en Excel/CSV compatibles con software contable", "default": False},
     {"key": "geo_maps", "label": "Georreferenciación y Mapa de Sedes", "category": "Operación", "description": "Centralización de países, ciudades DANE, ubicación exacta de sedes y stock por cercanía", "default": False},
+    {"key": "bi_builder", "label": "Constructor Visual de Reportes BI", "category": "Reportes", "description": "Crea gráficas y tablas cruzadas personalizadas, guárdalas y expórtalas a Excel", "default": False},
+    {"key": "commercial_docs", "label": "Cotizaciones, Órdenes y Garantías", "category": "Pagos y Comercio", "description": "Pipeline Kanban de cotizaciones, órdenes de servicio, remisiones y garantías con conversión 1 clic a POS", "default": False},
+    {"key": "customer_portal", "label": "Portal de Clientes B2B (/mi-cuenta)", "category": "Pagos y Comercio", "description": "Portal de autogestión para clientes frecuentes: facturas, XML DIAN, puntos, órdenes y pago de saldos", "default": False},
     {"key": "ai_copilot", "label": "Copiloto IA (Suscripción Mensual)", "category": "Inteligencia Artificial", "description": "Asistente IA flotante con Groq para consultar y operar el sistema en lenguaje natural", "default": False},
 ]
 
