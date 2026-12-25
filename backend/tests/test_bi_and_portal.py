@@ -34,3 +34,28 @@ def test_aggregate_bi_rows_chronological_sort_for_day_and_month():
     ]
     res = aggregate_bi_rows(records, "day", "sum_total")
     assert [r["label"] for r in res["rows"]] == ["2026-12-23", "2026-12-24", "2026-12-25"]
+
+
+def test_bi_resolve_since_returns_naive_utc_for_postgres():
+    from app.core.bi_engine import resolve_bi_since
+
+    for period in ("7d", "30d", "90d", "year"):
+        dt = resolve_bi_since(period)
+        assert dt is not None
+        assert dt.tzinfo is None
+    assert resolve_bi_since("all") is None
+
+
+def test_new_premium_modules_default_disabled_and_registered_as_addons():
+    from app.core.billing import ADDON_MODULES
+    from app.core.permissions import MODULES_CATALOG, merge_modules
+
+    new_addons = {"bi_builder", "commercial_docs", "customer_portal"}
+    assert new_addons.issubset(ADDON_MODULES)
+
+    catalog_by_key = {m["key"]: m for m in MODULES_CATALOG}
+    merged_default = merge_modules(None)
+    for key in new_addons:
+        assert key in catalog_by_key
+        assert catalog_by_key[key]["default"] is False
+        assert merged_default[key] is False
