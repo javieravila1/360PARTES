@@ -59,3 +59,34 @@ def test_new_premium_modules_default_disabled_and_registered_as_addons():
         assert key in catalog_by_key
         assert catalog_by_key[key]["default"] is False
         assert merged_default[key] is False
+
+
+def test_deep_personalization_approval_rules_and_defaults():
+    from app.core.settings_resolver import (
+        default_operational_settings,
+        evaluate_approval_requirement,
+    )
+
+    defaults = default_operational_settings("REPUESTOS")
+    assert defaults["receipt"]["template_style"] == "classic"
+    assert defaults["public_catalog"]["catalog_theme"] == "modern"
+    assert "form_rules" in defaults["workspace_customization"]
+    assert len(defaults["workspace_customization"]["process_workflows"]["purchase_stages"]) == 4
+    assert len(defaults["workspace_customization"]["process_workflows"]["return_stages"]) == 4
+
+    rules = {
+        "expense_pin_threshold": 500000,
+        "discount_pin_threshold_pct": 15,
+        "return_max_days_without_pin": 7,
+    }
+    req_exp, _ = evaluate_approval_requirement(rules, "expense", amount=600000)
+    ok_exp, _ = evaluate_approval_requirement(rules, "expense", amount=200000)
+    assert req_exp is True and ok_exp is False
+
+    req_disc, _ = evaluate_approval_requirement(rules, "discount", discount_pct=22.5)
+    ok_disc, _ = evaluate_approval_requirement(rules, "discount", discount_pct=10.0)
+    assert req_disc is True and ok_disc is False
+
+    req_ret, _ = evaluate_approval_requirement(rules, "return", days_elapsed=14)
+    ok_ret, _ = evaluate_approval_requirement(rules, "return", days_elapsed=3)
+    assert req_ret is True and ok_ret is False
