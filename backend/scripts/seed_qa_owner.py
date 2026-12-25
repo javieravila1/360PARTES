@@ -18,7 +18,14 @@ from passlib.context import CryptContext
 from sqlalchemy import select
 
 from app.core.database import AsyncSessionLocal
-import app.infrastructure.database.models  # noqa: F401 - registra todas las tablas SQLAlchemy
+import app.infrastructure.database.models  # noqa: F401
+from app.infrastructure.database.models import (  # noqa: F401
+    fiscal,
+    geo,
+    inventory,
+    payments,
+    saas_platform,
+)
 from app.core.permissions import MODULES_CATALOG, merge_permissions
 from app.core.pricing_engine import DEFAULT_PRICE_LISTS
 from app.core.settings_resolver import (
