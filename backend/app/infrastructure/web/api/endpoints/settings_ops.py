@@ -66,6 +66,7 @@ class TenantOperationalSettingsUpdate(BaseModel):
 
 class BusinessSettingsUpdate(BaseModel):
     settings: Optional[dict[str, Any]] = None
+    logo: Optional[str] = None
     document_id: Optional[str] = None
     phone: Optional[str] = None
     email: Optional[str] = None
@@ -426,6 +427,74 @@ async def test_custom_smtp(
         }
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+class ApprovalPinVerifyPayload(BaseModel):
+    pin: str = Field(..., min_length=4, max_length=12)
+
+
+@router.post("/verify-approval-pin")
+async def verify_approval_pin(
+    payload: ApprovalPinVerifyPayload,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Verifica el PIN del supervisor/dueño para aprobar gastos altos, descuentos o devoluciones fuera de plazo."""
+    from passlib.context import CryptContext
+    from app.core.permissions import resolve_owner_id_for_user
+
+    owner_id = await resolve_owner_id_for_user(db, current_user) or current_user.id
+    cfg = (
+        await db.execute(select(TenantConfig).where(TenantConfig.owner_id == owner_id))
+    ).scalar_one_or_none()
+    pol = getattr(cfg, "employee_permissions_policy", None) if cfg else None
+    rules = pol.get("operational_rules") if isinstance(pol, dict) else None
+    pin_hash = rules.get("supervisor_pin_hash") if isinstance(rules, dict) else None
+
+    if not pin_hash:
+        raise HTTPException(
+            status_code=400,
+            detail="No hay PIN de supervisor configurado aún. Configúralo en Mi Plan / Permisos de Empleados o Reglas de Aprobación.",
+        )
+
+    pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
+    if not pwd_ctx.verify(payload.pin.strip(), pin_hash):
+        raise HTTPException(status_code=403, detail="PIN de supervisor incorrecto.")
+    return {"verified": True}
+
+
+class ApprovalPinSetPayload(BaseModel):
+    pin: str = Field(..., min_length=4, max_length=12)
+
+
+@router.put("/approval-pin")
+async def set_approval_pin(
+    payload: ApprovalPinSetPayload,
+    current_user: User = Depends(require_owner_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Permite al dueño establecer o actualizar el PIN de aprobación (4-12 dígitos) directamente desde Configuración."""
+    from passlib.context import CryptContext
+
+    cfg = (
+        await db.execute(select(TenantConfig).where(TenantConfig.owner_id == current_user.id))
+    ).scalar_one_or_none()
+    if not cfg:
+        cfg = TenantConfig(
+            owner_id=current_user.id,
+            enabled_modules=merge_modules(None),
+            permissions_matrix=merge_permissions(None),
+        )
+        db.add(cfg)
+
+    pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
+    pol = dict(cfg.employee_permissions_policy or {})
+    op_rules = dict(pol.get("operational_rules") or {})
+    op_rules["supervisor_pin_hash"] = pwd_ctx.hash(payload.pin.strip())
+    pol["operational_rules"] = op_rules
+    cfg.employee_permissions_policy = pol
+    await db.commit()
+    return {"status": "ok", "has_supervisor_pin": True}
 
 
 @router.put("/business/{business_id}")

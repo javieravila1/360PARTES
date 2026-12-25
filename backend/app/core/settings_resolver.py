@@ -28,6 +28,7 @@ DEFAULT_TAX_CONFIG = {
 
 DEFAULT_RECEIPT_CONFIG = {
     "paper_width": "80mm",  # 58mm | 80mm | A4
+    "template_style": "classic",  # classic | modern | compact | editorial
     "show_logo": True,
     "logo_alignment": "center",  # left | center | right
     "header_color": "",  # vacío = usa primary_color de la marca
@@ -55,6 +56,7 @@ DEFAULT_RECEIPT_CONFIG = {
 
 DEFAULT_PUBLIC_CATALOG_CONFIG = {
     "enabled": False,
+    "catalog_theme": "modern",  # classic | modern | compact | editorial
     "title": "",
     "subtitle": "Explora nuestro catálogo actualizado y haz tu pedido directo.",
     "hero_banner_url": "",
@@ -68,12 +70,54 @@ DEFAULT_PUBLIC_CATALOG_CONFIG = {
     "welcome_message": "Hola {empresa}, quiero hacer el siguiente pedido desde tu catálogo en línea:",
 }
 
+DEFAULT_PURCHASE_STAGES = [
+    {"key": "ORDERED", "label": "Pedido", "color": "#64748B"},
+    {"key": "IN_TRANSIT", "label": "En Tránsito", "color": "#0284C7"},
+    {"key": "RECEIVED", "label": "Recibido en Bodega", "color": "#D97706"},
+    {"key": "PAID", "label": "Pagado", "color": "#059669"},
+]
+
+DEFAULT_RETURN_STAGES = [
+    {"key": "RECEIVED", "label": "Recibida", "color": "#64748B"},
+    {"key": "IN_REVIEW", "label": "En Revisión", "color": "#D97706"},
+    {"key": "APPROVED", "label": "Aprobada", "color": "#0284C7"},
+    {"key": "REFUNDED", "label": "Reembolsada", "color": "#059669"},
+]
+
+DEFAULT_FORM_RULES = {
+    "products": {
+        "sku": {"visible": True, "required": False, "order": 1},
+        "image": {"visible": True, "required": False, "order": 2},
+        "cost_price": {"visible": True, "required": False, "order": 3},
+        "brand": {"visible": True, "required": True, "order": 4},
+        "category": {"visible": True, "required": True, "order": 5},
+    },
+    "customers": {
+        "document_id": {"visible": True, "required": False, "order": 1},
+        "email": {"visible": True, "required": False, "order": 2},
+        "phone": {"visible": True, "required": False, "order": 3},
+        "address": {"visible": True, "required": False, "order": 4},
+        "city": {"visible": True, "required": False, "order": 5},
+    },
+    "sales": {
+        "require_customer": False,
+        "require_customer_doc": False,
+        "show_notes": True,
+        "show_discount_input": True,
+    },
+}
+
 DEFAULT_WORKSPACE_CUSTOMIZATION = {
     "nav_labels": {},
     "hidden_nav_keys": [],
     "nav_order": [],
     "pinned_shortcuts": [],
     "table_columns": {},
+    "form_rules": deepcopy(DEFAULT_FORM_RULES),
+    "process_workflows": {
+        "purchase_stages": deepcopy(DEFAULT_PURCHASE_STAGES),
+        "return_stages": deepcopy(DEFAULT_RETURN_STAGES),
+    },
 }
 
 DEFAULT_AUTOMATIONS_CONFIG = {
@@ -138,7 +182,36 @@ DEFAULT_INVENTORY_RULES = {
     "default_target_margin_pct": 30.0,
     "default_credit_days": 30,
     "default_credit_limit": None,
+    "approval_rules": {
+        "expense_pin_threshold": 0.0,
+        "discount_pin_threshold_pct": 100.0,
+        "return_max_days_without_pin": 0,
+    },
 }
+
+
+def evaluate_approval_requirement(
+    approval_rules: Optional[dict[str, Any]],
+    action_type: str,
+    amount: float = 0.0,
+    discount_pct: float = 0.0,
+    days_elapsed: int = 0,
+) -> tuple[bool, str]:
+    """Evalúa si una operación requiere PIN de aprobación del supervisor/dueño."""
+    rules = approval_rules if isinstance(approval_rules, dict) else {}
+    if action_type == "expense":
+        threshold = float(rules.get("expense_pin_threshold") or 0)
+        if threshold > 0 and float(amount or 0) >= threshold:
+            return True, f"El monto supera el umbral de aprobación (${threshold:,.0f}). Ingresa el PIN del supervisor."
+    elif action_type == "discount":
+        max_pct = float(rules.get("discount_pin_threshold_pct") or 100)
+        if 0 < max_pct < 100 and float(discount_pct or 0) > max_pct:
+            return True, f"El descuento ({discount_pct:.1f}%) supera el límite sin PIN ({max_pct:.0f}%)."
+    elif action_type == "return":
+        max_days = int(rules.get("return_max_days_without_pin") or 0)
+        if max_days > 0 and int(days_elapsed or 0) > max_days:
+            return True, f"Han pasado {days_elapsed} días desde la venta (máximo sin PIN: {max_days} días)."
+    return False, ""
 
 DEFAULT_PAYMENT_METHODS = [
     {"code": "CASH", "label": "Efectivo", "channel": "CASH", "affects_cash_drawer": True, "commission_pct": 0.0, "active": True},
