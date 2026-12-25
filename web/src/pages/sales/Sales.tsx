@@ -12,6 +12,7 @@ import { toast } from 'react-toastify';
 import { generateBrandedQrDataUrl } from '../../utils/brandedQr';
 import { ExcelActions } from '../../components/ExcelActions';
 import { SideDrawer } from '../../components/SideDrawer';
+import { ProcessStepper } from '../../components/ProcessStepper';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import TablePagination from '../../components/TablePagination';
 import {
@@ -1356,6 +1357,19 @@ export default function Sales() {
                   Vaciar
                 </button>
               )}
+            </div>
+
+            {/* Indicador de pasos del proceso de venta */}
+            <div className="px-4 pt-3 pb-1">
+              <ProcessStepper
+                compact
+                currentStep={cart.length === 0 ? 0 : selectedCustomerId || paymentMethod !== 'EFECTIVO' ? 2 : 1}
+                steps={[
+                  { id: 'items', title: 'Artículos' },
+                  { id: 'client', title: 'Cliente / Pago' },
+                  { id: 'checkout', title: 'Facturar' },
+                ]}
+              />
             </div>
 
             {/* Lista de ítems en carrito */}

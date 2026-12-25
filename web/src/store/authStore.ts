@@ -221,6 +221,9 @@ export const useAuthStore = create<AuthState>()(
           "electronic_invoicing",
           "accounting_bridge",
           "geo_maps",
+          "bi_builder",
+          "commercial_docs",
+          "customer_portal",
         ]);
         const billing = u.tenant_config?.billing;
         if (billing?.is_lifetime_core) {

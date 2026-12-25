@@ -766,7 +766,7 @@ function App() {
           <Route path="principal" element={<ProtectedRoute requiredModule="dashboard"><OwnerHomeHub /></ProtectedRoute>} />
           <Route path="dashboard" element={<Navigate to="../principal" replace />} />
           <Route path="analitica" element={<ProtectedRoute requiredModule="dashboard"><Dashboard /></ProtectedRoute>} />
-          <Route path="reportes-bi" element={<ProtectedRoute requiredModule="dashboard"><BiReportBuilderPage /></ProtectedRoute>} />
+          <Route path="reportes-bi" element={<ProtectedRoute requiredModule="bi_builder"><BiReportBuilderPage /></ProtectedRoute>} />
           <Route path="punto-de-venta" element={<ProtectedRoute requiredModule="pos"><Sales /></ProtectedRoute>} />
           <Route path="compras" element={<ProtectedRoute requiredModule="purchases_expenses"><Purchases /></ProtectedRoute>} />
           <Route path="marcas" element={<ProtectedRoute requiredModule="brands"><Brands /></ProtectedRoute>} />
@@ -774,7 +774,7 @@ function App() {
           <Route path="inventario" element={<ProtectedRoute requiredModule="inventory"><Products /></ProtectedRoute>} />
           <Route path="disponibilidad" element={<ProtectedRoute requiredModule="availability"><Availability embedded /></ProtectedRoute>} />
           <Route path="clientes" element={<ProtectedRoute requiredModule="customers"><Customers /></ProtectedRoute>} />
-          <Route path="cotizaciones" element={<ProtectedRoute requiredModule="pos"><CommercialDocsPage /></ProtectedRoute>} />
+          <Route path="cotizaciones" element={<ProtectedRoute requiredModule="commercial_docs"><CommercialDocsPage /></ProtectedRoute>} />
           <Route path="devoluciones" element={<ProtectedRoute requiredModule="returns"><Returns /></ProtectedRoute>} />
           <Route path="proveedores" element={<ProtectedRoute requiredModule="suppliers"><Suppliers /></ProtectedRoute>} />
           <Route path="pagos-online" element={<ProtectedRoute requiredModule="online_payments"><PaymentLinksPage /></ProtectedRoute>} />

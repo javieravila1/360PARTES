@@ -17,6 +17,7 @@ import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
 import { SideDrawer } from '../../components/SideDrawer';
+import { ProcessStepper } from '../../components/ProcessStepper';
 import {
   buildCommercialDocHtml,
   formatMoney,
@@ -62,6 +63,7 @@ export default function CommercialDocsPage() {
 
   // Drawer crear documento
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [docStep, setDocStep] = useState(0);
   const [docType, setDocType] = useState<'QUOTE' | 'WORK_ORDER' | 'DELIVERY_NOTE' | 'WARRANTY'>('QUOTE');
   const [customerId, setCustomerId] = useState('');
   const [customerName, setCustomerName] = useState('');
@@ -155,6 +157,7 @@ export default function CommercialDocsPage() {
       });
       toast.success(`${DOC_TYPE_LABELS[docType]} creada correctamente.`);
       setDrawerOpen(false);
+      setDocStep(0);
       setItems([]);
       setNotes('');
       setCustomerId('');
@@ -473,20 +476,58 @@ export default function CommercialDocsPage() {
       {/* Drawer Crear Documento */}
       <SideDrawer
         open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        onClose={() => { setDrawerOpen(false); setDocStep(0); }}
         title="Nuevo Documento Comercial"
         subtitle="Cotización, Orden de Servicio, Remisión o Certificado de Garantía"
         size="lg"
         footer={
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setDrawerOpen(false)} className="btn-secondary">Cancelar</button>
-            <button type="submit" form="commercial-doc-form" disabled={saving} className="btn-primary">
-              {saving ? 'Guardando...' : 'Crear Documento'}
+          <div className="flex justify-between gap-2 w-full">
+            <button
+              type="button"
+              onClick={() => (docStep > 0 ? setDocStep(docStep - 1) : setDrawerOpen(false))}
+              className="btn-secondary"
+            >
+              {docStep > 0 ? 'Anterior' : 'Cancelar'}
             </button>
+            {docStep < 2 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (docStep === 0 && !customerName.trim() && !customerId) {
+                    toast.warning('Indica el nombre del cliente para continuar.');
+                    return;
+                  }
+                  if (docStep === 1 && items.length === 0) {
+                    toast.warning('Agrega al menos un producto o servicio para continuar.');
+                    return;
+                  }
+                  setDocStep(docStep + 1);
+                }}
+                className="btn-primary"
+              >
+                Siguiente paso
+              </button>
+            ) : (
+              <button type="submit" form="commercial-doc-form" disabled={saving} className="btn-primary">
+                {saving ? 'Guardando...' : 'Crear Documento'}
+              </button>
+            )}
           </div>
         }
       >
         <form id="commercial-doc-form" onSubmit={handleCreateDoc} className="space-y-4 text-xs">
+          <ProcessStepper
+            currentStep={docStep}
+            onStepClick={(idx) => setDocStep(idx)}
+            steps={[
+              { id: 'client', title: 'Tipo y Cliente', description: 'Documento y destinatario' },
+              { id: 'items', title: 'Ítems y Precios', description: 'Productos o servicios' },
+              { id: 'terms', title: 'Condiciones', description: 'Notas y confirmación' },
+            ]}
+          />
+
+          {docStep === 0 && (
+          <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {(['QUOTE', 'WORK_ORDER', 'DELIVERY_NOTE', 'WARRANTY'] as const).map((dt) => (
               <button
@@ -543,7 +584,10 @@ export default function CommercialDocsPage() {
               </div>
             )}
           </div>
+          </div>
+          )}
 
+          {docStep === 1 && (
           <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
             <div className="font-semibold">Ítems del documento</div>
             <div className="flex flex-wrap gap-2">
@@ -570,7 +614,21 @@ export default function CommercialDocsPage() {
               </div>
             )}
           </div>
+          )}
 
+          {docStep === 2 && (
+          <div className="space-y-3">
+          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between">
+            <div>
+              <div className="text-[10.5px] uppercase tracking-wider text-slate-500">Resumen del documento</div>
+              <div className="font-semibold text-slate-900 dark:text-white mt-0.5">
+                {DOC_TYPE_LABELS[docType]} · {customerName || 'Cliente General'} ({items.length} ítem{items.length === 1 ? '' : 's'})
+              </div>
+            </div>
+            <div className="font-mono-num font-bold text-sm text-sky-600 dark:text-sky-400">
+              {formatMoney(items.reduce((acc, it) => acc + it.quantity * it.unit_price, 0), opSettings)}
+            </div>
+          </div>
           <div>
             <label className="label-field">Notas / Diagnóstico / Detalle</label>
             <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="input-field" />
@@ -579,6 +637,8 @@ export default function CommercialDocsPage() {
             <label className="label-field">Términos y condiciones del documento</label>
             <textarea rows={2} value={terms} onChange={(e) => setTerms(e.target.value)} className="input-field" />
           </div>
+          </div>
+          )}
         </form>
       </SideDrawer>
 

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
+import { useAuthStore } from '../../store/authStore';
 import {
   formatMoney,
   type AutomationsSettings,
@@ -478,6 +479,7 @@ export function PublicCatalogTab({
   slug: string;
   businesses: Array<{ id: string; name: string }>;
 }) {
+  const hasModule = useAuthStore((s) => s.hasModule);
   const cat: PublicCatalogSettings = {
     enabled: false,
     title: '',
@@ -559,8 +561,8 @@ export function PublicCatalogTab({
         </div>
       )}
 
-      {/* Enlace directo al Portal de Clientes B2B (/mi-cuenta) */}
-      {slug && (
+      {/* Enlace directo al Portal de Clientes B2B (/mi-cuenta) — solo si el módulo está habilitado */}
+      {slug && hasModule('customer_portal') && (
         <div className="p-3 rounded-xl bg-sky-500/[0.06] border border-sky-500/25 flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="text-[10.5px] uppercase tracking-wider text-sky-600 dark:text-sky-400 font-semibold">

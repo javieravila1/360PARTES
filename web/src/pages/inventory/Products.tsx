@@ -9,6 +9,7 @@ import { ExcelActions } from '../../components/ExcelActions';
 import ExcelProductImportModal from '../../components/ExcelProductImportModal';
 import BarcodeLabelModal from '../../components/BarcodeLabelModal';
 import { SideDrawer } from '../../components/SideDrawer';
+import { ProcessStepper } from '../../components/ProcessStepper';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import TablePagination from '../../components/TablePagination';
 import ColumnVisibilityMenu, { useColumnVisibility } from '../../components/ColumnVisibilityMenu';
@@ -135,6 +136,7 @@ export default function Products() {
   }, [searchTerm, filterBrandId, filterCategoryId, stockFilter, currentPage, searchParams, setSearchParams]);
 
   const [showModal, setShowModal] = useState(false);
+  const [productStep, setProductStep] = useState(0);
   const [showExcelImport, setShowExcelImport] = useState(false);
   const [showStockModal, setShowStockModal] = useState(false);
 
@@ -257,15 +259,26 @@ export default function Products() {
       custom_attributes: p.custom_attributes || {},
       price_overrides: p.price_overrides || {},
     });
+    setProductStep(0);
     setShowModal(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.name.trim()) {
+      setProductStep(0);
+      return toast.warning('Por favor ingresa el nombre del producto');
+    }
+    if (!formData.selling_price || formData.selling_price <= 0) {
+      setProductStep(1);
+      return toast.warning('Por favor define el precio sugerido de venta');
+    }
     if (!formData.brand_id) {
+      setProductStep(2);
       return toast.warning('Por favor selecciona una marca');
     }
     if (!formData.category_id) {
+      setProductStep(2);
       return toast.warning('Por favor selecciona una categoría');
     }
 
@@ -314,7 +327,8 @@ export default function Products() {
             onClick={() => {
               setSelectedProductId('');
               setFormData({ name: '', sku: '', selling_price: 0, cost_price: 0, current_stock: 0, image: '', brand_id: '', category_id: '', extra_business_ids: [], custom_attributes: {}, price_overrides: {} });
-              setShowModal(true);
+              setProductStep(0);
+    setShowModal(true);
             }}
           >
             <Plus size={16} /> Nuevo Producto
@@ -570,20 +584,59 @@ export default function Products() {
         open={showModal}
         onClose={() => setShowModal(false)}
         title={selectedProductId ? 'Editar Producto' : 'Registrar Nuevo Producto'}
-        subtitle={selectedProductId ? 'Actualiza especificaciones, precios, categoría o fotografía' : 'Agrega una referencia al catálogo del negocio actual'}
+        subtitle={selectedProductId ? 'Actualiza especificaciones, precios, categoría o fotografía' : 'Agrega una referencia al catálogo paso a paso'}
         size="lg"
         footer={
-          <div className="flex items-center justify-end gap-2.5">
-            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">
-              Cancelar
+          <div className="flex items-center justify-between gap-2.5 w-full">
+            <button
+              type="button"
+              onClick={() => (productStep > 0 ? setProductStep(productStep - 1) : setShowModal(false))}
+              className="btn-secondary"
+            >
+              {productStep > 0 ? 'Anterior' : 'Cancelar'}
             </button>
-            <button type="submit" form="product-form" disabled={uploadingImage} className="btn-primary disabled:opacity-50">
-              {uploadingImage ? 'Subiendo foto...' : selectedProductId ? 'Guardar cambios' : 'Guardar Producto'}
-            </button>
+            <div className="flex items-center gap-2">
+              {productStep < 2 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (productStep === 0 && !formData.name.trim()) {
+                      toast.warning('Ingresa el nombre del producto para continuar.');
+                      return;
+                    }
+                    if (productStep === 1 && !formData.selling_price) {
+                      toast.warning('Define el precio sugerido de venta para continuar.');
+                      return;
+                    }
+                    setProductStep(productStep + 1);
+                  }}
+                  className="btn-primary"
+                >
+                  Siguiente paso
+                </button>
+              ) : (
+                <button type="submit" form="product-form" disabled={uploadingImage} className="btn-primary disabled:opacity-50">
+                  {uploadingImage ? 'Subiendo foto...' : selectedProductId ? 'Guardar cambios' : 'Guardar Producto'}
+                </button>
+              )}
+            </div>
           </div>
         }
       >
         <form id="product-form" onSubmit={handleSubmit} className="space-y-5">
+          <ProcessStepper
+            currentStep={productStep}
+            onStepClick={(idx) => setProductStep(idx)}
+            steps={[
+              { id: 'identity', title: 'Identificación', description: 'Foto, nombre y SKU' },
+              { id: 'pricing', title: 'Precios y Stock', description: 'Costo, venta y tarifas' },
+              { id: 'classification', title: 'Clasificación', description: 'Marca, categoría y sedes' },
+            ]}
+          />
+
+          {/* PASO 1: Identificación y Foto */}
+          {productStep === 0 && (
+          <div className="space-y-4">
           {/* Imagen del producto */}
           <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50">
             <div className="flex items-center justify-between mb-3">
@@ -645,15 +698,19 @@ export default function Products() {
             <input required value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} className="input-field" placeholder="Ej. KIT ARRASTRE AKT 125" />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="label-field">Código / SKU (Opcional)</label>
-              <input value={formData.sku} onChange={e => setFormData({ ...formData, sku: e.target.value })} className="input-field font-mono-num" placeholder="SKU-001" />
-            </div>
-            <div>
-              <label className="label-field">Stock Inicial</label>
-              <input type="text" inputMode="numeric" value={formData.current_stock === 0 ? '' : formData.current_stock} onChange={e => { const val = e.target.value.replace(/\D/g, ''); let num = Number(val); if (num > 100000) num = 100000; setFormData({ ...formData, current_stock: num }); }} className="input-field font-mono-num" placeholder="0" />
-            </div>
+          <div>
+            <label className="label-field">Código / SKU (Opcional)</label>
+            <input value={formData.sku} onChange={e => setFormData({ ...formData, sku: e.target.value })} className="input-field font-mono-num" placeholder="SKU-001" />
+          </div>
+          </div>
+          )}
+
+          {/* PASO 2: Precios y Stock */}
+          {productStep === 1 && (
+          <div className="space-y-4">
+          <div>
+            <label className="label-field">Stock Inicial</label>
+            <input type="text" inputMode="numeric" value={formData.current_stock === 0 ? '' : formData.current_stock} onChange={e => { const val = e.target.value.replace(/\D/g, ''); let num = Number(val); if (num > 100000) num = 100000; setFormData({ ...formData, current_stock: num }); }} className="input-field font-mono-num" placeholder="0" />
           </div>
 
           <div className={`grid grid-cols-1 ${hideCosts ? '' : 'sm:grid-cols-2'} gap-4`}>
@@ -709,6 +766,12 @@ export default function Products() {
             </div>
           )}
 
+          </div>
+          )}
+
+          {/* PASO 3: Clasificación y Atributos */}
+          {productStep === 2 && (
+          <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="label-field">Marca</label>
@@ -808,6 +871,8 @@ export default function Products() {
                 ))}
               </div>
             </div>
+          )}
+          </div>
           )}
         </form>
       </SideDrawer>

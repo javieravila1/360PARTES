@@ -7,6 +7,7 @@ import { toast } from 'react-toastify';
 import { useBusinessStore } from '../../store/businessStore';
 import { ExcelActions } from '../../components/ExcelActions';
 import { SideDrawer } from '../../components/SideDrawer';
+import { ProcessStepper } from '../../components/ProcessStepper';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import TablePagination from '../../components/TablePagination';
 
@@ -266,8 +267,23 @@ export default function Purchases() {
 
       {activeTab === 'GASTOS' && (
         <div className="flex flex-col lg:flex-row gap-5">
-          <div className="lg:w-1/3 floating-card p-5">
-            <h2 className="text-base font-semibold mb-4">Registrar Gasto</h2>
+          <div className="lg:w-1/3 floating-card p-5 space-y-4">
+            <h2 className="text-base font-semibold">Registrar Gasto</h2>
+            <ProcessStepper
+              compact
+              currentStep={
+                !expenseForm.amount
+                  ? 0
+                  : !expenseForm.description.trim()
+                  ? 1
+                  : 2
+              }
+              steps={[
+                { id: 'amount', title: 'Fecha y Monto' },
+                { id: 'detail', title: 'Categoría' },
+                { id: 'confirm', title: 'Guardar' },
+              ]}
+            />
             <form onSubmit={onExpenseSubmit} className="space-y-3.5">
               <div>
                 <label className="label-field">Fecha</label>

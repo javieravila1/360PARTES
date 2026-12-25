@@ -259,6 +259,7 @@ export default function Layout() {
   const mgmtCount =
     (hasModule('purchases_expenses') || hasModule('debts') ? 1 : 0) +
     (hasModule('customers') ? 1 : 0) +
+    (hasModule('commercial_docs') ? 1 : 0) +
     (hasModule('suppliers') ? 1 : 0) +
     (hasModule('returns') ? 1 : 0) +
     (hasModule('online_payments') ? 1 : 0) +
@@ -277,7 +278,7 @@ export default function Layout() {
       {hasModule('dashboard') && isNavShown('analitica') && (
         <SidebarPillItem to={navTo('analitica')} icon={BarChart3} label={navLabel('analitica', t('nav.analytics', 'Analítica BI'))} active={isRouteActive('analitica')} expanded={expanded} primaryColor={primaryColor} />
       )}
-      {hasModule('dashboard') && isNavShown('reportes-bi') && (
+      {hasModule('bi_builder') && isNavShown('reportes-bi') && (
         <SidebarPillItem to={navTo('reportes-bi')} icon={Layers} label={navLabel('reportes-bi', t('nav.bi_builder', 'Constructor BI'))} active={isRouteActive('reportes-bi')} expanded={expanded} primaryColor={primaryColor} />
       )}
       {hasModule('pos') && isNavShown('punto-de-venta') && (
@@ -311,7 +312,7 @@ export default function Layout() {
           {hasModule('customers') && isNavShown('clientes') && (
             <SidebarPillItem to={navTo('clientes')} icon={Users} label={navLabel('clientes', t('nav.customers', 'Clientes'))} active={isRouteActive('clientes')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
-          {hasModule('pos') && isNavShown('cotizaciones') && (
+          {hasModule('commercial_docs') && isNavShown('cotizaciones') && (
             <SidebarPillItem to={navTo('cotizaciones')} icon={FileText} label={navLabel('cotizaciones', t('nav.quotes', 'Cotizaciones y Órdenes'))} active={isRouteActive('cotizaciones')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
           {hasModule('suppliers') && isNavShown('proveedores') && (

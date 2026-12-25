@@ -17,6 +17,7 @@ import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
 import { formatMoney } from '../../utils/formatting';
 import { useI18nStore } from '../../i18n/translations';
+import { ProcessStepper } from '../../components/ProcessStepper';
 
 const PORTAL_TOKEN_KEY = '360partes_b2b_portal_token';
 
@@ -27,6 +28,7 @@ export default function CustomerPortalPage() {
   const t = useI18nStore((s) => s.t);
 
   const [portalBranding, setPortalBranding] = useState<any>(null);
+  const [portalDisabledMsg, setPortalDisabledMsg] = useState<string | null>(null);
   const [token, setToken] = useState<string>(() => sessionStorage.getItem(PORTAL_TOKEN_KEY) || '');
   const [account, setAccount] = useState<any>(null);
   const [loading, setLoading] = useState(false);
@@ -46,12 +48,20 @@ export default function CustomerPortalPage() {
     apiClient
       .get(`/portal/info${qs}`)
       .then((res) => {
+        setPortalDisabledMsg(null);
         setPortalBranding(res.data?.branding || null);
         if (res.data?.branding?.brand_name) {
           document.title = `${res.data.branding.brand_name} · ${t('portal.title', 'Portal B2B')}`;
         }
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (err?.response?.status === 403) {
+          setPortalDisabledMsg(
+            err?.response?.data?.detail ||
+              'El Portal de Clientes B2B no está habilitado para este negocio.'
+          );
+        }
+      });
   }, [routeSlug, t]);
 
   const loadAccount = async (tok: string) => {
@@ -154,10 +164,31 @@ export default function CustomerPortalPage() {
   const primary = brand?.primary_color || '#0F4C81';
   const brandName = brand?.brand_name || '360PARTES';
 
+  if (portalDisabledMsg) {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg p-7 text-center space-y-3">
+          <ShieldCheck className="w-10 h-10 mx-auto text-amber-500" />
+          <h1 className="text-lg font-bold text-slate-900 dark:text-white">Portal B2B no habilitado</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{portalDisabledMsg}</p>
+        </div>
+      </div>
+    );
+  }
+
   if (!token || !account) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4">
         <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg p-6 sm:p-8 space-y-5">
+          <ProcessStepper
+            compact
+            currentStep={step === 'identifier' ? 0 : 1}
+            steps={[
+              { id: 'id', title: 'Identificación' },
+              { id: 'otp', title: 'Código OTP' },
+              { id: 'portal', title: 'Mi Cuenta' },
+            ]}
+          />
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               {brand?.logo_url ? (
