@@ -64,7 +64,8 @@ async def seed_qa_owner() -> None:
             user.hashed_password = pwd_ctx.hash(password)
             user.is_active = True
             user.must_change_password = False
-            user.privacy_policy_accepted = True
+            user.privacy_policy_accepted_at = now_utc
+            user.privacy_policy_version = "2026.1"
         else:
             user = User(
                 email=QA_EMAIL,
@@ -75,7 +76,6 @@ async def seed_qa_owner() -> None:
                 global_role=UserRoleGlobal.USER,
                 is_active=True,
                 must_change_password=False,
-                privacy_policy_accepted=True,
                 privacy_policy_accepted_at=now_utc,
                 privacy_policy_version="2026.1",
             )
