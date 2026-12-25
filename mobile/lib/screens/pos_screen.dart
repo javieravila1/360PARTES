@@ -16,6 +16,7 @@ import '../providers/sales_provider.dart';
 import '../providers/businesses_provider.dart';
 import '../providers/offline_provider.dart';
 import '../services/offline_engine.dart';
+import '../services/pricing_engine.dart';
 import '../services/thermal_printer_service.dart';
 import '../api/api_client.dart';
 import '../widgets/branded_qr_widget.dart';
@@ -34,6 +35,60 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   
   String? _selectedCategory;
   String? _selectedBrand;
+  List<Map<String, dynamic>> _bundles = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBundles();
+  }
+
+  Future<void> _loadBundles() async {
+    try {
+      final res = await apiClient.get('/promotions/bundles');
+      final list = (res.data as List? ?? [])
+          .whereType<Map>()
+          .map((m) => Map<String, dynamic>.from(m))
+          .where((m) => m['is_active'] != false)
+          .toList();
+      if (mounted) setState(() => _bundles = list);
+    } catch (_) {
+      // Silencioso en modo offline
+    }
+  }
+
+  void _addBundleToCart(Map<String, dynamic> bundle, List<dynamic> products) {
+    final items = (bundle['items'] as List?)?.whereType<Map>().toList() ?? [];
+    if (items.isEmpty) return;
+    final totalUnits = items.fold<int>(
+      0,
+      (acc, it) => acc + (int.tryParse(it['quantity']?.toString() ?? '1') ?? 1),
+    );
+    final bundlePrice = double.tryParse(bundle['bundle_price']?.toString() ?? '0') ?? 0.0;
+    final unitPrice = totalUnits > 0 ? (bundlePrice / totalUnits) : bundlePrice;
+    int added = 0;
+    for (final bit in items) {
+      final pid = bit['product_id']?.toString();
+      final match = products.whereType<Map>().cast<Map<String, dynamic>>().where((p) => p['id']?.toString() == pid).toList();
+      if (match.isEmpty) continue;
+      final prod = match.first;
+      final qty = int.tryParse(bit['quantity']?.toString() ?? '1') ?? 1;
+      for (int i = 0; i < qty; i++) {
+        ref.read(cartProvider.notifier).addProductWithPrice(
+              prod,
+              double.parse(unitPrice.toStringAsFixed(2)),
+              appliedLabel: 'Combo: ${bundle['name']}',
+            );
+      }
+      added++;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(added > 0 ? 'Combo "${bundle['name']}" agregado' : 'Sin stock para este combo'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -305,7 +360,15 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                     label: const Text('Limpiar'),
                     onPressed: () => setState(() { _selectedCategory = null; _selectedBrand = null; }),
                   )
-                ]
+                ],
+                ..._bundles.map((b) => Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: ActionChip(
+                        avatar: const Icon(PhosphorIconsRegular.stack, size: 15),
+                        label: Text('Combo: ${b['name']}'),
+                        onPressed: () => _addBundleToCart(b, inventoryAsync.valueOrNull ?? []),
+                      ),
+                    )),
               ],
             ),
           ),
@@ -489,8 +552,13 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
   ThermalReceiptData? _completedReceipt;
   String _paymentMethod = 'EFECTIVO';
   final TextEditingController _discountCtrl = TextEditingController();
+  final TextEditingController _couponCtrl = TextEditingController();
+  String? _appliedCouponCode;
+  String? _selectedPriceListId;
   String? _selectedCustomerId;
   String? _selectedCustomerName;
+  int _selectedCustomerPoints = 0;
+  int _redeemPoints = 0;
   DateTime _saleDate = DateTime.now();
 
   late AnimationController _animController;
@@ -507,7 +575,35 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
   void dispose() {
     _animController.dispose();
     _discountCtrl.dispose();
+    _couponCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _applyCoupon(double subtotal) async {
+    final code = _couponCtrl.text.trim().toUpperCase();
+    if (code.isEmpty) return;
+    try {
+      final res = await apiClient.post('/promotions/coupons/validate', data: {
+        'code': code,
+        'subtotal': subtotal,
+      });
+      final disc = double.tryParse(res.data?['discount_amount']?.toString() ?? '0') ?? 0.0;
+      setState(() {
+        _appliedCouponCode = code;
+        _discountCtrl.text = disc.toStringAsFixed(0);
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Cupón $code aplicado (-\$${disc.toStringAsFixed(0)})')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Cupón inválido: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
   }
 
   double _discountValue(double subtotal) {
@@ -549,6 +645,8 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
       "payment_status": _paymentMethod == 'CREDITO' ? "PENDIENTE" : "PAGADO",
       "notes": "Venta desde App Móvil",
       "sale_date": _saleDate.toUtc().toIso8601String(),
+      if (_appliedCouponCode != null) "coupon_code": _appliedCouponCode,
+      if (_redeemPoints > 0) "redeem_points": _redeemPoints,
       "details": details
     };
 
@@ -917,9 +1015,18 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
                               itemBuilder: (ctx, i) => ListTile(
                                 title: Text(customers[i]['name']),
                                 onTap: () {
+                                  final cust = customers[i];
+                                  final priceLists = extractPriceLists(authState.operationalSettings);
+                                  final custListId = cust['price_list_id']?.toString();
                                   setState(() {
-                                    _selectedCustomerId = customers[i]['id'];
-                                    _selectedCustomerName = customers[i]['name'];
+                                    _selectedCustomerId = cust['id'];
+                                    _selectedCustomerName = cust['name'];
+                                    _selectedCustomerPoints = int.tryParse(cust['loyalty_points']?.toString() ?? '0') ?? 0;
+                                    _redeemPoints = 0;
+                                    if (custListId != null && custListId.isNotEmpty) {
+                                      _selectedPriceListId = custListId;
+                                      ref.read(cartProvider.notifier).applyPriceList(priceLists, custListId);
+                                    }
                                   });
                                   Navigator.pop(ctx);
                                 },
@@ -993,6 +1100,99 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
                   ),
                 ),
               const Divider(),
+              // Lista de Precios + Cupón + Puntos de Fidelización
+              Builder(builder: (context) {
+                final priceLists = extractPriceLists(authState.operationalSettings);
+                final loyCfg = authState.operationalSettings['loyalty'] is Map
+                    ? Map<String, dynamic>.from(authState.operationalSettings['loyalty'] as Map)
+                    : <String, dynamic>{};
+                final loyEnabled = loyCfg['enabled'] == true;
+                final ptVal = double.tryParse(loyCfg['point_redemption_value']?.toString() ?? '50') ?? 50.0;
+                final minPts = int.tryParse(loyCfg['min_points_to_redeem']?.toString() ?? '20') ?? 20;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (priceLists.length > 1) ...[
+                      DropdownButtonFormField<String>(
+                        isDense: true,
+                        value: _selectedPriceListId ??
+                            priceLists.firstWhere((l) => l['is_default'] == true, orElse: () => priceLists.first)['id']?.toString(),
+                        decoration: const InputDecoration(
+                          labelText: 'Lista de Precios',
+                          isDense: true,
+                        ),
+                        items: priceLists
+                            .map((pl) => DropdownMenuItem<String>(
+                                  value: pl['id']?.toString(),
+                                  child: Text(
+                                    '${pl['name']} (${pl['discount_pct'] ?? 0}% desc.)',
+                                    style: const TextStyle(fontSize: 12.5),
+                                  ),
+                                ))
+                            .toList(),
+                        onChanged: (val) {
+                          setState(() => _selectedPriceListId = val);
+                          ref.read(cartProvider.notifier).applyPriceList(priceLists, val);
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _couponCtrl,
+                            textCapitalization: TextCapitalization.characters,
+                            decoration: InputDecoration(
+                              labelText: _appliedCouponCode != null ? 'Cupón aplicado: $_appliedCouponCode' : 'Cupón promocional',
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          onPressed: () => _applyCoupon(subtotal),
+                          child: const Text('Aplicar', style: TextStyle(fontSize: 12)),
+                        ),
+                      ],
+                    ),
+                    if (loyEnabled && _selectedCustomerPoints >= minPts) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '$_selectedCustomerPoints pts (\$${(_selectedCustomerPoints * ptVal).toStringAsFixed(0)})',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF7C3AED)),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              setState(() {
+                                if (_redeemPoints > 0) {
+                                  _redeemPoints = 0;
+                                  _discountCtrl.text = '0';
+                                } else {
+                                  final maxPct = double.tryParse(loyCfg['max_redemption_pct']?.toString() ?? '50') ?? 50.0;
+                                  final maxMoney = subtotal * (maxPct / 100.0);
+                                  final usable = (_selectedCustomerPoints * ptVal > maxMoney)
+                                      ? (maxMoney / ptVal).floor()
+                                      : _selectedCustomerPoints;
+                                  if (usable >= minPts) {
+                                    _redeemPoints = usable;
+                                    _discountCtrl.text = (usable * ptVal).toStringAsFixed(0);
+                                  }
+                                }
+                              });
+                            },
+                            child: Text(_redeemPoints > 0 ? 'Quitar puntos' : 'Canjear puntos'),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                  ],
+                );
+              }),
               // Selector de método de pago y descuento
               Wrap(
                 spacing: 6,

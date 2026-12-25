@@ -16,6 +16,7 @@ import 'staff_management_screen.dart';
 import 'payment_links_screen.dart';
 import 'electronic_invoicing_screen.dart';
 import 'geo_map_screen.dart';
+import 'commercial_docs_screen.dart';
 import '../widgets/form_widgets.dart';
 import '../widgets/liquid_glass.dart';
 
@@ -93,6 +94,9 @@ class MoreScreen extends ConsumerWidget {
               if (authState.hasModule('dashboard') && authState.hasModule('pos')) _divider(isDark),
               if (authState.hasModule('pos'))
                 _item(context, isDark, icon: PhosphorIconsRegular.receipt, title: 'Historial de ventas', subtitle: 'Consulta ventas realizadas', onTap: () => open(const SalesHistoryScreen())),
+              if (authState.hasModule('pos')) _divider(isDark),
+              if (authState.hasModule('pos'))
+                _item(context, isDark, icon: PhosphorIconsRegular.clipboardText, title: 'Cotizaciones y Órdenes', subtitle: 'Cotizaciones, órdenes, remisiones y facturar en 1 clic', onTap: () => open(const CommercialDocsScreen())),
             ]),
             const SizedBox(height: 24),
           ],
