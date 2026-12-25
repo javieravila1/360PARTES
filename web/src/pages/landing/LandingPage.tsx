@@ -14,7 +14,6 @@ import {
   Lock,
   Mail,
   MapPin,
-  Maximize2,
   Menu,
   MessageCircle,
   MonitorSmartphone,
@@ -28,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { DemoScreen, MobileDemoScreen, type DemoViewId } from './DemoScreens';
+import ScrollStoryShowcase from './ScrollStoryShowcase';
 import { captureUtmParams, formatUtmTag, type UtmAttribution } from '../../utils/routes';
 
 interface BusinessSectorCard {
@@ -230,11 +230,13 @@ const INTEGRATION_ITEMS = [
   'Facturación Electrónica DIAN',
   'Factus API Colombia',
   'Wompi · PSE · Nequi · Bre-B',
-  'Mercado Pago & Stripe',
-  'Web y App Android sincronizadas',
+  'Portal de Clientes B2B',
+  'Constructor Visual de Reportes BI',
+  'Cotizaciones y Órdenes Kanban',
+  'Web, PC y App Android Offline-First',
   'Tickets térmicos 58mm / 80mm y PDF',
   'Mapa de sedes y bodegas',
-  'Respaldo y auditoría por usuario',
+  'Subdominio propio y Marca Blanca',
   'Ley 1581 de Protección de Datos',
 ];
 
@@ -741,127 +743,14 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ==================== VISTAS DEMOSTRATIVAS DEL SISTEMA ==================== */}
-      <section id="sistema" className="py-20 lg:py-28 bg-white border-b border-[#D7E6FC]">
-        <div className={CONTAINER}>
-          <Reveal>
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
-              <div className="max-w-[700px]">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#E8F1FF] text-[#1D4ED8] text-[12px] font-bold mb-3">
-                  Recorrido demostrativo
-                </div>
-                <h2 className="font-display text-[2.1rem] sm:text-[2.85rem] font-bold tracking-[-0.03em] leading-[1.08] text-[#0A224A]">
-                  Así se ve <span className="text-[#1D4ED8]">360PARTES</span> en tu operación diaria
-                </h2>
-              </div>
-              <p className="text-[15.5px] text-[#475F86] max-w-[460px] leading-relaxed">
-                Todas las pantallas siguientes usan datos de ejemplo de un negocio ficticio para
-                mostrarte cómo funciona cada módulo del sistema.
-              </p>
-            </div>
-          </Reveal>
-
-          {/* Selector de módulos */}
-          <div className="flex flex-wrap gap-2.5 mb-7">
-            {SYSTEM_VIEWS.map((view, idx) => {
-              const Icon = view.icon;
-              const isActive = idx === activeViewIdx;
-              return (
-                <button
-                  key={view.id}
-                  type="button"
-                  onClick={() => setActiveViewIdx(idx)}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-[13.5px] font-semibold transition-all duration-200 cursor-pointer ${
-                    isActive
-                      ? 'bg-[#1D4ED8] text-white shadow-[0_12px_26px_-8px_rgba(29,78,216,0.55)]'
-                      : 'bg-[#F2F7FF] text-[#27416B] border border-[#CFE0FA] hover:bg-[#E4EEFF] hover:text-[#1D4ED8]'
-                  }`}
-                >
-                  <Icon size={15} />
-                  {view.tabLabel}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Visor amplio en marco azul profundo */}
-          <Reveal>
-            <div className="rounded-[28px] bg-gradient-to-b from-[#0E244A] to-[#081733] p-4 sm:p-6 lg:p-7 border border-[#1E3E75] shadow-[0_32px_70px_-24px_rgba(10,34,74,0.45)]">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 px-1">
-                <div className="max-w-[780px]">
-                  <div className="text-[12px] font-bold text-[#60A5FA] mb-1">
-                    {activeView.badge} · Vista {activeViewIdx + 1} de {SYSTEM_VIEWS.length}
-                  </div>
-                  <h3 className="font-display text-[20px] sm:text-[24px] font-bold text-white leading-snug">
-                    {activeView.title}
-                  </h3>
-                  <p className="text-[14.5px] text-blue-100/75 mt-1">{activeView.description}</p>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={prevView}
-                    aria-label="Vista anterior"
-                    className="w-10 h-10 rounded-full bg-white/[0.08] hover:bg-white/[0.16] border border-blue-300/20 text-white flex items-center justify-center transition cursor-pointer"
-                  >
-                    <ChevronLeft size={18} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={nextView}
-                    aria-label="Siguiente vista"
-                    className="w-10 h-10 rounded-full bg-white/[0.08] hover:bg-white/[0.16] border border-blue-300/20 text-white flex items-center justify-center transition cursor-pointer"
-                  >
-                    <ChevronRight size={18} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLightboxOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-semibold transition cursor-pointer"
-                  >
-                    <Maximize2 size={14} />
-                    Ampliar vista
-                  </button>
-                </div>
-              </div>
-
-              {/* Pantalla demostrativa en alta nitidez */}
-              <div className="rounded-[18px] overflow-hidden border border-blue-400/25 bg-[#071121] min-h-[380px] sm:min-h-[430px] shadow-2xl">
-                <DemoScreen view={activeView.id} />
-              </div>
-
-              {/* Selector inferior de 6 módulos */}
-              <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                {SYSTEM_VIEWS.map((view, idx) => {
-                  const Icon = view.icon;
-                  const isActive = idx === activeViewIdx;
-                  return (
-                    <button
-                      key={view.id}
-                      type="button"
-                      onClick={() => setActiveViewIdx(idx)}
-                      className={`text-left rounded-xl p-3 border transition-all duration-200 cursor-pointer ${
-                        isActive
-                          ? 'bg-[#1D4ED8]/30 border-[#60A5FA] shadow-[0_8px_22px_-10px_rgba(96,165,250,0.65)]'
-                          : 'bg-white/[0.04] border-white/10 hover:bg-white/[0.09] hover:border-blue-300/30'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 text-white">
-                        <Icon size={14} className={isActive ? 'text-[#60A5FA]' : 'text-blue-200/70'} />
-                        <span className="text-[12.5px] font-bold truncate">{view.tabLabel}</span>
-                      </div>
-                      <div className="text-[11px] text-blue-200/65 mt-1 truncate">
-                        {view.shortDesc}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
+      {/* ==================== RECORRIDO INTERACTIVO CON DESPLAZAMIENTO (SCROLLYTELLING) ==================== */}
+      <ScrollStoryShowcase
+        onOpenLightbox={(viewId) => {
+          const foundIdx = SYSTEM_VIEWS.findIndex((v) => v.id === viewId);
+          if (foundIdx >= 0) setActiveViewIdx(foundIdx);
+          setLightboxOpen(true);
+        }}
+      />
 
       {/* ==================== TIPOS DE NEGOCIO ==================== */}
       <section id="negocios" className="py-20 lg:py-28 bg-[#F2F7FF] border-b border-[#D7E6FC]">
