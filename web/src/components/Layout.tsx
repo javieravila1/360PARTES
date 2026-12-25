@@ -3,6 +3,7 @@ import { Outlet, useNavigate, Link, useLocation } from 'react-router-dom';
 import { useBusinessStore } from '../store/businessStore';
 import { useAuthStore } from '../store/authStore';
 import { useI18nStore } from '../i18n/translations';
+import { translateUiTextToEn } from '../i18n/fullDictionary';
 import apiClient from '../api/client';
 import ThemeCustomizerPopover from './ThemeCustomizerPopover';
 import NotificationBell from './NotificationBell';
@@ -106,8 +107,10 @@ export default function Layout() {
   const brandName = branding?.brand_name || '360PARTES';
   const brandSub = branding?.brand_subtitle || 'Gestión comercial';
   const primaryColor = branding?.primary_color || '#0F4C81';
-  const itemPlural = branding?.item_label_plural || 'Productos';
-  const bizPlural = branding?.business_label_plural || 'Negocios';
+  const rawItemPlural = branding?.item_label_plural || 'Productos';
+  const rawBizPlural = branding?.business_label_plural || 'Negocios';
+  const itemPlural = lang === 'en' ? (translateUiTextToEn(rawItemPlural) || rawItemPlural) : rawItemPlural;
+  const bizPlural = lang === 'en' ? (translateUiTextToEn(rawBizPlural) || rawBizPlural) : rawBizPlural;
 
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -239,7 +242,8 @@ export default function Layout() {
 
   if (!currentBusiness) return null;
 
-  const pageTitle = (currentSlug && ROUTE_TITLES[currentSlug]) || 'Operación';
+  const rawPageTitle = (currentSlug && ROUTE_TITLES[currentSlug]) || 'Operación';
+  const pageTitle = lang === 'en' ? (translateUiTextToEn(rawPageTitle) || rawPageTitle) : rawPageTitle;
 
   const filteredBusinesses = businesses.filter((b) =>
     b.name.toLowerCase().includes(bizSearch.trim().toLowerCase())
@@ -377,7 +381,9 @@ export default function Layout() {
               icon={showAllSidebarBiz ? ChevronUp : ChevronDown}
               label={
                 showAllSidebarBiz
-                  ? 'Mostrar menos'
+                  ? t('nav.show_less', lang === 'en' ? 'Show less' : 'Mostrar menos')
+                  : lang === 'en'
+                  ? `Show more (${businesses.length - 5})`
                   : `Mostrar más (${businesses.length - 5})`
               }
               expanded={expanded}
@@ -391,7 +397,7 @@ export default function Layout() {
 
       {/* Más / Sistema (estilo ⋯ Más ^ de YouTube) */}
       <SidebarTreeGroup
-        title="Más"
+        title={t('nav.more', lang === 'en' ? 'More' : 'Más')}
         icon={MoreHorizontal}
         isOpen={openSections.system}
         onToggle={() => toggleSection('system')}
@@ -403,16 +409,16 @@ export default function Layout() {
           <SidebarPillItem
             to="/superadmin"
             icon={Shield}
-            label="Panel SuperAdmin"
+            label={lang === 'en' ? 'SuperAdmin Console' : 'Panel SuperAdmin'}
             active={isRouteActive('/superadmin')}
             expanded={expanded}
             primaryColor={primaryColor}
             compact
           />
         )}
-        <SidebarPillItem to={navTo('mi-plan')} icon={Sliders} label="Mi Plan y Apariencia" active={isRouteActive('mi-plan')} expanded={expanded} primaryColor={primaryColor} compact />
-        <SidebarPillItem to={navTo('sesiones')} icon={MonitorSmartphone} label="Sesiones y Dispositivos" active={isRouteActive('sesiones')} expanded={expanded} primaryColor={primaryColor} compact />
-        <SidebarPillItem to={navTo('configuracion')} icon={Settings} label="Configuración" active={isRouteActive('configuracion')} expanded={expanded} primaryColor={primaryColor} compact />
+        <SidebarPillItem to={navTo('mi-plan')} icon={Sliders} label={t('nav.my_plan', 'Mi Plan y Apariencia')} active={isRouteActive('mi-plan')} expanded={expanded} primaryColor={primaryColor} compact />
+        <SidebarPillItem to={navTo('sesiones')} icon={MonitorSmartphone} label={t('nav.sessions', 'Sesiones y Dispositivos')} active={isRouteActive('sesiones')} expanded={expanded} primaryColor={primaryColor} compact />
+        <SidebarPillItem to={navTo('configuracion')} icon={Settings} label={t('nav.settings', 'Configuración')} active={isRouteActive('configuracion')} expanded={expanded} primaryColor={primaryColor} compact />
       </SidebarTreeGroup>
     </div>
   );

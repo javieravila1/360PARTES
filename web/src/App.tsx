@@ -6,6 +6,9 @@ import "react-toastify/dist/ReactToastify.css";
 import ErrorBoundary from "./components/ErrorBoundary";
 import GlobalSystemTooltip from "./components/SystemTooltip";
 import FormControlIconsEnhancer from "./components/FormControlIconsEnhancer";
+import GlobalDomTranslator from "./i18n/GlobalDomTranslator";
+import { useI18nStore } from "./i18n/translations";
+import { translateUiTextToEn } from "./i18n/fullDictionary";
 import ReadingGuideOverlay from "./components/ReadingGuideOverlay";
 import LiquidGlassLight from "./components/LiquidGlassLight";
 import {
@@ -192,10 +195,12 @@ const RouteTitleSync = () => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const currentBusiness = useBusinessStore((s) => s.currentBusiness);
+  const lang = useI18nStore((s) => s.lang);
 
   useEffect(() => {
     const cleanPath = pathname.replace(/\/+$/, "") || "/";
     const brandName = (isAuthenticated && user?.tenant_config?.branding?.brand_name) || "360PARTES";
+    const locTitle = (raw: string) => (lang === "en" ? translateUiTextToEn(raw) || raw : raw);
 
     if (cleanPath === "/" || cleanPath === "/inicio") {
       document.title =
@@ -210,7 +215,7 @@ const RouteTitleSync = () => {
 
     const moduleSlug = extractModuleSlugFromPath(cleanPath);
     if (moduleSlug) {
-      const pageTitle = MODULE_SLUG_TITLES[moduleSlug];
+      const pageTitle = locTitle(MODULE_SLUG_TITLES[moduleSlug]);
       if (isAuthenticated && currentBusiness?.name) {
         const bizName = currentBusiness.name.trim();
         const suffix =
@@ -225,8 +230,8 @@ const RouteTitleSync = () => {
     }
 
     const globalTitle = GLOBAL_ROUTE_TITLES[cleanPath];
-    document.title = globalTitle ? `${globalTitle} · ${brandName}` : brandName;
-  }, [pathname, isAuthenticated, user, currentBusiness]);
+    document.title = globalTitle ? `${locTitle(globalTitle)} · ${brandName}` : brandName;
+  }, [pathname, isAuthenticated, user, currentBusiness, lang]);
 
   return null;
 };
@@ -678,6 +683,7 @@ function App() {
         <LiquidGlassLight />
         <GlobalSystemTooltip />
         <FormControlIconsEnhancer />
+        <GlobalDomTranslator />
         <OfflineSyncBanner />
         <ToastContainer
           position="top-right"
