@@ -5,7 +5,6 @@ import {
   ArrowUpRight,
   BarChart3,
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -22,11 +21,9 @@ import {
   ShieldCheck,
   ShoppingCart,
   Smartphone,
-  Store,
-  TrendingUp,
   X,
 } from 'lucide-react';
-import { DemoScreen, MobileDemoScreen, type DemoViewId } from './DemoScreens';
+import { DemoScreen, type DemoViewId } from './DemoScreens';
 import ScrollStoryShowcase from './ScrollStoryShowcase';
 import { captureUtmParams, formatUtmTag, type UtmAttribution } from '../../utils/routes';
 
@@ -329,7 +326,6 @@ export default function LandingPage() {
   const [scrolled, setScrolled] = useState(false);
   const [activeNav, setActiveNav] = useState<string>('inicio');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [heroTilt, setHeroTilt] = useState({ rx: 0, ry: 0 });
   const [utmAttribution, setUtmAttribution] = useState<UtmAttribution | null>(null);
 
   useEffect(() => {
@@ -379,22 +375,16 @@ export default function LandingPage() {
     window.scrollTo({ top, behavior: 'smooth' });
   };
 
-  const handleStageMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
-    setHeroTilt({ rx: -y * 6.5, ry: x * 8.5 });
-  };
-
-  const resetStageTilt = () => setHeroTilt({ rx: 0, ry: 0 });
-
   const activeView = SYSTEM_VIEWS[activeViewIdx];
   const prevView = () =>
     setActiveViewIdx((i) => (i - 1 + SYSTEM_VIEWS.length) % SYSTEM_VIEWS.length);
   const nextView = () => setActiveViewIdx((i) => (i + 1) % SYSTEM_VIEWS.length);
 
   return (
-    <div className="min-h-screen bg-[#F2F7FF] text-[#0A224A] antialiased selection:bg-[#1D4ED8]/15 selection:text-[#1D4ED8]">
+    <div
+      data-landing-root="true"
+      className="min-h-screen bg-[#F2F7FF] text-[#0A224A] antialiased selection:bg-[#1D4ED8]/15 selection:text-[#1D4ED8]"
+    >
       {/* ==================== NAVBAR FLOTANTE ==================== */}
       <header
         className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
@@ -522,189 +512,15 @@ export default function LandingPage() {
         )}
       </header>
 
-      {/* ==================== HERO AZUL AMPLIO ==================== */}
-      <section
-        id="inicio"
-        className="relative overflow-hidden pt-[96px] pb-14 lg:pt-[104px] lg:pb-16 2xl:pt-[124px] 2xl:pb-22 bg-gradient-to-b from-[#EAF2FF] via-[#F2F7FF] to-white"
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-28 -left-24 w-[620px] h-[620px] rounded-full bg-[#2563EB]/[0.11] blur-[110px]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-12 right-[-6%] w-[700px] h-[560px] rounded-full bg-[#38BDF8]/[0.14] blur-[120px]"
-        />
-
-        <div className={`relative z-10 ${CONTAINER}`}>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-14 items-center">
-            {/* Columna izquierda */}
-            <div className="lg:col-span-5 xl:col-span-5 space-y-4 lg:space-y-5">
-              <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white border border-[#C5DAFA] shadow-[0_6px_18px_-10px_rgba(29,78,216,0.22)]">
-                <span className="w-2 h-2 rounded-full bg-[#1D4ED8]" />
-                <span className="text-[12px] font-semibold text-[#1E3A8A]">
-                  Hecho para negocios y distribuidoras en Colombia
-                </span>
-              </div>
-
-              <h1 className="font-display text-[2.2rem] sm:text-[2.65rem] lg:text-[2.85rem] xl:text-[3.4rem] 2xl:text-[4rem] font-bold tracking-[-0.03em] leading-[1.05] text-[#0A224A]">
-                Controla tu{' '}
-                <span className="inline-block px-2.5 py-0.5 -mx-0.5 rounded-xl bg-[#1D4ED8] text-white shadow-[0_14px_30px_-10px_rgba(29,78,216,0.6)]">
-                  Punto de venta
-                </span>{' '}
-                e inventario sin enredos
-              </h1>
-
-              <p className="text-[15.5px] xl:text-[17.5px] 2xl:text-[18.5px] text-[#3B5278] leading-[1.58] max-w-[620px]">
-                Lleva tus ventas, bodegas, clientes y facturas electrónicas DIAN desde un solo
-                sistema en la nube, listo para usar en el computador y en el celular.
-              </p>
-
-              <ul className="space-y-3 pt-1">
-                {[
-                  {
-                    icon: Store,
-                    text: 'Fácil de aprender para cajeros, vendedores y administradores',
-                  },
-                  {
-                    icon: MonitorSmartphone,
-                    text: 'Sincronizado en tiempo real entre navegador web y app Android',
-                  },
-                  {
-                    icon: TrendingUp,
-                    text: 'Pagos por Wompi, PSE, Nequi, Bre-B y facturación DIAN / Factus',
-                  },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <li
-                      key={item.text}
-                      className="flex items-start gap-3 text-[15px] font-medium text-[#15315E]"
-                    >
-                      <span className="w-8 h-8 rounded-xl bg-white border border-[#CBE0FC] shadow-sm flex items-center justify-center text-[#1D4ED8] shrink-0">
-                        <Icon size={16} />
-                      </span>
-                      <span className="pt-1">{item.text}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-
-              <div className="flex flex-wrap items-center gap-3.5 pt-2">
-                <Link
-                  to="/login"
-                  className="group inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] hover:from-[#1E40AF] hover:to-[#1D4ED8] text-white text-[15px] font-semibold shadow-[0_16px_32px_-10px_rgba(29,78,216,0.55)] transition active:scale-[0.98]"
-                >
-                  Empieza ahora
-                  <ArrowRight
-                    size={16}
-                    className="transition-transform duration-200 group-hover:translate-x-0.5"
-                  />
-                </Link>
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-white hover:bg-[#EAF2FF] text-[#0A224A] border border-[#BDD4F7] text-[15px] font-semibold shadow-sm transition active:scale-[0.98]"
-                >
-                  <MessageCircle size={17} className="text-[#16A34A]" />
-                  Contáctanos
-                </a>
-              </div>
-
-              <div className="pt-4 border-t border-[#D3E3FA] grid grid-cols-3 gap-5 max-w-[580px]">
-                <div>
-                  <div className="font-display text-[22px] font-bold text-[#0A224A] tabular-nums">
-                    Web + App
-                  </div>
-                  <div className="text-[12.5px] text-[#4B648D]">Todo conectado</div>
-                </div>
-                <div>
-                  <div className="font-display text-[22px] font-bold text-[#1D4ED8] tabular-nums">
-                    Multi-Sede
-                  </div>
-                  <div className="text-[12.5px] text-[#4B648D]">Varias bodegas</div>
-                </div>
-                <div>
-                  <div className="font-display text-[22px] font-bold text-[#0A224A] tabular-nums">
-                    DIAN · Factus
-                  </div>
-                  <div className="text-[12.5px] text-[#4B648D]">Factura legal</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Columna derecha: Portátil + Teléfono demostrativos con datos 100% ficticios */}
-            <div
-              className="lg:col-span-7 xl:col-span-7 relative"
-              onMouseMove={handleStageMove}
-              onMouseLeave={resetStageTilt}
-              style={{ perspective: '1400px' }}
-            >
-              <div className="relative rounded-[30px] p-4 sm:p-6 bg-gradient-to-br from-[#DCEBFF] via-[#EAF3FF] to-[#D4E6FF] border border-[#BED6FA] shadow-[0_28px_70px_-28px_rgba(29,78,216,0.32)]">
-                {/* Tarjeta flotante superior derecha */}
-                <div className="hidden sm:flex absolute -top-4 right-7 z-30 items-center gap-2.5 px-4 py-2 rounded-full bg-white border border-[#C6DAFA] shadow-[0_14px_30px_-10px_rgba(29,78,216,0.28)] animate-float-gentle-a">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A] ring-4 ring-[#16A34A]/15" />
-                  <span className="text-[12.5px] font-semibold text-[#0A224A]">
-                    Vista de ejemplo · Inventario y Caja
-                  </span>
-                </div>
-
-                {/* Escenario 3D */}
-                <div
-                  className="relative transition-transform duration-300 ease-out"
-                  style={{
-                    transform: `rotateX(${heroTilt.rx}deg) rotateY(${heroTilt.ry}deg)`,
-                    transformStyle: 'preserve-3d',
-                  }}
-                >
-                  {/* Portátil */}
-                  <div className="rounded-[20px] bg-[#0B1C38] p-2.5 sm:p-3 border border-white/15 studio-device-shadow">
-                    <div className="flex items-center justify-between px-2.5 pb-2">
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F56]" />
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#27C93F]" />
-                      </div>
-                      <div className="px-3 py-0.5 rounded-md bg-white/[0.08] text-[10.5px] font-medium text-blue-100/80">
-                        app.360partes.cloud · Cuenta demostrativa
-                      </div>
-                      <div className="w-10" />
-                    </div>
-                    <div className="rounded-[12px] overflow-hidden border border-blue-400/20 bg-[#071121] min-h-[260px] xl:min-h-[325px] 2xl:min-h-[355px]">
-                      <DemoScreen view="inventario" compact />
-                    </div>
-                  </div>
-                  <div className="mx-auto w-[86%] h-[11px] rounded-b-xl bg-gradient-to-b from-[#B9D0F2] to-[#8FB2E6] shadow-md" />
-
-                  {/* Teléfono Android flotante */}
-                  <div className="hidden md:block absolute -left-2 -bottom-4 xl:-left-5 xl:-bottom-6 z-20 w-[158px] xl:w-[186px] 2xl:w-[198px] rounded-[24px] xl:rounded-[28px] bg-[#0A1933] p-[5px] xl:p-[6px] border-2 border-[#3B68B4]/60 shadow-[0_28px_55px_-14px_rgba(10,34,74,0.65)] animate-float-gentle-b">
-                    <div className="mx-auto w-14 h-1 rounded-full bg-white/25 mb-1.5" />
-                    <div className="rounded-[22px] overflow-hidden aspect-[9/16] bg-[#091529]">
-                      <MobileDemoScreen />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Tarjeta flotante inferior derecha */}
-                <div className="mt-5 sm:mt-0 sm:absolute sm:-bottom-5 sm:right-6 z-30 flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white border border-[#C6DAFA] shadow-[0_18px_36px_-14px_rgba(29,78,216,0.28)]">
-                  <div className="w-9 h-9 rounded-xl bg-[#E8F1FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
-                    <CheckCircle2 size={19} />
-                  </div>
-                  <div className="leading-tight">
-                    <div className="text-[12.5px] font-bold text-[#0A224A]">
-                      Facturación DIAN y Wompi
-                    </div>
-                    <div className="text-[11px] text-[#4B648D]">
-                      Cobro y factura en un mismo paso
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* ==================== HERO CENTRADO + RECORRIDO SCROLLYTELLING CONTINUO ==================== */}
+      <ScrollStoryShowcase
+        whatsappHref={whatsappHref}
+        onOpenLightbox={(viewId) => {
+          const foundIdx = SYSTEM_VIEWS.findIndex((v) => v.id === viewId);
+          if (foundIdx >= 0) setActiveViewIdx(foundIdx);
+          setLightboxOpen(true);
+        }}
+      />
 
       {/* ==================== BANDA AZUL MARINO + CINTA DE CAPACIDADES ==================== */}
       <section className="bg-gradient-to-r from-[#0A1E42] via-[#0E2B5C] to-[#0A1E42] text-white border-y border-[#1E3F7A] overflow-hidden">
@@ -742,15 +558,6 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
-
-      {/* ==================== RECORRIDO INTERACTIVO CON DESPLAZAMIENTO (SCROLLYTELLING) ==================== */}
-      <ScrollStoryShowcase
-        onOpenLightbox={(viewId) => {
-          const foundIdx = SYSTEM_VIEWS.findIndex((v) => v.id === viewId);
-          if (foundIdx >= 0) setActiveViewIdx(foundIdx);
-          setLightboxOpen(true);
-        }}
-      />
 
       {/* ==================== TIPOS DE NEGOCIO ==================== */}
       <section id="negocios" className="py-20 lg:py-28 bg-[#F2F7FF] border-b border-[#D7E6FC]">

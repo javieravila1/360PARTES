@@ -65,7 +65,17 @@ function hasExistingLeftPadding(cls: string): boolean {
 
 const processedElements = new WeakSet<Element>();
 
+function isMarketingRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  const p = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+  return p === '/' || p === '/inicio' || p === '/privacidad' || p === '/terminos';
+}
+
 function processButton(btn: HTMLButtonElement) {
+  if (isMarketingRoute() || btn.closest('[data-landing-root="true"]')) {
+    if (btn.dataset.btnIcon) delete btn.dataset.btnIcon;
+    return;
+  }
   if (processedElements.has(btn)) return;
   processedElements.add(btn);
 
@@ -91,6 +101,10 @@ function processButton(btn: HTMLButtonElement) {
 }
 
 function processField(field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) {
+  if (isMarketingRoute() || field.closest('[data-landing-root="true"]')) {
+    if (field.dataset.fieldIcon) delete field.dataset.fieldIcon;
+    return;
+  }
   if (processedElements.has(field)) return;
   processedElements.add(field);
 
