@@ -22,6 +22,7 @@ from app.infrastructure.database.models.ai_memory import AIMemory
 from app.infrastructure.database.models.commercial_doc import CommercialDocument
 from app.infrastructure.database.models.promotions import Coupon, ProductBundle
 from app.infrastructure.database.models.integrations import TenantApiKey, TenantWebhook
+from app.infrastructure.database.models.bi_report import SavedBiReport
 
 __all__ = [
     "Base", "BaseModel", "User", "UserRoleGlobal",
@@ -31,5 +32,6 @@ __all__ = [
     "Sale", "SaleDetail", "Purchase", "PurchaseDetail",
     "AccountPayable", "Payment", "Debt", "DebtPayment", "Expense",
     "CashSession", "AuditLog", "TenantConfig", "StaffConfig", "SystemSetting", "AIMemory",
-    "CommercialDocument", "Coupon", "ProductBundle", "TenantApiKey", "TenantWebhook"
+    "CommercialDocument", "Coupon", "ProductBundle", "TenantApiKey", "TenantWebhook",
+    "SavedBiReport"
 ]

@@ -95,7 +95,7 @@ async def _compute_daily_closing(
     total_expenses = sum(float(e.amount or 0) for e in expenses)
     net_balance = round(total_sales - total_expenses, 2)
     pending_debts_total = round(
-        sum(max(0.0, float(d.total_amount or 0) - float(d.amount_paid or 0)) for d in debts),
+        sum(max(0.0, float(d.balance if d.balance is not None else float(d.total_amount or 0) - float(d.paid_amount or 0))) for d in debts),
         2,
     )
 
