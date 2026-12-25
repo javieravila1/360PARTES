@@ -324,6 +324,7 @@ export default function LandingPage() {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [scrolled, setScrolled] = useState(false);
+  const [overDarkStage, setOverDarkStage] = useState(true);
   const [activeNav, setActiveNav] = useState<string>('inicio');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [utmAttribution, setUtmAttribution] = useState<UtmAttribution | null>(null);
@@ -341,6 +342,8 @@ export default function LandingPage() {
     const onScroll = () => {
       const y = window.scrollY;
       setScrolled(y > 24);
+      const negociosEl = document.getElementById('negocios');
+      setOverDarkStage(negociosEl ? negociosEl.getBoundingClientRect().top > 110 : y < 2200);
       let current = 'inicio';
       for (const item of NAV_LINKS) {
         const el = document.getElementById(item.id);
@@ -385,26 +388,24 @@ export default function LandingPage() {
       data-landing-root="true"
       className="min-h-screen bg-[#F2F7FF] text-[#0A224A] antialiased selection:bg-[#1D4ED8]/15 selection:text-[#1D4ED8]"
     >
-      {/* ==================== NAVBAR FLOTANTE ==================== */}
+      {/* ==================== NAVBAR FLOTANTE ADAPTATIVA ==================== */}
       <header
         className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
           scrolled
             ? 'pt-3 px-4 sm:px-6 lg:px-10'
+            : overDarkStage
+            ? 'pt-0 px-0 bg-[#060E1F]/80 backdrop-blur-md border-b border-blue-400/15'
             : 'pt-0 px-0 bg-[#F2F7FF]/95 backdrop-blur-md border-b border-[#DCE9FC]/70'
         }`}
-        style={scrolled ? undefined : { backgroundColor: 'rgba(242, 247, 255, 0.94)' }}
       >
         <div
           className={`mx-auto transition-all duration-300 ${
             scrolled
-              ? 'max-w-[2000px] rounded-full bg-white/95 backdrop-blur-xl border border-[#D4E3FA] shadow-[0_14px_38px_-14px_rgba(10,34,74,0.24)] px-5 sm:px-7 h-[64px]'
+              ? overDarkStage
+                ? 'max-w-[2000px] rounded-full bg-[#0A1832]/88 backdrop-blur-xl border border-blue-400/25 shadow-[0_18px_42px_-14px_rgba(0,0,0,0.65)] px-5 sm:px-7 h-[64px]'
+                : 'max-w-[2000px] rounded-full bg-white/95 backdrop-blur-xl border border-[#D4E3FA] shadow-[0_14px_38px_-14px_rgba(10,34,74,0.24)] px-5 sm:px-7 h-[64px]'
               : `${CONTAINER} h-[74px]`
           } flex items-center justify-between gap-4`}
-          style={
-            scrolled
-              ? { backgroundColor: 'rgba(255, 255, 255, 0.96)' }
-              : undefined
-          }
         >
           <a
             href="#inicio"
@@ -423,16 +424,30 @@ export default function LandingPage() {
               }`}
             />
             <div className="leading-none">
-              <div className="font-display text-[19px] font-bold tracking-[-0.02em] text-[#0A224A]">
-                360<span className="text-[#1D4ED8]">PARTES</span>
+              <div
+                className={`font-display text-[19px] font-bold tracking-[-0.02em] ${
+                  overDarkStage ? 'text-white' : 'text-[#0A224A]'
+                }`}
+              >
+                360<span className={overDarkStage ? 'text-[#60A5FA]' : 'text-[#1D4ED8]'}>PARTES</span>
               </div>
-              <div className="text-[11px] font-medium text-[#4B648D] mt-0.5">
+              <div
+                className={`text-[11px] font-medium mt-0.5 ${
+                  overDarkStage ? 'text-blue-200/70' : 'text-[#4B648D]'
+                }`}
+              >
                 Software Comercial y POS
               </div>
             </div>
           </a>
 
-          <nav className="hidden md:flex items-center gap-1.5 bg-[#EDF4FF]/80 p-1 rounded-full border border-[#D9E7FC]">
+          <nav
+            className={`hidden md:flex items-center gap-1.5 p-1 rounded-full border ${
+              overDarkStage
+                ? 'bg-white/[0.06] border-blue-400/20'
+                : 'bg-[#EDF4FF]/80 border-[#D9E7FC]'
+            }`}
+          >
             {NAV_LINKS.map((item) => {
               const isActive = activeNav === item.id;
               return (
@@ -442,7 +457,11 @@ export default function LandingPage() {
                   onClick={() => scrollToSection(item.id)}
                   className={`px-4 py-1.5 rounded-full text-[13.5px] font-semibold transition-all duration-200 cursor-pointer ${
                     isActive
-                      ? 'bg-white text-[#1D4ED8] shadow-[0_4px_12px_-4px_rgba(29,78,216,0.28)]'
+                      ? overDarkStage
+                        ? 'bg-[#2563EB] text-white shadow-[0_6px_18px_-4px_rgba(37,99,235,0.75)]'
+                        : 'bg-white text-[#1D4ED8] shadow-[0_4px_12px_-4px_rgba(29,78,216,0.28)]'
+                      : overDarkStage
+                      ? 'text-blue-100/80 hover:text-white hover:bg-white/[0.08]'
                       : 'text-[#314C78] hover:text-[#1D4ED8] hover:bg-white/60'
                   }`}
                 >
@@ -457,14 +476,18 @@ export default function LandingPage() {
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden lg:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-[#EBF3FF] text-[#1D4ED8] border border-[#C6DAFA] text-[13.5px] font-semibold transition"
+              className={`hidden lg:inline-flex items-center gap-1.5 px-4 py-2 rounded-full border text-[13.5px] font-semibold transition ${
+                overDarkStage
+                  ? 'bg-white/[0.07] hover:bg-white/[0.14] text-blue-100 border-blue-400/25'
+                  : 'bg-white hover:bg-[#EBF3FF] text-[#1D4ED8] border-[#C6DAFA]'
+              }`}
             >
-              <MessageCircle size={15} className="text-[#16A34A]" />
+              <MessageCircle size={15} className={overDarkStage ? 'text-[#4ADE80]' : 'text-[#16A34A]'} />
               Asesoría
             </a>
             <Link
               to="/login"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] hover:from-[#1E40AF] hover:to-[#1D4ED8] text-white text-[13.5px] font-semibold shadow-[0_10px_24px_-10px_rgba(29,78,216,0.55)] transition active:scale-[0.98]"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] hover:from-[#3B82F6] hover:to-[#2563EB] text-white text-[13.5px] font-semibold shadow-[0_10px_24px_-10px_rgba(37,99,235,0.65)] transition active:scale-[0.98]"
             >
               Iniciar sesión
               <ArrowRight size={15} />
@@ -473,7 +496,11 @@ export default function LandingPage() {
               type="button"
               onClick={() => setMobileNavOpen((v) => !v)}
               aria-label="Abrir menú"
-              className="md:hidden w-10 h-10 rounded-full bg-white border border-[#C6DAFA] text-[#0A224A] flex items-center justify-center cursor-pointer"
+              className={`md:hidden w-10 h-10 rounded-full border flex items-center justify-center cursor-pointer ${
+                overDarkStage
+                  ? 'bg-white/10 border-blue-400/25 text-white'
+                  : 'bg-white border-[#C6DAFA] text-[#0A224A]'
+              }`}
             >
               {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
