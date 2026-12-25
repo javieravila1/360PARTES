@@ -1,8 +1,8 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import apiClient from '../../api/client';
-import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, Banknote, Landmark, User, History, Receipt, Printer, AlertTriangle, CheckCircle2, Tag, FolderTree, Link2, FileText, Package, X, WifiOff, RefreshCw, CloudUpload, MessageCircle, KeyRound } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, Banknote, Landmark, User, History, Receipt, Printer, AlertTriangle, CheckCircle2, Tag, FolderTree, Link2, FileText, Package, X, WifiOff, RefreshCw, CloudUpload, MessageCircle, KeyRound, Star, ScanBarcode, Layers, Gift, Keyboard } from 'lucide-react';
 import { useBusinessStore } from '../../store/businessStore';
 import { useAuthStore } from '../../store/authStore';
 import { buildReceiptHtml, formatMoney } from '../../utils/formatting';
@@ -84,6 +84,27 @@ export default function Sales() {
   const [supervisorPin, setSupervisorPin] = useState<string>('');
   const [saleCustomAttrs, setSaleCustomAttrs] = useState<Record<string, any>>({});
   const [creatingLink, setCreatingLink] = useState(false);
+
+  // Modos POS (Clásico | Táctil/Favoritos | Escáner), Favoritos, Combos, Cupones y Puntos
+  const [posMode, setPosMode] = useState<'classic' | 'touch' | 'scanner'>(() => {
+    const saved = localStorage.getItem('erp_pos_mode');
+    return saved === 'touch' || saved === 'scanner' ? saved : 'classic';
+  });
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('erp_pos_favorites');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [bundles, setBundles] = useState<any[]>([]);
+  const [couponCodeInput, setCouponCodeInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [redeemPoints, setRedeemPoints] = useState<number>(0);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const discountInputRef = useRef<HTMLInputElement | null>(null);
 
   // POS States
   const [products, setProducts] = useState<Product[]>([]);
@@ -242,11 +263,112 @@ export default function Sales() {
   useEffect(() => {
     if (currentBusiness) {
       fetchData();
+      apiClient
+        .get('/promotions/bundles')
+        .then((res) => setBundles((res.data || []).filter((b: any) => b.is_active !== false)))
+        .catch(() => setBundles([]));
     }
     const handler = () => { if (currentBusiness) fetchData(); };
     window.addEventListener('db_updated', handler);
     return () => window.removeEventListener('db_updated', handler);
   }, [currentBusiness]);
+
+  const changePosMode = (next: 'classic' | 'touch' | 'scanner') => {
+    setPosMode(next);
+    try {
+      localStorage.setItem('erp_pos_mode', next);
+    } catch {}
+    if (next === 'scanner') {
+      setTimeout(() => searchInputRef.current?.focus(), 60);
+    }
+  };
+
+  const toggleFavoriteProduct = (productId: string) => {
+    setFavoriteIds((prev) => {
+      const next = prev.includes(productId)
+        ? prev.filter((id) => id !== productId)
+        : [...prev, productId];
+      try {
+        localStorage.setItem('erp_pos_favorites', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const addBundleToCart = (bundle: any) => {
+    const bItems: any[] = bundle.items || [];
+    if (bItems.length === 0) return;
+    const totalUnits = bItems.reduce((acc, it) => acc + Number(it.quantity || 1), 0) || 1;
+    const avgUnitPrice = Math.round((Number(bundle.bundle_price || 0) / totalUnits) * 100) / 100;
+    let added = 0;
+    for (const bit of bItems) {
+      const prod = products.find((p) => p.id === bit.product_id);
+      if (!prod || prod.current_stock <= 0) continue;
+      const qty = Math.min(prod.current_stock, Number(bit.quantity || 1));
+      setCart((prev) => {
+        const key = `${prod.id}-bundle-${bundle.id}`;
+        const existing = prev.find((i) => i.cart_key === key);
+        if (existing) {
+          return prev.map((i) =>
+            i.cart_key === key ? { ...i, cart_quantity: Math.min(prod.current_stock, i.cart_quantity + qty) } : i
+          );
+        }
+        return [
+          ...prev,
+          {
+            ...prod,
+            cart_quantity: qty,
+            base_selling_price: prod.selling_price,
+            selling_price: avgUnitPrice,
+            applied_price_label: `Combo: ${bundle.name}`,
+            cart_key: key,
+          },
+        ];
+      });
+      added++;
+    }
+    if (added > 0) toast.success(`Combo «${bundle.name}» agregado al carrito.`);
+    else toast.warning('Los productos de este combo no tienen stock disponible.');
+  };
+
+  const handleApplyCouponPos = async () => {
+    if (!couponCodeInput.trim()) return;
+    try {
+      const { data } = await apiClient.post('/promotions/coupons/validate', {
+        code: couponCodeInput.trim().toUpperCase(),
+        subtotal,
+      });
+      setAppliedCoupon({ code: data.code, discount: Number(data.discount_amount || 0) });
+      setDiscountAmount(Number(data.discount_amount || 0));
+      toast.success(`Cupón ${data.code} aplicado (-${formatMoney(data.discount_amount, opSettings)}).`);
+    } catch (err: any) {
+      setAppliedCoupon(null);
+      toast.error(err?.response?.data?.detail || 'Cupón inválido.');
+    }
+  };
+
+  // Atajos de teclado POS (F2 buscar/escanear, F8 descuento, F12 cobrar)
+  useEffect(() => {
+    if (activeTab !== 'POS') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'F2') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      } else if (e.key === 'F8') {
+        e.preventDefault();
+        discountInputRef.current?.focus();
+        discountInputRef.current?.select();
+      } else if (e.key === 'F12') {
+        e.preventDefault();
+        if (cart.length > 0 && !isSubmitting) {
+          setShowConfirmSaleModal(true);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeTab, cart.length, isSubmitting]);
 
   useEffect(() => {
     if (activeTab === 'HISTORY' && currentBusiness) {
@@ -716,6 +838,8 @@ export default function Sales() {
       payment_status: 'PAID',
       custom_attributes: Object.keys(cleanedAttrs).length > 0 ? cleanedAttrs : undefined,
       supervisor_pin: supervisorPin.trim() || undefined,
+      coupon_code: appliedCoupon?.code || undefined,
+      redeem_points: redeemPoints > 0 ? redeemPoints : 0,
       details: cart.map(item => ({
         product_id: item.id,
         batch_id: item.batch_id || null,
@@ -772,6 +896,9 @@ export default function Sales() {
       toast.success('Venta registrada con éxito');
       setCart([]);
       setDiscountAmount(0);
+      setAppliedCoupon(null);
+      setCouponCodeInput('');
+      setRedeemPoints(0);
       setSupervisorPin('');
       setSaleCustomAttrs({});
       setSelectedCustomerId('');
@@ -887,7 +1014,38 @@ export default function Sales() {
         </div>
 
         {activeTab === 'POS' && (
-          <div className="hidden md:flex items-center gap-2 text-[11px] font-mono-num">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-num">
+            {/* Selector de modo POS (Clásico · Táctil/Favoritos · Escáner) */}
+            <div className="inline-flex items-center p-0.5 rounded-full border border-slate-200/80 dark:border-white/[0.10] bg-white/70 dark:bg-white/[0.04]">
+              {([
+                { id: 'classic', label: 'Clásico', icon: ShoppingCart },
+                { id: 'touch', label: 'Favoritos', icon: Star },
+                { id: 'scanner', label: 'Escáner', icon: ScanBarcode },
+              ] as const).map((m) => {
+                const MIcon = m.icon;
+                const active = posMode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => changePosMode(m.id)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold transition cursor-pointer ${
+                      active
+                        ? 'bg-sky-600 text-white shadow-xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    <MIcon size={12} /> {m.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="hidden xl:flex items-center gap-1.5 text-[10.5px] text-slate-400 px-2">
+              <Keyboard size={12} />
+              <span>F2 Buscar</span>·<span>F8 Desc.</span>·<span>F12 Cobrar</span>
+            </div>
+
             {([
               { id: 'all', label: 'Todos', count: products.length },
               { id: 'available', label: 'Disponibles', count: products.filter((p) => p.current_stock > 0).length },
@@ -924,14 +1082,40 @@ export default function Sales() {
             {/* Barra de búsqueda y filtros */}
             <div className="p-4 border-b border-slate-200/70 dark:border-white/[0.07] bg-slate-50/40 dark:bg-white/[0.015] space-y-2.5">
               <div className="relative">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                {posMode === 'scanner' ? (
+                  <ScanBarcode className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sky-500" size={16} />
+                ) : (
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                )}
                 <input
+                  ref={searchInputRef}
                   type="text"
-                  placeholder="Buscar por nombre, SKU o escanear código de barras..."
+                  placeholder={
+                    posMode === 'scanner'
+                      ? 'Escanea código de barras o SKU y presiona Enter para agregar al instante...'
+                      : 'Buscar por nombre, SKU o escanear código de barras... (F2)'
+                  }
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
                     setPosPage(1);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && search.trim()) {
+                      const q = search.trim().toLowerCase();
+                      const exact = products.find(
+                        (p) => (p.sku || '').toLowerCase() === q
+                      );
+                      const target = exact || (filteredProducts.length === 1 ? filteredProducts[0] : null);
+                      if (target) {
+                        e.preventDefault();
+                        addToCart(target);
+                        setSearch('');
+                        if (posMode === 'scanner') {
+                          setTimeout(() => searchInputRef.current?.focus(), 30);
+                        }
+                      }
+                    }
                   }}
                   className="input-field pl-10 pr-9 py-2.5"
                   autoFocus
@@ -976,6 +1160,55 @@ export default function Sales() {
                   icon={<FolderTree size={14} />}
                 />
               </div>
+
+              {/* Combos / Kits rápidos + Botonera Táctil de Favoritos */}
+              {(bundles.length > 0 || posMode === 'touch') && (
+                <div className="space-y-2 pt-1">
+                  {bundles.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 inline-flex items-center gap-1">
+                        <Layers size={11} className="text-sky-500" /> Combos:
+                      </span>
+                      {bundles.map((b) => (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={() => addBundleToCart(b)}
+                          className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-500/12 text-sky-700 dark:text-sky-300 border border-sky-500/25 hover:bg-sky-500/20 cursor-pointer transition"
+                        >
+                          + {b.name} ({formatMoney(b.bundle_price, opSettings)})
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {posMode === 'touch' && (
+                    <div className="space-y-1.5">
+                      <div className="text-[10.5px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                        <Star size={11} /> Botonera Rápida de Favoritos ({favoriteIds.length})
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                        {(favoriteIds.length > 0
+                          ? products.filter((p) => favoriteIds.includes(p.id))
+                          : products.filter((p) => p.current_stock > 0).slice(0, 8)
+                        ).map((fp) => (
+                          <button
+                            key={fp.id}
+                            type="button"
+                            onClick={() => addToCart(fp)}
+                            className="p-2.5 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] hover:bg-amber-500/[0.14] text-left transition cursor-pointer"
+                          >
+                            <div className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1">{fp.name}</div>
+                            <div className="text-xs font-mono-num font-extrabold text-sky-600 dark:text-sky-400 mt-0.5">
+                              {formatMoney(fp.selling_price, opSettings)}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Grid de tarjetas POS */}
@@ -1011,6 +1244,23 @@ export default function Sales() {
                             : 'bg-white/75 dark:bg-white/[0.028] border-slate-200/80 dark:border-white/[0.08] hover:border-sky-400/35 hover:bg-white dark:hover:bg-white/[0.05]'
                         } ${isOut ? 'opacity-55' : 'hover:-translate-y-0.5 active:scale-[0.99]'}`}
                       >
+                        {/* Botón estrella favorito */}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFavoriteProduct(p.id);
+                          }}
+                          title={favoriteIds.includes(p.id) ? 'Quitar de favoritos POS' : 'Fijar en favoritos POS'}
+                          className={`absolute top-2 right-2 p-1 rounded-full transition cursor-pointer ${
+                            favoriteIds.includes(p.id)
+                              ? 'text-amber-400 bg-amber-500/15'
+                              : 'text-slate-300 dark:text-slate-600 opacity-0 group-hover:opacity-100 hover:text-amber-400'
+                          }`}
+                        >
+                          <Star size={12} fill={favoriteIds.includes(p.id) ? 'currentColor' : 'none'} />
+                        </button>
+
                         {/* Cabecera: miniatura/icono + nombre + estado */}
                         <div className="flex items-start gap-3">
                           {thumb ? (
@@ -1313,11 +1563,70 @@ export default function Sales() {
                 </div>
               )}
 
+              {/* Cupón promocional + Puntos de fidelización */}
+              <div className="space-y-2">
+                <div className="flex gap-1.5">
+                  <input
+                    value={couponCodeInput}
+                    onChange={(e) => setCouponCodeInput(e.target.value.toUpperCase())}
+                    placeholder="Cupón promo (ej. PROMO10)"
+                    className="flex-1 px-2.5 py-1.5 rounded-xl border border-slate-200/80 dark:border-white/[0.10] bg-white dark:bg-black/25 font-mono text-xs outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleApplyCouponPos}
+                    className="px-3 py-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 text-xs font-semibold cursor-pointer hover:bg-emerald-500/20"
+                  >
+                    Aplicar
+                  </button>
+                </div>
+
+                {(() => {
+                  const selCust = customers.find((c) => c.id === selectedCustomerId);
+                  const pts = Number(selCust?.loyalty_points || 0);
+                  const loyCfg = opSettings?.loyalty;
+                  if (!loyCfg?.enabled || !selCust || pts <= 0) return null;
+                  const ptVal = Number(loyCfg.point_redemption_value || 50);
+                  const minPts = Number(loyCfg.min_points_to_redeem || 1);
+                  return (
+                    <div className="p-2.5 rounded-xl bg-violet-500/10 border border-violet-500/25 flex items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-1.5 text-violet-700 dark:text-violet-300 font-semibold">
+                        <Gift size={14} />
+                        <span>{pts} pts disponibles ({formatMoney(pts * ptVal, opSettings)})</span>
+                      </div>
+                      {pts >= minPts && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (redeemPoints > 0) {
+                              setRedeemPoints(0);
+                              setDiscountAmount(appliedCoupon?.discount || 0);
+                            } else {
+                              const maxMoney = subtotal * (Number(loyCfg.max_redemption_pct || 50) / 100);
+                              const usablePts = Math.min(pts, Math.floor(maxMoney / ptVal));
+                              if (usablePts >= minPts) {
+                                setRedeemPoints(usablePts);
+                                setDiscountAmount((appliedCoupon?.discount || 0) + usablePts * ptVal);
+                                toast.success(`Canjeando ${usablePts} puntos (-${formatMoney(usablePts * ptVal, opSettings)}).`);
+                              }
+                            }
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-violet-600 text-white text-[11px] font-semibold cursor-pointer"
+                        >
+                          {redeemPoints > 0 ? 'Quitar canje' : 'Canjear'}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+
               {/* Descuento + Impuestos + Total */}
               <div className="p-3.5 rounded-2xl bg-white/80 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.08] space-y-2">
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="text-slate-500 dark:text-slate-400">Descuento ($)</span>
+                  <span className="text-slate-500 dark:text-slate-400">Descuento ($) · F8</span>
                   <input
+                    ref={discountInputRef}
                     type="number"
                     min={0}
                     value={discountAmount || ''}

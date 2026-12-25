@@ -21,6 +21,8 @@ import {
   ShoppingBag,
   Zap,
   Upload,
+  Gift,
+  Webhook,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { generateBrandedQrDataUrl } from '../../utils/brandedQr';
@@ -45,14 +47,20 @@ import {
   PriceListsTab,
   PublicCatalogTab,
 } from './EnterprisePersonalizationTabs';
+import {
+  ApiKeysAndWebhooksTab,
+  PromotionsAndLoyaltyTab,
+} from './PlatformExtensibilityTabs';
 
 type SubTab =
   | 'localization'
   | 'receipt'
   | 'price_lists'
+  | 'promotions'
   | 'branch_overrides'
   | 'public_catalog'
   | 'automations'
+  | 'integrations'
   | 'sequences'
   | 'catalogs'
   | 'rules'
@@ -228,6 +236,7 @@ export default function OperationalSettingsPanel() {
         public_catalog_config: settings.public_catalog,
         workspace_customization: settings.workspace_customization,
         automations_config: settings.automations,
+        loyalty_config: settings.loyalty,
         smtp_config: settings.smtp,
         smtp_password: smtpPassword.trim() || undefined,
         clear_smtp_password: clearSmtpPassword || undefined,
@@ -353,9 +362,11 @@ export default function OperationalSettingsPanel() {
     { id: 'localization', label: 'País e Impuestos', icon: Globe },
     { id: 'receipt', label: 'Ticket / Recibo', icon: Receipt },
     { id: 'price_lists', label: 'Listas de Precios', icon: BadgePercent },
+    { id: 'promotions', label: 'Cupones, Combos y Puntos', icon: Gift },
     { id: 'branch_overrides', label: 'Overrides Sede', icon: Building2 },
     { id: 'public_catalog', label: 'Catálogo Público', icon: ShoppingBag },
     { id: 'automations', label: 'Automatizaciones y SMTP', icon: Zap },
+    { id: 'integrations', label: 'API Keys y Webhooks', icon: Webhook },
     { id: 'sequences', label: 'Consecutivos', icon: Hash },
     { id: 'catalogs', label: 'Catálogos', icon: ListChecks },
     { id: 'rules', label: 'Reglas Stock/Precio', icon: PackageCheck },
@@ -452,7 +463,7 @@ export default function OperationalSettingsPanel() {
           })}
         </div>
 
-        {tab !== 'sequences' && tab !== 'roles' && tab !== 'branch_geo' && tab !== 'branch_overrides' && (
+        {tab !== 'sequences' && tab !== 'roles' && tab !== 'branch_geo' && tab !== 'branch_overrides' && tab !== 'integrations' && (
           <button
             type="button"
             disabled={saving}
@@ -924,6 +935,11 @@ export default function OperationalSettingsPanel() {
         <PriceListsTab settings={settings} setSettings={setSettings} />
       )}
 
+      {/* 2B2. CUPONES, COMBOS Y PUNTOS */}
+      {tab === 'promotions' && (
+        <PromotionsAndLoyaltyTab settings={settings} setSettings={setSettings} />
+      )}
+
       {/* 2C. OVERRIDES POR SEDE */}
       {tab === 'branch_overrides' && (
         <BranchOverridesTab
@@ -958,6 +974,9 @@ export default function OperationalSettingsPanel() {
           userEmail={user?.email}
         />
       )}
+
+      {/* 2F. API KEYS Y WEBHOOKS */}
+      {tab === 'integrations' && <ApiKeysAndWebhooksTab />}
 
       {/* 3. CONSECUTIVOS ATÓMICOS */}
       {tab === 'sequences' && (

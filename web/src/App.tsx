@@ -57,6 +57,7 @@ const Sales = lazy(() => import("./pages/sales/Sales"));
 const Purchases = lazy(() => import("./pages/purchases/Purchases"));
 const Suppliers = lazy(() => import("./pages/purchases/Suppliers"));
 const Customers = lazy(() => import("./pages/sales/Customers"));
+const CommercialDocsPage = lazy(() => import("./pages/sales/CommercialDocsPage"));
 const Returns = lazy(() => import("./pages/sales/Returns"));
 const Configuration = lazy(() => import("./pages/settings/Configuration"));
 const OwnerSystemHub = lazy(() => import("./pages/settings/OwnerSystemHub"));
@@ -766,6 +767,7 @@ function App() {
           <Route path="inventario" element={<ProtectedRoute requiredModule="inventory"><Products /></ProtectedRoute>} />
           <Route path="disponibilidad" element={<ProtectedRoute requiredModule="availability"><Availability embedded /></ProtectedRoute>} />
           <Route path="clientes" element={<ProtectedRoute requiredModule="customers"><Customers /></ProtectedRoute>} />
+          <Route path="cotizaciones" element={<ProtectedRoute requiredModule="pos"><CommercialDocsPage /></ProtectedRoute>} />
           <Route path="devoluciones" element={<ProtectedRoute requiredModule="returns"><Returns /></ProtectedRoute>} />
           <Route path="proveedores" element={<ProtectedRoute requiredModule="suppliers"><Suppliers /></ProtectedRoute>} />
           <Route path="pagos-online" element={<ProtectedRoute requiredModule="online_payments"><PaymentLinksPage /></ProtectedRoute>} />

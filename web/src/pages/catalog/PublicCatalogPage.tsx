@@ -85,6 +85,8 @@ export default function PublicCatalogPage() {
   // Datos rápidos del cliente para checkout online
   const [payerName, setPayerName] = useState('');
   const [payerPhone, setPayerPhone] = useState('');
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [creatingCheckout, setCreatingCheckout] = useState(false);
 
   useEffect(() => {
@@ -164,6 +166,23 @@ export default function PublicCatalogPage() {
     (acc, c) => acc + Number(c.product.selling_price || 0) * c.qty,
     0
   );
+  const effectiveCatalogTotal = Math.max(0, cartTotal - (appliedCoupon?.discount || 0));
+
+  const handleApplyCatalogCoupon = async () => {
+    if (!couponInput.trim() || !data) return;
+    try {
+      const res = await apiClient.post('/public/catalog/validate-coupon', {
+        slug: routeSlug || data.slug || undefined,
+        code: couponInput.trim().toUpperCase(),
+        subtotal: cartTotal,
+      });
+      setAppliedCoupon({ code: res.data.code, discount: Number(res.data.discount_amount || 0) });
+      toast.success(`Cupón ${res.data.code} aplicado (-${fmt(res.data.discount_amount)}).`);
+    } catch (err: any) {
+      setAppliedCoupon(null);
+      toast.error(err?.response?.data?.detail || 'Cupón no válido.');
+    }
+  };
 
   const handleOrderWhatsApp = () => {
     if (!data || cart.length === 0) return;
@@ -200,6 +219,7 @@ export default function PublicCatalogPage() {
         slug: routeSlug || data.slug || undefined,
         payer_name: payerName.trim(),
         payer_phone: payerPhone.trim() || undefined,
+        coupon_code: appliedCoupon?.code || undefined,
         items: cart.map((c) => ({ product_id: c.product.id, quantity: c.qty })),
       });
       if (res.data?.checkout_path) {
@@ -532,11 +552,34 @@ export default function PublicCatalogPage() {
                 </div>
 
                 {data.catalog_config.show_prices && (
-                  <div className="flex items-center justify-between text-sm font-extrabold">
-                    <span>Total estimado</span>
-                    <span className="font-mono-num text-lg" style={{ color: primary }}>
-                      {fmt(cartTotal)}
-                    </span>
+                  <div className="space-y-2">
+                    <div className="flex gap-1.5">
+                      <input
+                        value={couponInput}
+                        onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                        placeholder="¿Tienes cupón de descuento?"
+                        className="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleApplyCatalogCoupon}
+                        className="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
+                      >
+                        Aplicar
+                      </button>
+                    </div>
+                    {appliedCoupon && (
+                      <div className="flex items-center justify-between text-xs text-emerald-600 font-semibold">
+                        <span>Cupón {appliedCoupon.code}</span>
+                        <span>-{fmt(appliedCoupon.discount)}</span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between text-sm font-extrabold">
+                      <span>Total estimado</span>
+                      <span className="font-mono-num text-lg" style={{ color: primary }}>
+                        {fmt(effectiveCatalogTotal)}
+                      </span>
+                    </div>
                   </div>
                 )}
 

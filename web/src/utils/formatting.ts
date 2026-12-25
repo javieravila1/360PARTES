@@ -93,6 +93,30 @@ export interface SmtpSettings {
   has_password?: boolean;
 }
 
+export interface PipelineStageDef {
+  key: string;
+  label: string;
+  color?: string;
+  notify_whatsapp?: boolean;
+}
+
+export interface PosUiSettings {
+  mode: 'classic' | 'touch' | 'scanner' | string;
+  favorite_product_ids: string[];
+  shortcuts_enabled: boolean;
+  auto_focus_scanner: boolean;
+  show_shortcuts_bar: boolean;
+}
+
+export interface LoyaltySettings {
+  enabled: boolean;
+  points_per_step: number;
+  currency_step: number;
+  point_redemption_value: number;
+  min_points_to_redeem: number;
+  max_redemption_pct: number;
+}
+
 export interface BarcodeLabelSettings {
   size: '40x20mm' | '50x25mm' | '60x40mm' | string;
   show_name: boolean;
@@ -181,6 +205,9 @@ export interface OperationalSettings {
   workspace_customization?: WorkspaceCustomizationSettings;
   automations?: AutomationsSettings;
   smtp?: SmtpSettings;
+  pipeline_stages?: PipelineStageDef[];
+  pos_ui?: PosUiSettings;
+  loyalty?: LoyaltySettings;
   inventory_rules: InventoryRulesSettings;
   catalogs: CatalogsSettings;
   custom_fields_schema: CustomFieldDef[];
@@ -465,4 +492,121 @@ export function buildReceiptHtml(params: {
   ${rc?.social_footer ? `<div class="center" style="margin-top:5px;font-size:0.82em;color:#475569;">${rc.social_footer}</div>` : ''}
 </body>
 </html>`;
+}
+
+export function buildCommercialDocHtml(params: {
+  docType: 'QUOTE' | 'WORK_ORDER' | 'DELIVERY_NOTE' | 'WARRANTY' | string;
+  docNumber: string;
+  statusLabel: string;
+  dateStr: string;
+  validUntil?: string | null;
+  warrantyDays?: number | null;
+  customerName: string;
+  customerDocument?: string | null;
+  customerPhone?: string | null;
+  items: Array<{ name: string; sku?: string | null; quantity: number; unit_price: number; total?: number }>;
+  subtotal: number;
+  discount: number;
+  tax: number;
+  total: number;
+  notes?: string | null;
+  terms?: string | null;
+  businessName: string;
+  businessTaxId?: string | null;
+  businessAddress?: string | null;
+  businessPhone?: string | null;
+  primaryColor?: string | null;
+  logoUrl?: string | null;
+  settings?: Partial<OperationalSettings> | null;
+}): string {
+  const isDelivery = params.docType === 'DELIVERY_NOTE';
+  const isWarranty = params.docType === 'WARRANTY';
+  const titles: Record<string, string> = {
+    QUOTE: 'COTIZACIÓN COMERCIAL',
+    WORK_ORDER: 'ORDEN DE SERVICIO / TRABAJO',
+    DELIVERY_NOTE: 'REMISIÓN DE ENTREGA (SIN PRECIOS)',
+    WARRANTY: 'CERTIFICADO DE GARANTÍA COMERCIAL',
+  };
+  const title = titles[params.docType] || 'DOCUMENTO COMERCIAL';
+  const primary = params.settings?.receipt?.header_color || params.primaryColor || '#0F4C81';
+  const rc = params.settings?.receipt;
+  const fmt = (v: number) => formatMoney(v, params.settings);
+
+  const rows = params.items
+    .map(
+      (it) => `<tr>
+        <td style="padding:8px;border-bottom:1px solid #e2e8f0;">
+          <strong>${it.name}</strong>${it.sku ? `<div style="font-size:11px;color:#64748b;">SKU: ${it.sku}</div>` : ''}
+        </td>
+        <td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;">${it.quantity}</td>
+        ${!isDelivery ? `<td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmt(it.unit_price)}</td>` : ''}
+        ${!isDelivery ? `<td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;">${fmt(it.total ?? it.quantity * it.unit_price)}</td>` : ''}
+      </tr>`
+    )
+    .join('');
+
+  return `<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8" /><title>${params.docNumber}</title>
+<style>
+  @page { margin: 14mm; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; max-width: 780px; margin: 0 auto; padding: 18px; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+  th { background: #f8fafc; text-transform: uppercase; font-size: 11px; color: #475569; padding: 8px; border-bottom: 2px solid ${primary}; }
+</style></head><body>
+  <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid ${primary};padding-bottom:14px;">
+    <div>
+      ${params.logoUrl ? `<img src="${params.logoUrl}" style="max-height:52px;margin-bottom:6px;display:block;" />` : ''}
+      <div style="font-size:19px;font-weight:800;color:${primary};">${params.businessName}</div>
+      ${params.businessTaxId ? `<div style="color:#475569;">NIT/ID: ${params.businessTaxId}</div>` : ''}
+      ${params.businessAddress ? `<div style="color:#64748b;font-size:12px;">${params.businessAddress} ${params.businessPhone ? `· Tel: ${params.businessPhone}` : ''}</div>` : ''}
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:${primary};">${title}</div>
+      <div style="font-size:22px;font-weight:900;margin-top:2px;">${params.docNumber}</div>
+      <div style="font-size:12px;color:#475569;">Fecha: ${params.dateStr} · Estado: <strong>${params.statusLabel}</strong></div>
+      ${params.validUntil ? `<div style="font-size:12px;color:#b45309;font-weight:600;">Válida hasta: ${params.validUntil}</div>` : ''}
+      ${isWarranty && params.warrantyDays ? `<div style="font-size:12px;color:#059669;font-weight:700;">Cobertura: ${params.warrantyDays} días calendario</div>` : ''}
+    </div>
+  </div>
+
+  <div style="margin-top:14px;padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+    <div><strong>Cliente:</strong> ${params.customerName}</div>
+    ${params.customerDocument ? `<div><strong>Documento:</strong> ${params.customerDocument}</div>` : ''}
+    ${params.customerPhone ? `<div><strong>Teléfono:</strong> ${params.customerPhone}</div>` : ''}
+  </div>
+
+  <table>
+    <thead><tr>
+      <th style="text-align:left;">Descripción</th>
+      <th style="text-align:center;">Cant.</th>
+      ${!isDelivery ? '<th style="text-align:right;">V. Unitario</th><th style="text-align:right;">Total</th>' : ''}
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+
+  ${
+    !isDelivery
+      ? `<div style="margin-top:14px;margin-left:auto;max-width:260px;">
+          <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Subtotal</span><strong>${fmt(params.subtotal)}</strong></div>
+          ${params.discount > 0 ? `<div style="display:flex;justify-content:space-between;padding:4px 0;color:#dc2626;"><span>Descuento</span><strong>-${fmt(params.discount)}</strong></div>` : ''}
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-top:2px solid #0f172a;font-size:16px;color:${primary};"><strong>TOTAL</strong><strong>${fmt(params.total)}</strong></div>
+        </div>`
+      : ''
+  }
+
+  ${params.notes ? `<div style="margin-top:14px;padding:10px;border-left:3px solid ${primary};background:#f8fafc;"><strong>Observaciones:</strong> ${params.notes}</div>` : ''}
+  ${params.terms ? `<div style="margin-top:10px;font-size:11.5px;color:#475569;"><strong>Condiciones:</strong> ${params.terms}</div>` : ''}
+
+  <div style="margin-top:36px;display:flex;justify-content:space-around;gap:28px;align-items:flex-end;">
+    <div style="text-align:center;min-width:190px;">
+      ${rc?.show_signature && rc?.signature_image_url ? `<img src="${rc.signature_image_url}" style="max-height:54px;display:block;margin:0 auto 4px;" />` : '<div style="height:36px;"></div>'}
+      <div style="border-top:1px solid #334155;padding-top:4px;font-size:12px;font-weight:600;">${rc?.signature_label || 'Firma Autorizada'}</div>
+    </div>
+    ${rc?.show_signature && rc?.stamp_image_url ? `<img src="${rc.stamp_image_url}" style="max-height:66px;opacity:0.88;" />` : ''}
+    <div style="text-align:center;min-width:190px;">
+      <div style="height:36px;"></div>
+      <div style="border-top:1px solid #334155;padding-top:4px;font-size:12px;font-weight:600;">${isDelivery ? 'Recibido a Satisfacción (Nombre y CC)' : 'Aceptación del Cliente'}</div>
+    </div>
+  </div>
+</body></html>`;
 }

@@ -14,6 +14,7 @@ export type BusinessModuleSlug =
   | 'compras'
   | 'proveedores'
   | 'clientes'
+  | 'cotizaciones'
   | 'devoluciones'
   | 'pagos-online'
   | 'facturacion-dian'
@@ -45,6 +46,8 @@ export const LEGACY_TO_CANONICAL_SLUG: Record<string, BusinessModuleSlug> = {
   proveedores: 'proveedores',
   customers: 'clientes',
   clientes: 'clientes',
+  quotes: 'cotizaciones',
+  cotizaciones: 'cotizaciones',
   returns: 'devoluciones',
   devoluciones: 'devoluciones',
   'payment-links': 'pagos-online',
@@ -74,6 +77,7 @@ export const MODULE_SLUG_TITLES: Record<BusinessModuleSlug, string> = {
   compras: 'Compras y Gastos',
   proveedores: 'Proveedores',
   clientes: 'Clientes',
+  cotizaciones: 'Cotizaciones y Órdenes',
   devoluciones: 'Devoluciones',
   'pagos-online': 'Pagos en Línea',
   'facturacion-dian': 'Facturación Electrónica DIAN',

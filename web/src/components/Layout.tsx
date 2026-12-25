@@ -61,6 +61,7 @@ const ROUTE_TITLES: Record<BusinessModuleSlug, string> = {
   marcas: 'Marcas',
   compras: 'Compras, Caja y Gastos',
   clientes: 'Directorio de Clientes',
+  cotizaciones: 'Cotizaciones, Órdenes y Remisiones',
   proveedores: 'Directorio de Proveedores',
   devoluciones: 'Devoluciones',
   'pagos-online': 'Pagos Online y Links QR',
@@ -142,6 +143,7 @@ export default function Layout() {
     if (
       slug === 'compras' ||
       slug === 'clientes' ||
+      slug === 'cotizaciones' ||
       slug === 'proveedores' ||
       slug === 'devoluciones' ||
       slug === 'pagos-online' ||
@@ -300,6 +302,9 @@ export default function Layout() {
           )}
           {hasModule('customers') && isNavShown('clientes') && (
             <SidebarPillItem to={navTo('clientes')} icon={Users} label={navLabel('clientes', 'Clientes')} active={isRouteActive('clientes')} expanded={expanded} primaryColor={primaryColor} compact />
+          )}
+          {hasModule('pos') && isNavShown('cotizaciones') && (
+            <SidebarPillItem to={navTo('cotizaciones')} icon={FileText} label={navLabel('cotizaciones', 'Cotizaciones y Órdenes')} active={isRouteActive('cotizaciones')} expanded={expanded} primaryColor={primaryColor} compact />
           )}
           {hasModule('suppliers') && isNavShown('proveedores') && (
             <SidebarPillItem to={navTo('proveedores')} icon={Store} label={navLabel('proveedores', 'Proveedores')} active={isRouteActive('proveedores')} expanded={expanded} primaryColor={primaryColor} compact />
