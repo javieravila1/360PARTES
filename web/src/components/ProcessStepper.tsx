@@ -47,6 +47,7 @@ export function ProcessStepper({
             <li key={step.id} className="flex items-center flex-1 last:flex-none min-w-0">
               <button
                 type="button"
+                data-no-auto-icon="true"
                 disabled={!clickable}
                 onClick={() => onStepClick?.(idx)}
                 className={`group flex items-center gap-2 text-left min-w-0 rounded-xl transition ${

@@ -24,7 +24,7 @@ function classifyButtonIcon(text: string): string {
   if (/(probar|verificar|validar|test|enviar|confirmar|aplicar|aceptar|continuar|ingresar|iniciar|renovar|asignar|marcar|activar|pagar|cobrar|finalizar)/.test(t)) {
     return 'check';
   }
-  return 'spark';
+  return '';
 }
 
 function classifyFieldIcon(el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): string {
