@@ -14,6 +14,7 @@ import { SearchableSelect } from '../../components/SearchableSelect';
 import TablePagination from '../../components/TablePagination';
 import ColumnVisibilityMenu, { useColumnVisibility } from '../../components/ColumnVisibilityMenu';
 import { DEFAULT_PRICE_LISTS } from '../../utils/pricingEngine';
+import { DEFAULT_FORM_RULES } from '../../utils/formatting';
 
 interface Product {
   id: string;
@@ -137,6 +138,10 @@ export default function Products() {
 
   const [showModal, setShowModal] = useState(false);
   const [productStep, setProductStep] = useState(0);
+  const prodFormRules = {
+    ...DEFAULT_FORM_RULES.products,
+    ...(authUser?.tenant_config?.settings?.workspace_customization?.form_rules?.products || {}),
+  };
   const [showExcelImport, setShowExcelImport] = useState(false);
   const [showStockModal, setShowStockModal] = useState(false);
 
@@ -269,15 +274,27 @@ export default function Products() {
       setProductStep(0);
       return toast.warning('Por favor ingresa el nombre del producto');
     }
+    if (prodFormRules.sku?.visible !== false && prodFormRules.sku?.required && !formData.sku.trim()) {
+      setProductStep(0);
+      return toast.warning('El Código / SKU es obligatorio según tu configuración');
+    }
+    if (prodFormRules.image?.visible !== false && prodFormRules.image?.required && !formData.image.trim()) {
+      setProductStep(0);
+      return toast.warning('La fotografía del producto es obligatoria según tu configuración');
+    }
     if (!formData.selling_price || formData.selling_price <= 0) {
       setProductStep(1);
       return toast.warning('Por favor define el precio sugerido de venta');
     }
-    if (!formData.brand_id) {
+    if (prodFormRules.cost_price?.visible !== false && prodFormRules.cost_price?.required && !formData.cost_price) {
+      setProductStep(1);
+      return toast.warning('El costo de compra es obligatorio según tu configuración');
+    }
+    if (prodFormRules.brand?.visible !== false && prodFormRules.brand?.required !== false && !formData.brand_id) {
       setProductStep(2);
       return toast.warning('Por favor selecciona una marca');
     }
-    if (!formData.category_id) {
+    if (prodFormRules.category?.visible !== false && prodFormRules.category?.required !== false && !formData.category_id) {
       setProductStep(2);
       return toast.warning('Por favor selecciona una categoría');
     }
@@ -638,6 +655,7 @@ export default function Products() {
           {productStep === 0 && (
           <div className="space-y-4">
           {/* Imagen del producto */}
+          {prodFormRules.image?.visible !== false && (
           <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50">
             <div className="flex items-center justify-between mb-3">
               <div>
@@ -692,16 +710,19 @@ export default function Products() {
               </div>
             </div>
           </div>
+          )}
 
           <div>
             <label className="label-field">Nombre del Producto</label>
             <input required value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} className="input-field" placeholder="Ej. KIT ARRASTRE AKT 125" />
           </div>
 
+          {prodFormRules.sku?.visible !== false && (
           <div>
-            <label className="label-field">Código / SKU (Opcional)</label>
-            <input value={formData.sku} onChange={e => setFormData({ ...formData, sku: e.target.value })} className="input-field font-mono-num" placeholder="SKU-001" />
+            <label className="label-field">Código / SKU {prodFormRules.sku?.required ? '*' : '(Opcional)'}</label>
+            <input required={Boolean(prodFormRules.sku?.required)} value={formData.sku} onChange={e => setFormData({ ...formData, sku: e.target.value })} className="input-field font-mono-num" placeholder="SKU-001" />
           </div>
+          )}
           </div>
           )}
 

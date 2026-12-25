@@ -818,6 +818,26 @@ export default function Sales() {
       toast.warning('El carrito de compras está vacío');
       return;
     }
+    const salesFormRules = authUser?.tenant_config?.settings?.workspace_customization?.form_rules?.sales;
+    if (salesFormRules?.require_customer && !selectedCustomerId) {
+      toast.warning('Tu configuración exige seleccionar un cliente registrado antes de cobrar.');
+      return;
+    }
+    if (salesFormRules?.require_customer_doc) {
+      const cust = customers.find((c) => c.id === selectedCustomerId);
+      if (!cust || !cust.document_id) {
+        toast.warning('Tu configuración exige que el cliente tenga Cédula / NIT registrado.');
+        return;
+      }
+    }
+    const maxDiscNoPin =
+      authUser?.tenant_config?.settings?.inventory_rules?.approval_rules?.discount_pin_threshold_pct ?? 100;
+    const discPct = subtotal > 0 ? ((discountAmount || 0) / subtotal) * 100 : 0;
+    if (maxDiscNoPin > 0 && maxDiscNoPin < 100 && discPct > maxDiscNoPin && !supervisorPin.trim()) {
+      toast.warning(
+        `El descuento (${discPct.toFixed(1)}%) supera tu límite sin PIN (${maxDiscNoPin}%). Ingresa el PIN del supervisor en la confirmación.`
+      );
+    }
     setShowConfirmSaleModal(true);
   };
 

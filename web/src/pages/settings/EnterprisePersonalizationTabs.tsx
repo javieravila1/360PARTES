@@ -20,6 +20,7 @@ import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import {
+  DOCUMENT_TEMPLATE_STYLES,
   formatMoney,
   type AutomationsSettings,
   type OperationalSettings,
@@ -254,6 +255,15 @@ export function BranchOverridesTab({
     footer_text: '',
     warranty_text: '',
     header_color: '',
+    template_style: 'classic',
+  });
+  const [branchLogo, setBranchLogo] = useState('');
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [branchWhatsapp, setBranchWhatsapp] = useState('');
+  const [branchHours, setBranchHours] = useState({
+    weekdays: '08:00 - 18:00',
+    saturday: '08:00 - 14:00',
+    sunday: 'Cerrado',
   });
   const [branchTax, setBranchTax] = useState({
     enabled: false,
@@ -269,6 +279,15 @@ export function BranchOverridesTab({
       .get(`/businesses/${activeBusiness.id}`)
       .then((res) => {
         const s = res.data?.settings || {};
+        setBranchLogo(res.data?.logo || '');
+        if (res.data?.opening_hours && typeof res.data.opening_hours === 'object') {
+          setBranchHours({
+            weekdays: res.data.opening_hours.weekdays || '08:00 - 18:00',
+            saturday: res.data.opening_hours.saturday || '08:00 - 14:00',
+            sunday: res.data.opening_hours.sunday || 'Cerrado',
+          });
+        }
+        setBranchWhatsapp(s.public_catalog?.whatsapp_number || '');
         if (s.receipt && Object.keys(s.receipt).length > 0) {
           setOverrideReceipt(true);
           setBranchReceipt({
@@ -276,6 +295,7 @@ export function BranchOverridesTab({
             footer_text: s.receipt.footer_text || '',
             warranty_text: s.receipt.warranty_text || '',
             header_color: s.receipt.header_color || '',
+            template_style: s.receipt.template_style || 'classic',
           });
         } else {
           setOverrideReceipt(false);
@@ -304,8 +324,13 @@ export function BranchOverridesTab({
       if (overrideReceipt) nextSettings.receipt = branchReceipt;
       if (overrideTax) nextSettings.tax = branchTax;
       if (defaultPriceListId) nextSettings.default_price_list_id = defaultPriceListId;
+      if (branchWhatsapp.trim()) {
+        nextSettings.public_catalog = { whatsapp_number: branchWhatsapp.trim() };
+      }
       await apiClient.put(`/settings/business/${activeBusiness.id}`, {
         settings: nextSettings,
+        logo: branchLogo.trim() || null,
+        opening_hours: branchHours,
       });
       await onSaved();
       toast.success(`Reglas independientes guardadas para ${activeBusiness.name}.`);
@@ -399,6 +424,85 @@ export function BranchOverridesTab({
                     className="flex-1 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
                   />
                 </div>
+              </div>
+            </div>
+            <div>
+              <label className="block text-slate-500 mb-1">Estilo de plantilla de recibo/PDF en esta sede</label>
+              <select
+                value={branchReceipt.template_style || 'classic'}
+                onChange={(e) => setBranchReceipt({ ...branchReceipt, template_style: e.target.value })}
+                className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              >
+                {DOCUMENT_TEMPLATE_STYLES.map((tpl) => (
+                  <option key={tpl.id} value={tpl.id}>{tpl.name} — {tpl.desc}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2.5">
+            <div className="font-semibold">Logo propio, WhatsApp y Horarios de esta sede</div>
+            <div className="flex items-center gap-3">
+              {branchLogo ? (
+                <img src={branchLogo} alt="Logo sede" className="w-11 h-11 rounded-xl object-contain border border-slate-200 dark:border-slate-700 bg-white p-1" />
+              ) : (
+                <div className="w-11 h-11 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center text-[10px] text-slate-400">
+                  Heredado
+                </div>
+              )}
+              <label className="btn-secondary text-xs py-1.5 px-3 cursor-pointer">
+                {uploadingLogo ? 'Subiendo...' : 'Subir logo de sede'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    setUploadingLogo(true);
+                    try {
+                      const fd = new FormData();
+                      fd.append('file', f);
+                      const { data } = await apiClient.post('/files/upload-image', fd, {
+                        headers: { 'Content-Type': 'multipart/form-data' },
+                      });
+                      setBranchLogo(data.url || '');
+                      toast.success('Logo de sede cargado. Pulsa Guardar Sede.');
+                    } catch {
+                      toast.error('No se pudo subir el logo.');
+                    } finally {
+                      setUploadingLogo(false);
+                    }
+                  }}
+                />
+              </label>
+              {branchLogo && (
+                <button type="button" onClick={() => setBranchLogo('')} className="text-rose-500 text-[11px] hover:underline cursor-pointer">
+                  Usar logo global
+                </button>
+              )}
+            </div>
+            <div>
+              <label className="block text-slate-500 mb-1">WhatsApp exclusivo de esta sede (opcional)</label>
+              <input
+                value={branchWhatsapp}
+                onChange={(e) => setBranchWhatsapp(e.target.value)}
+                placeholder="Ej. 573001234567"
+                className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono-num"
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="block text-slate-500 mb-1">Lun - Vie</label>
+                <input value={branchHours.weekdays} onChange={(e) => setBranchHours({ ...branchHours, weekdays: e.target.value })} className="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+              </div>
+              <div>
+                <label className="block text-slate-500 mb-1">Sábado</label>
+                <input value={branchHours.saturday} onChange={(e) => setBranchHours({ ...branchHours, saturday: e.target.value })} className="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+              </div>
+              <div>
+                <label className="block text-slate-500 mb-1">Domingo</label>
+                <input value={branchHours.sunday} onChange={(e) => setBranchHours({ ...branchHours, sunday: e.target.value })} className="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
               </div>
             </div>
           </div>
@@ -594,6 +698,30 @@ export function PublicCatalogTab({
           </div>
         </div>
       )}
+
+      <div className="space-y-2">
+        <div className="font-semibold text-slate-800 dark:text-slate-100">Plantilla visual del Catálogo Público</div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+          {DOCUMENT_TEMPLATE_STYLES.map((tpl) => {
+            const active = (cat.catalog_theme || 'modern') === tpl.id;
+            return (
+              <button
+                key={tpl.id}
+                type="button"
+                onClick={() => updateCat({ catalog_theme: tpl.id })}
+                className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
+                  active
+                    ? 'border-sky-500 bg-sky-500/10 text-sky-700 dark:text-sky-300'
+                    : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                }`}
+              >
+                <div className="font-semibold text-[11.5px]">{tpl.name}</div>
+                <div className="text-[10.5px] text-slate-500 mt-0.5 leading-snug">{tpl.desc}</div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         <div>

@@ -5,6 +5,8 @@ import apiClient from '../../api/client';
 import { PackagePlus, Receipt, AlertCircle, CheckCircle2, DollarSign, Calendar, List, Pencil, Trash2, AlertTriangle } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useBusinessStore } from '../../store/businessStore';
+import { useAuthStore } from '../../store/authStore';
+import { DEFAULT_PURCHASE_STAGES } from '../../utils/formatting';
 import { ExcelActions } from '../../components/ExcelActions';
 import { SideDrawer } from '../../components/SideDrawer';
 import { ProcessStepper } from '../../components/ProcessStepper';
@@ -20,6 +22,14 @@ const EXPENSE_CATEGORY_OPTIONS = [
 
 export default function Purchases() {
   const { currentBusiness } = useBusinessStore();
+  const authUser = useAuthStore((s) => s.user);
+  const approvalRules = authUser?.tenant_config?.settings?.inventory_rules?.approval_rules;
+  const purchaseStages =
+    authUser?.tenant_config?.settings?.workspace_customization?.process_workflows?.purchase_stages?.length
+      ? authUser.tenant_config.settings.workspace_customization.process_workflows.purchase_stages
+      : DEFAULT_PURCHASE_STAGES;
+  const [purchaseStageIdx, setPurchaseStageIdx] = useState(0);
+  const [approvalPin, setApprovalPin] = useState('');
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<string>(() => (searchParams.get('tab') || 'GASTOS').toUpperCase());
 
@@ -113,13 +123,28 @@ export default function Purchases() {
 
   const executeCreateExpense = async () => {
     try {
+      const amountNum = Number(expenseForm.amount);
+      const pinThreshold = Number(approvalRules?.expense_pin_threshold || 0);
+      if (pinThreshold > 0 && amountNum >= pinThreshold) {
+        if (!approvalPin.trim()) {
+          toast.warning(`Este gasto supera $${pinThreshold.toLocaleString('es-CO')}. Ingresa el PIN del supervisor.`);
+          return;
+        }
+        try {
+          await apiClient.post('/settings/verify-approval-pin', { pin: approvalPin.trim() });
+        } catch (err: any) {
+          toast.error(err?.response?.data?.detail || 'PIN de supervisor inválido.');
+          return;
+        }
+      }
       const payload = {
         ...expenseForm,
-        amount: Number(expenseForm.amount)
+        amount: amountNum
       };
       await apiClient.post('/cash/expenses', payload);
       toast.success('Gasto registrado exitosamente');
       setExpenseForm({ ...expenseForm, description: '', amount: '' });
+      setApprovalPin('');
       setShowConfirmExpenseModal(false);
       fetchData();
     } catch (error) {
@@ -386,6 +411,11 @@ export default function Purchases() {
 
       {activeTab === 'COMPRAS' && (
         <div className="flex flex-col gap-6">
+          <ProcessStepper
+            currentStep={purchaseStageIdx}
+            onStepClick={(idx) => setPurchaseStageIdx(idx)}
+            steps={purchaseStages.map((s) => ({ id: s.key, title: s.label }))}
+          />
           <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-6 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700">
             <h2 className="text-xl font-bold mb-6 text-slate-800 dark:text-white flex items-center">
               <DollarSign className="mr-2 text-indigo-500" /> Registrar Gasto/Crédito con Proveedor
@@ -680,6 +710,22 @@ export default function Purchases() {
               <span className="font-mono-num text-slate-700 dark:text-slate-200">{expenseForm.expense_date}</span>
             </div>
           </div>
+          {Number(approvalRules?.expense_pin_threshold || 0) > 0 &&
+            Number(expenseForm.amount || 0) >= Number(approvalRules?.expense_pin_threshold || 0) && (
+              <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-2">
+                <div className="text-xs font-semibold text-rose-700 dark:text-rose-300">
+                  Aprobación requerida: el monto supera ${Number(approvalRules?.expense_pin_threshold).toLocaleString('es-CO')}
+                </div>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  value={approvalPin}
+                  onChange={(e) => setApprovalPin(e.target.value)}
+                  placeholder="Ingresa el PIN del supervisor / dueño"
+                  className="input-field font-mono-num text-xs"
+                />
+              </div>
+            )}
         </div>
       </SideDrawer>
 

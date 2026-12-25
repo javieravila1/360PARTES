@@ -18,8 +18,22 @@ export interface TaxSettings {
   additional_rates?: Array<{ name: string; rate: number }>;
 }
 
+export type DocumentTemplateStyle = 'classic' | 'modern' | 'compact' | 'editorial';
+
+export const DOCUMENT_TEMPLATE_STYLES: Array<{
+  id: DocumentTemplateStyle;
+  name: string;
+  desc: string;
+}> = [
+  { id: 'classic', name: 'Clásico Corporativo', desc: 'Cabecera formal, bordes nítidos y estructura ejecutiva.' },
+  { id: 'modern', name: 'Minimalista Moderno', desc: 'Aire limpio, tarjetas suaves y acento lateral elegante.' },
+  { id: 'compact', name: 'Compacto Ferretero', desc: 'Alta densidad para listados largos sin desperdiciar papel.' },
+  { id: 'editorial', name: 'Editorial Premium', desc: 'Encabezado distinguido con tipografía serif y firma destacada.' },
+];
+
 export interface ReceiptSettings {
   paper_width: '58mm' | '80mm' | 'A4' | string;
+  template_style?: DocumentTemplateStyle | string;
   show_logo: boolean;
   logo_alignment?: 'left' | 'center' | 'right' | string;
   header_color?: string;
@@ -48,6 +62,7 @@ export interface ReceiptSettings {
 
 export interface PublicCatalogSettings {
   enabled: boolean;
+  catalog_theme?: DocumentTemplateStyle | string;
   title?: string;
   subtitle?: string;
   hero_banner_url?: string;
@@ -61,12 +76,79 @@ export interface PublicCatalogSettings {
   welcome_message?: string;
 }
 
+export interface FormFieldRule {
+  visible: boolean;
+  required: boolean;
+  order: number;
+}
+
+export interface FormRulesConfig {
+  products?: Record<string, FormFieldRule>;
+  customers?: Record<string, FormFieldRule>;
+  sales?: {
+    require_customer?: boolean;
+    require_customer_doc?: boolean;
+    show_notes?: boolean;
+    show_discount_input?: boolean;
+  };
+}
+
+export interface ProcessWorkflowsConfig {
+  purchase_stages?: PipelineStageDef[];
+  return_stages?: PipelineStageDef[];
+}
+
+export interface ApprovalRulesConfig {
+  expense_pin_threshold?: number;
+  discount_pin_threshold_pct?: number;
+  return_max_days_without_pin?: number;
+}
+
+export const DEFAULT_PURCHASE_STAGES: PipelineStageDef[] = [
+  { key: 'ORDERED', label: 'Pedido', color: '#64748B' },
+  { key: 'IN_TRANSIT', label: 'En Tránsito', color: '#0284C7' },
+  { key: 'RECEIVED', label: 'Recibido en Bodega', color: '#D97706' },
+  { key: 'PAID', label: 'Pagado', color: '#059669' },
+];
+
+export const DEFAULT_RETURN_STAGES: PipelineStageDef[] = [
+  { key: 'RECEIVED', label: 'Recibida', color: '#64748B' },
+  { key: 'IN_REVIEW', label: 'En Revisión', color: '#D97706' },
+  { key: 'APPROVED', label: 'Aprobada', color: '#0284C7' },
+  { key: 'REFUNDED', label: 'Reembolsada', color: '#059669' },
+];
+
+export const DEFAULT_FORM_RULES: Required<FormRulesConfig> = {
+  products: {
+    sku: { visible: true, required: false, order: 1 },
+    image: { visible: true, required: false, order: 2 },
+    cost_price: { visible: true, required: false, order: 3 },
+    brand: { visible: true, required: true, order: 4 },
+    category: { visible: true, required: true, order: 5 },
+  },
+  customers: {
+    document_id: { visible: true, required: false, order: 1 },
+    email: { visible: true, required: false, order: 2 },
+    phone: { visible: true, required: false, order: 3 },
+    address: { visible: true, required: false, order: 4 },
+    city: { visible: true, required: false, order: 5 },
+  },
+  sales: {
+    require_customer: false,
+    require_customer_doc: false,
+    show_notes: true,
+    show_discount_input: true,
+  },
+};
+
 export interface WorkspaceCustomizationSettings {
   nav_labels?: Record<string, string>;
   hidden_nav_keys?: string[];
   nav_order?: string[];
   pinned_shortcuts?: string[];
   table_columns?: Record<string, string[]>;
+  form_rules?: FormRulesConfig;
+  process_workflows?: ProcessWorkflowsConfig;
 }
 
 export interface AutomationsSettings {
@@ -145,6 +227,7 @@ export interface InventoryRulesSettings {
   default_target_margin_pct: number;
   default_credit_days: number;
   default_credit_limit: number;
+  approval_rules?: ApprovalRulesConfig;
 }
 
 export interface CatalogItemOption {
@@ -302,11 +385,27 @@ export function buildReceiptHtml(params: {
   const rc = params.settings?.receipt;
   const taxCfg = params.settings?.tax;
   const paper = rc?.paper_width || '80mm';
+  const tpl = (rc?.template_style || 'classic') as DocumentTemplateStyle;
   const isA4 = paper === 'A4';
   const is58 = paper === '58mm';
+  const isCompact = tpl === 'compact';
+  const isModern = tpl === 'modern';
+  const isEditorial = tpl === 'editorial';
   const widthCss = is58 ? '54mm' : isA4 ? '186mm' : '74mm';
-  const fontSize = is58 ? '10.5px' : isA4 ? '12.5px' : '11.5px';
+  const fontSize = isCompact ? (is58 ? '9.5px' : '10.5px') : is58 ? '10.5px' : isA4 ? '12.5px' : '11.5px';
+  const fontFamilyCss = isEditorial
+    ? "Georgia, 'Times New Roman', serif"
+    : isModern || isA4
+    ? "'Segoe UI', system-ui, -apple-system, sans-serif"
+    : "'Courier New', Courier, monospace";
   const primary = rc?.header_color || params.primaryColor || '#0F4C81';
+  const headerExtraCss = isModern
+    ? `background: ${primary}0D; border-left: 4px solid ${primary}; border-bottom: none; border-radius: 10px; padding: 10px 12px;`
+    : isEditorial
+    ? `border-top: 3px double ${primary}; border-bottom: 1.5px solid ${primary}; padding: 12px 6px;`
+    : isCompact
+    ? `border-bottom: 1px solid #334155; padding-bottom: 5px; margin-bottom: 6px;`
+    : `border-bottom: ${isA4 ? `2.5px solid ${primary}` : `1.5px solid ${primary}`}; padding-bottom: ${isA4 ? '12px' : '8px'};`;
   const align = rc?.logo_alignment === 'left' || rc?.logo_alignment === 'right' ? rc.logo_alignment : 'center';
   const imgMargin = align === 'left' ? '0 auto 6px 0' : align === 'right' ? '0 0 6px auto' : '0 auto 6px';
   const displayName = params.businessName || params.brandName || 'Comercio';
@@ -342,23 +441,23 @@ export function buildReceiptHtml(params: {
     @page { margin: ${isA4 ? '14mm' : '3mm'}; }
     * { box-sizing: border-box; }
     body {
-      font-family: ${isA4 ? "'Segoe UI', system-ui, -apple-system, sans-serif" : "'Courier New', Courier, monospace"};
+      font-family: ${fontFamilyCss};
       width: ${widthCss};
       margin: 0 auto;
-      padding: ${isA4 ? '14px' : '8px 6px'};
+      padding: ${isCompact ? '6px 4px' : isA4 ? '14px' : '8px 6px'};
       color: #0f172a;
       background: #ffffff;
       font-size: ${fontSize};
-      line-height: 1.4;
+      line-height: ${isCompact ? '1.25' : '1.4'};
     }
     .center { text-align: center; }
-    .divider { border-top: 1px dashed #94a3b8; margin: 9px 0; }
+    .divider { border-top: 1px dashed #94a3b8; margin: ${isCompact ? '5px 0' : '9px 0'}; }
     .header-box {
       text-align: ${align};
-      border-bottom: ${isA4 ? `2.5px solid ${primary}` : `1.5px solid ${primary}`};
-      padding-bottom: ${isA4 ? '12px' : '8px'};
-      margin-bottom: ${isA4 ? '12px' : '8px'};
+      ${headerExtraCss}
+      margin-bottom: ${isCompact ? '6px' : isA4 ? '12px' : '8px'};
     }
+    tbody tr:nth-child(even) { background: ${isCompact ? '#f8fafc' : 'transparent'}; }
     .watermark {
       position: fixed;
       top: 44%;

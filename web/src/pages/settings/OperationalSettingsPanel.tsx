@@ -33,6 +33,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
 import {
   buildReceiptHtml,
+  DOCUMENT_TEMPLATE_STYLES,
   type BarcodeLabelSettings,
   type CustomFieldDef,
   type OperationalSettings,
@@ -53,6 +54,7 @@ import {
   ApiKeysAndWebhooksTab,
   PromotionsAndLoyaltyTab,
 } from './PlatformExtensibilityTabs';
+import { DeepPersonalizationTab } from './DeepPersonalizationTab';
 
 type SubTab =
   | 'localization'
@@ -63,6 +65,7 @@ type SubTab =
   | 'public_catalog'
   | 'automations'
   | 'integrations'
+  | 'deep_personalization'
   | 'sequences'
   | 'catalogs'
   | 'rules'
@@ -387,6 +390,7 @@ export default function OperationalSettingsPanel() {
         { id: 'rules', label: 'Reglas de Stock y Precios', icon: PackageCheck, keywords: 'fifo fefo stock negativo costo margen credito' },
         { id: 'catalogs', label: 'Catálogos (Pagos / Gastos)', icon: ListChecks, keywords: 'metodos pago gastos unidades medida' },
         { id: 'custom_fields', label: 'Campos e Impresión Etiquetas', icon: Sliders, keywords: 'campos personalizados placa imei codigo barras etiqueta termica' },
+        { id: 'deep_personalization', label: 'Formularios, PIN y Procesos', icon: ShieldCheck, keywords: 'formularios obligatorio ocultar pin aprobacion etapas compras devoluciones' },
       ],
     },
     {
@@ -721,7 +725,32 @@ export default function OperationalSettingsPanel() {
       {tab === 'receipt' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="floating-container p-5 space-y-4 text-xs">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Plantilla de Comprobante POS</h3>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Plantilla de Comprobante POS y PDF</h3>
+            <div>
+              <label className="block text-slate-500 mb-1.5">Estilo visual de plantilla (4 diseños)</label>
+              <div className="grid grid-cols-2 gap-2">
+                {DOCUMENT_TEMPLATE_STYLES.map((tpl) => {
+                  const active = (settings.receipt.template_style || 'classic') === tpl.id;
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() =>
+                        setSettings({ ...settings, receipt: { ...settings.receipt, template_style: tpl.id } })
+                      }
+                      className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
+                        active
+                          ? 'border-sky-500 bg-sky-500/10 text-sky-700 dark:text-sky-300'
+                          : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                      }`}
+                    >
+                      <div className="font-semibold text-[11.5px]">{tpl.name}</div>
+                      <div className="text-[10px] text-slate-500 mt-0.5 leading-snug">{tpl.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <div>
               <label className="block text-slate-500 mb-1">Formato de papel</label>
               <div className="flex gap-2">
@@ -1960,6 +1989,9 @@ export default function OperationalSettingsPanel() {
             }
           />
         </div>
+      )}
+      {tab === 'deep_personalization' && (
+        <DeepPersonalizationTab settings={settings} setSettings={setSettings} />
       )}
       </div>
     </div>

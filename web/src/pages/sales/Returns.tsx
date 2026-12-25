@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { useBusinessStore } from '../../store/businessStore';
+import { useAuthStore } from '../../store/authStore';
+import { DEFAULT_RETURN_STAGES } from '../../utils/formatting';
+import { ProcessStepper } from '../../components/ProcessStepper';
 import { Search, Undo2, ChevronDown, ChevronUp, AlertTriangle, Calendar, CheckCircle2, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { ExcelActions } from '../../components/ExcelActions';
@@ -10,6 +13,16 @@ import TablePagination from '../../components/TablePagination';
 
 export default function Returns() {
   const currentBusiness = useBusinessStore((state) => state.currentBusiness);
+  const authUser = useAuthStore((s) => s.user);
+  const returnMaxDaysNoPin = Number(
+    authUser?.tenant_config?.settings?.inventory_rules?.approval_rules?.return_max_days_without_pin || 0
+  );
+  const returnStages =
+    authUser?.tenant_config?.settings?.workspace_customization?.process_workflows?.return_stages?.length
+      ? authUser.tenant_config.settings.workspace_customization.process_workflows.return_stages
+      : DEFAULT_RETURN_STAGES;
+  const [returnPin, setReturnPin] = useState('');
+  const [returnStageIdx, setReturnStageIdx] = useState(1);
   const [searchParams, setSearchParams] = useSearchParams();
   const [sales, setSales] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -79,11 +92,27 @@ export default function Returns() {
     setSaleToReturn(sale);
   };
 
+  const saleDaysElapsed = saleToReturn
+    ? Math.floor(
+        (Date.now() - new Date(saleToReturn.sale_date || saleToReturn.created_at || Date.now()).getTime()) /
+          86400000
+      )
+    : 0;
+  const requiresReturnPin = returnMaxDaysNoPin > 0 && saleDaysElapsed > returnMaxDaysNoPin;
+
   const executeReturn = async () => {
     if (!saleToReturn || confirmItems.length === 0) return;
 
     setIsSubmitting(true);
     try {
+      if (requiresReturnPin) {
+        if (!returnPin.trim()) {
+          toast.warning(`Esta venta tiene ${saleDaysElapsed} días (límite sin PIN: ${returnMaxDaysNoPin} días). Ingresa el PIN del supervisor.`);
+          setIsSubmitting(false);
+          return;
+        }
+        await apiClient.post('/settings/verify-approval-pin', { pin: returnPin.trim() });
+      }
       await apiClient.post(`/sales/${saleToReturn.id}/return`, {
         items: confirmItems.map(item => ({ sale_detail_id: item.id, quantity: item.quantity })),
         notes: notes
@@ -94,6 +123,7 @@ export default function Returns() {
       setExpandedSale(null);
       setReturnQuantities({});
       setNotes('');
+      setReturnPin('');
       fetchSales();
     } catch (e: any) {
       toast.error(e.response?.data?.detail || 'Error al procesar devolución');
@@ -357,6 +387,27 @@ export default function Returns() {
       >
         {saleToReturn && confirmItems.length > 0 && (
           <div className="space-y-4">
+            <ProcessStepper
+              compact
+              currentStep={returnStageIdx}
+              onStepClick={(idx) => setReturnStageIdx(idx)}
+              steps={returnStages.map((s) => ({ id: s.key, title: s.label }))}
+            />
+            {requiresReturnPin && (
+              <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-2">
+                <div className="text-xs font-semibold text-rose-700 dark:text-rose-300">
+                  Aprobación requerida: han pasado {saleDaysElapsed} días desde la venta (máx. sin PIN: {returnMaxDaysNoPin} días)
+                </div>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  value={returnPin}
+                  onChange={(e) => setReturnPin(e.target.value)}
+                  placeholder="Ingresa el PIN del supervisor / dueño"
+                  className="input-field font-mono-num text-xs"
+                />
+              </div>
+            )}
             <div className="flex items-start gap-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25">
               <AlertTriangle size={18} className="text-amber-500 shrink-0 mt-0.5" />
               <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
