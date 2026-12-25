@@ -23,8 +23,10 @@ import {
   Upload,
   Gift,
   Webhook,
+  Search,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { useI18nStore } from '../../i18n/translations';
 import { generateBrandedQrDataUrl } from '../../utils/brandedQr';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
@@ -106,8 +108,10 @@ export default function OperationalSettingsPanel() {
   const hasModule = useAuthStore((s) => s.hasModule);
   const activeBusiness = useBusinessStore((s) => s.currentBusiness);
   const setActiveBusiness = useBusinessStore((s) => s.setCurrentBusiness);
+  const t = useI18nStore((s) => s.t);
 
   const [tab, setTab] = useState<SubTab>('localization');
+  const [settingsSearch, setSettingsSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -358,23 +362,66 @@ export default function OperationalSettingsPanel() {
     );
   }
 
-  const tabs: Array<{ id: SubTab; label: string; icon: any }> = [
-    { id: 'localization', label: 'País e Impuestos', icon: Globe },
-    { id: 'receipt', label: 'Ticket / Recibo', icon: Receipt },
-    { id: 'price_lists', label: 'Listas de Precios', icon: BadgePercent },
-    { id: 'promotions', label: 'Cupones, Combos y Puntos', icon: Gift },
-    { id: 'branch_overrides', label: 'Overrides Sede', icon: Building2 },
-    { id: 'public_catalog', label: 'Catálogo Público', icon: ShoppingBag },
-    { id: 'automations', label: 'Automatizaciones y SMTP', icon: Zap },
-    { id: 'integrations', label: 'API Keys y Webhooks', icon: Webhook },
-    { id: 'sequences', label: 'Consecutivos', icon: Hash },
-    { id: 'catalogs', label: 'Catálogos', icon: ListChecks },
-    { id: 'rules', label: 'Reglas Stock/Precio', icon: PackageCheck },
-    { id: 'custom_fields', label: 'Campos y Etiquetas', icon: Sliders },
-    { id: 'roles', label: 'Plantillas de Roles', icon: ShieldCheck },
-    { id: 'ai_notif', label: hasModule('ai_copilot') ? 'Alertas, Plantillas e IA' : 'Alertas y Plantillas', icon: Sparkles },
-    ...(hasModule('geo_maps') ? [{ id: 'branch_geo' as SubTab, label: 'Ubicación de Sede', icon: MapPin }] : []),
+  const tabGroups: Array<{
+    groupKey: string;
+    groupLabel: string;
+    items: Array<{ id: SubTab; label: string; icon: any; keywords: string }>;
+  }> = [
+    {
+      groupKey: 'company',
+      groupLabel: t('settings.cat.company', 'Empresa y Sedes'),
+      items: [
+        { id: 'localization', label: 'País, Moneda e Impuestos', icon: Globe, keywords: 'pais moneda iva impuesto slug subdominio zona horaria' },
+        { id: 'branch_overrides', label: 'Overrides por Sede', icon: Building2, keywords: 'sede sucursal independiente recibo impuesto tarifa' },
+        { id: 'sequences', label: 'Consecutivos', icon: Hash, keywords: 'numeracion factura prefijo resolucion' },
+        ...(hasModule('geo_maps') ? [{ id: 'branch_geo' as SubTab, label: 'Ubicación de Sede', icon: MapPin, keywords: 'mapa gps latitud longitud ciudad dane' }] : []),
+      ],
+    },
+    {
+      groupKey: 'sales',
+      groupLabel: t('settings.cat.sales', 'Ventas, Precios y Documentos'),
+      items: [
+        { id: 'receipt', label: 'Ticket, PDF, Firma y Sello', icon: Receipt, keywords: 'ticket recibo pos 58mm 80mm a4 qr firma sello marca agua' },
+        { id: 'price_lists', label: 'Listas de Precios', icon: BadgePercent, keywords: 'mayorista taller vip tarifa volumen descuento' },
+        { id: 'promotions', label: 'Cupones, Combos y Puntos', icon: Gift, keywords: 'cupon descuento combo kit puntos fidelizacion lealtad' },
+        { id: 'rules', label: 'Reglas de Stock y Precios', icon: PackageCheck, keywords: 'fifo fefo stock negativo costo margen credito' },
+        { id: 'catalogs', label: 'Catálogos (Pagos / Gastos)', icon: ListChecks, keywords: 'metodos pago gastos unidades medida' },
+        { id: 'custom_fields', label: 'Campos e Impresión Etiquetas', icon: Sliders, keywords: 'campos personalizados placa imei codigo barras etiqueta termica' },
+      ],
+    },
+    {
+      groupKey: 'channels',
+      groupLabel: t('settings.cat.channels', 'Canales y Automatización'),
+      items: [
+        { id: 'public_catalog', label: 'Catálogo Público y Portal B2B', icon: ShoppingBag, keywords: 'tienda online catalogo publico whatsapp portal clientes mi cuenta' },
+        { id: 'ai_notif', label: hasModule('ai_copilot') ? 'Alertas, WhatsApp e IA' : 'Alertas y Plantillas', icon: Sparkles, keywords: 'whatsapp correo plantilla ia copiloto groq byok' },
+        { id: 'automations', label: 'Automatizaciones y SMTP', icon: Zap, keywords: 'cierre diario correo smtp remitente reglas alerta' },
+      ],
+    },
+    {
+      groupKey: 'security',
+      groupLabel: t('settings.cat.security', 'Seguridad e Integraciones'),
+      items: [
+        { id: 'roles', label: 'Plantillas de Roles', icon: ShieldCheck, keywords: 'roles empleados permisos plantilla' },
+        { id: 'integrations', label: 'API Keys y Webhooks', icon: Webhook, keywords: 'api key webhook zapier n8n make hmac integracion' },
+      ],
+    },
   ];
+
+  const qSearch = settingsSearch.trim().toLowerCase();
+  const filteredGroups = tabGroups
+    .map((g) => ({
+      ...g,
+      items: g.items.filter(
+        (it) =>
+          !qSearch ||
+          it.label.toLowerCase().includes(qSearch) ||
+          it.keywords.toLowerCase().includes(qSearch) ||
+          g.groupLabel.toLowerCase().includes(qSearch)
+      ),
+    }))
+    .filter((g) => g.items.length > 0);
+  const currentTabMeta = tabGroups.flatMap((g) => g.items).find((i) => i.id === tab);
 
   const handleUploadReceiptAsset = async (
     field: 'signature_image_url' | 'stamp_image_url',
@@ -439,41 +486,75 @@ export default function OperationalSettingsPanel() {
   });
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
-          {tabs.map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 transition ${
-                  active
-                    ? 'bg-sky-600 text-white shadow'
-                    : 'bg-white/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                {t.label}
-              </button>
-            );
-          })}
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      {/* Menú lateral de Configuración estilo Shopify / Linear */}
+      <aside className="lg:col-span-3 floating-container p-3.5 space-y-3.5 lg:sticky lg:top-20">
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={settingsSearch}
+            onChange={(e) => setSettingsSearch(e.target.value)}
+            placeholder={t('settings.search_placeholder', 'Buscar ajuste (IVA, ticket, SMTP...)')}
+            className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs outline-none focus:border-sky-500"
+          />
         </div>
 
-        {tab !== 'sequences' && tab !== 'roles' && tab !== 'branch_geo' && tab !== 'branch_overrides' && tab !== 'integrations' && (
-          <button
-            type="button"
-            disabled={saving}
-            onClick={saveTenantSettings}
-            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow"
-          >
-            <Save className="w-4 h-4" /> {saving ? 'Guardando...' : 'Guardar Cambios'}
-          </button>
-        )}
-      </div>
+        <nav className="space-y-3.5 max-h-[68vh] overflow-y-auto pr-0.5">
+          {filteredGroups.length === 0 ? (
+            <p className="text-xs text-slate-400 text-center py-4">Sin ajustes para «{settingsSearch}»</p>
+          ) : (
+            filteredGroups.map((group) => (
+              <div key={group.groupKey} className="space-y-1">
+                <div className="px-2.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                  {group.groupLabel}
+                </div>
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = tab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setTab(item.id)}
+                      className={`w-full text-left px-2.5 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer ${
+                        active
+                          ? 'bg-sky-600 text-white shadow-xs'
+                          : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))
+          )}
+        </nav>
+      </aside>
+
+      {/* Contenido de la sección activa */}
+      <div className="lg:col-span-9 space-y-4 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-1 border-b border-slate-200/70 dark:border-slate-800">
+          <div className="flex items-center gap-2">
+            {currentTabMeta && <currentTabMeta.icon className="w-4 h-4 text-sky-500" />}
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+              {currentTabMeta?.label || 'Configuración'}
+            </h2>
+          </div>
+
+          {tab !== 'sequences' && tab !== 'roles' && tab !== 'branch_geo' && tab !== 'branch_overrides' && tab !== 'integrations' && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={saveTenantSettings}
+              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow cursor-pointer"
+            >
+              <Save className="w-4 h-4" /> {saving ? t('settings.saving', 'Guardando...') : t('settings.save', 'Guardar Cambios')}
+            </button>
+          )}
+        </div>
 
       {/* 1. LOCALIZACIÓN E IMPUESTOS */}
       {tab === 'localization' && (
@@ -1880,6 +1961,7 @@ export default function OperationalSettingsPanel() {
           />
         </div>
       )}
+      </div>
     </div>
   );
 }

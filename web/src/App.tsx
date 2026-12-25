@@ -43,12 +43,14 @@ const ResetPassword = lazy(() => import("./pages/auth/ResetPassword"));
 const TermsOfServicePage = lazy(() => import("./components/TermsOfServicePage"));
 const PublicCheckout = lazy(() => import("./pages/payments/PublicCheckout"));
 const PublicCatalogPage = lazy(() => import("./pages/catalog/PublicCatalogPage"));
+const CustomerPortalPage = lazy(() => import("./pages/portal/CustomerPortalPage"));
 const Maintenance = lazy(() => import("./pages/Maintenance"));
 const BusinessSelect = lazy(() => import("./pages/businesses/BusinessSelect"));
 const BusinessCreate = lazy(() => import("./pages/businesses/BusinessCreate"));
 const Layout = lazy(() => import("./components/Layout"));
 const AICopilotWidget = lazy(() => import("./components/AICopilotWidget"));
 const Dashboard = lazy(() => import("./pages/dashboard/Dashboard"));
+const BiReportBuilderPage = lazy(() => import("./pages/dashboard/BiReportBuilderPage"));
 const OwnerHomeHub = lazy(() => import("./pages/dashboard/OwnerHomeHub"));
 const Brands = lazy(() => import("./pages/inventory/Brands"));
 const Categories = lazy(() => import("./pages/inventory/Categories"));
@@ -391,7 +393,9 @@ const isPublicOrAuthPath = (pathname: string) =>
   PUBLIC_AUTH_PATHS.has(pathname) ||
   pathname.startsWith("/pay/") ||
   pathname === "/catalogo" ||
-  pathname.startsWith("/catalogo/");
+  pathname.startsWith("/catalogo/") ||
+  pathname === "/mi-cuenta" ||
+  pathname.startsWith("/mi-cuenta/");
 
 const getExpectedOriginForUser = (user: AuthUser | null): string | null => {
   if (!user || typeof window === "undefined") return null;
@@ -696,6 +700,8 @@ function App() {
         <Route path="/pay/:code" element={<PublicCheckout />} />
         <Route path="/catalogo" element={<PublicCatalogPage />} />
         <Route path="/catalogo/:slug" element={<PublicCatalogPage />} />
+        <Route path="/mi-cuenta" element={<CustomerPortalPage />} />
+        <Route path="/mi-cuenta/:slug" element={<CustomerPortalPage />} />
 
         {/* Panel SuperAdmin Global */}
         <Route
@@ -760,6 +766,7 @@ function App() {
           <Route path="principal" element={<ProtectedRoute requiredModule="dashboard"><OwnerHomeHub /></ProtectedRoute>} />
           <Route path="dashboard" element={<Navigate to="../principal" replace />} />
           <Route path="analitica" element={<ProtectedRoute requiredModule="dashboard"><Dashboard /></ProtectedRoute>} />
+          <Route path="reportes-bi" element={<ProtectedRoute requiredModule="dashboard"><BiReportBuilderPage /></ProtectedRoute>} />
           <Route path="punto-de-venta" element={<ProtectedRoute requiredModule="pos"><Sales /></ProtectedRoute>} />
           <Route path="compras" element={<ProtectedRoute requiredModule="purchases_expenses"><Purchases /></ProtectedRoute>} />
           <Route path="marcas" element={<ProtectedRoute requiredModule="brands"><Brands /></ProtectedRoute>} />

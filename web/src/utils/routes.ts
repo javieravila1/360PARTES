@@ -6,6 +6,7 @@
 export type BusinessModuleSlug =
   | 'principal'
   | 'analitica'
+  | 'reportes-bi'
   | 'punto-de-venta'
   | 'inventario'
   | 'disponibilidad'
@@ -29,6 +30,8 @@ export const LEGACY_TO_CANONICAL_SLUG: Record<string, BusinessModuleSlug> = {
   principal: 'principal',
   analytics: 'analitica',
   analitica: 'analitica',
+  'bi-builder': 'reportes-bi',
+  'reportes-bi': 'reportes-bi',
   sales: 'punto-de-venta',
   'punto-de-venta': 'punto-de-venta',
   products: 'inventario',
@@ -69,6 +72,7 @@ export const LEGACY_TO_CANONICAL_SLUG: Record<string, BusinessModuleSlug> = {
 export const MODULE_SLUG_TITLES: Record<BusinessModuleSlug, string> = {
   principal: 'Principal',
   analitica: 'Analítica BI',
+  'reportes-bi': 'Constructor BI',
   'punto-de-venta': 'Punto de Venta',
   inventario: 'Inventario y Catálogo',
   disponibilidad: 'Disponibilidad Global',

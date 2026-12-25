@@ -559,6 +559,40 @@ export function PublicCatalogTab({
         </div>
       )}
 
+      {/* Enlace directo al Portal de Clientes B2B (/mi-cuenta) */}
+      {slug && (
+        <div className="p-3 rounded-xl bg-sky-500/[0.06] border border-sky-500/25 flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-[10.5px] uppercase tracking-wider text-sky-600 dark:text-sky-400 font-semibold">
+              Portal de Clientes B2B (Facturas, XML DIAN, Puntos, Órdenes y Pagos)
+            </div>
+            <div className="font-mono font-bold text-slate-800 dark:text-slate-100 truncate">
+              https://{slug}.360partes.cloud/mi-cuenta
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(`https://${slug}.360partes.cloud/mi-cuenta`);
+                toast.success('Enlace del Portal B2B copiado.');
+              }}
+              className="btn-secondary text-xs py-1.5 px-2.5"
+            >
+              <Copy size={13} /> Copiar
+            </button>
+            <a
+              href={`/mi-cuenta/${slug}`}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-secondary text-xs py-1.5 px-3"
+            >
+              <ExternalLink size={13} /> Abrir Portal
+            </a>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         <div>
           <label className="block text-slate-500 mb-1">Título del catálogo</label>
