@@ -368,8 +368,19 @@ describe('Enterprise pricing engine & receipt signature', () => {
 
   it('translates ES and EN keys cleanly via i18n helper', async () => {
     const { translateKey } = await import('../i18n/translations');
+    const { translateUiTextToEn } = await import('../i18n/fullDictionary');
     expect(translateKey('es', 'nav.pos')).toBe('Punto de Venta');
     expect(translateKey('en', 'nav.pos')).toBe('Point of Sale');
     expect(translateKey('en', 'portal.title')).toBe('B2B Customer Portal');
+
+    // Diccionario global y patrones dinámicos
+    expect(translateUiTextToEn('Operación comercial y analítica')).toBe('Commercial operations & analytics');
+    expect(translateUiTextToEn('Hola, Demo QA 360PARTES')).toBe('Hello, Demo QA 360PARTES');
+    expect(translateUiTextToEn('Stock crítico (1)')).toBe('Critical stock (1)');
+    expect(translateUiTextToEn('Utilidad: $4.505.350')).toBe('Profit: $4.505.350');
+    expect(translateUiTextToEn('18 referencias · 1 en stock crítico')).toBe('18 items · 1 in critical stock');
+    // No muta datos puros de usuario (montos, correos, URLs)
+    expect(translateUiTextToEn('$ 7.387.350')).toBeNull();
+    expect(translateUiTextToEn('demo.qa@360partes.cloud')).toBeNull();
   });
 });
