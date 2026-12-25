@@ -19,6 +19,9 @@ from app.infrastructure.database.models.tenant_config import TenantConfig
 from app.infrastructure.database.models.staff_config import StaffConfig
 from app.infrastructure.database.models.system_setting import SystemSetting
 from app.infrastructure.database.models.ai_memory import AIMemory
+from app.infrastructure.database.models.commercial_doc import CommercialDocument
+from app.infrastructure.database.models.promotions import Coupon, ProductBundle
+from app.infrastructure.database.models.integrations import TenantApiKey, TenantWebhook
 
 __all__ = [
     "Base", "BaseModel", "User", "UserRoleGlobal",
@@ -27,5 +30,6 @@ __all__ = [
     "InventoryMovement", "ProductBatch", "Customer", "Supplier",
     "Sale", "SaleDetail", "Purchase", "PurchaseDetail",
     "AccountPayable", "Payment", "Debt", "DebtPayment", "Expense",
-    "CashSession", "AuditLog", "TenantConfig", "StaffConfig", "SystemSetting", "AIMemory"
+    "CashSession", "AuditLog", "TenantConfig", "StaffConfig", "SystemSetting", "AIMemory",
+    "CommercialDocument", "Coupon", "ProductBundle", "TenantApiKey", "TenantWebhook"
 ]

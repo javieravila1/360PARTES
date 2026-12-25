@@ -257,8 +257,66 @@ async def create_sale(
                 payload={"sale_id": str(db_sale.id), "total": float(final_total)},
             )
 
+        # Actualizar uso de cupón promocional y puntos de fidelización del cliente
+        try:
+            from app.core.promotions_engine import calculate_loyalty_earned
+            from app.infrastructure.database.models.contacts import Customer
+            from app.infrastructure.database.models.promotions import Coupon
+
+            if sale_in.coupon_code and sale_in.coupon_code.strip():
+                c_obj = (
+                    await db.execute(
+                        select(Coupon).where(
+                            Coupon.business_id == business_id,
+                            Coupon.code == sale_in.coupon_code.strip().upper(),
+                        )
+                    )
+                ).scalar_one_or_none()
+                if c_obj:
+                    c_obj.uses_count = int(c_obj.uses_count or 0) + 1
+
+            if sale_in.customer_id:
+                cust_obj = (
+                    await db.execute(
+                        select(Customer).where(
+                            Customer.id == sale_in.customer_id,
+                            Customer.business_id == business_id,
+                        )
+                    )
+                ).scalar_one_or_none()
+                if cust_obj:
+                    loyalty_cfg = op_settings.get("loyalty") or {}
+                    cur_pts = int(cust_obj.loyalty_points or 0)
+                    redeemed = min(cur_pts, max(0, int(sale_in.redeem_points or 0)))
+                    earned = calculate_loyalty_earned(float(final_total), loyalty_cfg)
+                    cust_obj.loyalty_points = max(0, cur_pts - redeemed + earned)
+        except Exception:
+            pass
+
         await db.commit()
         await db.refresh(db_sale)
+
+        # Disparar webhooks salientes (sale.created) de forma segura sin bloquear
+        try:
+            from app.core.webhooks_engine import dispatch_tenant_webhooks
+
+            await dispatch_tenant_webhooks(
+                db,
+                owner_id=current_user.owner_id or current_user.id,
+                business_id=business_id,
+                event_name="sale.created",
+                payload={
+                    "sale_id": str(db_sale.id),
+                    "invoice_number": invoice_number,
+                    "subtotal": float(db_sale.subtotal or 0),
+                    "discount": float(db_sale.discount or 0),
+                    "total": float(db_sale.total or 0),
+                    "payment_method": db_sale.payment_method,
+                },
+            )
+            await db.commit()
+        except Exception:
+            pass
 
         # Emisión automática de Factura Electrónica (DIAN Directo o Factus) si está habilitada
         try:

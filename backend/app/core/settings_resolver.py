@@ -2,6 +2,11 @@ from copy import deepcopy
 from typing import Any, Optional
 
 from app.core.pricing_engine import DEFAULT_PRICE_LISTS, normalize_price_lists
+from app.core.promotions_engine import (
+    DEFAULT_LOYALTY_CONFIG,
+    DEFAULT_PIPELINE_STAGES,
+    DEFAULT_POS_UI_CONFIG,
+)
 
 DEFAULT_LOCALIZATION = {
     "country_iso2": "CO",
@@ -258,6 +263,9 @@ def default_operational_settings(industry_type: str = "REPUESTOS") -> dict[str, 
         "workspace_customization": deepcopy(DEFAULT_WORKSPACE_CUSTOMIZATION),
         "automations": deepcopy(DEFAULT_AUTOMATIONS_CONFIG),
         "smtp": deepcopy(DEFAULT_SMTP_CONFIG),
+        "pipeline_stages": deepcopy(DEFAULT_PIPELINE_STAGES),
+        "pos_ui": deepcopy(DEFAULT_POS_UI_CONFIG),
+        "loyalty": deepcopy(DEFAULT_LOYALTY_CONFIG),
         "notifications": deepcopy(DEFAULT_NOTIFICATIONS_CONFIG),
         "ai_config": deepcopy(DEFAULT_AI_CONFIG),
         "maps": deepcopy(DEFAULT_MAPS_CONFIG),
@@ -290,6 +298,8 @@ def resolve_effective_settings(
             "public_catalog": getattr(tenant_cfg, "public_catalog_config", None) or {},
             "workspace_customization": getattr(tenant_cfg, "workspace_customization", None) or {},
             "automations": getattr(tenant_cfg, "automations_config", None) or {},
+            "pos_ui": getattr(tenant_cfg, "pos_ui_config", None) or {},
+            "loyalty": getattr(tenant_cfg, "loyalty_config", None) or {},
             "notifications": getattr(tenant_cfg, "notifications_config", None) or {},
             "ai_config": getattr(tenant_cfg, "ai_config", None) or {},
             "maps": getattr(tenant_cfg, "maps_config", None) or {},
@@ -299,6 +309,9 @@ def resolve_effective_settings(
         raw_price_lists = getattr(tenant_cfg, "price_lists_config", None)
         if isinstance(raw_price_lists, list) and len(raw_price_lists) > 0:
             effective["price_lists"] = normalize_price_lists(raw_price_lists)
+        raw_stages = getattr(tenant_cfg, "pipeline_stages_config", None)
+        if isinstance(raw_stages, list) and len(raw_stages) > 0:
+            effective["pipeline_stages"] = deepcopy(raw_stages)
         schema = getattr(tenant_cfg, "custom_fields_schema", None)
         if isinstance(schema, list):
             effective["custom_fields_schema"] = deepcopy(schema)

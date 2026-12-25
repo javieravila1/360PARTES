@@ -51,6 +51,9 @@ class TenantOperationalSettingsUpdate(BaseModel):
     public_catalog_config: Optional[dict[str, Any]] = None
     workspace_customization: Optional[dict[str, Any]] = None
     automations_config: Optional[dict[str, Any]] = None
+    pipeline_stages_config: Optional[list[dict[str, Any]]] = None
+    pos_ui_config: Optional[dict[str, Any]] = None
+    loyalty_config: Optional[dict[str, Any]] = None
     smtp_config: Optional[dict[str, Any]] = None
     smtp_password: Optional[str] = None
     clear_smtp_password: Optional[bool] = False
@@ -337,6 +340,9 @@ async def update_tenant_operational_settings(
         "public_catalog_config",
         "workspace_customization",
         "automations_config",
+        "pipeline_stages_config",
+        "pos_ui_config",
+        "loyalty_config",
         "notifications_config",
         "ai_config",
         "maps_config",

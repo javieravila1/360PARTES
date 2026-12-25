@@ -25,6 +25,9 @@ from app.infrastructure.web.api.endpoints import (
     billing_webhooks,
     public_catalog,
     automations,
+    commercial_docs,
+    promotions,
+    integrations,
 )
 
 api_router = APIRouter()
@@ -53,6 +56,9 @@ api_router.include_router(accounting.router, prefix="/accounting", tags=["accoun
 api_router.include_router(billing_webhooks.router, prefix="/billing", tags=["billing"])
 api_router.include_router(public_catalog.router, prefix="/public", tags=["public_catalog"])
 api_router.include_router(automations.router, prefix="/automations", tags=["automations"])
+api_router.include_router(commercial_docs.router, prefix="/commercial-docs", tags=["commercial_docs"])
+api_router.include_router(promotions.router, prefix="/promotions", tags=["promotions"])
+api_router.include_router(integrations.router, prefix="/integrations", tags=["integrations"])
 
 
 

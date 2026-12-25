@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.permissions import serialize_tenant_config
+from app.core.promotions_engine import evaluate_coupon
 from app.core.settings_resolver import DEFAULT_PUBLIC_CATALOG_CONFIG, deep_merge_dict
 from app.core.subdomains import extract_subdomain_from_host
 from app.infrastructure.database.models.brand import Brand
@@ -18,6 +19,7 @@ from app.infrastructure.database.models.business_user import BusinessRole, Busin
 from app.infrastructure.database.models.category import Category
 from app.infrastructure.database.models.payments import PaymentGatewayConfig, PaymentLink
 from app.infrastructure.database.models.product import Product
+from app.infrastructure.database.models.promotions import Coupon
 from app.infrastructure.database.models.tenant_config import TenantConfig
 
 router = APIRouter()
@@ -208,7 +210,48 @@ class PublicCatalogCheckoutPayload(BaseModel):
     payer_name: str = Field(..., min_length=2, max_length=120)
     payer_phone: Optional[str] = Field(default=None, max_length=40)
     payer_email: Optional[str] = Field(default=None, max_length=140)
+    coupon_code: Optional[str] = Field(default=None, max_length=40)
     items: list[PublicCatalogCartItem] = Field(..., min_length=1, max_length=50)
+
+
+class PublicCouponValidatePayload(BaseModel):
+    slug: Optional[str] = None
+    code: str
+    subtotal: float = Field(..., ge=0)
+
+
+@router.post("/catalog/validate-coupon")
+async def validate_public_catalog_coupon(
+    payload: PublicCouponValidatePayload,
+    host: Optional[str] = Header(default=None, alias="Host"),
+    db: AsyncSession = Depends(get_db),
+):
+    _cfg, biz, _cat_cfg = await _resolve_catalog_tenant_and_business(db, payload.slug, host)
+    code = payload.code.strip().upper()
+    coupon = (
+        await db.execute(
+            select(Coupon).where(Coupon.business_id == biz.id, Coupon.code == code)
+        )
+    ).scalar_one_or_none()
+    coupon_dict = (
+        {
+            "code": coupon.code,
+            "discount_type": coupon.discount_type,
+            "discount_value": float(coupon.discount_value or 0),
+            "min_purchase_amount": float(coupon.min_purchase_amount or 0),
+            "max_uses": coupon.max_uses,
+            "uses_count": int(coupon.uses_count or 0),
+            "expires_at": coupon.expires_at,
+            "applies_to_catalog": bool(coupon.applies_to_catalog),
+            "is_active": bool(coupon.is_active),
+        }
+        if coupon
+        else None
+    )
+    res = evaluate_coupon(coupon_dict, payload.subtotal, for_catalog=True)
+    if not res["valid"]:
+        raise HTTPException(status_code=400, detail=res["reason"])
+    return res
 
 
 @router.post("/catalog/checkout-link")
@@ -270,6 +313,35 @@ async def create_public_catalog_checkout_link(
             }
         )
 
+    discount = 0.0
+    if payload.coupon_code and payload.coupon_code.strip():
+        c_code = payload.coupon_code.strip().upper()
+        coupon = (
+            await db.execute(
+                select(Coupon).where(Coupon.business_id == biz.id, Coupon.code == c_code)
+            )
+        ).scalar_one_or_none()
+        if coupon:
+            c_eval = evaluate_coupon(
+                {
+                    "code": coupon.code,
+                    "discount_type": coupon.discount_type,
+                    "discount_value": float(coupon.discount_value or 0),
+                    "min_purchase_amount": float(coupon.min_purchase_amount or 0),
+                    "max_uses": coupon.max_uses,
+                    "uses_count": int(coupon.uses_count or 0),
+                    "expires_at": coupon.expires_at,
+                    "applies_to_catalog": bool(coupon.applies_to_catalog),
+                    "is_active": bool(coupon.is_active),
+                },
+                subtotal,
+                for_catalog=True,
+            )
+            if c_eval["valid"]:
+                discount = float(c_eval["discount_amount"])
+                coupon.uses_count = int(coupon.uses_count or 0) + 1
+
+    final_total = round(max(0.0, subtotal - discount), 2)
     code = f"CAT-{secrets.token_hex(4).upper()}"
     link = PaymentLink(
         code=code,
@@ -284,9 +356,9 @@ async def create_public_catalog_checkout_link(
         payer_phone=(payload.payer_phone or "").strip() or None,
         payer_email=(payload.payer_email or "").strip() or None,
         subtotal=round(subtotal, 2),
-        discount=0.0,
+        discount=discount,
         tax=0.0,
-        total=round(subtotal, 2),
+        total=final_total,
         currency=biz.currency or "COP",
         provider=gw.provider,
         status="ACTIVE",
@@ -297,6 +369,6 @@ async def create_public_catalog_checkout_link(
     return {
         "code": code,
         "checkout_path": f"/pay/{code}",
-        "total": round(subtotal, 2),
+        "total": final_total,
         "currency": link.currency,
     }

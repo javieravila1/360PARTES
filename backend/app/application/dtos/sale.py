@@ -28,6 +28,8 @@ class SaleBase(BaseModel):
 class SaleCreate(SaleBase):
     details: List[SaleDetailCreate]
     supervisor_pin: Optional[str] = None
+    coupon_code: Optional[str] = None
+    redeem_points: Optional[int] = 0
 
 class SaleResponse(SaleBase):
     id: uuid.UUID
