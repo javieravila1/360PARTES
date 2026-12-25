@@ -365,4 +365,11 @@ describe('Enterprise pricing engine & receipt signature', () => {
     expect(remisionHtml).toContain('Recibido a Satisfacción');
     expect(remisionHtml).not.toContain('V. Unitario');
   });
+
+  it('translates ES and EN keys cleanly via i18n helper', async () => {
+    const { translateKey } = await import('../i18n/translations');
+    expect(translateKey('es', 'nav.pos')).toBe('Punto de Venta');
+    expect(translateKey('en', 'nav.pos')).toBe('Point of Sale');
+    expect(translateKey('en', 'portal.title')).toBe('B2B Customer Portal');
+  });
 });
