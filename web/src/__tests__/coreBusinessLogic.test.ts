@@ -327,4 +327,42 @@ describe('Enterprise pricing engine & receipt signature', () => {
     expect(html).toContain('/uploads/firma.png');
     expect(html).toContain('/uploads/sello.png');
   });
+
+  it('renders Quote with prices and Delivery Note without prices', async () => {
+    const { buildCommercialDocHtml } = await import('../utils/formatting');
+    const quoteHtml = buildCommercialDocHtml({
+      docType: 'QUOTE',
+      docNumber: 'COT-0001',
+      statusLabel: 'Aprobada',
+      dateStr: '2026-12-25',
+      validUntil: '2027-01-10',
+      customerName: 'Taller Norte',
+      items: [{ name: 'Kit Arrastre', quantity: 2, unit_price: 85000, total: 170000 }],
+      subtotal: 170000,
+      discount: 0,
+      tax: 0,
+      total: 170000,
+      businessName: 'AutoMax',
+    });
+    expect(quoteHtml).toContain('COTIZACIÓN COMERCIAL');
+    expect(quoteHtml).toContain('COT-0001');
+    expect(quoteHtml).toContain('TOTAL');
+
+    const remisionHtml = buildCommercialDocHtml({
+      docType: 'DELIVERY_NOTE',
+      docNumber: 'REM-0001',
+      statusLabel: 'Entregada',
+      dateStr: '2026-12-25',
+      customerName: 'Taller Norte',
+      items: [{ name: 'Kit Arrastre', quantity: 2, unit_price: 85000, total: 170000 }],
+      subtotal: 170000,
+      discount: 0,
+      tax: 0,
+      total: 170000,
+      businessName: 'AutoMax',
+    });
+    expect(remisionHtml).toContain('REMISIÓN DE ENTREGA');
+    expect(remisionHtml).toContain('Recibido a Satisfacción');
+    expect(remisionHtml).not.toContain('V. Unitario');
+  });
 });
