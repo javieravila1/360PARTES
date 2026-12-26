@@ -74,8 +74,8 @@ export default function Dashboard() {
   const [branchView, setBranchView] = useState<'table' | 'cards'>('table');
 
   useEffect(() => {
-    const fetchMetrics = async () => {
-      setLoading(true);
+    const fetchMetrics = async (silent = false) => {
+      if (!silent) setLoading(true);
       try {
         let params = `time_filter=${timeFilter}&chart_time_filter=${chartTimeFilter}`;
         if (startDate) params += `&start_date=${startDate}`;
@@ -83,15 +83,15 @@ export default function Dashboard() {
         const { data } = await apiClient.get(`/dashboard/?${params}`);
         setMetrics(data);
       } catch {
-        toast.error(t('Error al cargar métricas del dashboard'));
+        if (!silent) toast.error(t('Error al cargar métricas del dashboard'));
       } finally {
-        setLoading(false);
+        if (!silent) setLoading(false);
       }
     };
-    if (currentBusiness) fetchMetrics();
+    if (currentBusiness) fetchMetrics(false);
 
     const handler = () => {
-      if (currentBusiness) fetchMetrics();
+      if (currentBusiness) fetchMetrics(true);
     };
     window.addEventListener('db_updated', handler);
     return () => window.removeEventListener('db_updated', handler);
@@ -200,11 +200,11 @@ export default function Dashboard() {
             <SearchableSelect
               value={timeFilter}
               onChange={setTimeFilter}
-              options={PERIOD_OPTIONS}
+              options={PERIOD_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))}
               disabled={Boolean(startDate || endDate)}
               clearable={false}
               icon={<Clock size={14} />}
-              searchPlaceholder="Periodo..."
+              searchPlaceholder={t('Periodo...')}
             />
           </div>
         </div>
@@ -373,9 +373,9 @@ export default function Dashboard() {
                   <SearchableSelect
                     value={chartTimeFilter}
                     onChange={setChartTimeFilter}
-                    options={PERIOD_OPTIONS}
+                    options={PERIOD_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))}
                     clearable={false}
-                    searchPlaceholder="Periodo..."
+                    searchPlaceholder={t('Periodo...')}
                   />
                 </div>
               </div>
@@ -418,7 +418,7 @@ export default function Dashboard() {
                   <Tooltip
                     formatter={(value: any, name: any) => [
                       `$${Number(value).toLocaleString('es-CO')}`,
-                      name === 'profit' ? 'Ganancia' : 'Ventas',
+                      name === 'profit' ? t('Ganancia') : t('Ventas'),
                     ]}
                     labelFormatter={(label: any) => {
                       const date = new Date(label as string);

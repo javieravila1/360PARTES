@@ -516,10 +516,10 @@ export default function AICopilotWidget() {
                     {QUICK_PROMPTS.map((q) => (
                       <button
                         key={q}
-                        onClick={() => sendMessage(q)}
+                        onClick={() => sendMessage(t(q))}
                         className="text-left text-xs px-2.5 py-1.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-400 transition"
                       >
-                        {q}
+                        {t(q)}
                       </button>
                     ))}
                   </div>
@@ -542,8 +542,8 @@ export default function AICopilotWidget() {
               onChange={(e) => setInput(e.target.value)}
               placeholder={
                 canExecute
-                  ? 'Analiza sedes, pide traslados o ejecuta un cambio...'
-                  : 'Pregunta sobre tus negocios o inventario...'
+                  ? t('Analiza sedes, pide traslados o ejecuta un cambio...')
+                  : t('Pregunta sobre tus negocios o inventario...')
               }
               className="flex-1 input-field text-sm py-2"
               disabled={loading}

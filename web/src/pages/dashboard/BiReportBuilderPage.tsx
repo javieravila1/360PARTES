@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import {
   BarChart,
   Bar,
-  LineChart,
-  Line,
+  AreaChart,
+  Area,
   PieChart,
   Pie,
   Cell,
@@ -12,6 +12,7 @@ import {
   Tooltip,
   ResponsiveContainer,
   CartesianGrid,
+  LabelList,
 } from 'recharts';
 import {
   BarChart3,
@@ -29,7 +30,21 @@ import { ExcelActions } from '../../components/ExcelActions';
 import { formatMoney } from '../../utils/formatting';
 import { useI18nStore } from '../../i18n/translations';
 
-const COLORS = ['#0284C7', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#14B8A6', '#F43F5E', '#6366F1'];
+const COLORS = ['#38BDF8', '#2563EB', '#10B981', '#8B5CF6', '#F59E0B', '#EC4899', '#14B8A6', '#6366F1'];
+
+function formatCompactAxis(val: number, isMoney: boolean): string {
+  const abs = Math.abs(val);
+  const prefix = isMoney ? '$' : '';
+  if (abs >= 1_000_000_000) return `${prefix}${(val / 1_000_000_000).toFixed(1).replace(/\.0$/, '')}B`;
+  if (abs >= 1_000_000) return `${prefix}${(val / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (abs >= 1_000) return `${prefix}${(val / 1_000).toFixed(0)}K`;
+  return `${prefix}${val}`;
+}
+
+function truncateAxisLabel(label: string, maxLen = 15): string {
+  const s = String(label || '');
+  return s.length > maxLen ? `${s.slice(0, maxLen - 1)}…` : s;
+}
 
 const DIMENSIONS_BY_SOURCE: Record<string, Array<{ value: string; label: string }>> = {
   sales: [
@@ -144,6 +159,34 @@ export default function BiReportBuilderPage() {
 
   const isMoneyMetric = metric !== 'count' && metric !== 'stock_units' && dataSource !== 'customers';
   const fmtVal = (v: number) => (isMoneyMetric ? formatMoney(v, opSettings) : Number(v || 0).toLocaleString('es-CO'));
+  const fmtCompact = (v: any) => formatCompactAxis(Number(v || 0), isMoneyMetric);
+
+  const renderBiTooltip = ({ active, payload }: any) => {
+    if (!active || !payload || !payload.length) return null;
+    const item = payload[0]?.payload;
+    if (!item) return null;
+    const color = payload[0]?.color || '#38BDF8';
+    return (
+      <div className="rounded-xl border border-slate-200/80 dark:border-white/15 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md shadow-2xl px-3.5 py-2.5 min-w-[185px] text-xs">
+        <div className="flex items-center gap-2 mb-1.5">
+          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+          <span className="font-semibold text-slate-900 dark:text-white truncate max-w-[200px]">
+            {item.label}
+          </span>
+        </div>
+        <div className="flex items-baseline justify-between gap-4">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">{t('Valor')}</span>
+          <span className="font-mono-num font-bold text-sm text-sky-600 dark:text-sky-400">
+            {fmtVal(Number(item.value || 0))}
+          </span>
+        </div>
+        <div className="mt-1 pt-1 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between gap-4 text-[11px] text-slate-500 dark:text-slate-400 font-mono-num">
+          <span>{item.count} {t('registros')}</span>
+          <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{item.share_pct}%</span>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-5">
@@ -176,7 +219,7 @@ export default function BiReportBuilderPage() {
           <label className="label-field">{t('Agrupar por (Dimensión)')}</label>
           <select value={groupBy} onChange={(e) => setGroupBy(e.target.value)} className="input-field py-2">
             {(DIMENSIONS_BY_SOURCE[dataSource] || []).map((d) => (
-              <option key={d.value} value={d.value}>{d.label}</option>
+              <option key={d.value} value={d.value}>{t(d.label)}</option>
             ))}
           </select>
         </div>
@@ -219,38 +262,156 @@ export default function BiReportBuilderPage() {
         <div className="lg:col-span-9 space-y-4">
           {result && chartType !== 'table' && result.rows.length > 0 && (
             <div className="floating-card p-5">
-              <div className="flex items-center justify-between mb-4">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <BarChart3 size={14} className="text-sky-500" />
-                   {t('Total:')} <span className="text-slate-900 dark:text-white font-mono-num">{fmtVal(result.total_value)}</span>
-                  · {result.total_count}  {t('registros')} </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-200/70 dark:border-white/[0.07]">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                  <span className="w-7 h-7 rounded-lg bg-sky-500/12 border border-sky-500/20 flex items-center justify-center text-sky-500">
+                    <BarChart3 size={14} />
+                  </span>
+                  <span>
+                    {t('Total:')}{' '}
+                    <span className="text-slate-900 dark:text-white font-mono-num text-sm font-bold">
+                      {fmtVal(result.total_value)}
+                    </span>
+                  </span>
+                  <span className="text-slate-300 dark:text-slate-700">·</span>
+                  <span className="font-mono-num text-slate-500 dark:text-slate-400">
+                    {result.total_count} {t('registros')}
+                  </span>
+                </div>
+                {result.rows[0] && (
+                  <div className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400 bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08] px-2.5 py-1 rounded-full">
+                    Top 1: <span className="font-semibold text-slate-900 dark:text-white">{result.rows[0].label}</span>{' '}
+                    <span className="text-sky-600 dark:text-sky-400">({result.rows[0].share_pct}%)</span>
+                  </div>
+                )}
               </div>
-              <div className="h-72 w-full">
+              <div className="h-80 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   {chartType === 'bar' ? (
-                    <BarChart data={result.rows.slice(0, 14)}>
-                      <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
-                      <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                      <YAxis tick={{ fontSize: 11 }} />
-                      <Tooltip formatter={(v: any) => fmtVal(Number(v))} />
-                      <Bar dataKey="value" fill="#0284C7" radius={[6, 6, 0, 0]} />
+                    <BarChart
+                      data={result.rows.slice(0, 14)}
+                      margin={{ top: 24, right: 14, left: 4, bottom: 8 }}
+                      barCategoryGap="24%"
+                    >
+                      <defs>
+                        <linearGradient id="biBarGradPrimary" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#38BDF8" stopOpacity={1} />
+                          <stop offset="55%" stopColor="#0284C7" stopOpacity={0.95} />
+                          <stop offset="100%" stopColor="#0369A1" stopOpacity={0.82} />
+                        </linearGradient>
+                        <linearGradient id="biBarGradTop" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#60A5FA" stopOpacity={1} />
+                          <stop offset="50%" stopColor="#2563EB" stopOpacity={0.98} />
+                          <stop offset="100%" stopColor="#1D4ED8" stopOpacity={0.85} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 4" vertical={false} stroke="#94A3B8" strokeOpacity={0.16} />
+                      <XAxis
+                        dataKey="label"
+                        tickFormatter={(v) => truncateAxisLabel(v, 16)}
+                        tick={{ fontSize: 11, fill: '#94A3B8' }}
+                        axisLine={false}
+                        tickLine={false}
+                        dy={8}
+                        interval={0}
+                      />
+                      <YAxis
+                        tickFormatter={(v) => formatCompactAxis(Number(v || 0), isMoneyMetric)}
+                        tick={{ fontSize: 11, fill: '#94A3B8' }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={62}
+                      />
+                      <Tooltip
+                        content={renderBiTooltip}
+                        cursor={{ fill: 'rgba(56, 189, 248, 0.08)', radius: 10 }}
+                      />
+                      <Bar
+                        dataKey="value"
+                        radius={[8, 8, 2, 2]}
+                        maxBarSize={56}
+                        animationDuration={550}
+                      >
+                        {result.rows.slice(0, 14).map((_: any, i: number) => (
+                          <Cell
+                            key={i}
+                            fill={i === 0 ? 'url(#biBarGradTop)' : 'url(#biBarGradPrimary)'}
+                            fillOpacity={Math.max(0.55, 1 - i * 0.035)}
+                          />
+                        ))}
+                        <LabelList
+                          dataKey="value"
+                          position="top"
+                          formatter={fmtCompact}
+                          style={{ fontSize: 10.5, fontWeight: 600, fill: '#94A3B8', fontFamily: 'ui-monospace, monospace' }}
+                          offset={8}
+                        />
+                      </Bar>
                     </BarChart>
                   ) : chartType === 'line' ? (
-                    <LineChart data={result.rows.slice(0, 30)}>
-                      <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
-                      <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                      <YAxis tick={{ fontSize: 11 }} />
-                      <Tooltip formatter={(v: any) => fmtVal(Number(v))} />
-                      <Line type="monotone" dataKey="value" stroke="#0284C7" strokeWidth={2.5} dot={{ r: 3 }} />
-                    </LineChart>
+                    <AreaChart
+                      data={result.rows.slice(0, 30)}
+                      margin={{ top: 18, right: 16, left: 4, bottom: 8 }}
+                    >
+                      <defs>
+                        <linearGradient id="biAreaFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#38BDF8" stopOpacity={0.34} />
+                          <stop offset="95%" stopColor="#38BDF8" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 4" vertical={false} stroke="#94A3B8" strokeOpacity={0.16} />
+                      <XAxis
+                        dataKey="label"
+                        tickFormatter={(v) => truncateAxisLabel(v, 14)}
+                        tick={{ fontSize: 11, fill: '#94A3B8' }}
+                        axisLine={false}
+                        tickLine={false}
+                        dy={8}
+                      />
+                      <YAxis
+                        tickFormatter={(v) => formatCompactAxis(Number(v || 0), isMoneyMetric)}
+                        tick={{ fontSize: 11, fill: '#94A3B8' }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={62}
+                      />
+                      <Tooltip
+                        content={renderBiTooltip}
+                        cursor={{ stroke: '#38BDF8', strokeWidth: 1, strokeDasharray: '4 4' }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="value"
+                        stroke="#38BDF8"
+                        strokeWidth={2.5}
+                        fill="url(#biAreaFill)"
+                        dot={{ r: 3.5, fill: '#0F172A', stroke: '#38BDF8', strokeWidth: 2 }}
+                        activeDot={{ r: 6, fill: '#38BDF8', stroke: '#FFFFFF', strokeWidth: 2 }}
+                      />
+                    </AreaChart>
                   ) : (
                     <PieChart>
-                      <Pie data={result.rows.slice(0, 8)} dataKey="value" nameKey="label" cx="50%" cy="50%" outerRadius={105} label>
+                      <Pie
+                        data={result.rows.slice(0, 8)}
+                        dataKey="value"
+                        nameKey="label"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={64}
+                        outerRadius={110}
+                        paddingAngle={3}
+                        cornerRadius={6}
+                        stroke="none"
+                        label={({ name, percent }: any) =>
+                          `${truncateAxisLabel(name, 14)} (${Math.round((percent || 0) * 100)}%)`
+                        }
+                        labelLine={{ stroke: '#64748B', strokeOpacity: 0.45 }}
+                      >
                         {result.rows.slice(0, 8).map((_: any, i: number) => (
                           <Cell key={i} fill={COLORS[i % COLORS.length]} />
                         ))}
                       </Pie>
-                      <Tooltip formatter={(v: any) => fmtVal(Number(v))} />
+                      <Tooltip content={renderBiTooltip} />
                     </PieChart>
                   )}
                 </ResponsiveContainer>

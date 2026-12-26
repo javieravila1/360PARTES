@@ -49,20 +49,20 @@ export default function OwnerHomeHub() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const load = async () => {
+    const load = async (silent = false) => {
       if (!currentBusiness) return;
-      setLoading(true);
+      if (!silent) setLoading(true);
       try {
         const { data } = await apiClient.get('/dashboard/?time_filter=this_month&chart_time_filter=this_month');
         setMetrics(data);
       } catch {
         // Silencioso; muestra tarjetas operativas incluso si falla métricas
       } finally {
-        setLoading(false);
+        if (!silent) setLoading(false);
       }
     };
-    load();
-    const onUpdate = () => load();
+    load(false);
+    const onUpdate = () => load(true);
     window.addEventListener('db_updated', onUpdate);
     return () => window.removeEventListener('db_updated', onUpdate);
   }, [currentBusiness]);
