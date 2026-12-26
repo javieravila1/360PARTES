@@ -373,14 +373,29 @@ describe('Enterprise pricing engine & receipt signature', () => {
     expect(translateKey('en', 'nav.pos')).toBe('Point of Sale');
     expect(translateKey('en', 'portal.title')).toBe('B2B Customer Portal');
 
-    // Diccionario global y patrones dinámicos
+    // Diccionario global, extendido y patrones dinámicos
     expect(translateUiTextToEn('Operación comercial y analítica')).toBe('Commercial operations & analytics');
+    expect(translateUiTextToEn('Facturación bruta del periodo')).toBe('Gross revenue for the period');
+    expect(translateUiTextToEn('Egresos operativos registrados')).toBe('Recorded operating expenses');
+    expect(translateUiTextToEn('TABLERO OPERATIVO')).toBe('OPERATIONAL DASHBOARD');
+    expect(translateUiTextToEn('Venta registrada con éxito')).toBe('Sale recorded successfully');
     expect(translateUiTextToEn('Hola, Demo QA 360PARTES')).toBe('Hello, Demo QA 360PARTES');
     expect(translateUiTextToEn('Stock crítico (1)')).toBe('Critical stock (1)');
     expect(translateUiTextToEn('Utilidad: $4.505.350')).toBe('Profit: $4.505.350');
     expect(translateUiTextToEn('18 referencias · 1 en stock crítico')).toBe('18 items · 1 in critical stock');
-    // No muta datos puros de usuario (montos, correos, URLs)
+    expect(translateUiTextToEn('hace 5 min')).toBe('5 min ago');
+    expect(translateUiTextToEn('Paso 2 de 3')).toBe('Step 2 of 3');
+    expect(translateUiTextToEn('Vence en 3 días')).toBe('Due in 3 days');
+    // Puntuación preservada y textos compuestos
+    expect(translateUiTextToEn('Categoría:')).toBe('Category:');
+    expect(translateUiTextToEn('Stock bajo (24)')).toBe('Low Stock (24)');
+    expect(translateUiTextToEn('Inventario · 12 productos')).toBe('Inventory · 12 products');
+    expect(translateUiTextToEn('Editar Producto')).toBe('Edit Product');
+    expect(translateUiTextToEn('Buscar proveedores...')).toBe('Search suppliers...');
+    // No muta datos puros de usuario (montos, correos, URLs, nombres propios)
     expect(translateUiTextToEn('$ 7.387.350')).toBeNull();
     expect(translateUiTextToEn('demo.qa@360partes.cloud')).toBeNull();
+    expect(translateUiTextToEn('Pastillas de Freno Cerámica Delantera')).toBeNull();
+    expect(translateUiTextToEn('Taller Motos El Rayo SAS')).toBeNull();
   });
 });
