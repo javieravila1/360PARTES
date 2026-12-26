@@ -21,6 +21,7 @@ import {
 import OperationalSettingsPanel from '../settings/OperationalSettingsPanel';
 import ActiveSessionsPanel from '../../components/ActiveSessionsPanel';
 import {
+  ResizableSidebarAside,
   SidebarBrandHeader,
   SidebarBusinessAvatar,
   SidebarPillItem,
@@ -1259,12 +1260,14 @@ export default function SuperAdmin() {
 
       {/* Cuerpo inferior: Sidebar a la izquierda + Contenido con scroll independiente */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
-        {/* Sidebar Desktop SuperAdmin — Liquid Glass sobrio y anclado */}
-        <aside
-          className={`${sidebarOpen ? 'w-[256px]' : 'w-[72px]'} hidden md:flex flex-col h-full shrink-0 liquid-glass-sidebar transition-all duration-200 select-none`}
+        {/* Sidebar Desktop SuperAdmin — Regulable estilo VS Code (arrastrable, recogible y ocultable) */}
+        <ResizableSidebarAside
+          expanded={sidebarOpen}
+          onExpandedChange={setSidebarOpen}
+          primaryColor={primaryColor}
         >
           {renderSidebarInner(sidebarOpen, false)}
-        </aside>
+        </ResizableSidebarAside>
 
         {/* Drawer Móvil SuperAdmin */}
         {mobileMenuOpen && (

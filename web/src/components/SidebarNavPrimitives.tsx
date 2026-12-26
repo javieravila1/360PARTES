@@ -588,3 +588,154 @@ export function SidebarBusinessAvatar({
     </span>
   );
 }
+
+const SIDEBAR_WIDTH_STORAGE_KEY = 'erp_sidebar_width_px';
+const DEFAULT_SIDEBAR_WIDTH = 256;
+const MIN_EXPANDED_WIDTH = 192;
+const MAX_EXPANDED_WIDTH = 420;
+const RAIL_WIDTH = 72;
+const SNAP_TO_RAIL_THRESHOLD = 142;
+const SNAP_TO_HIDDEN_THRESHOLD = 42;
+
+/**
+ * Contenedor `<aside>` regulable estilo VS Code:
+ * - Arrastra el borde derecho (sash azul) para graduar el ancho libremente (192px–420px).
+ * - Arrastra a la izquierda (<142px) para recoger al carril de iconos (72px) o (<42px) para ocultarlo por completo (0px).
+ * - Doble clic en el separador restablece el ancho estándar (256px).
+ * - Recuerda tu ancho preferido en `localStorage`.
+ */
+export function ResizableSidebarAside({
+  expanded,
+  onExpandedChange,
+  primaryColor,
+  children,
+}: {
+  expanded: boolean;
+  onExpandedChange: (open: boolean) => void;
+  primaryColor: string;
+  children: React.ReactNode;
+}) {
+  const { t } = useTranslation();
+  const [width, setWidth] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY));
+      if (Number.isFinite(saved) && saved >= MIN_EXPANDED_WIDTH && saved <= MAX_EXPANDED_WIDTH) {
+        return saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_SIDEBAR_WIDTH;
+  });
+  const [fullyHidden, setFullyHidden] = useState(false);
+  const [dragging, setDragging] = useState(false);
+
+  // Si el usuario abre el sidebar desde el botón ☰ del topbar, quitar el estado oculto total
+  useEffect(() => {
+    if (expanded && fullyHidden) {
+      setFullyHidden(false);
+    }
+  }, [expanded, fullyHidden]);
+
+  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    setDragging(true);
+    const prevCursor = document.body.style.cursor;
+    const prevSelect = document.body.style.userSelect;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+
+    const onMove = (ev: PointerEvent) => {
+      const x = ev.clientX;
+      if (x < SNAP_TO_HIDDEN_THRESHOLD) {
+        setFullyHidden(true);
+        onExpandedChange(false);
+        return;
+      }
+      if (x < SNAP_TO_RAIL_THRESHOLD) {
+        setFullyHidden(false);
+        onExpandedChange(false);
+        return;
+      }
+      const clamped = Math.max(MIN_EXPANDED_WIDTH, Math.min(MAX_EXPANDED_WIDTH, Math.round(x)));
+      setFullyHidden(false);
+      onExpandedChange(true);
+      setWidth(clamped);
+      try {
+        localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(clamped));
+      } catch {
+        // ignore
+      }
+    };
+
+    const onUp = () => {
+      setDragging(false);
+      document.body.style.cursor = prevCursor;
+      document.body.style.userSelect = prevSelect;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
+
+  const handleResetWidth = () => {
+    setFullyHidden(false);
+    onExpandedChange(true);
+    setWidth(DEFAULT_SIDEBAR_WIDTH);
+    try {
+      localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(DEFAULT_SIDEBAR_WIDTH));
+    } catch {
+      // ignore
+    }
+  };
+
+  const activeWidth = fullyHidden ? 0 : expanded ? width : RAIL_WIDTH;
+
+  return (
+    <aside
+      style={{ width: activeWidth }}
+      className={`relative hidden md:flex flex-col h-full shrink-0 select-none ${
+        fullyHidden ? 'border-r-0 overflow-visible' : 'liquid-glass-sidebar'
+      } ${dragging ? 'transition-none' : 'transition-[width] duration-200 ease-out'}`}
+    >
+      {!fullyHidden && children}
+
+      {/* Separador / Sash regulable estilo VS Code */}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t('Ajustar ancho del menú')}
+        aria-valuenow={activeWidth}
+        aria-valuemin={0}
+        aria-valuemax={MAX_EXPANDED_WIDTH}
+        onPointerDown={startResize}
+        onDoubleClick={handleResetWidth}
+        data-tooltip={t('Arrastra para ajustar · Doble clic para restablecer')}
+        data-tooltip-placement="right"
+        className={`group/sash absolute top-0 bottom-0 z-30 cursor-col-resize flex items-center justify-center ${
+          fullyHidden ? 'left-0 w-[10px]' : '-right-[5px] w-[10px]'
+        }`}
+      >
+        <span
+          aria-hidden="true"
+          className={`block h-full transition-all duration-150 ${
+            dragging
+              ? 'w-[3px] opacity-100'
+              : 'w-[2px] opacity-0 group-hover/sash:opacity-100 group-hover/sash:w-[3px]'
+          }`}
+          style={{
+            backgroundColor: `color-mix(in srgb, ${primaryColor} 65%, #60A5FA)`,
+            boxShadow: dragging
+              ? `0 0 10px color-mix(in srgb, ${primaryColor} 55%, #60A5FA)`
+              : undefined,
+          }}
+        />
+      </div>
+    </aside>
+  );
+}

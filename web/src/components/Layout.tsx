@@ -9,6 +9,7 @@ import NotificationBell from './NotificationBell';
 import UserProfileMenu from './UserProfileMenu';
 import DesktopAppButton from './DesktopAppButton';
 import {
+  ResizableSidebarAside,
   SidebarBrandHeader,
   SidebarBusinessAvatar,
   SidebarPillItem,
@@ -549,14 +550,16 @@ export default function Layout() {
 
       {/* Cuerpo inferior: Sidebar a la izquierda + Contenido principal con scroll independiente */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
-        {/* Sidebar Desktop — Liquid Glass sobrio y anclado */}
-        <aside
-          className={`${sidebarOpen ? 'w-[256px]' : 'w-[72px]'} hidden md:flex flex-col h-full shrink-0 liquid-glass-sidebar transition-all duration-200 select-none`}
+        {/* Sidebar Desktop — Regulable estilo VS Code (arrastrable, recogible y ocultable) */}
+        <ResizableSidebarAside
+          expanded={sidebarOpen}
+          onExpandedChange={setSidebarOpen}
+          primaryColor={primaryColor}
         >
           <nav className="flex-1 overflow-y-auto overflow-x-hidden py-2 sidebar-scroll">
             {renderNavLinks(sidebarOpen)}
           </nav>
-        </aside>
+        </ResizableSidebarAside>
 
         {/* Drawer Móvil */}
         {mobileMenuOpen && (
