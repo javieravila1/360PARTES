@@ -134,7 +134,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
                 runSpacing: 6,
                 children: _presets.map((pr) {
                   return ActionChip(
-                    label: Text(pr['label']?.toString() ?? '', style: const TextStyle(fontSize: 11.5)),
+                    label: Text(trRaw(pr['label']?.toString() ?? ''), style: const TextStyle(fontSize: 11.5)),
                     onPressed: () {
                       setModalState(() {
                         enabledMods = _buildModulesMap(pr['enabled_modules'] as Map?);
@@ -234,8 +234,8 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
                 return SwitchListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  title: Text(m['label']?.toString() ?? '', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                  subtitle: Text(m['description']?.toString() ?? '', style: const TextStyle(fontSize: 11.5)),
+                  title: Text(trRaw(m['label']?.toString() ?? ''), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  subtitle: Text(trRaw(m['description']?.toString() ?? ''), style: const TextStyle(fontSize: 11.5)),
                   value: enabledMods[k] == true,
                   onChanged: (v) => setModalState(() => enabledMods[k] = v),
                 );
@@ -250,7 +250,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(res['label']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                      Text(trRaw(res['label']?.toString() ?? ''), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                       const SizedBox(height: 6),
                       Wrap(
                         spacing: 6,
@@ -259,7 +259,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
                           final ak = a['key'].toString();
                           final selected = permsMatrix[rk]?[ak] == true;
                           return FilterChip(
-                            label: Text(a['label']?.toString() ?? '', style: const TextStyle(fontSize: 11.5)),
+                            label: Text(trRaw(a['label']?.toString() ?? ''), style: const TextStyle(fontSize: 11.5)),
                             selected: selected,
                             onSelected: (v) => setModalState(() {
                               permsMatrix.putIfAbsent(rk, () => {});

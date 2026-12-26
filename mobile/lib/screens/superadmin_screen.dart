@@ -1389,7 +1389,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                 children: industries.map((ind) {
                   final sel = _industryType == ind['key'];
                   return ChoiceChip(
-                    label: Text(ind['label'].toString(), style: const TextStyle(fontSize: 12)),
+                    label: Text(trRaw(ind['label'].toString()), style: const TextStyle(fontSize: 12)),
                     selected: sel,
                     onSelected: (_) {
                       setState(() {
@@ -1630,8 +1630,8 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                 final k = m['key'].toString();
                 final enabled = _enabledModules[k] ?? true;
                 return SwitchListTile(
-                  title: Text(m['label'].toString(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                  subtitle: Text('${m['category']} · ${m['description']}', style: const TextStyle(fontSize: 12)),
+                  title: Text(trRaw(m['label'].toString()), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  subtitle: Text('${trRaw(m['category']?.toString() ?? '')} · ${trRaw(m['description']?.toString() ?? '')}', style: const TextStyle(fontSize: 12)),
                   value: enabled,
                   onChanged: (v) => setState(() => _enabledModules[k] = v),
                 );
@@ -1684,7 +1684,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(res['label'].toString(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                            Text(trRaw(res['label'].toString()), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                             TextButton(
                               onPressed: () => setState(() {
                                 for (final a in actions) {
@@ -1702,7 +1702,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                             final actKey = a['key'].toString();
                             final checked = rowMap[actKey] == true;
                             return FilterChip(
-                              label: Text(a['label'].toString(), style: const TextStyle(fontSize: 12)),
+                              label: Text(trRaw(a['label'].toString()), style: const TextStyle(fontSize: 12)),
                               selected: checked,
                               onSelected: (v) => setState(() => _permissionsMatrix[resKey]![actKey] = v),
                             );

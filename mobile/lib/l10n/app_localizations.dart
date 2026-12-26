@@ -1064,6 +1064,12 @@ abstract class AppLocalizations {
   /// **'500 (vacío = ilimitado)'**
   String get msg500VacioIlimitado;
 
+  /// No description provided for @abonar.
+  ///
+  /// In es, this message translates to:
+  /// **'Abonar'**
+  String get abonar;
+
   /// No description provided for @abonarACredito.
   ///
   /// In es, this message translates to:
@@ -1213,6 +1219,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'aceptadas'**
   String get aceptadas;
+
+  /// No description provided for @aceroIndustrialBase.
+  ///
+  /// In es, this message translates to:
+  /// **'Acero Industrial (Base)'**
+  String get aceroIndustrialBase;
 
   /// No description provided for @activa.
   ///
@@ -1484,6 +1496,12 @@ abstract class AppLocalizations {
   /// **'Administración, canales y configuración'**
   String get administracionCanalesYConfiguracion;
 
+  /// No description provided for @administradorDeSucursal.
+  ///
+  /// In es, this message translates to:
+  /// **'Administrador de Sucursal'**
+  String get administradorDeSucursal;
+
   /// No description provided for @administrar.
   ///
   /// In es, this message translates to:
@@ -1717,6 +1735,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Antes / Después'**
   String get antesDespues;
+
+  /// No description provided for @anular.
+  ///
+  /// In es, this message translates to:
+  /// **'Anular'**
+  String get anular;
 
   /// No description provided for @anularYEliminarVenta.
   ///
@@ -1952,6 +1976,12 @@ abstract class AppLocalizations {
   /// **'Asigna negocios, selecciona un perfil rápido o personaliza cada módulo y acción'**
   String get asignaNegociosSeleccionaUnPerfilRapido;
 
+  /// No description provided for @asistenteIaFlotanteConGroqPara.
+  ///
+  /// In es, this message translates to:
+  /// **'Asistente IA flotante con Groq para consultar y operar el sistema en lenguaje natural'**
+  String get asistenteIaFlotanteConGroqPara;
+
   /// No description provided for @atributosPersonalizadosDeIndustria.
   ///
   /// In es, this message translates to:
@@ -2096,6 +2126,12 @@ abstract class AppLocalizations {
   /// **'Ayer'**
   String get ayer;
 
+  /// No description provided for @backupBd.
+  ///
+  /// In es, this message translates to:
+  /// **'Backup BD'**
+  String get backupBd;
+
   /// No description provided for @backupDescargadoCorrectamente.
   ///
   /// In es, this message translates to:
@@ -2233,6 +2269,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Bodega independiente'**
   String get bodegaIndependiente;
+
+  /// No description provided for @bodegueroInventario.
+  ///
+  /// In es, this message translates to:
+  /// **'Bodeguero / Inventario'**
+  String get bodegueroInventario;
 
   /// No description provided for @bordes.
   ///
@@ -2486,6 +2528,12 @@ abstract class AppLocalizations {
   /// **'Caja y Stock'**
   String get cajaYStock;
 
+  /// No description provided for @cajeroPuntoDeVenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Cajero / Punto de Venta'**
+  String get cajeroPuntoDeVenta;
+
   /// No description provided for @calculandoDistancias.
   ///
   /// In es, this message translates to:
@@ -2582,11 +2630,23 @@ abstract class AppLocalizations {
   /// **'Campo'**
   String get campo;
 
+  /// No description provided for @camposDeRepuestosOemModelo.
+  ///
+  /// In es, this message translates to:
+  /// **'Campos de Repuestos (OEM/Modelo)'**
+  String get camposDeRepuestosOemModelo;
+
   /// No description provided for @camposEImpresionEtiquetas.
   ///
   /// In es, this message translates to:
   /// **'Campos e Impresión Etiquetas'**
   String get camposEImpresionEtiquetas;
+
+  /// No description provided for @camposEspecializadosDeRepuestosAutomotricesMoto.
+  ///
+  /// In es, this message translates to:
+  /// **'Campos especializados de repuestos automotrices/moto'**
+  String get camposEspecializadosDeRepuestosAutomotricesMoto;
 
   /// No description provided for @camposModificadosAntesVsDespues.
   ///
@@ -2798,6 +2858,12 @@ abstract class AppLocalizations {
   /// **'Cargando...'**
   String get cargando;
 
+  /// No description provided for @carritoDeVentasFacturacionCobroE.
+  ///
+  /// In es, this message translates to:
+  /// **'Carrito de ventas, facturación, cobro e historial de ventas'**
+  String get carritoDeVentasFacturacionCobroE;
+
   /// No description provided for @catalogoNoDisponible.
   ///
   /// In es, this message translates to:
@@ -2899,6 +2965,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Centrado Minimalista'**
   String get centradoMinimalista;
+
+  /// No description provided for @centralizacionDePaisesCiudadesDaneUbicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Centralización de países, ciudades DANE, ubicación exacta de sedes y stock por cercanía'**
+  String get centralizacionDePaisesCiudadesDaneUbicacion;
 
   /// No description provided for @centroDeAlertas.
   ///
@@ -3019,6 +3091,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Clasificación'**
   String get clasificacion;
+
+  /// No description provided for @clasificacionDeProductosPorCategorias.
+  ///
+  /// In es, this message translates to:
+  /// **'Clasificación de productos por categorías'**
+  String get clasificacionDeProductosPorCategorias;
 
   /// No description provided for @claveTecnicaDianParaCufeDirecto.
   ///
@@ -3164,6 +3242,12 @@ abstract class AppLocalizations {
   /// **'CLP — Pesos Chilenos'**
   String get clpPesosChilenos;
 
+  /// No description provided for @cobaltoEjecutivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Cobalto Ejecutivo'**
+  String get cobaltoEjecutivo;
+
   /// No description provided for @cobraPorWompiPseNequiBre.
   ///
   /// In es, this message translates to:
@@ -3199,6 +3283,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Cobro de cartera / deuda'**
   String get cobroDeCarteraDeuda;
+
+  /// No description provided for @cobroOmnicanalWompiMercadoPagoStripe.
+  ///
+  /// In es, this message translates to:
+  /// **'Cobro omnicanal (Wompi, Mercado Pago, Stripe, PSE, Nequi, Bre-B) y auto-registro de ventas/compras'**
+  String get cobroOmnicanalWompiMercadoPagoStripe;
 
   /// No description provided for @codigo.
   ///
@@ -3373,6 +3463,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Combos:'**
   String get combos;
+
+  /// No description provided for @comercioGeneralMultiInventario.
+  ///
+  /// In es, this message translates to:
+  /// **'Comercio General / Multi-Inventario'**
+  String get comercioGeneralMultiInventario;
 
   /// No description provided for @commonCancel.
   ///
@@ -3601,6 +3697,12 @@ abstract class AppLocalizations {
   /// **'Conexión cifrada TLS'**
   String get conexionCifradaTls;
 
+  /// No description provided for @conexionDianFactus.
+  ///
+  /// In es, this message translates to:
+  /// **'Conexión DIAN / Factus'**
+  String get conexionDianFactus;
+
   /// No description provided for @conexionDirectaDian.
   ///
   /// In es, this message translates to:
@@ -3761,6 +3863,12 @@ abstract class AppLocalizations {
   /// **'Configurar dueño'**
   String get configurarDueno;
 
+  /// No description provided for @configurarDueno2.
+  ///
+  /// In es, this message translates to:
+  /// **'Configurar Dueño'**
+  String get configurarDueno2;
+
   /// No description provided for @configurarEnConsolaSuperadmin.
   ///
   /// In es, this message translates to:
@@ -3875,6 +3983,12 @@ abstract class AppLocalizations {
   /// **'Constructor Visual de Reportes BI'**
   String get constructorVisualDeReportesBi;
 
+  /// No description provided for @consultaConsolidadaDeStockEnTiempo.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta consolidada de stock en tiempo real entre negocios'**
+  String get consultaConsolidadaDeStockEnTiempo;
+
   /// No description provided for @consultaDeDisponibilidad.
   ///
   /// In es, this message translates to:
@@ -3910,6 +4024,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Consultar'**
   String get consultar;
+
+  /// No description provided for @consultarDatos.
+  ///
+  /// In es, this message translates to:
+  /// **'Consultar datos'**
+  String get consultarDatos;
 
   /// No description provided for @consultarPrecio.
   ///
@@ -4055,6 +4175,12 @@ abstract class AppLocalizations {
   /// **'Control exclusivo para tus empleados / encargados'**
   String get controlExclusivoParaTusEmpleadosEncargados;
 
+  /// No description provided for @controlPorLotes.
+  ///
+  /// In es, this message translates to:
+  /// **'Control por Lotes'**
+  String get controlPorLotes;
+
   /// No description provided for @convierteLasCapasCristalinasEnSuperficies.
   ///
   /// In es, this message translates to:
@@ -4109,6 +4235,12 @@ abstract class AppLocalizations {
   /// **'Copiar enlace'**
   String get copiarEnlace;
 
+  /// No description provided for @copiasDeSeguridadDump.
+  ///
+  /// In es, this message translates to:
+  /// **'Copias de Seguridad (.dump)'**
+  String get copiasDeSeguridadDump;
+
   /// No description provided for @copilotoIa.
   ///
   /// In es, this message translates to:
@@ -4126,6 +4258,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Copiloto IA (Prompt Propio + BYOK)'**
   String get copilotoIaPromptPropioByok;
+
+  /// No description provided for @copilotoIaSuscripcionMensual.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiloto IA (Suscripción Mensual)'**
+  String get copilotoIaSuscripcionMensual;
 
   /// No description provided for @copilotoOperativo.
   ///
@@ -4283,6 +4421,12 @@ abstract class AppLocalizations {
   /// **'Cotizaciones'**
   String get cotizaciones;
 
+  /// No description provided for @cotizacionesOrdenesYGarantias.
+  ///
+  /// In es, this message translates to:
+  /// **'Cotizaciones, Órdenes y Garantías'**
+  String get cotizacionesOrdenesYGarantias;
+
   /// No description provided for @cotizacionesOrdenesYRemisiones.
   ///
   /// In es, this message translates to:
@@ -4294,6 +4438,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Cotizaciones, Órdenes, Remisiones y Garantías'**
   String get cotizacionesOrdenesRemisionesYGarantias;
+
+  /// No description provided for @creaGraficasYTablasCruzadasPersonalizadas.
+  ///
+  /// In es, this message translates to:
+  /// **'Crea gráficas y tablas cruzadas personalizadas, guárdalas y expórtalas a Excel'**
+  String get creaGraficasYTablasCruzadasPersonalizadas;
 
   /// No description provided for @creaPlanesComercialesStarterProEnterprise.
   ///
@@ -4318,6 +4468,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Crea, edita y parametriza los módulos y permisos de tus ayudantes'**
   String get creaEditaYParametrizaLosModulos;
+
+  /// No description provided for @creacionYParametrizacionDeModulosY.
+  ///
+  /// In es, this message translates to:
+  /// **'Creación y parametrización de módulos y permisos para encargados'**
+  String get creacionYParametrizacionDeModulosY;
 
   /// No description provided for @creacionesCreate.
   ///
@@ -4463,6 +4619,12 @@ abstract class AppLocalizations {
   /// **'Créditos por Vencer'**
   String get creditosPorVencer;
 
+  /// No description provided for @creditosYDeudas.
+  ///
+  /// In es, this message translates to:
+  /// **'Créditos y Deudas'**
+  String get creditosYDeudas;
+
   /// No description provided for @cualquierRestriccionOPermisoQueConfigures.
   ///
   /// In es, this message translates to:
@@ -4510,6 +4672,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Cuentas por Pagar'**
   String get cuentasPorPagar2;
+
+  /// No description provided for @cuentasPorPagarAProveedoresY.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuentas por pagar a proveedores y por cobrar a clientes'**
+  String get cuentasPorPagarAProveedoresY;
 
   /// No description provided for @cufeCude.
   ///
@@ -4582,6 +4750,24 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Dale acceso de solo lectura a tu contador'**
   String get daleAccesoDeSoloLecturaA;
+
+  /// No description provided for @dashboard.
+  ///
+  /// In es, this message translates to:
+  /// **'Dashboard'**
+  String get dashboard;
+
+  /// No description provided for @dashboardYEstadisticas.
+  ///
+  /// In es, this message translates to:
+  /// **'Dashboard y Estadísticas'**
+  String get dashboardYEstadisticas;
+
+  /// No description provided for @dashboardYReportes.
+  ///
+  /// In es, this message translates to:
+  /// **'Dashboard y Reportes'**
+  String get dashboardYReportes;
 
   /// No description provided for @datosAdicionalesDeLaVenta.
   ///
@@ -4889,6 +5075,12 @@ abstract class AppLocalizations {
   /// **'Devoluciones / Garantías'**
   String get devolucionesGarantias;
 
+  /// No description provided for @devolver.
+  ///
+  /// In es, this message translates to:
+  /// **'Devolver'**
+  String get devolver;
+
   /// No description provided for @devuelto.
   ///
   /// In es, this message translates to:
@@ -4978,6 +5170,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Directorio de Proveedores'**
   String get directorioDeProveedores;
+
+  /// No description provided for @directorioYGestionDeClientes.
+  ///
+  /// In es, this message translates to:
+  /// **'Directorio y gestión de clientes'**
+  String get directorioYGestionDeClientes;
+
+  /// No description provided for @directorioYGestionDeProveedores.
+  ///
+  /// In es, this message translates to:
+  /// **'Directorio y gestión de proveedores'**
+  String get directorioYGestionDeProveedores;
 
   /// No description provided for @disenadorDeEtiquetasDeCodigoDe.
   ///
@@ -5092,6 +5296,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Domingo'**
   String get domingo;
+
+  /// No description provided for @drogueriaFarmacia.
+  ///
+  /// In es, this message translates to:
+  /// **'Droguería / Farmacia'**
+  String get drogueriaFarmacia;
 
   /// No description provided for @dueno.
   ///
@@ -5242,6 +5452,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Editar Marca'**
   String get editarMarca;
+
+  /// No description provided for @editarPrecio.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar precio'**
+  String get editarPrecio;
 
   /// No description provided for @editarProducto.
   ///
@@ -5663,6 +5879,12 @@ abstract class AppLocalizations {
   /// **'Email or Tax ID / Document'**
   String get emailOrTaxIdDocument;
 
+  /// No description provided for @emisionDeFacturasElectronicasNotasCredito.
+  ///
+  /// In es, this message translates to:
+  /// **'Emisión de facturas electrónicas, notas crédito y documentos soporte (DIAN Directo UBL 2.1 o Factus API)'**
+  String get emisionDeFacturasElectronicasNotasCredito;
+
   /// No description provided for @emisionElectronicaUbl21Directa.
   ///
   /// In es, this message translates to:
@@ -5962,6 +6184,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Enviar por WhatsApp'**
   String get enviarPorWhatsapp;
+
+  /// No description provided for @equipo.
+  ///
+  /// In es, this message translates to:
+  /// **'Equipo'**
+  String get equipo;
 
   /// No description provided for @error.
   ///
@@ -6484,6 +6712,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Escribe un nombre para la plantilla de rol'**
   String get escribeUnNombreParaLaPlantilla;
+
+  /// No description provided for @esmeraldaPrecision.
+  ///
+  /// In es, this message translates to:
+  /// **'Esmeralda Precisión'**
+  String get esmeraldaPrecision;
 
   /// No description provided for @esquemaDeColor.
   ///
@@ -7055,6 +7289,12 @@ abstract class AppLocalizations {
   /// **'FEFO (Primero en vencer, primero en salir)'**
   String get fefoPrimeroEnVencerPrimeroEn;
 
+  /// No description provided for @ferreteriaYConstruccion.
+  ///
+  /// In es, this message translates to:
+  /// **'Ferretería y Construcción'**
+  String get ferreteriaYConstruccion;
+
   /// No description provided for @fifoPrimeroEnEntrarPrimeroEn.
   ///
   /// In es, this message translates to:
@@ -7373,11 +7613,23 @@ abstract class AppLocalizations {
   /// **'Gastos Totales'**
   String get gastosTotales;
 
+  /// No description provided for @gastosYCaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Gastos y Caja'**
+  String get gastosYCaja;
+
   /// No description provided for @generaLlavesConPermisosAcotadosPara.
   ///
   /// In es, this message translates to:
   /// **'Genera llaves con permisos acotados para conectar sistemas externos sin compartir tu contraseña.'**
   String get generaLlavesConPermisosAcotadosPara;
+
+  /// No description provided for @generacionYDescargaManualDeRespaldos.
+  ///
+  /// In es, this message translates to:
+  /// **'Generación y descarga manual de respaldos de base de datos'**
+  String get generacionYDescargaManualDeRespaldos;
 
   /// No description provided for @generandoPago.
   ///
@@ -7439,11 +7691,35 @@ abstract class AppLocalizations {
   /// **'Georreferenciación en OpenStreetMap (Leaflet) · Haz clic en el mapa o usa tu GPS real para fijar coordenadas.'**
   String get georreferenciacionEnOpenstreetmapLeafletHazClic;
 
+  /// No description provided for @georreferenciacionYMapaDeSedes.
+  ///
+  /// In es, this message translates to:
+  /// **'Georreferenciación y Mapa de Sedes'**
+  String get georreferenciacionYMapaDeSedes;
+
+  /// No description provided for @gestion.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestión'**
+  String get gestion;
+
+  /// No description provided for @gestionDeCatalogoDeProductosPrecios.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestión de catálogo de productos, precios, imágenes y stock'**
+  String get gestionDeCatalogoDeProductosPrecios;
+
   /// No description provided for @gestionDeEncargados.
   ///
   /// In es, this message translates to:
   /// **'Gestión de Encargados'**
   String get gestionDeEncargados;
+
+  /// No description provided for @gestionDeMarcasDelCatalogo.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestión de marcas del catálogo'**
+  String get gestionDeMarcasDelCatalogo;
 
   /// No description provided for @gestionMultiSede.
   ///
@@ -7462,6 +7738,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Gestiona catálogo, lotes FIFO/FEFO, precios de costo/venta, atributos de industria y entradas de stock.'**
   String get gestionaCatalogoLotesFifoFefoPrecios;
+
+  /// No description provided for @gestionaProductosLotesEntradasDeStock.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestiona productos, lotes, entradas de stock, marcas y categorías.'**
+  String get gestionaProductosLotesEntradasDeStock;
 
   /// No description provided for @gestionar.
   ///
@@ -7486,6 +7768,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Global / Sin negocio'**
   String get globalSinNegocio;
+
+  /// No description provided for @gobiernoYFiscal.
+  ///
+  /// In es, this message translates to:
+  /// **'Gobierno y Fiscal'**
+  String get gobiernoYFiscal;
 
   /// No description provided for @gradiente.
   ///
@@ -7516,6 +7804,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Gráficas de Ventas'**
   String get graficasDeVentas;
+
+  /// No description provided for @grafitoAmbar.
+  ///
+  /// In es, this message translates to:
+  /// **'Grafito & Ámbar'**
+  String get grafitoAmbar;
 
   /// No description provided for @grande.
   ///
@@ -7720,6 +8014,36 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Habilitar todos'**
   String get habilitarTodos;
+
+  /// No description provided for @haceVarDias.
+  ///
+  /// In es, this message translates to:
+  /// **'hace {v0} días'**
+  String haceVarDias(String v0);
+
+  /// No description provided for @haceVarH.
+  ///
+  /// In es, this message translates to:
+  /// **'hace {v0} h'**
+  String haceVarH(String v0);
+
+  /// No description provided for @haceVarMin.
+  ///
+  /// In es, this message translates to:
+  /// **'hace {v0} min'**
+  String haceVarMin(String v0);
+
+  /// No description provided for @hace1Dia.
+  ///
+  /// In es, this message translates to:
+  /// **'hace 1 día'**
+  String get hace1Dia;
+
+  /// No description provided for @haceUnosSegundos.
+  ///
+  /// In es, this message translates to:
+  /// **'hace unos segundos'**
+  String get haceUnosSegundos;
 
   /// No description provided for @hasta.
   ///
@@ -8109,6 +8433,12 @@ abstract class AppLocalizations {
   /// **'Informe General'**
   String get informeGeneral;
 
+  /// No description provided for @informeGeneralConsolidado.
+  ///
+  /// In es, this message translates to:
+  /// **'Informe General Consolidado'**
+  String get informeGeneralConsolidado;
+
   /// No description provided for @informeGeneralDeNegocios.
   ///
   /// In es, this message translates to:
@@ -8319,6 +8649,18 @@ abstract class AppLocalizations {
   /// **'Integrity Secret (Wompi)'**
   String get integritySecretWompi;
 
+  /// No description provided for @inteligenciaArtificial.
+  ///
+  /// In es, this message translates to:
+  /// **'Inteligencia Artificial'**
+  String get inteligenciaArtificial;
+
+  /// No description provided for @inventario.
+  ///
+  /// In es, this message translates to:
+  /// **'Inventario'**
+  String get inventario;
+
   /// No description provided for @inventarioProductos.
   ///
   /// In es, this message translates to:
@@ -8354,6 +8696,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Inventario y Lotes'**
   String get inventarioYLotes;
+
+  /// No description provided for @inventarioYProductos.
+  ///
+  /// In es, this message translates to:
+  /// **'Inventario y Productos'**
+  String get inventarioYProductos;
 
   /// No description provided for @inversionEnInventario.
   ///
@@ -8649,6 +8997,12 @@ abstract class AppLocalizations {
   /// **'Link de pago {v0} creado.'**
   String linkDePagoVarCreado(String v0);
 
+  /// No description provided for @linksYQr.
+  ///
+  /// In es, this message translates to:
+  /// **'Links y QR'**
+  String get linksYQr;
+
   /// No description provided for @lista.
   ///
   /// In es, this message translates to:
@@ -8876,6 +9230,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Lun - Vie'**
   String get lunVie;
+
+  /// No description provided for @manejoDeLotesDiferenciadosPorCosto.
+  ///
+  /// In es, this message translates to:
+  /// **'Manejo de lotes diferenciados por costo y precio de venta'**
+  String get manejoDeLotesDiferenciadosPorCosto;
+
+  /// No description provided for @manipularRegistros.
+  ///
+  /// In es, this message translates to:
+  /// **'Manipular registros'**
+  String get manipularRegistros;
 
   /// No description provided for @manual.
   ///
@@ -9375,6 +9741,12 @@ abstract class AppLocalizations {
   /// **'Moneda principal'**
   String get monedaPrincipal;
 
+  /// No description provided for @monitorDeDocumentos.
+  ///
+  /// In es, this message translates to:
+  /// **'Monitor de Documentos'**
+  String get monitorDeDocumentos;
+
   /// No description provided for @monitorDeDocumentosVar.
   ///
   /// In es, this message translates to:
@@ -9476,6 +9848,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Mostrar logo en miniatura'**
   String get mostrarLogoEnMiniatura;
+
+  /// No description provided for @mostrarMas.
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrar más'**
+  String get mostrarMas;
 
   /// No description provided for @mostrarMenos.
   ///
@@ -9878,6 +10256,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Negocios / Sedes'**
   String get negociosSedes;
+
+  /// No description provided for @negociosSucursales.
+  ///
+  /// In es, this message translates to:
+  /// **'Negocios / Sucursales'**
+  String get negociosSucursales;
 
   /// No description provided for @negociosActivos.
   ///
@@ -10857,6 +11241,12 @@ abstract class AppLocalizations {
   /// **'Olvidar'**
   String get olvidar;
 
+  /// No description provided for @operaVentasInventarioClientesGastosCreditos.
+  ///
+  /// In es, this message translates to:
+  /// **'Opera ventas, inventario, clientes, gastos, créditos y dashboard.'**
+  String get operaVentasInventarioClientesGastosCreditos;
+
   /// No description provided for @operacion.
   ///
   /// In es, this message translates to:
@@ -11007,6 +11397,24 @@ abstract class AppLocalizations {
   /// **'Pago a proveedor (crea Compra automática)'**
   String get pagoAProveedorCreaCompraAutomatica;
 
+  /// No description provided for @pagoConfirmadoCompraVarRegistradaAutomaticamente.
+  ///
+  /// In es, this message translates to:
+  /// **'Pago confirmado · Compra {v0} registrada automáticamente.'**
+  String pagoConfirmadoCompraVarRegistradaAutomaticamente(String v0);
+
+  /// No description provided for @pagoConfirmadoVentaVarRegistradaAutomaticamente.
+  ///
+  /// In es, this message translates to:
+  /// **'Pago confirmado · Venta {v0} registrada automáticamente.'**
+  String pagoConfirmadoVentaVarRegistradaAutomaticamente(String v0);
+
+  /// No description provided for @pagoConfirmadoYConciliado.
+  ///
+  /// In es, this message translates to:
+  /// **'Pago confirmado y conciliado.'**
+  String get pagoConfirmadoYConciliado;
+
   /// No description provided for @pagosEnLineaYPasarelasOmnicanales.
   ///
   /// In es, this message translates to:
@@ -11018,6 +11426,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Pagos Online y Links QR'**
   String get pagosOnlineYLinksQr;
+
+  /// No description provided for @pagosYComercio.
+  ///
+  /// In es, this message translates to:
+  /// **'Pagos y Comercio'**
+  String get pagosYComercio;
 
   /// No description provided for @pagosYDian.
   ///
@@ -11072,6 +11486,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Panel con color corporativo'**
   String get panelConColorCorporativo;
+
+  /// No description provided for @panelPrincipalConMetricasFinancierasGraficos.
+  ///
+  /// In es, this message translates to:
+  /// **'Panel principal con métricas financieras, gráficos y alertas'**
+  String get panelPrincipalConMetricasFinancierasGraficos;
 
   /// No description provided for @paraContinuarRegistrandoVentasAnteInterrupciones.
   ///
@@ -11151,6 +11571,12 @@ abstract class AppLocalizations {
   /// **'Pasarela omnicanal'**
   String get pasarelaOmnicanal;
 
+  /// No description provided for @pasarelas.
+  ///
+  /// In es, this message translates to:
+  /// **'Pasarelas'**
+  String get pasarelas;
+
   /// No description provided for @pasarelasActivas.
   ///
   /// In es, this message translates to:
@@ -11162,6 +11588,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Pasarelas Omnicanales y Links'**
   String get pasarelasOmnicanalesYLinks;
+
+  /// No description provided for @pasarelasYLinksDePagoOnline.
+  ///
+  /// In es, this message translates to:
+  /// **'Pasarelas y Links de Pago Online'**
+  String get pasarelasYLinksDePagoOnline;
 
   /// No description provided for @pasarelasYPagosOnline.
   ///
@@ -11403,6 +11835,12 @@ abstract class AppLocalizations {
   /// **'Personaliza tu experiencia de lectura y tema sin modificar el logo ni la identidad corporativa de'**
   String get personalizaTuExperienciaDeLecturaY;
 
+  /// No description provided for @personalizacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Personalización'**
+  String get personalizacion;
+
   /// No description provided for @personalizacionDeFormulariosExistentes.
   ///
   /// In es, this message translates to:
@@ -11498,6 +11936,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'PIN Supervisor (4–8 dígitos)'**
   String get pinSupervisor48Digitos;
+
+  /// No description provided for @pipelineKanbanDeCotizacionesOrdenesDe.
+  ///
+  /// In es, this message translates to:
+  /// **'Pipeline Kanban de cotizaciones, órdenes de servicio, remisiones y garantías con conversión 1 clic a POS'**
+  String get pipelineKanbanDeCotizacionesOrdenesDe;
 
   /// No description provided for @placaOrdenDeTrabajo.
   ///
@@ -11685,6 +12129,12 @@ abstract class AppLocalizations {
   /// **'Política de Tratamiento de Datos Personales (Ley 1581 de 2012)'**
   String get politicaDeTratamientoDeDatosPersonales;
 
+  /// No description provided for @politicaGuardadaYAplicadaAVar.
+  ///
+  /// In es, this message translates to:
+  /// **'Política guardada y aplicada a {v0} empleado(s).'**
+  String politicaGuardadaYAplicadaAVar(String v0);
+
   /// No description provided for @porCada.
   ///
   /// In es, this message translates to:
@@ -11744,6 +12194,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Portal B2B no habilitado'**
   String get portalB2bNoHabilitado;
+
+  /// No description provided for @portalDeAutogestionParaClientesFrecuentes.
+  ///
+  /// In es, this message translates to:
+  /// **'Portal de autogestión para clientes frecuentes: facturas, XML DIAN, puntos, órdenes y pago de saldos'**
+  String get portalDeAutogestionParaClientesFrecuentes;
+
+  /// No description provided for @portalDeClientesB2bMiCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Portal de Clientes B2B (/mi-cuenta)'**
+  String get portalDeClientesB2bMiCuenta;
 
   /// No description provided for @portalDeClientesB2bFacturasXml.
   ///
@@ -12057,6 +12519,12 @@ abstract class AppLocalizations {
   /// **'Productos'**
   String get productos;
 
+  /// No description provided for @productosInventario.
+  ///
+  /// In es, this message translates to:
+  /// **'Productos / Inventario'**
+  String get productosInventario;
+
   /// No description provided for @productosAgrupados.
   ///
   /// In es, this message translates to:
@@ -12207,6 +12675,12 @@ abstract class AppLocalizations {
   /// **'Public Key'**
   String get publicKey;
 
+  /// No description provided for @puenteContableSiigoAlegraWorldOffice.
+  ///
+  /// In es, this message translates to:
+  /// **'Puente Contable (Siigo / Alegra / World Office)'**
+  String get puenteContableSiigoAlegraWorldOffice;
+
   /// No description provided for @puenteContableYExportacion.
   ///
   /// In es, this message translates to:
@@ -12236,6 +12710,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Punto de Venta (POS)'**
   String get puntoDeVentaPos;
+
+  /// No description provided for @puntoDeVentaVentas.
+  ///
+  /// In es, this message translates to:
+  /// **'Punto de Venta (Ventas)'**
+  String get puntoDeVentaVentas;
 
   /// No description provided for @puntoDeVentaYFacturacion.
   ///
@@ -12368,6 +12848,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Recibido en Bodega'**
   String get recibidoEnBodega;
+
+  /// No description provided for @reciente.
+  ///
+  /// In es, this message translates to:
+  /// **'reciente'**
+  String get reciente;
 
   /// No description provided for @reconectando.
   ///
@@ -12645,6 +13131,12 @@ abstract class AppLocalizations {
   /// **'Registro de crédito eliminado exitosamente'**
   String get registroDeCreditoEliminadoExitosamente;
 
+  /// No description provided for @registroDeGastosGeneralesSesionesDe.
+  ///
+  /// In es, this message translates to:
+  /// **'Registro de gastos generales, sesiones de caja y compras'**
+  String get registroDeGastosGeneralesSesionesDe;
+
   /// No description provided for @registroDeVentas.
   ///
   /// In es, this message translates to:
@@ -12789,11 +13281,23 @@ abstract class AppLocalizations {
   /// **'Reporte BI guardado en tu biblioteca.'**
   String get reporteBiGuardadoEnTuBiblioteca;
 
+  /// No description provided for @reporteConsolidadoMultiNegocioConExportacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Reporte consolidado multi-negocio con exportación Excel/PDF'**
+  String get reporteConsolidadoMultiNegocioConExportacion;
+
   /// No description provided for @reporteEliminado.
   ///
   /// In es, this message translates to:
   /// **'Reporte eliminado'**
   String get reporteEliminado;
+
+  /// No description provided for @reportes.
+  ///
+  /// In es, this message translates to:
+  /// **'Reportes'**
+  String get reportes;
 
   /// No description provided for @reportesGlobales.
   ///
@@ -12812,6 +13316,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Repuestos a restaurar ({v0} un.)'**
   String repuestosARestaurarVarUn(String v0);
+
+  /// No description provided for @repuestosAutomotricesMotos.
+  ///
+  /// In es, this message translates to:
+  /// **'Repuestos Automotrices / Motos'**
+  String get repuestosAutomotricesMotos;
 
   /// No description provided for @requeridoParaFirmaXadesBesEn.
   ///
@@ -12836,11 +13346,23 @@ abstract class AppLocalizations {
     String v3,
   );
 
+  /// No description provided for @resolucionesActivas.
+  ///
+  /// In es, this message translates to:
+  /// **'Resoluciones Activas'**
+  String get resolucionesActivas;
+
   /// No description provided for @resolucionesActivasVar.
   ///
   /// In es, this message translates to:
   /// **'Resoluciones Activas ({v0})'**
   String resolucionesActivasVar(String v0);
+
+  /// No description provided for @resolucionesYRangos.
+  ///
+  /// In es, this message translates to:
+  /// **'Resoluciones y Rangos'**
+  String get resolucionesYRangos;
 
   /// No description provided for @respaldoDeBaseDeDatos.
   ///
@@ -12938,6 +13460,12 @@ abstract class AppLocalizations {
   /// **'Resumen de {v0}'**
   String resumenDeVar(String v0);
 
+  /// No description provided for @resumenDeIvaUtilidadYExportacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen de IVA/utilidad y exportación de libros contables en Excel/CSV compatibles con software contable'**
+  String get resumenDeIvaUtilidadYExportacion;
+
   /// No description provided for @resumenDeProductos.
   ///
   /// In es, this message translates to:
@@ -12980,6 +13508,12 @@ abstract class AppLocalizations {
   /// **'Reversa ventas y restaura stock'**
   String get reversaVentasYRestauraStock;
 
+  /// No description provided for @reversionParcialOTotalDeVentas.
+  ///
+  /// In es, this message translates to:
+  /// **'Reversión parcial o total de ventas con retorno al stock'**
+  String get reversionParcialOTotalDeVentas;
+
   /// No description provided for @revisaElDetalleYCierralasSi.
   ///
   /// In es, this message translates to:
@@ -13015,6 +13549,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Riesgo medio'**
   String get riesgoMedio;
+
+  /// No description provided for @rojoAutomotriz.
+  ///
+  /// In es, this message translates to:
+  /// **'Rojo Automotriz'**
+  String get rojoAutomotriz;
+
+  /// No description provided for @ropaCalzadoYModa.
+  ///
+  /// In es, this message translates to:
+  /// **'Ropa, Calzado y Moda'**
+  String get ropaCalzadoYModa;
 
   /// No description provided for @sabado.
   ///
@@ -13670,6 +14216,12 @@ abstract class AppLocalizations {
   /// **'Sincronizar Rangos Factus'**
   String get sincronizarRangosFactus;
 
+  /// No description provided for @sistema.
+  ///
+  /// In es, this message translates to:
+  /// **'Sistema'**
+  String get sistema;
+
   /// No description provided for @sistemaManual.
   ///
   /// In es, this message translates to:
@@ -13765,6 +14317,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Solo consulta'**
   String get soloConsulta2;
+
+  /// No description provided for @soloConsultaDeStock.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo Consulta de Stock'**
+  String get soloConsultaDeStock;
 
   /// No description provided for @soloLectura.
   ///
@@ -14173,6 +14731,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Técnico / Mecánico asignado'**
   String get tecnicoMecanicoAsignado;
+
+  /// No description provided for @tecnologiaYElectronica.
+  ///
+  /// In es, this message translates to:
+  /// **'Tecnología y Electrónica'**
+  String get tecnologiaYElectronica;
 
   /// No description provided for @telefono.
   ///
@@ -14618,6 +15182,12 @@ abstract class AppLocalizations {
   /// **'Trabajando con datos locales ({v0} vistas en caché){v1}'**
   String trabajandoConDatosLocalesVarVistas(String v0, String v1);
 
+  /// No description provided for @transacciones.
+  ///
+  /// In es, this message translates to:
+  /// **'Transacciones'**
+  String get transacciones;
+
   /// No description provided for @transf.
   ///
   /// In es, this message translates to:
@@ -14738,11 +15308,29 @@ abstract class AppLocalizations {
   /// **'Ubicación aproximada detectada. Puedes hacer clic en el mapa para ajustar el pin.'**
   String get ubicacionAproximadaDetectadaPuedesHacerClic;
 
+  /// No description provided for @ubicacionAproximadaPorRed.
+  ///
+  /// In es, this message translates to:
+  /// **'ubicación aproximada por red'**
+  String get ubicacionAproximadaPorRed;
+
+  /// No description provided for @ubicacionAproximadaPorRed2.
+  ///
+  /// In es, this message translates to:
+  /// **'Ubicación aproximada por red'**
+  String get ubicacionAproximadaPorRed2;
+
   /// No description provided for @ubicacionDeSede.
   ///
   /// In es, this message translates to:
   /// **'Ubicación de Sede'**
   String get ubicacionDeSede;
+
+  /// No description provided for @ubicacionDetectadaPorRedVarPuedes.
+  ///
+  /// In es, this message translates to:
+  /// **'Ubicación detectada por red: {v0}. Puedes afinar el pin haciendo clic en el mapa.'**
+  String ubicacionDetectadaPorRedVarPuedes(String v0);
 
   /// No description provided for @ubicacionGeograficaDeLaSedeGuardada.
   ///
@@ -14833,6 +15421,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'únicamente a tus empleados'**
   String get unicamenteATusEmpleados;
+
+  /// No description provided for @unicamenteConsultaDisponibilidadYPreciosDe.
+  ///
+  /// In es, this message translates to:
+  /// **'Únicamente consulta disponibilidad y precios de venta entre negocios.'**
+  String get unicamenteConsultaDisponibilidadYPreciosDe;
 
   /// No description provided for @unidad.
   ///
@@ -15116,11 +15710,23 @@ abstract class AppLocalizations {
   /// **'VENCIDO'**
   String get vencido;
 
+  /// No description provided for @vendeEnPosConsultaDisponibilidadY.
+  ///
+  /// In es, this message translates to:
+  /// **'Vende en POS, consulta disponibilidad y gestiona clientes.'**
+  String get vendeEnPosConsultaDisponibilidadY;
+
   /// No description provided for @vendeEnPosConsultaInventarioY.
   ///
   /// In es, this message translates to:
   /// **'Vende en POS, consulta inventario y clientes'**
   String get vendeEnPosConsultaInventarioY;
+
+  /// No description provided for @vender.
+  ///
+  /// In es, this message translates to:
+  /// **'Vender'**
+  String get vender;
 
   /// No description provided for @venta.
   ///
@@ -15176,6 +15782,12 @@ abstract class AppLocalizations {
   /// **'Ventas'**
   String get ventas;
 
+  /// No description provided for @ventasPos.
+  ///
+  /// In es, this message translates to:
+  /// **'Ventas / POS'**
+  String get ventasPos;
+
   /// No description provided for @ventasAcumuladas.
   ///
   /// In es, this message translates to:
@@ -15206,11 +15818,11 @@ abstract class AppLocalizations {
   /// **'Ventas offline listas para sincronizar'**
   String get ventasOfflineListasParaSincronizar;
 
-  /// No description provided for @ventasPos.
+  /// No description provided for @ventasPos2.
   ///
   /// In es, this message translates to:
   /// **'Ventas POS'**
-  String get ventasPos;
+  String get ventasPos2;
 
   /// No description provided for @ventasTotales.
   ///
@@ -15236,11 +15848,23 @@ abstract class AppLocalizations {
   /// **'Ventas Totales − Gastos Totales'**
   String get ventasTotalesGastosTotales2;
 
+  /// No description provided for @ventasYDevoluciones.
+  ///
+  /// In es, this message translates to:
+  /// **'Ventas y Devoluciones'**
+  String get ventasYDevoluciones;
+
   /// No description provided for @ventasGastosBalanceEInventarioDel.
   ///
   /// In es, this message translates to:
   /// **'Ventas, gastos, balance e inventario del mes'**
   String get ventasGastosBalanceEInventarioDel;
+
+  /// No description provided for @ver.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver'**
+  String get ver;
 
   /// No description provided for @verAbonos.
   ///
@@ -15253,6 +15877,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Ver Analítica BI'**
   String get verAnaliticaBi;
+
+  /// No description provided for @verAsistente.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver asistente'**
+  String get verAsistente;
 
   /// No description provided for @verDetalle.
   ///
@@ -15751,12 +16381,6 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'A Proveedores'**
   String get aProveedores;
-
-  /// No description provided for @abonar.
-  ///
-  /// In es, this message translates to:
-  /// **'Abonar'**
-  String get abonar;
 
   /// No description provided for @abrirPuntoDeVentaPos.
   ///
@@ -16976,11 +17600,11 @@ abstract class AppLocalizations {
   /// **'Ítems (plur.)'**
   String get itemsPlur;
 
-  /// No description provided for @reportes.
+  /// No description provided for @reportes2.
   ///
   /// In es, this message translates to:
   /// **'REPORTES'**
-  String get reportes;
+  String get reportes2;
 
   /// No description provided for @contactos.
   ///

@@ -280,8 +280,8 @@ class _OwnerSystemHubScreenState extends ConsumerState<OwnerSystemHubScreen>
                           enabled ? PhosphorIconsRegular.checkCircle : PhosphorIconsRegular.lockSimple,
                           color: enabled ? const Color(0xFF047857) : Colors.grey,
                         ),
-                        title: Text(m['label']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                        subtitle: Text(m['description']?.toString() ?? '', style: const TextStyle(fontSize: 12)),
+                        title: Text(trRaw(m['label']?.toString() ?? ''), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                        subtitle: Text(trRaw(m['description']?.toString() ?? ''), style: const TextStyle(fontSize: 12)),
                         trailing: Text(
                           enabled ? 'ACTIVO' : 'BLOQUEADO',
                           style: TextStyle(
@@ -309,7 +309,7 @@ class _OwnerSystemHubScreenState extends ConsumerState<OwnerSystemHubScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(res['label']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                            Text(trRaw(res['label']?.toString() ?? ''), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                             const SizedBox(height: 8),
                             Wrap(
                               spacing: 6,
@@ -324,7 +324,7 @@ class _OwnerSystemHubScreenState extends ConsumerState<OwnerSystemHubScreen>
                                     color: ok ? const Color(0xFF047857) : Colors.grey,
                                   ),
                                   label: Text(
-                                    a['label']?.toString() ?? '',
+                                    trRaw(a['label']?.toString() ?? ''),
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       decoration: ok ? null : TextDecoration.lineThrough,
@@ -364,7 +364,7 @@ class _OwnerSystemHubScreenState extends ConsumerState<OwnerSystemHubScreen>
                                   backgroundColor: _parseColor(preset['primary_color']?.toString(), const Color(0xFF0F4C81)),
                                   radius: 8,
                                 ),
-                                label: Text(preset['label']?.toString() ?? '', style: const TextStyle(fontSize: 12)),
+                                label: Text(trRaw(preset['label']?.toString() ?? ''), style: const TextStyle(fontSize: 12)),
                                 onPressed: () => _applyPreset(preset),
                               );
                             }).toList(),

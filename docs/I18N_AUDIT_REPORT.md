@@ -6,9 +6,9 @@ Escaneo automatizado ejecutado sobre todo el repositorio con los scripts de veri
 
 | Capa | Archivos escaneados | Estado actual | Pendientes detectados |
 | :--- | ---: | :--- | ---: |
-| **React Web (`es.json` ↔ `en.json`)** | 2 locales | 2647 / 2647 claves sincronizadas (100%) | **0** faltantes · **0** idénticas |
-| **React Web (AST código fuente)** | 82 archivos | Migrado a `react-i18next` (`t(...)`) | **88** UI alta prioridad (357 totales incl. constantes/utils) |
-| **Flutter Móvil (`mobile/lib/`)** | 53 archivos `.dart` | `flutter_localizations` + `gen-l10n` + `AppTr` activos (2818 claves ARB, 0 sin traducir) | **7** literales detectados (**7** únicos) |
+| **React Web (`es.json` ↔ `en.json`)** | 2 locales | 2753 / 2753 claves sincronizadas (100%) | **0** faltantes · **0** idénticas |
+| **React Web (AST código fuente)** | 82 archivos | Migrado a `react-i18next` (`t(...)`) | **87** UI alta prioridad (356 totales incl. constantes/utils) |
+| **Flutter Móvil (`mobile/lib/`)** | 53 archivos `.dart` | `flutter_localizations` + `gen-l10n` + `AppTr` activos (2922 claves ARB, 0 sin traducir) | **7** literales detectados (**7** únicos) |
 | **Backend FastAPI (`backend/app/`)** | 121 archivos `.py` | Handler global `i18n_errors.py` (`error_code` + `Accept-Language: es/en`) activo | **182** mensajes cubiertos por mapa de códigos |
 
 ## Scripts y Controles de Verificación Listos
@@ -27,7 +27,7 @@ Escaneo automatizado ejecutado sobre todo el repositorio con los scripts de veri
 
 ---
 
-## 1. React Web — Listado Exacto de Literales UI Restantes (88 de alta prioridad)
+## 1. React Web — Listado Exacto de Literales UI Restantes (87 de alta prioridad)
 
 > [!NOTE]
 > Los `searchPlaceholder` / `emptyLabel` pasados a `SearchableSelect` ya se traducen en runtime si la clave existe en `es.json`. Los verdaderos pendientes por migrar en Web son principalmente los mensajes de validación `zod` (`Login`, `ForgotPassword`, `ResetPassword`, `BusinessCreate`), fallbacks `||` y ternarios internos.
@@ -120,7 +120,6 @@ Escaneo automatizado ejecutado sobre todo el repositorio con los scripts de veri
 | `web/src/pages/businesses/BusinessCreate.tsx` | 15 | `ZOD_VALIDATION` | Ingresa al menos 2 caracteres |
 | `web/src/pages/businesses/BusinessSelect.tsx` | 585 | `JSX_ATTR:searchPlaceholder` | Buscar moneda... |
 | `web/src/pages/fiscal/ElectronicInvoicingPage.tsx` | 829 | `FALLBACK_OR` | certificado.p12 |
-| `web/src/pages/geo/GeoMapPage.tsx` | 43 | `TERNARY` | Ubicación aproximada por red |
 | `web/src/pages/payments/PublicCheckout.tsx` | 26 | `FALLBACK_OR` | Enlace de pago no encontrado o vencido. |
 
 ---
@@ -128,7 +127,7 @@ Escaneo automatizado ejecutado sobre todo el repositorio con los scripts de veri
 ## 2. Flutter Móvil — Listado Exacto por Archivo (7 literales en 5 archivos)
 
 > [!NOTE]
-> `mobile/pubspec.yaml` ya incluye `flutter_localizations`, `intl` y `generate: true`, con `mobile/l10n.yaml`, `app_localizations.dart` generado por `flutter gen-l10n` (2818 claves, 0 sin traducir en `l10n_untranslated.txt`) y `LocaleProvider` + `AppTr` activos en las 30 pantallas/widgets.
+> `mobile/pubspec.yaml` ya incluye `flutter_localizations`, `intl` y `generate: true`, con `mobile/l10n.yaml`, `app_localizations.dart` generado por `flutter gen-l10n` (2922 claves, 0 sin traducir en `l10n_untranslated.txt`) y `LocaleProvider` + `AppTr` activos en las 30 pantallas/widgets.
 
 ### Resumen por archivo (`mobile/lib/`)
 

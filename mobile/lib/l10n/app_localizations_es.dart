@@ -671,6 +671,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get msg500VacioIlimitado => '500 (vacío = ilimitado)';
 
   @override
+  String get abonar => 'Abonar';
+
+  @override
   String get abonarACredito => 'Abonar a Crédito';
 
   @override
@@ -755,6 +758,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aceptadas => 'aceptadas';
+
+  @override
+  String get aceroIndustrialBase => 'Acero Industrial (Base)';
 
   @override
   String get activa => 'Activa';
@@ -914,6 +920,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Administración, canales y configuración';
 
   @override
+  String get administradorDeSucursal => 'Administrador de Sucursal';
+
+  @override
   String get administrar => 'Administrar';
 
   @override
@@ -1050,6 +1059,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get antesDespues => 'Antes / Después';
 
   @override
+  String get anular => 'Anular';
+
+  @override
   String get anularYEliminarVenta => 'Anular y Eliminar Venta';
 
   @override
@@ -1182,6 +1194,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Asigna negocios, selecciona un perfil rápido o personaliza cada módulo y acción';
 
   @override
+  String get asistenteIaFlotanteConGroqPara =>
+      'Asistente IA flotante con Groq para consultar y operar el sistema en lenguaje natural';
+
+  @override
   String get atributosPersonalizadosDeIndustria =>
       'Atributos Personalizados de Industria';
 
@@ -1263,6 +1279,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ayer => 'Ayer';
 
   @override
+  String get backupBd => 'Backup BD';
+
+  @override
   String get backupDescargadoCorrectamente => 'Backup descargado correctamente';
 
   @override
@@ -1340,6 +1359,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get bodegaIndependiente => 'Bodega independiente';
+
+  @override
+  String get bodegueroInventario => 'Bodeguero / Inventario';
 
   @override
   String get bordes => 'Bordes';
@@ -1481,6 +1503,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cajaYStock => 'Caja y Stock';
 
   @override
+  String get cajeroPuntoDeVenta => 'Cajero / Punto de Venta';
+
+  @override
   String get calculandoDistancias => 'Calculando distancias...';
 
   @override
@@ -1532,7 +1557,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get campo => 'Campo';
 
   @override
+  String get camposDeRepuestosOemModelo => 'Campos de Repuestos (OEM/Modelo)';
+
+  @override
   String get camposEImpresionEtiquetas => 'Campos e Impresión Etiquetas';
+
+  @override
+  String get camposEspecializadosDeRepuestosAutomotricesMoto =>
+      'Campos especializados de repuestos automotrices/moto';
 
   @override
   String get camposModificadosAntesVsDespues =>
@@ -1653,6 +1685,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cargando => 'Cargando...';
 
   @override
+  String get carritoDeVentasFacturacionCobroE =>
+      'Carrito de ventas, facturación, cobro e historial de ventas';
+
+  @override
   String get catalogoNoDisponible => 'Catálogo no disponible';
 
   @override
@@ -1704,6 +1740,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get centradoMinimalista => 'Centrado Minimalista';
+
+  @override
+  String get centralizacionDePaisesCiudadesDaneUbicacion =>
+      'Centralización de países, ciudades DANE, ubicación exacta de sedes y stock por cercanía';
 
   @override
   String get centroDeAlertas => 'Centro de Alertas';
@@ -1777,6 +1817,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get clasificacion => 'Clasificación';
+
+  @override
+  String get clasificacionDeProductosPorCategorias =>
+      'Clasificación de productos por categorías';
 
   @override
   String get claveTecnicaDianParaCufeDirecto =>
@@ -1856,6 +1900,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get clpPesosChilenos => 'CLP — Pesos Chilenos';
 
   @override
+  String get cobaltoEjecutivo => 'Cobalto Ejecutivo';
+
+  @override
   String get cobraPorWompiPseNequiBre =>
       'Cobra por Wompi (PSE, Nequi, Bre-B), Mercado Pago o Stripe con registro automático de ventas.';
 
@@ -1875,6 +1922,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get cobroDeCarteraDeuda => 'Cobro de cartera / deuda';
+
+  @override
+  String get cobroOmnicanalWompiMercadoPagoStripe =>
+      'Cobro omnicanal (Wompi, Mercado Pago, Stripe, PSE, Nequi, Bre-B) y auto-registro de ventas/compras';
 
   @override
   String get codigo => 'Código *';
@@ -1971,6 +2022,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get combos => 'Combos:';
+
+  @override
+  String get comercioGeneralMultiInventario =>
+      'Comercio General / Multi-Inventario';
 
   @override
   String get commonCancel => 'Cancelar';
@@ -2100,6 +2155,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get conexionCifradaTls => 'Conexión cifrada TLS';
 
   @override
+  String get conexionDianFactus => 'Conexión DIAN / Factus';
+
+  @override
   String get conexionDirectaDian => 'Conexión Directa DIAN';
 
   @override
@@ -2201,6 +2259,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get configurarDueno => 'Configurar dueño';
 
   @override
+  String get configurarDueno2 => 'Configurar Dueño';
+
+  @override
   String get configurarEnConsolaSuperadmin =>
       'Configurar en Consola SuperAdmin';
 
@@ -2269,6 +2330,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Constructor Visual de Reportes BI';
 
   @override
+  String get consultaConsolidadaDeStockEnTiempo =>
+      'Consulta consolidada de stock en tiempo real entre negocios';
+
+  @override
   String get consultaDeDisponibilidad => 'Consulta de Disponibilidad';
 
   @override
@@ -2290,6 +2355,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get consultar => 'Consultar';
+
+  @override
+  String get consultarDatos => 'Consultar datos';
 
   @override
   String get consultarPrecio => 'Consultar precio';
@@ -2369,6 +2437,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Control exclusivo para tus empleados / encargados';
 
   @override
+  String get controlPorLotes => 'Control por Lotes';
+
+  @override
   String get convierteLasCapasCristalinasEnSuperficies =>
       'Convierte las capas cristalinas en superficies sólidas de máxima opacidad.';
 
@@ -2400,6 +2471,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get copiarEnlace => 'Copiar enlace';
 
   @override
+  String get copiasDeSeguridadDump => 'Copias de Seguridad (.dump)';
+
+  @override
   String get copilotoIa => 'Copiloto IA';
 
   @override
@@ -2407,6 +2481,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get copilotoIaPromptPropioByok => 'Copiloto IA (Prompt Propio + BYOK)';
+
+  @override
+  String get copilotoIaSuscripcionMensual =>
+      'Copiloto IA (Suscripción Mensual)';
 
   @override
   String get copilotoOperativo => 'Copiloto Operativo';
@@ -2493,12 +2571,20 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cotizaciones => 'Cotizaciones';
 
   @override
+  String get cotizacionesOrdenesYGarantias =>
+      'Cotizaciones, Órdenes y Garantías';
+
+  @override
   String get cotizacionesOrdenesYRemisiones =>
       'Cotizaciones, Órdenes y Remisiones';
 
   @override
   String get cotizacionesOrdenesRemisionesYGarantias =>
       'Cotizaciones, Órdenes, Remisiones y Garantías';
+
+  @override
+  String get creaGraficasYTablasCruzadasPersonalizadas =>
+      'Crea gráficas y tablas cruzadas personalizadas, guárdalas y expórtalas a Excel';
 
   @override
   String get creaPlanesComercialesStarterProEnterprise =>
@@ -2513,6 +2599,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get creaEditaYParametrizaLosModulos =>
       'Crea, edita y parametriza los módulos y permisos de tus ayudantes';
+
+  @override
+  String get creacionYParametrizacionDeModulosY =>
+      'Creación y parametrización de módulos y permisos para encargados';
 
   @override
   String get creacionesCreate => 'Creaciones (CREATE)';
@@ -2598,6 +2688,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get creditosPorVencer => 'Créditos por Vencer';
 
   @override
+  String get creditosYDeudas => 'Créditos y Deudas';
+
+  @override
   String get cualquierRestriccionOPermisoQueConfigures =>
       'Cualquier restricción o permiso que configures aquí aplica';
 
@@ -2622,6 +2715,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get cuentasPorPagar2 => 'Cuentas por Pagar';
+
+  @override
+  String get cuentasPorPagarAProveedoresY =>
+      'Cuentas por pagar a proveedores y por cobrar a clientes';
 
   @override
   String get cufeCude => 'CUFE / CUDE';
@@ -2665,6 +2762,15 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get daleAccesoDeSoloLecturaA =>
       'Dale acceso de solo lectura a tu contador';
+
+  @override
+  String get dashboard => 'Dashboard';
+
+  @override
+  String get dashboardYEstadisticas => 'Dashboard y Estadísticas';
+
+  @override
+  String get dashboardYReportes => 'Dashboard y Reportes';
 
   @override
   String get datosAdicionalesDeLaVenta => 'Datos adicionales de la venta';
@@ -2833,6 +2939,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get devolucionesGarantias => 'Devoluciones / Garantías';
 
   @override
+  String get devolver => 'Devolver';
+
+  @override
   String get devuelto => 'Devuelto';
 
   @override
@@ -2877,6 +2986,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get directorioDeProveedores => 'Directorio de Proveedores';
+
+  @override
+  String get directorioYGestionDeClientes => 'Directorio y gestión de clientes';
+
+  @override
+  String get directorioYGestionDeProveedores =>
+      'Directorio y gestión de proveedores';
 
   @override
   String get disenadorDeEtiquetasDeCodigoDe =>
@@ -2941,6 +3057,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get domingo => 'Domingo';
+
+  @override
+  String get drogueriaFarmacia => 'Droguería / Farmacia';
 
   @override
   String get dueno => 'Dueño';
@@ -3023,6 +3142,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get editarMarca => 'Editar Marca';
+
+  @override
+  String get editarPrecio => 'Editar precio';
 
   @override
   String get editarProducto => 'Editar Producto';
@@ -3257,6 +3379,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get emailOrTaxIdDocument => 'Email or Tax ID / Document';
 
   @override
+  String get emisionDeFacturasElectronicasNotasCredito =>
+      'Emisión de facturas electrónicas, notas crédito y documentos soporte (DIAN Directo UBL 2.1 o Factus API)';
+
+  @override
   String get emisionElectronicaUbl21Directa =>
       'Emisión electrónica UBL 2.1 directa (.p12) o vía Factus API con CUFE, XML y notas crédito.';
 
@@ -3423,6 +3549,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get enviarPorWhatsapp => 'Enviar por WhatsApp';
+
+  @override
+  String get equipo => 'Equipo';
 
   @override
   String get error => 'Error';
@@ -3707,6 +3836,9 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get escribeUnNombreParaLaPlantilla =>
       'Escribe un nombre para la plantilla de rol';
+
+  @override
+  String get esmeraldaPrecision => 'Esmeralda Precisión';
 
   @override
   String get esquemaDeColor => 'Esquema de color';
@@ -4031,6 +4163,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'FEFO (Primero en vencer, primero en salir)';
 
   @override
+  String get ferreteriaYConstruccion => 'Ferretería y Construcción';
+
+  @override
   String get fifoPrimeroEnEntrarPrimeroEn =>
       'FIFO (Primero en entrar, primero en salir)';
 
@@ -4199,8 +4334,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get gastosTotales => 'Gastos Totales';
 
   @override
+  String get gastosYCaja => 'Gastos y Caja';
+
+  @override
   String get generaLlavesConPermisosAcotadosPara =>
       'Genera llaves con permisos acotados para conectar sistemas externos sin compartir tu contraseña.';
+
+  @override
+  String get generacionYDescargaManualDeRespaldos =>
+      'Generación y descarga manual de respaldos de base de datos';
 
   @override
   String get generandoPago => 'Generando pago...';
@@ -4234,7 +4376,21 @@ class AppLocalizationsEs extends AppLocalizations {
       'Georreferenciación en OpenStreetMap (Leaflet) · Haz clic en el mapa o usa tu GPS real para fijar coordenadas.';
 
   @override
+  String get georreferenciacionYMapaDeSedes =>
+      'Georreferenciación y Mapa de Sedes';
+
+  @override
+  String get gestion => 'Gestión';
+
+  @override
+  String get gestionDeCatalogoDeProductosPrecios =>
+      'Gestión de catálogo de productos, precios, imágenes y stock';
+
+  @override
   String get gestionDeEncargados => 'Gestión de Encargados';
+
+  @override
+  String get gestionDeMarcasDelCatalogo => 'Gestión de marcas del catálogo';
 
   @override
   String get gestionMultiSede => 'Gestión Multi-Sede';
@@ -4248,6 +4404,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Gestiona catálogo, lotes FIFO/FEFO, precios de costo/venta, atributos de industria y entradas de stock.';
 
   @override
+  String get gestionaProductosLotesEntradasDeStock =>
+      'Gestiona productos, lotes, entradas de stock, marcas y categorías.';
+
+  @override
   String get gestionar => 'Gestionar';
 
   @override
@@ -4258,6 +4418,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get globalSinNegocio => 'Global / Sin negocio';
+
+  @override
+  String get gobiernoYFiscal => 'Gobierno y Fiscal';
 
   @override
   String get gradiente => 'Gradiente';
@@ -4273,6 +4436,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get graficasDeVentas => 'Gráficas de Ventas';
+
+  @override
+  String get grafitoAmbar => 'Grafito & Ámbar';
 
   @override
   String get grande => 'Grande';
@@ -4389,6 +4555,27 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get habilitarTodos => 'Habilitar todos';
+
+  @override
+  String haceVarDias(String v0) {
+    return 'hace $v0 días';
+  }
+
+  @override
+  String haceVarH(String v0) {
+    return 'hace $v0 h';
+  }
+
+  @override
+  String haceVarMin(String v0) {
+    return 'hace $v0 min';
+  }
+
+  @override
+  String get hace1Dia => 'hace 1 día';
+
+  @override
+  String get haceUnosSegundos => 'hace unos segundos';
 
   @override
   String get hasta => 'Hasta';
@@ -4613,6 +4800,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get informeGeneral => 'Informe General';
 
   @override
+  String get informeGeneralConsolidado => 'Informe General Consolidado';
+
+  @override
   String get informeGeneralDeNegocios => 'Informe General de Negocios';
 
   @override
@@ -4735,6 +4925,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get integritySecretWompi => 'Integrity Secret (Wompi)';
 
   @override
+  String get inteligenciaArtificial => 'Inteligencia Artificial';
+
+  @override
+  String get inventario => 'Inventario';
+
+  @override
   String get inventarioProductos => 'Inventario / Productos';
 
   @override
@@ -4753,6 +4949,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get inventarioYLotes => 'Inventario y Lotes';
+
+  @override
+  String get inventarioYProductos => 'Inventario y Productos';
 
   @override
   String get inversionEnInventario => 'Inversión en Inventario';
@@ -4925,6 +5124,9 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get linksYQr => 'Links y QR';
+
+  @override
   String get lista => 'Lista';
 
   @override
@@ -5053,6 +5255,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get lunVie => 'Lun - Vie';
+
+  @override
+  String get manejoDeLotesDiferenciadosPorCosto =>
+      'Manejo de lotes diferenciados por costo y precio de venta';
+
+  @override
+  String get manipularRegistros => 'Manipular registros';
 
   @override
   String get manual => 'Manual';
@@ -5324,6 +5533,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get monedaPrincipal => 'Moneda principal';
 
   @override
+  String get monitorDeDocumentos => 'Monitor de Documentos';
+
+  @override
   String monitorDeDocumentosVar(String v0) {
     return 'Monitor de Documentos ($v0)';
   }
@@ -5380,6 +5592,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mostrarLogoEnMiniatura => 'Mostrar logo en miniatura';
+
+  @override
+  String get mostrarMas => 'Mostrar más';
 
   @override
   String get mostrarMenos => 'Mostrar menos';
@@ -5593,6 +5808,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get negociosSedes => 'Negocios / Sedes';
+
+  @override
+  String get negociosSucursales => 'Negocios / Sucursales';
 
   @override
   String get negociosActivos => 'negocios activos';
@@ -6135,6 +6353,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get olvidar => 'Olvidar';
 
   @override
+  String get operaVentasInventarioClientesGastosCreditos =>
+      'Opera ventas, inventario, clientes, gastos, créditos y dashboard.';
+
+  @override
   String get operacion => 'Operación';
 
   @override
@@ -6216,11 +6438,27 @@ class AppLocalizationsEs extends AppLocalizations {
       'Pago a proveedor (crea Compra automática)';
 
   @override
+  String pagoConfirmadoCompraVarRegistradaAutomaticamente(String v0) {
+    return 'Pago confirmado · Compra $v0 registrada automáticamente.';
+  }
+
+  @override
+  String pagoConfirmadoVentaVarRegistradaAutomaticamente(String v0) {
+    return 'Pago confirmado · Venta $v0 registrada automáticamente.';
+  }
+
+  @override
+  String get pagoConfirmadoYConciliado => 'Pago confirmado y conciliado.';
+
+  @override
   String get pagosEnLineaYPasarelasOmnicanales =>
       'Pagos en Línea y Pasarelas Omnicanales';
 
   @override
   String get pagosOnlineYLinksQr => 'Pagos Online y Links QR';
+
+  @override
+  String get pagosYComercio => 'Pagos y Comercio';
 
   @override
   String get pagosYDian => 'Pagos y DIAN';
@@ -6249,6 +6487,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get panelConColorCorporativo => 'Panel con color corporativo';
+
+  @override
+  String get panelPrincipalConMetricasFinancierasGraficos =>
+      'Panel principal con métricas financieras, gráficos y alertas';
 
   @override
   String get paraContinuarRegistrandoVentasAnteInterrupciones =>
@@ -6296,10 +6538,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pasarelaOmnicanal => 'Pasarela omnicanal';
 
   @override
+  String get pasarelas => 'Pasarelas';
+
+  @override
   String get pasarelasActivas => 'Pasarelas Activas';
 
   @override
   String get pasarelasOmnicanalesYLinks => 'Pasarelas Omnicanales y Links';
+
+  @override
+  String get pasarelasYLinksDePagoOnline => 'Pasarelas y Links de Pago Online';
 
   @override
   String get pasarelasYPagosOnline => 'Pasarelas y Pagos Online';
@@ -6444,6 +6692,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Personaliza tu experiencia de lectura y tema sin modificar el logo ni la identidad corporativa de';
 
   @override
+  String get personalizacion => 'Personalización';
+
+  @override
   String get personalizacionDeFormulariosExistentes =>
       'Personalización de Formularios Existentes';
 
@@ -6495,6 +6746,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pinSupervisor48Digitos => 'PIN Supervisor (4–8 dígitos)';
+
+  @override
+  String get pipelineKanbanDeCotizacionesOrdenesDe =>
+      'Pipeline Kanban de cotizaciones, órdenes de servicio, remisiones y garantías con conversión 1 clic a POS';
 
   @override
   String get placaOrdenDeTrabajo => 'Placa / Orden de trabajo';
@@ -6610,6 +6865,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Política de Tratamiento de Datos Personales (Ley 1581 de 2012)';
 
   @override
+  String politicaGuardadaYAplicadaAVar(String v0) {
+    return 'Política guardada y aplicada a $v0 empleado(s).';
+  }
+
+  @override
   String get porCada => 'Por cada (\$)';
 
   @override
@@ -6642,6 +6902,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get portalB2bNoHabilitado => 'Portal B2B no habilitado';
+
+  @override
+  String get portalDeAutogestionParaClientesFrecuentes =>
+      'Portal de autogestión para clientes frecuentes: facturas, XML DIAN, puntos, órdenes y pago de saldos';
+
+  @override
+  String get portalDeClientesB2bMiCuenta =>
+      'Portal de Clientes B2B (/mi-cuenta)';
 
   @override
   String get portalDeClientesB2bFacturasXml =>
@@ -6817,6 +7085,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get productos => 'Productos';
 
   @override
+  String get productosInventario => 'Productos / Inventario';
+
+  @override
   String get productosAgrupados => 'productos agrupados';
 
   @override
@@ -6898,6 +7169,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get publicKey => 'Public Key';
 
   @override
+  String get puenteContableSiigoAlegraWorldOffice =>
+      'Puente Contable (Siigo / Alegra / World Office)';
+
+  @override
   String get puenteContableYExportacion => 'Puente Contable y Exportación';
 
   @override
@@ -6912,6 +7187,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get puntoDeVentaPos => 'Punto de Venta (POS)';
+
+  @override
+  String get puntoDeVentaVentas => 'Punto de Venta (Ventas)';
 
   @override
   String get puntoDeVentaYFacturacion => 'Punto de Venta y Facturación';
@@ -6978,6 +7256,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recibidoEnBodega => 'Recibido en Bodega';
+
+  @override
+  String get reciente => 'reciente';
 
   @override
   String get reconectando => 'Reconectando...';
@@ -7133,6 +7414,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Registro de crédito eliminado exitosamente';
 
   @override
+  String get registroDeGastosGeneralesSesionesDe =>
+      'Registro de gastos generales, sesiones de caja y compras';
+
+  @override
   String get registroDeVentas => 'Registro de Ventas';
 
   @override
@@ -7216,7 +7501,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Reporte BI guardado en tu biblioteca.';
 
   @override
+  String get reporteConsolidadoMultiNegocioConExportacion =>
+      'Reporte consolidado multi-negocio con exportación Excel/PDF';
+
+  @override
   String get reporteEliminado => 'Reporte eliminado';
+
+  @override
+  String get reportes => 'Reportes';
 
   @override
   String get reportesGlobales => 'Reportes globales';
@@ -7230,6 +7522,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String repuestosARestaurarVarUn(String v0) {
     return 'Repuestos a restaurar ($v0 un.)';
   }
+
+  @override
+  String get repuestosAutomotricesMotos => 'Repuestos Automotrices / Motos';
 
   @override
   String get requeridoParaFirmaXadesBesEn =>
@@ -7249,9 +7544,15 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get resolucionesActivas => 'Resoluciones Activas';
+
+  @override
   String resolucionesActivasVar(String v0) {
     return 'Resoluciones Activas ($v0)';
   }
+
+  @override
+  String get resolucionesYRangos => 'Resoluciones y Rangos';
 
   @override
   String get respaldoDeBaseDeDatos => 'Respaldo de Base de Datos';
@@ -7309,6 +7610,10 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get resumenDeIvaUtilidadYExportacion =>
+      'Resumen de IVA/utilidad y exportación de libros contables en Excel/CSV compatibles con software contable';
+
+  @override
   String get resumenDeProductos => 'Resumen de Productos (';
 
   @override
@@ -7332,6 +7637,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get reversaVentasYRestauraStock => 'Reversa ventas y restaura stock';
 
   @override
+  String get reversionParcialOTotalDeVentas =>
+      'Reversión parcial o total de ventas con retorno al stock';
+
+  @override
   String get revisaElDetalleYCierralasSi =>
       'Revisa el detalle y ciérralas si no las reconoces';
 
@@ -7349,6 +7658,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get riesgoMedio => 'Riesgo medio';
+
+  @override
+  String get rojoAutomotriz => 'Rojo Automotriz';
+
+  @override
+  String get ropaCalzadoYModa => 'Ropa, Calzado y Moda';
 
   @override
   String get sabado => 'Sábado';
@@ -7719,6 +8034,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sincronizarRangosFactus => 'Sincronizar Rangos Factus';
 
   @override
+  String get sistema => 'Sistema';
+
+  @override
   String get sistemaManual => 'Sistema / Manual';
 
   @override
@@ -7769,6 +8087,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get soloConsulta2 => 'Solo consulta';
+
+  @override
+  String get soloConsultaDeStock => 'Solo Consulta de Stock';
 
   @override
   String get soloLectura => 'Solo lectura';
@@ -7990,6 +8311,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tecnicoMecanicoAsignado => 'Técnico / Mecánico asignado';
+
+  @override
+  String get tecnologiaYElectronica => 'Tecnología y Electrónica';
 
   @override
   String get telefono => 'Teléfono';
@@ -8234,6 +8558,9 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get transacciones => 'Transacciones';
+
+  @override
   String get transf => 'Transf.';
 
   @override
@@ -8306,7 +8633,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'Ubicación aproximada detectada. Puedes hacer clic en el mapa para ajustar el pin.';
 
   @override
+  String get ubicacionAproximadaPorRed => 'ubicación aproximada por red';
+
+  @override
+  String get ubicacionAproximadaPorRed2 => 'Ubicación aproximada por red';
+
+  @override
   String get ubicacionDeSede => 'Ubicación de Sede';
+
+  @override
+  String ubicacionDetectadaPorRedVarPuedes(String v0) {
+    return 'Ubicación detectada por red: $v0. Puedes afinar el pin haciendo clic en el mapa.';
+  }
 
   @override
   String get ubicacionGeograficaDeLaSedeGuardada =>
@@ -8356,6 +8694,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get unicamenteATusEmpleados => 'únicamente a tus empleados';
+
+  @override
+  String get unicamenteConsultaDisponibilidadYPreciosDe =>
+      'Únicamente consulta disponibilidad y precios de venta entre negocios.';
 
   @override
   String get unidad => 'unidad';
@@ -8515,8 +8857,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get vencido => 'VENCIDO';
 
   @override
+  String get vendeEnPosConsultaDisponibilidadY =>
+      'Vende en POS, consulta disponibilidad y gestiona clientes.';
+
+  @override
   String get vendeEnPosConsultaInventarioY =>
       'Vende en POS, consulta inventario y clientes';
+
+  @override
+  String get vender => 'Vender';
 
   @override
   String get venta => 'Venta';
@@ -8550,6 +8899,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ventas => 'Ventas';
 
   @override
+  String get ventasPos => 'Ventas / POS';
+
+  @override
   String get ventasAcumuladas => 'Ventas acumuladas';
 
   @override
@@ -8566,7 +8918,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Ventas offline listas para sincronizar';
 
   @override
-  String get ventasPos => 'Ventas POS';
+  String get ventasPos2 => 'Ventas POS';
 
   @override
   String get ventasTotales => 'Ventas Totales';
@@ -8581,14 +8933,23 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ventasTotalesGastosTotales2 => 'Ventas Totales − Gastos Totales';
 
   @override
+  String get ventasYDevoluciones => 'Ventas y Devoluciones';
+
+  @override
   String get ventasGastosBalanceEInventarioDel =>
       'Ventas, gastos, balance e inventario del mes';
+
+  @override
+  String get ver => 'Ver';
 
   @override
   String get verAbonos => 'Ver Abonos';
 
   @override
   String get verAnaliticaBi => 'Ver Analítica BI';
+
+  @override
+  String get verAsistente => 'Ver asistente';
 
   @override
   String get verDetalle => 'Ver detalle';
@@ -8866,9 +9227,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aProveedores => 'A Proveedores';
-
-  @override
-  String get abonar => 'Abonar';
 
   @override
   String get abrirPuntoDeVentaPos => 'Abrir Punto de Venta (POS)';
@@ -9527,7 +9885,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get itemsPlur => 'Ítems (plur.)';
 
   @override
-  String get reportes => 'REPORTES';
+  String get reportes2 => 'REPORTES';
 
   @override
   String get contactos => 'CONTACTOS';
