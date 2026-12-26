@@ -366,36 +366,35 @@ describe('Enterprise pricing engine & receipt signature', () => {
     expect(remisionHtml).not.toContain('V. Unitario');
   });
 
-  it('translates ES and EN keys cleanly via i18n helper', async () => {
-    const { translateKey } = await import('../i18n/translations');
-    const { translateUiTextToEn } = await import('../i18n/fullDictionary');
+  it('translates ES and EN via react-i18next with interpolation, vocabulary localization, and 100% locale parity', async () => {
+    const { translateKey, localizeVocabulary } = await import('../i18n/translations');
+    const esJson = (await import('../i18n/locales/es.json')).default as Record<string, string>;
+    const enJson = (await import('../i18n/locales/en.json')).default as Record<string, string>;
+
+    // Claves estructuradas
     expect(translateKey('es', 'nav.pos')).toBe('Punto de Venta');
     expect(translateKey('en', 'nav.pos')).toBe('Point of Sale');
     expect(translateKey('en', 'portal.title')).toBe('B2B Customer Portal');
 
-    // Diccionario global, extendido y patrones dinámicos
-    expect(translateUiTextToEn('Operación comercial y analítica')).toBe('Commercial operations & analytics');
-    expect(translateUiTextToEn('Facturación bruta del periodo')).toBe('Gross revenue for the period');
-    expect(translateUiTextToEn('Egresos operativos registrados')).toBe('Recorded operating expenses');
-    expect(translateUiTextToEn('TABLERO OPERATIVO')).toBe('OPERATIONAL DASHBOARD');
-    expect(translateUiTextToEn('Venta registrada con éxito')).toBe('Sale recorded successfully');
-    expect(translateUiTextToEn('Hola, Demo QA 360PARTES')).toBe('Hello, Demo QA 360PARTES');
-    expect(translateUiTextToEn('Stock crítico (1)')).toBe('Critical stock (1)');
-    expect(translateUiTextToEn('Utilidad: $4.505.350')).toBe('Profit: $4.505.350');
-    expect(translateUiTextToEn('18 referencias · 1 en stock crítico')).toBe('18 items · 1 in critical stock');
-    expect(translateUiTextToEn('hace 5 min')).toBe('5 min ago');
-    expect(translateUiTextToEn('Paso 2 de 3')).toBe('Step 2 of 3');
-    expect(translateUiTextToEn('Vence en 3 días')).toBe('Due in 3 days');
-    // Puntuación preservada y textos compuestos
-    expect(translateUiTextToEn('Categoría:')).toBe('Category:');
-    expect(translateUiTextToEn('Stock bajo (24)')).toBe('Low Stock (24)');
-    expect(translateUiTextToEn('Inventario · 12 productos')).toBe('Inventory · 12 products');
-    expect(translateUiTextToEn('Editar Producto')).toBe('Edit Product');
-    expect(translateUiTextToEn('Buscar proveedores...')).toBe('Search suppliers...');
-    // No muta datos puros de usuario (montos, correos, URLs, nombres propios)
-    expect(translateUiTextToEn('$ 7.387.350')).toBeNull();
-    expect(translateUiTextToEn('demo.qa@360partes.cloud')).toBeNull();
-    expect(translateUiTextToEn('Pastillas de Freno Cerámica Delantera')).toBeNull();
-    expect(translateUiTextToEn('Taller Motos El Rayo SAS')).toBeNull();
+    // Claves naturales con interpolación de variables (sin nodos DOM partidos)
+    expect(translateKey('en', 'Hola, {{v0}}', { v0: 'Admin User' })).toBe('Hello, Admin User');
+    expect(translateKey('en', 'Stock crítico ({{v0}})', { v0: 5 })).toBe('Critical stock (5)');
+    expect(translateKey('en', 'Monitor de Documentos ({{v0}})', { v0: 0 })).toBe('Document Monitor (0)');
+    expect(translateKey('en', 'Cambiar {{v0}}', { v0: 'warehouses' })).toBe('Switch warehouses');
+    expect(translateKey('en', '{{v0}} asociados ({{v1}})', { v0: 'Warehouses', v1: 16 })).toBe('Linked Warehouses (16)');
+    expect(translateKey('en', 'Facturación bruta del periodo')).toBe('Gross revenue for the period');
+    expect(translateKey('en', 'Venta registrada con éxito')).toBe('Sale recorded successfully');
+
+    // Localización de vocabulario personalizado del dueño
+    expect(localizeVocabulary('Bodegas', 'en')).toBe('Warehouses');
+    expect(localizeVocabulary('bodegas', 'en')).toBe('warehouses');
+    expect(localizeVocabulary('BODEGAS', 'en')).toBe('WAREHOUSES');
+    expect(localizeVocabulary('Artículos', 'en')).toBe('Items');
+    expect(localizeVocabulary('Bodegas', 'es')).toBe('Bodegas');
+
+    // Paridad 100% entre es.json y en.json (CI guard)
+    const missingInEn = Object.keys(esJson).filter((k) => !enJson[k] || !enJson[k].trim());
+    expect(missingInEn).toEqual([]);
+    expect(Object.keys(esJson).length).toBeGreaterThan(2000);
   });
 });
