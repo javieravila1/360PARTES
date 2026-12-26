@@ -5,7 +5,8 @@ import { translateUiTextToEn } from './fullDictionary';
 const originalTextMap = new WeakMap<Text, string>();
 const originalAttrMap = new WeakMap<Element, Record<string, string>>();
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'TEXTAREA', 'SVG', 'PATH', 'NOSCRIPT']);
-const TRANSLATABLE_ATTRS = ['placeholder', 'title', 'aria-label'];
+const TRANSLATABLE_ATTRS = ['placeholder', 'title', 'aria-label', 'data-sys-tooltip'];
+let originalDocumentTitle: string | null = null;
 
 function shouldSkipElement(el: Element | null): boolean {
   if (!el) return true;
@@ -106,6 +107,23 @@ export default function GlobalDomTranslator() {
 
   useEffect(() => {
     document.documentElement.lang = lang === 'en' ? 'en' : 'es';
+
+    // Traducir / restaurar document.title
+    if (lang === 'en') {
+      const curTitle = document.title;
+      const srcTitle =
+        originalDocumentTitle !== null && translateUiTextToEn(originalDocumentTitle) === curTitle
+          ? originalDocumentTitle
+          : curTitle;
+      const trTitle = translateUiTextToEn(srcTitle);
+      if (trTitle && trTitle !== curTitle) {
+        originalDocumentTitle = srcTitle;
+        document.title = trTitle;
+      }
+    } else if (originalDocumentTitle !== null && document.title !== originalDocumentTitle) {
+      document.title = originalDocumentTitle;
+    }
+
     translateSubtree(document.body, lang);
 
     if (lang !== 'en') return;
@@ -127,13 +145,15 @@ export default function GlobalDomTranslator() {
     const schedule = (node: Node) => {
       pending.add(node);
       if (timerId !== null) return;
-      timerId = setTimeout(flush, 35);
+      timerId = setTimeout(flush, 25);
     };
 
     const observer = new MutationObserver((mutations) => {
       for (let i = 0; i < mutations.length; i++) {
         const m = mutations[i];
         if (m.type === 'characterData' && m.target) {
+          schedule(m.target);
+        } else if (m.type === 'attributes' && m.target) {
           schedule(m.target);
         } else if (m.type === 'childList') {
           for (let j = 0; j < m.addedNodes.length; j++) {
@@ -147,6 +167,8 @@ export default function GlobalDomTranslator() {
       childList: true,
       subtree: true,
       characterData: true,
+      attributes: true,
+      attributeFilter: TRANSLATABLE_ATTRS,
     });
 
     return () => {

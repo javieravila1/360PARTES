@@ -1,7 +1,8 @@
 /**
  * Diccionario integral ES -> EN para traducción completa del sistema (100% de módulos,
- * botones, cabeceras de tabla, formularios, placeholders, ajustes, modales y avisos).
+ * botones, cabeceras de tabla, formularios, placeholders, ajustes, modales, tooltips y toasts).
  */
+import { EXTENDED_ES_TO_EN } from './extendedDictionary';
 
 export const ES_TO_EN_EXACT: Record<string, string> = {
   // === Navegación, Chrome y Acciones Comunes ===
@@ -769,44 +770,175 @@ const ES_TO_EN_PATTERNS: Array<[RegExp, (...args: string[]) => string]> = [
     };
     return `${prefix} · ${map[mon.toLowerCase()] || mon} ${day}, ${yr}`;
   }],
+  [/^(\d+)\s+en stock crítico$/i, (_m, n) => `${n} in critical stock`],
+  [/^Paso\s+(\d+)\s+de\s+(\d+)$/i, (_m, a, b) => `Step ${a} of ${b}`],
+  [/^Vence en\s+(\d+)\s+días?$/i, (_m, n) => `Due in ${n} day${n === '1' ? '' : 's'}`],
+  [/^Vencid[oa]\s+hace\s+(\d+)\s+días?$/i, (_m, n) => `Overdue by ${n} day${n === '1' ? '' : 's'}`],
+  [/^hace\s+(\d+)\s+(seg|s|min|m|h|hora|horas|d|día|días|sem|mes|meses)$/i, (_m, n, unit) => {
+    const u = unit.toLowerCase();
+    const map: Record<string, string> = {
+      s: 's', seg: 's', m: 'm', min: 'min', h: 'h',
+      hora: 'hr', horas: 'hrs', d: 'd', día: 'day', días: 'days',
+      sem: 'wk', mes: 'mo', meses: 'mos',
+    };
+    return `${n} ${map[u] || u} ago`;
+  }],
+  [/^IVA\s*\(([^)]+)\)$/i, (_m, pct) => `VAT (${pct})`],
+  [/^(\d+)\s+sede\(s\)\s+geolocalizadas\s+de\s+(\d+)$/i, (_m, a, b) => `${a} geolocated branch(es) of ${b}`],
+  [/^¿Estás seguro de eliminar\s+(.+?)\?$/i, (_m, target) => `Are you sure you want to delete ${target}?`],
+  [/^¿Seguro que deseas eliminar a\s+(.+?)\?$/i, (_m, target) => `Are you sure you want to delete ${target}?`],
+  [/^(\d+)\s+(productos?|artículos?|repuestos?|clientes?|proveedores?|ventas?|gastos?|sedes?|negocios?|bodegas?|sucursales?|encargados?|usuarios?|dueños?|módulos?|resultados?|filas?|copias?|días?|meses?|horas?|minutos?|lotes?|órdenes?|cotizaciones?|facturas?|documentos?|enlaces?|sesiones?|eventos?|créditos?|abonos?|campos?|etapas?|cupones?|combos?|puntos?)$/i, (_m, n, noun) => {
+    const singular = n === '1';
+    const base = noun.toLowerCase();
+    const pairs: Record<string, [string, string]> = {
+      producto: ['product', 'products'], productos: ['product', 'products'],
+      artículo: ['item', 'items'], artículos: ['item', 'items'],
+      repuesto: ['part', 'parts'], repuestos: ['part', 'parts'],
+      cliente: ['customer', 'customers'], clientes: ['customer', 'customers'],
+      proveedor: ['supplier', 'suppliers'], proveedores: ['supplier', 'suppliers'],
+      venta: ['sale', 'sales'], ventas: ['sale', 'sales'],
+      gasto: ['expense', 'expenses'], gastos: ['expense', 'expenses'],
+      sede: ['branch', 'branches'], sedes: ['branch', 'branches'],
+      negocio: ['branch', 'branches'], negocios: ['branch', 'branches'],
+      bodega: ['warehouse', 'warehouses'], bodegas: ['warehouse', 'warehouses'],
+      sucursal: ['branch', 'branches'], sucursales: ['branch', 'branches'],
+      encargado: ['staff member', 'staff members'], encargados: ['staff member', 'staff members'],
+      usuario: ['user', 'users'], usuarios: ['user', 'users'],
+      dueño: ['owner', 'owners'], dueños: ['owner', 'owners'],
+      módulo: ['module', 'modules'], módulos: ['module', 'modules'],
+      resultado: ['result', 'results'], resultados: ['result', 'results'],
+      fila: ['row', 'rows'], filas: ['row', 'rows'],
+      copia: ['copy', 'copies'], copias: ['copy', 'copies'],
+      día: ['day', 'days'], días: ['day', 'days'],
+      mes: ['month', 'months'], meses: ['month', 'months'],
+      hora: ['hour', 'hours'], horas: ['hour', 'hours'],
+      minuto: ['minute', 'minutes'], minutos: ['minute', 'minutes'],
+      lote: ['batch', 'batches'], lotes: ['batch', 'batches'],
+      orden: ['order', 'orders'], órdenes: ['order', 'orders'],
+      cotización: ['quote', 'quotes'], cotizaciones: ['quote', 'quotes'],
+      factura: ['invoice', 'invoices'], facturas: ['invoice', 'invoices'],
+      documento: ['document', 'documents'], documentos: ['document', 'documents'],
+      enlace: ['link', 'links'], enlaces: ['link', 'links'],
+      sesión: ['session', 'sessions'], sesiones: ['session', 'sessions'],
+      evento: ['event', 'events'], eventos: ['event', 'events'],
+      crédito: ['credit', 'credits'], créditos: ['credit', 'credits'],
+      abono: ['payment', 'payments'], abonos: ['payment', 'payments'],
+      campo: ['field', 'fields'], campos: ['field', 'fields'],
+      etapa: ['stage', 'stages'], etapas: ['stage', 'stages'],
+      cupón: ['coupon', 'coupons'], cupones: ['coupon', 'coupons'],
+      combo: ['bundle', 'bundles'], combos: ['bundle', 'bundles'],
+      punto: ['point', 'points'], puntos: ['point', 'points'],
+    };
+    const p = pairs[base];
+    return p ? `${n} ${singular ? p[0] : p[1]}` : `${n} ${noun}`;
+  }],
 ];
 
-// Mapa normalizado en minúsculas para coincidencias insensibles a mayúsculas
+// Mapa unificado (base + diccionario extendido) en minúsculas para coincidencias rápidas
+const MERGED_EXACT: Record<string, string> = {
+  ...EXTENDED_ES_TO_EN,
+  ...ES_TO_EN_EXACT,
+};
+
 const LOWER_EXACT = new Map<string, string>();
-for (const [k, v] of Object.entries(ES_TO_EN_EXACT)) {
+for (const [k, v] of Object.entries(MERGED_EXACT)) {
   LOWER_EXACT.set(k.toLowerCase(), v);
+}
+
+function matchCase(source: string, target: string): string {
+  if (source === source.toUpperCase() && source !== source.toLowerCase()) {
+    return target.toUpperCase();
+  }
+  return target;
+}
+
+function lookupDirect(trimmed: string): string | null {
+  const exact = MERGED_EXACT[trimmed];
+  if (exact) return exact;
+
+  const lowerHit = LOWER_EXACT.get(trimmed.toLowerCase());
+  if (lowerHit) return matchCase(trimmed, lowerHit);
+
+  for (const [regex, replacer] of ES_TO_EN_PATTERNS) {
+    const match = trimmed.match(regex);
+    if (match) return replacer(...match);
+  }
+  return null;
 }
 
 /**
  * Traduce un texto de UI de Español a Inglés de forma determinista y sin mutar datos de negocio.
  * Devuelve null si no aplica traducción (ej. nombres propios, códigos, montos puros).
  */
-export function translateUiTextToEn(raw: string): string | null {
+export function translateUiTextToEn(raw: string, depth = 0): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
-  if (trimmed.length < 2 || trimmed.length > 220) return null;
+  if (trimmed.length < 2 || trimmed.length > 260) return null;
   // No tocar montos puros, números, URLs ni correos
-  if (/^[\d$.,%\-+:\/#@\s]+$/.test(trimmed)) return null;
+  if (/^[\d$.,%\-+:\/#@\s()]+$/.test(trimmed)) return null;
   if (trimmed.includes('@') && !trimmed.includes(' ')) return null;
   if (/^https?:\/\//i.test(trimmed)) return null;
 
-  const exact = ES_TO_EN_EXACT[trimmed];
-  if (exact) return preserveWhitespace(raw, exact);
+  // 1. Coincidencia exacta, insensible a mayúsculas o patrón dinámico
+  const direct = lookupDirect(trimmed);
+  if (direct) return preserveWhitespace(raw, direct);
 
-  const lowerHit = LOWER_EXACT.get(trimmed.toLowerCase());
-  if (lowerHit) {
-    // Si el texto original estaba TODO EN MAYÚSCULAS, conservar mayúsculas
-    const formatted =
-      trimmed === trimmed.toUpperCase() && trimmed !== trimmed.toLowerCase()
-        ? lowerHit.toUpperCase()
-        : lowerHit;
-    return preserveWhitespace(raw, formatted);
+  // 2. Coincidencia preservando puntuación periférica (":", "*", "...", "?", "!", "→", "←", "+", "✓")
+  const punctMatch = trimmed.match(/^([¿¡+✓•·←→\s]*)(.+?)([:*?!….\s→←]*)$/);
+  if (punctMatch) {
+    const [, rawLead, core, rawTrail] = punctMatch;
+    if (core && core !== trimmed && core.length >= 2) {
+      const coreHit = lookupDirect(core);
+      if (coreHit) {
+        const cleanLead = rawLead.replace(/[¿¡]/g, '');
+        return preserveWhitespace(raw, `${cleanLead}${coreHit}${rawTrail}`);
+      }
+    }
   }
 
-  for (const [regex, replacer] of ES_TO_EN_PATTERNS) {
-    const match = trimmed.match(regex);
-    if (match) {
-      return preserveWhitespace(raw, replacer(...match));
+  if (depth >= 1) return null;
+
+  // 3. Sufijos entre paréntesis: "Stock bajo (24)", "Ventas Totales ($)", "Stock Total (Unidades)"
+  const parenMatch = trimmed.match(/^(.+?)\s*\(([^()]+)\)$/);
+  if (parenMatch) {
+    const [, left, inside] = parenMatch;
+    const leftTr = translateUiTextToEn(left, depth + 1);
+    const insideTr = translateUiTextToEn(inside, depth + 1);
+    if ((leftTr && leftTr !== left) || (insideTr && insideTr !== inside)) {
+      return preserveWhitespace(raw, `${leftTr ?? left} (${insideTr ?? inside})`);
+    }
+  }
+
+  // 4. Textos compuestos separados por " · ", " / ", " — ", " - " o " | "
+  const sepMatch = trimmed.match(/^(.+?)\s*( · | \/ | — | - | \| )\s*(.+)$/);
+  if (sepMatch) {
+    const [, left, sep, right] = sepMatch;
+    const leftTr = translateUiTextToEn(left, depth + 1);
+    const rightTr = translateUiTextToEn(right, depth + 1);
+    if ((leftTr && leftTr !== left) || (rightTr && rightTr !== right)) {
+      return preserveWhitespace(raw, `${leftTr ?? left}${sep}${rightTr ?? right}`);
+    }
+  }
+
+  // 5. Prefijos de acción comunes sobre sustantivos conocidos del diccionario (nunca muta nombres propios)
+  const prefixRules: Array<[RegExp, string]> = [
+    [/^Buscar\s+(.+?)(\.\.\.)?$/i, 'Search '],
+    [/^Cargando\s+(.+?)(\.\.\.)?$/i, 'Loading '],
+    [/^Editar\s+(.+)$/i, 'Edit '],
+    [/^Eliminar\s+(.+)$/i, 'Delete '],
+    [/^Crear\s+(.+)$/i, 'Create '],
+    [/^Nuev[oa]\s+(.+)$/i, 'New '],
+  ];
+  for (const [rx, enPrefix] of prefixRules) {
+    const m = trimmed.match(rx);
+    if (m) {
+      const noun = m[1].trim();
+      const ellipsis = m[2] || '';
+      const nounTr = lookupDirect(noun);
+      if (nounTr) {
+        const lowerNoun = noun === noun.toLowerCase() ? nounTr.toLowerCase() : nounTr;
+        return preserveWhitespace(raw, `${enPrefix}${lowerNoun}${ellipsis}`);
+      }
     }
   }
 
