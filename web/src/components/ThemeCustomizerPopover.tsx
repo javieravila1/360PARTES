@@ -34,6 +34,7 @@ import {
   RADIUS_OPTIONS,
   isValidHexColor,
 } from '../constants/themePresets';
+import { useTranslation } from 'react-i18next';
 
 type PopoverTab = 'theme' | 'colors' | 'identity';
 
@@ -43,6 +44,7 @@ interface ThemeCustomizerPopoverProps {
 }
 
 export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizerPopoverProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
@@ -254,7 +256,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
       await apiClient.put('/auth/my-branding', { logo_url: nextUrl });
       await fetchMe();
       setSyncState('saved');
-      toast.success('Logo actualizado');
+      toast.success(t('Logo actualizado'));
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'Error al subir el logo');
     } finally {
@@ -270,7 +272,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
       await apiClient.put('/auth/my-branding', { logo_url: null });
       await fetchMe();
       setSyncState('saved');
-      toast.success('Logo eliminado');
+      toast.success(t('Logo eliminado'));
     } catch (e: any) {
       setSyncState('error');
       toast.error(e?.response?.data?.detail || 'Error al eliminar el logo');
@@ -299,7 +301,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
   const handleReset = () => {
     if (isEmployeeOnly) {
       resetUserPrefs(userId);
-      toast.info('Preferencias personales restauradas');
+      toast.info(t('Preferencias personales restauradas'));
     } else {
       handleApplyPreset(THEME_PRESETS[0]);
       applyTenantBrandingPatch(
@@ -312,7 +314,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
         140
       );
       setUserPrefs(userId, { reduced_motion: false, reading_guide: false, reduce_transparency: false });
-      toast.info('Apariencia base restaurada');
+      toast.info(t('Apariencia base restaurada'));
     }
   };
 
@@ -324,7 +326,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        title="Tema, Liquid Glass y accesibilidad"
+        title={t('Tema, Liquid Glass y accesibilidad')}
         className="flex items-center gap-2 px-3 py-1.5 liquid-glass-pill text-xs sm:text-[13px] font-medium text-slate-700 dark:text-slate-100 cursor-pointer"
         style={
           open
@@ -341,7 +343,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
           <Sun size={14} className="text-amber-500 shrink-0" />
         )}
         <span className="hidden xs:inline sm:inline">
-          {isDarkDom ? 'Oscuro' : 'Claro'}
+          {isDarkDom ? t('Oscuro') : t('Claro')}
         </span>
         <ChevronDown
           size={13}
@@ -353,7 +355,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
       {open && (
         <div
           role="dialog"
-          aria-label="Tema y personalización del sistema"
+          aria-label={t('Tema y personalización del sistema')}
           className="absolute top-full right-0 mt-2.5 w-[356px] sm:w-[408px] max-w-[calc(100vw-1.25rem)] max-h-[82vh] flex flex-col liquid-glass-popover z-50 overflow-hidden"
         >
           {/* Encabezado del popover */}
@@ -361,7 +363,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
             <div className="flex items-center gap-2 min-w-0">
               <SlidersHorizontal size={15} style={{ color: primaryColor }} className="shrink-0" />
               <span className="text-[11px] font-bold uppercase tracking-[0.09em] text-slate-800 dark:text-slate-100 truncate">
-                {canCustomizeTenant ? 'Tema & Personalización' : 'Tema & Accesibilidad'}
+                {canCustomizeTenant ? t('Tema & Personalización') : t('Tema & Accesibilidad')}
               </span>
             </div>
             <span
@@ -375,12 +377,10 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
             >
               {syncState === 'saving' ? (
                 <>
-                  <Loader2 size={10} className="animate-spin" /> Guardando
-                </>
+                  <Loader2 size={10} className="animate-spin" />  {t('Guardando')} </>
               ) : syncState === 'error' ? (
                 <>
-                  <AlertCircle size={10} /> Error
-                </>
+                  <AlertCircle size={10} />  {t('Error')} </>
               ) : isEmployeeOnly ? (
                 'Preferencia personal'
               ) : (
@@ -394,9 +394,9 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
             <div className="px-4 pt-2.5 pb-2 border-b border-slate-200/70 dark:border-slate-800/80 shrink-0">
               <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800">
                 {[
-                  { k: 'theme' as PopoverTab, label: 'Tema y Acceso', icon: SlidersHorizontal },
-                  { k: 'colors' as PopoverTab, label: 'Colores', icon: Palette },
-                  { k: 'identity' as PopoverTab, label: 'Identidad', icon: Building2 },
+                  { k: 'theme' as PopoverTab, label: t('Tema y Acceso'), icon: SlidersHorizontal },
+                  { k: 'colors' as PopoverTab, label: t('Colores'), icon: Palette },
+                  { k: 'identity' as PopoverTab, label: t('Identidad'), icon: Building2 },
                 ].map((t) => {
                   const Icon = t.icon;
                   const active = activeTab === t.k;
@@ -430,8 +430,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                      Esquema de Color Ambiental
-                    </span>
+                       {t('Esquema de Color Ambiental')} </span>
                     <button
                       type="button"
                       onClick={() => handleAccessibilityChange({ theme_mode: 'system' })}
@@ -446,8 +445,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                           : undefined
                       }
                     >
-                      <Monitor size={10} /> Auto
-                    </button>
+                      <Monitor size={10} />  {t('Auto')} </button>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
@@ -482,11 +480,9 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                       <div className="flex items-center justify-between gap-1">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1 text-xs font-semibold text-slate-800 dark:text-slate-100">
-                            <Sun size={12} className="text-amber-500 shrink-0" /> Claro
-                          </div>
+                            <Sun size={12} className="text-amber-500 shrink-0" />  {t('Claro')} </div>
                           <div className="text-[10px] text-slate-500 truncate mt-0.5">
-                            Colores de {brandName}
-                          </div>
+                            {t('Colores de {{v0}}', { v0: brandName })}</div>
                         </div>
                         {(effectiveThemeMode === 'light' || (effectiveThemeMode === 'system' && !isDarkDom)) && (
                           <Check size={14} style={{ color: primaryColor }} className="shrink-0" />
@@ -525,11 +521,9 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                       <div className="flex items-center justify-between gap-1">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1 text-xs font-semibold text-slate-800 dark:text-slate-100">
-                            <Moon size={12} style={{ color: primaryColor }} className="shrink-0" /> Oscuro
-                          </div>
+                            <Moon size={12} style={{ color: primaryColor }} className="shrink-0" />  {t('Oscuro')} </div>
                           <div className="text-[10px] text-slate-500 truncate mt-0.5">
-                            Colores de {brandName}
-                          </div>
+                            {t('Colores de {{v0}}', { v0: brandName })}</div>
                         </div>
                         {(effectiveThemeMode === 'dark' || (effectiveThemeMode === 'system' && isDarkDom)) && (
                           <Check size={14} style={{ color: primaryColor }} className="shrink-0" />
@@ -544,15 +538,13 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                   <div className="space-y-2 pt-3 border-t border-slate-200/70 dark:border-slate-800">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                        Paletas del Sistema
-                      </span>
+                         {t('Paletas del Sistema')} </span>
                       <button
                         type="button"
                         onClick={() => handleApplyPreset(THEME_PRESETS[0])}
                         className="text-[11px] font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <RotateCcw size={11} /> Base
-                      </button>
+                        <RotateCcw size={11} />  {t('Base')} </button>
                     </div>
                     <div className="grid grid-cols-5 gap-1.5">
                       {THEME_PRESETS.map((p) => {
@@ -601,11 +593,9 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                       <Eye size={15} style={{ color: primaryColor }} className="shrink-0 mt-0.5" />
                       <div>
                         <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                          Modo Alto Contraste
-                        </div>
+                           {t('Modo Alto Contraste')} </div>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                          Refuerza contraste y bordes para lectura de alta precisión.
-                        </p>
+                           {t('Refuerza contraste y bordes para lectura de alta precisión.')} </p>
                       </div>
                     </div>
                     <button
@@ -663,8 +653,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
                       <Type size={13} style={{ color: primaryColor }} />
-                      Escalado Tipográfico
-                    </span>
+                       {t('Escalado Tipográfico')} </span>
                     <span className="font-mono-num text-[11px] font-semibold" style={{ color: primaryColor }}>
                       {fontScalePercent}
                     </span>
@@ -695,8 +684,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                 <div className="space-y-2 pt-3 border-t border-slate-200/70 dark:border-slate-800">
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
                     <SquareRoundCorner size={13} style={{ color: primaryColor }} />
-                    Geometría de Bordes
-                  </span>
+                     {t('Geometría de Bordes')} </span>
                   <div className="grid grid-cols-3 gap-1.5">
                     {RADIUS_OPTIONS.map((opt) => {
                       const active = effectiveRadius === opt.key;
@@ -724,11 +712,9 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                        Guía de Lectura de Registros
-                      </div>
+                         {t('Guía de Lectura de Registros')} </div>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                        Línea guía horizontal que sigue el cursor para revisar tablas.
-                      </p>
+                         {t('Línea guía horizontal que sigue el cursor para revisar tablas.')} </p>
                     </div>
                     <button
                       type="button"
@@ -751,11 +737,9 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                        Movimiento Reducido
-                      </div>
+                         {t('Movimiento Reducido')} </div>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                        Desactiva animaciones y transiciones en todo el sistema.
-                      </p>
+                         {t('Desactiva animaciones y transiciones en todo el sistema.')} </p>
                     </div>
                     <button
                       type="button"
@@ -778,11 +762,9 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                        Reducir Transparencia
-                      </div>
+                         {t('Reducir Transparencia')} </div>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                        Convierte las capas Liquid Glass en superficies sólidas opacas.
-                      </p>
+                         {t('Convierte las capas Liquid Glass en superficies sólidas opacas.')} </p>
                     </div>
                     <button
                       type="button"
@@ -809,8 +791,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
             {canCustomizeTenant && activeTab === 'colors' && branding && (
               <div className="space-y-3">
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Ajusta cada color del modo claro y oscuro. Los cambios se aplican y guardan automáticamente.
-                </p>
+                   {t('Ajusta cada color del modo claro y oscuro. Los cambios se aplican y guardan automáticamente.')} </p>
                 <div className="grid grid-cols-2 gap-2">
                   {COLOR_FIELDS_META.map((c) => {
                     const draft = colorDrafts[c.key] ?? (branding as any)[c.key] ?? '#0F4C81';
@@ -882,7 +863,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                     <div className="flex flex-wrap items-center gap-1.5">
                       <label className="btn-secondary cursor-pointer inline-flex text-[11px] px-2.5 py-1.5">
                         <Upload size={12} />
-                        {uploadingLogo ? 'Subiendo...' : 'Subir logo'}
+                        {uploadingLogo ? t('Subiendo...') : t('Subir logo')}
                         <input
                           type="file"
                           accept="image/*"
@@ -899,13 +880,12 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                           onClick={handleRemoveLogo}
                           className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-[11px] font-medium border border-rose-500/35 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                         >
-                          <Trash2 size={11} /> Quitar
-                        </button>
+                          <Trash2 size={11} />  {t('Quitar')} </button>
                       )}
                     </div>
                     <input
                       type="text"
-                      placeholder="URL directa del logo..."
+                      placeholder={t('URL directa del logo...')}
                       value={branding.logo_url || ''}
                       onChange={(e) => applyTenantBrandingPatch({ logo_url: e.target.value }, 480)}
                       className="input-field py-1 px-2 text-[11px]"
@@ -916,8 +896,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
                     <label className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
-                      Nombre comercial
-                    </label>
+                       {t('Nombre comercial')} </label>
                     <input
                       value={branding.brand_name || ''}
                       onChange={(e) => applyTenantBrandingPatch({ brand_name: e.target.value }, 420)}
@@ -926,8 +905,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                   </div>
                   <div>
                     <label className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
-                      Subtítulo
-                    </label>
+                       {t('Subtítulo')} </label>
                     <input
                       value={branding.brand_subtitle || ''}
                       onChange={(e) => applyTenantBrandingPatch({ brand_subtitle: e.target.value }, 420)}
@@ -936,8 +914,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                   </div>
                   <div>
                     <label className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
-                      Ítem (singular)
-                    </label>
+                       {t('Ítem (singular)')} </label>
                     <input
                       value={branding.item_label_singular || ''}
                       onChange={(e) => applyTenantBrandingPatch({ item_label_singular: e.target.value }, 420)}
@@ -946,8 +923,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                   </div>
                   <div>
                     <label className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
-                      Ítem (plural)
-                    </label>
+                       {t('Ítem (plural)')} </label>
                     <input
                       value={branding.item_label_plural || ''}
                       onChange={(e) => applyTenantBrandingPatch({ item_label_plural: e.target.value }, 420)}
@@ -956,8 +932,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                   </div>
                   <div>
                     <label className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
-                      Negocio (singular)
-                    </label>
+                       {t('Negocio (singular)')} </label>
                     <input
                       value={branding.business_label_singular || ''}
                       onChange={(e) => applyTenantBrandingPatch({ business_label_singular: e.target.value }, 420)}
@@ -966,8 +941,7 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
                   </div>
                   <div>
                     <label className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
-                      Negocio (plural)
-                    </label>
+                       {t('Negocio (plural)')} </label>
                     <input
                       value={branding.business_label_plural || ''}
                       onChange={(e) => applyTenantBrandingPatch({ business_label_plural: e.target.value }, 420)}
@@ -986,16 +960,14 @@ export default function ThemeCustomizerPopover({ fullViewPath }: ThemeCustomizer
               onClick={handleReset}
               className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
             >
-              <RotateCcw size={12} /> Restaurar
-            </button>
+              <RotateCcw size={12} />  {t('Restaurar')} </button>
             <button
               type="button"
               onClick={handleOpenFullView}
               className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold transition cursor-pointer hover:underline"
               style={{ color: primaryColor }}
             >
-              Vista completa
-              <ExternalLink size={12} />
+               {t('Vista completa')} <ExternalLink size={12} />
             </button>
           </div>
         </div>

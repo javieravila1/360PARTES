@@ -19,6 +19,7 @@ import {
   RotateCcw,
   FileJson,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface AuditLogItem {
   id: string;
@@ -122,6 +123,7 @@ const formatDateTime = (iso?: string | null) => {
 };
 
 export default function SuperAdminAuditTab({ owners, businesses }: Props) {
+  const { t } = useTranslation();
   const [items, setItems] = useState<AuditLogItem[]>([]);
   const [stats, setStats] = useState({ total_logs: 0, logins_today: 0, updates_today: 0, deletes_today: 0 });
   const [total, setTotal] = useState(0);
@@ -191,7 +193,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
             <Activity size={20} />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase text-slate-400">Eventos filtrados</p>
+            <p className="text-[11px] font-bold uppercase text-slate-400">{t('Eventos filtrados')}</p>
             <p className="text-xl font-black">{stats.total_logs.toLocaleString('es-CO')}</p>
           </div>
         </div>
@@ -200,7 +202,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
             <LogIn size={20} />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase text-slate-400">Logins hoy</p>
+            <p className="text-[11px] font-bold uppercase text-slate-400">{t('Logins hoy')}</p>
             <p className="text-xl font-black text-sky-600 dark:text-sky-400">{stats.logins_today}</p>
           </div>
         </div>
@@ -209,7 +211,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
             <Edit3 size={20} />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase text-slate-400">Cambios hoy</p>
+            <p className="text-[11px] font-bold uppercase text-slate-400">{t('Cambios hoy')}</p>
             <p className="text-xl font-black text-amber-600 dark:text-amber-400">{stats.updates_today}</p>
           </div>
         </div>
@@ -218,7 +220,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
             <Trash2 size={20} />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase text-slate-400">Eliminaciones hoy</p>
+            <p className="text-[11px] font-bold uppercase text-slate-400">{t('Eliminaciones hoy')}</p>
             <p className="text-xl font-black text-rose-600 dark:text-rose-400">{stats.deletes_today}</p>
           </div>
         </div>
@@ -234,7 +236,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
               setBusinessId('');
               setPage(0);
             }}
-            placeholder="Todos los dueños"
+            placeholder={t('Todos los dueños')}
             emptyLabel="Todos los dueños"
             searchPlaceholder="Buscar dueño..."
             options={owners.map((o) => ({
@@ -250,7 +252,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
               setBusinessId(val);
               setPage(0);
             }}
-            placeholder="Todos los negocios"
+            placeholder={t('Todos los negocios')}
             emptyLabel="Todos los negocios"
             searchPlaceholder="Buscar negocio..."
             options={filteredBusinesses.map((b) => ({ value: b.id, label: b.name }))}
@@ -262,19 +264,19 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
               setAction(val);
               setPage(0);
             }}
-            placeholder="Todas las acciones"
+            placeholder={t('Todas las acciones')}
             emptyLabel="Todas las acciones"
             searchPlaceholder="Buscar acción..."
             options={[
-              { value: 'LOGIN', label: 'Inicios de sesión (LOGIN)' },
-              { value: 'CREATE', label: 'Creaciones (CREATE)' },
-              { value: 'UPDATE', label: 'Modificaciones (UPDATE)' },
-              { value: 'ADJUST_STOCK', label: 'Ajustes de stock (+ Stock)' },
-              { value: 'DELETE', label: 'Eliminaciones (DELETE)' },
-              { value: 'RETURN', label: 'Devoluciones (RETURN)' },
-              { value: 'PAYMENT', label: 'Abonos a créditos (PAYMENT)' },
-              { value: 'CHANGE_PASSWORD', label: 'Cambio de contraseña' },
-              { value: 'BACKUP', label: 'Backups de BD' },
+              { value: 'LOGIN', label: t('Inicios de sesión (LOGIN)') },
+              { value: 'CREATE', label: t('Creaciones (CREATE)') },
+              { value: 'UPDATE', label: t('Modificaciones (UPDATE)') },
+              { value: 'ADJUST_STOCK', label: t('Ajustes de stock (+ Stock)') },
+              { value: 'DELETE', label: t('Eliminaciones (DELETE)') },
+              { value: 'RETURN', label: t('Devoluciones (RETURN)') },
+              { value: 'PAYMENT', label: t('Abonos a créditos (PAYMENT)') },
+              { value: 'CHANGE_PASSWORD', label: t('Cambio de contraseña') },
+              { value: 'BACKUP', label: t('Backups de BD') },
             ]}
           />
 
@@ -284,22 +286,22 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
               setEntity(val);
               setPage(0);
             }}
-            placeholder="Todas las entidades"
+            placeholder={t('Todas las entidades')}
             emptyLabel="Todas las entidades"
             searchPlaceholder="Buscar entidad..."
             options={[
-              { value: 'Auth', label: 'Sesión / Cuenta (Auth)' },
-              { value: 'Product', label: 'Productos' },
-              { value: 'Sale', label: 'Ventas' },
-              { value: 'Expense', label: 'Gastos' },
-              { value: 'Debt', label: 'Créditos / Deudas' },
-              { value: 'Business', label: 'Negocios' },
-              { value: 'Category', label: 'Categorías' },
-              { value: 'Brand', label: 'Marcas' },
-              { value: 'Customer', label: 'Clientes' },
-              { value: 'Supplier', label: 'Proveedores' },
-              { value: 'Staff', label: 'Encargados' },
-              { value: 'Owner', label: 'Dueños / Permisos' },
+              { value: 'Auth', label: t('Sesión / Cuenta (Auth)') },
+              { value: 'Product', label: t('Productos') },
+              { value: 'Sale', label: t('Ventas') },
+              { value: 'Expense', label: t('Gastos') },
+              { value: 'Debt', label: t('Créditos / Deudas') },
+              { value: 'Business', label: t('Negocios') },
+              { value: 'Category', label: t('Categorías') },
+              { value: 'Brand', label: t('Marcas') },
+              { value: 'Customer', label: t('Clientes') },
+              { value: 'Supplier', label: t('Proveedores') },
+              { value: 'Staff', label: t('Encargados') },
+              { value: 'Owner', label: t('Dueños / Permisos') },
             ]}
           />
 
@@ -312,7 +314,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
                 setPage(0);
               }}
               className="flex-1 px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/60 text-xs outline-none"
-              title="Desde"
+              title={t('Desde')}
             />
             <input
               type="date"
@@ -322,7 +324,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
                 setPage(0);
               }}
               className="flex-1 px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/60 text-xs outline-none"
-              title="Hasta"
+              title={t('Hasta')}
             />
           </div>
         </div>
@@ -339,7 +341,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
                   fetchLogs();
                 }
               }}
-              placeholder="Buscar texto en acción, producto, factura, IP o cambios (presiona Enter)..."
+              placeholder={t('Buscar texto en acción, producto, factura, IP o cambios (presiona Enter)...')}
               className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/60 text-xs outline-none focus:border-indigo-500"
             />
           </div>
@@ -350,38 +352,34 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
             }}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--brand-primary)] hover:brightness-110 text-white text-xs font-bold cursor-pointer"
           >
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Consultar
-          </button>
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />  {t('Consultar')} </button>
           <button
             onClick={clearFilters}
             className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 text-xs font-bold cursor-pointer"
           >
-            <RotateCcw size={13} /> Limpiar
-          </button>
+            <RotateCcw size={13} />  {t('Limpiar')} </button>
         </div>
       </div>
 
       {/* Tabla de auditoría */}
       <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
         {loading ? (
-          <div className="p-14 text-center text-sm text-slate-400">Cargando registros de auditoría...</div>
+          <div className="p-14 text-center text-sm text-slate-400">{t('Cargando registros de auditoría...')}</div>
         ) : items.length === 0 ? (
           <div className="p-14 text-center text-sm text-slate-400">
-            No se encontraron eventos de auditoría con los filtros aplicados.
-          </div>
+             {t('No se encontraron eventos de auditoría con los filtros aplicados.')} </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700">
                 <tr>
-                  <th className="px-4 py-3 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-300">Fecha y Hora</th>
-                  <th className="px-4 py-3 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-300">Acción</th>
-                  <th className="px-4 py-3 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-300">Usuario</th>
-                  <th className="px-4 py-3 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-300">Negocio</th>
-                  <th className="px-4 py-3 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-300">Detalle / Cambios</th>
+                  <th className="px-4 py-3 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-300">{t('Fecha y Hora')}</th>
+                  <th className="px-4 py-3 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-300">{t('Acción')}</th>
+                  <th className="px-4 py-3 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-300">{t('Usuario')}</th>
+                  <th className="px-4 py-3 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-300">{t('Negocio')}</th>
+                  <th className="px-4 py-3 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-300">{t('Detalle / Cambios')}</th>
                   <th className="px-4 py-3 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-300 text-right">
-                    Antes / Después
-                  </th>
+                     {t('Antes / Después')} </th>
                 </tr>
               </thead>
               <tbody>
@@ -417,7 +415,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
                             {log.business_name}
                           </span>
                         ) : (
-                          <span className="text-slate-400">Global</span>
+                          <span className="text-slate-400">{t('Global')}</span>
                         )}
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-700 dark:text-slate-200 max-w-md truncate">
@@ -426,14 +424,12 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         {diffCount > 0 ? (
                           <span className="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-[11px] font-bold border border-amber-200/70 dark:border-amber-800/50">
-                            {diffCount} cambio{diffCount === 1 ? '' : 's'} · Ver diff
-                          </span>
+                            {diffCount}  {t('cambio')}{diffCount === 1 ? '' : 's'}  {t('· Ver diff')} </span>
                         ) : log.before || log.after ? (
                           <span className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300 text-[11px] font-bold">
-                            Ver registro
-                          </span>
+                             {t('Ver registro')} </span>
                         ) : (
-                          <span className="text-[11px] text-slate-400">Ver detalle</span>
+                          <span className="text-[11px] text-slate-400">{t('Ver detalle')}</span>
                         )}
                       </td>
                     </tr>
@@ -447,23 +443,20 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
         {totalPages > 1 && (
           <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between text-xs">
             <span className="text-slate-500">
-              Página {page + 1} de {totalPages} ({total} eventos)
-            </span>
+               {t('Página')} {page + 1}  {t('de')} {totalPages} ({total}  {t('eventos)')} </span>
             <div className="flex gap-2">
               <button
                 disabled={page === 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-bold disabled:opacity-40 cursor-pointer"
               >
-                Anterior
-              </button>
+                 {t('Anterior')} </button>
               <button
                 disabled={page + 1 >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
                 className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-bold disabled:opacity-40 cursor-pointer"
               >
-                Siguiente
-              </button>
+                 {t('Siguiente')} </button>
             </div>
           </div>
         )}
@@ -483,8 +476,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
         footer={
           <div className="flex justify-end">
             <button onClick={() => setSelectedLog(null)} className="btn-secondary">
-              Cerrar
-            </button>
+               {t('Cerrar')} </button>
           </div>
         }
       >
@@ -494,28 +486,24 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800">
                 <span className="text-slate-400 flex items-center gap-1 mb-1">
-                  <User size={12} /> Usuario
-                </span>
+                  <User size={12} />  {t('Usuario')} </span>
                 <p className="font-semibold">{selectedLog.user_name}</p>
                 <p className="text-slate-400 truncate">{selectedLog.user_email || '—'}</p>
               </div>
               <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800">
                 <span className="text-slate-400 flex items-center gap-1 mb-1">
-                  <Store size={12} /> Negocio
-                </span>
-                <p className="font-semibold">{selectedLog.business_name || 'Global / Sin negocio'}</p>
+                  <Store size={12} />  {t('Negocio')} </span>
+                <p className="font-semibold">{selectedLog.business_name || t('Global / Sin negocio')}</p>
                 <p className="text-slate-400 font-mono-num text-[11px]">{selectedLog.method} {selectedLog.path}</p>
               </div>
               <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800">
                 <span className="text-slate-400 flex items-center gap-1 mb-1">
-                  <Clock size={12} /> Fecha y Hora
-                </span>
+                  <Clock size={12} />  {t('Fecha y Hora')} </span>
                 <p className="font-semibold font-mono-num">{formatDateTime(selectedLog.created_at)}</p>
               </div>
               <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800">
                 <span className="text-slate-400 flex items-center gap-1 mb-1">
-                  <Globe size={12} /> Origen (IP / Dispositivo)
-                </span>
+                  <Globe size={12} />  {t('Origen (IP / Dispositivo)')} </span>
                 <p className="font-semibold font-mono-num">{selectedLog.ip_address || '—'}</p>
                 <p className="text-[10px] text-slate-400 truncate" title={selectedLog.user_agent || ''}>
                   {selectedLog.user_agent || '—'}
@@ -527,15 +515,14 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
             {Object.keys(selectedLog.changes || {}).length > 0 && (
               <div>
                 <h4 className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
-                  <ArrowRight size={14} className="text-amber-500" /> Campos modificados (Antes vs Después)
-                </h4>
+                  <ArrowRight size={14} className="text-amber-500" />  {t('Campos modificados (Antes vs Después)')} </h4>
                 <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead className="bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800">
                       <tr>
-                        <th className="px-4 py-2.5 font-semibold">Campo</th>
-                        <th className="px-4 py-2.5 font-semibold text-rose-600 dark:text-rose-400">Valor ANTES</th>
-                        <th className="px-4 py-2.5 font-semibold text-emerald-600 dark:text-emerald-400">Valor DESPUÉS</th>
+                        <th className="px-4 py-2.5 font-semibold">{t('Campo')}</th>
+                        <th className="px-4 py-2.5 font-semibold text-rose-600 dark:text-rose-400">{t('Valor ANTES')}</th>
+                        <th className="px-4 py-2.5 font-semibold text-emerald-600 dark:text-emerald-400">{t('Valor DESPUÉS')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -564,8 +551,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
                 {selectedLog.before && (
                   <div className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/30 dark:bg-rose-950/20 overflow-hidden">
                     <div className="px-4 py-2.5 bg-rose-100/70 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300 text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
-                      <FileJson size={14} /> Cómo se veía el registro ANTES
-                    </div>
+                      <FileJson size={14} />  {t('Cómo se veía el registro ANTES')} </div>
                     <pre className="p-4 text-[11px] font-mono-num overflow-x-auto max-h-80 text-slate-700 dark:text-slate-200">
                       {JSON.stringify(selectedLog.before, null, 2)}
                     </pre>
@@ -575,8 +561,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
                 {selectedLog.after && (
                   <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/30 dark:bg-emerald-950/20 overflow-hidden">
                     <div className="px-4 py-2.5 bg-emerald-100/70 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
-                      <PlusCircle size={14} /> Cómo quedó el registro DESPUÉS
-                    </div>
+                      <PlusCircle size={14} />  {t('Cómo quedó el registro DESPUÉS')} </div>
                     <pre className="p-4 text-[11px] font-mono-num overflow-x-auto max-h-80 text-slate-700 dark:text-slate-200">
                       {JSON.stringify(selectedLog.after, null, 2)}
                     </pre>

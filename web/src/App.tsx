@@ -6,9 +6,8 @@ import "react-toastify/dist/ReactToastify.css";
 import ErrorBoundary from "./components/ErrorBoundary";
 import GlobalSystemTooltip from "./components/SystemTooltip";
 import FormControlIconsEnhancer from "./components/FormControlIconsEnhancer";
-import GlobalDomTranslator from "./i18n/GlobalDomTranslator";
+import i18n from "./i18n/i18n";
 import { useI18nStore } from "./i18n/translations";
-import { translateUiTextToEn } from "./i18n/fullDictionary";
 import ReadingGuideOverlay from "./components/ReadingGuideOverlay";
 import LiquidGlassLight from "./components/LiquidGlassLight";
 import {
@@ -35,6 +34,7 @@ import {
   MODULE_SLUG_TITLES,
   ROOT_DOMAIN,
 } from "./utils/routes";
+import { useTranslation } from 'react-i18next';
 
 // Code-splitting por ruta (React.lazy) para carga ultrarrápida de Landing y Login
 const LandingPage = lazy(() => import("./pages/landing/LandingPage"));
@@ -200,7 +200,7 @@ const RouteTitleSync = () => {
   useEffect(() => {
     const cleanPath = pathname.replace(/\/+$/, "") || "/";
     const brandName = (isAuthenticated && user?.tenant_config?.branding?.brand_name) || "360PARTES";
-    const locTitle = (raw: string) => (lang === "en" ? translateUiTextToEn(raw) || raw : raw);
+    const locTitle = (raw: string) => i18n.t(raw, { lng: lang });
 
     if (cleanPath === "/" || cleanPath === "/inicio") {
       document.title =
@@ -238,6 +238,7 @@ const RouteTitleSync = () => {
 
 // Sincroniza y valida el :businessId de la URL (/b/:businessId/*) para prevenir IDOR y aislar múltiples pestañas
 const BusinessScopeGuard = ({ children }: { children: React.ReactNode }) => {
+  const { t } = useTranslation();
   const { businessId } = useParams<{ businessId: string }>();
   const currentBusiness = useBusinessStore((s) => s.currentBusiness);
   const setCurrentBusiness = useBusinessStore((s) => s.setCurrentBusiness);
@@ -303,7 +304,7 @@ const BusinessScopeGuard = ({ children }: { children: React.ReactNode }) => {
         }
 
         if (!cancelled) {
-          toast.error("No tienes acceso a esa sede o el enlace no existe.");
+          toast.error(t('No tienes acceso a esa sede o el enlace no existe.'));
           setStatus("denied");
         }
       } catch {
@@ -322,8 +323,7 @@ const BusinessScopeGuard = ({ children }: { children: React.ReactNode }) => {
   if (status === "checking") {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
-        Cargando contexto de la sede...
-      </div>
+         {t('Cargando contexto de la sede...')} </div>
     );
   }
   if (status === "denied") {
@@ -495,6 +495,7 @@ const TenantSubdomainEnforcer = () => {
 
 // Decide entre Landing Page pública (dominio raíz), Login White-Label (subdominio de cliente) o panel del usuario autenticado
 const RootEntry = () => {
+  const { t } = useTranslation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const userLoaded = useAuthStore((s) => s.userLoaded);
@@ -514,8 +515,7 @@ const RootEntry = () => {
   if (shouldHydrate) {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
-        Verificando sesión...
-      </div>
+         {t('Verificando sesión...')} </div>
     );
   }
   if (!isAuthenticated) {
@@ -524,8 +524,7 @@ const RootEntry = () => {
   if (getExpectedOriginForUser(user)) {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
-        Redirigiendo a tu portal...
-      </div>
+         {t('Redirigiendo a tu portal...')} </div>
     );
   }
   if (user?.is_superadmin) return <Navigate to="/superadmin" replace />;
@@ -547,6 +546,7 @@ const ProtectedRoute = ({
   superAdminOnly?: boolean;
   requiredModule?: string;
 }) => {
+  const { t } = useTranslation();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const user = useAuthStore((state) => state.user);
   const userLoaded = useAuthStore((state) => state.userLoaded);
@@ -564,8 +564,7 @@ const ProtectedRoute = ({
   if (!userLoaded && !isLoggingOut()) {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
-        Verificando sesión...
-      </div>
+         {t('Verificando sesión...')} </div>
     );
   }
 
@@ -585,8 +584,7 @@ const ProtectedRoute = ({
   if (getExpectedOriginForUser(user)) {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
-        Redirigiendo a tu portal...
-      </div>
+         {t('Redirigiendo a tu portal...')} </div>
     );
   }
   if (superAdminOnly && !user?.is_superadmin) {
@@ -612,11 +610,9 @@ const ProtectedRoute = ({
     return (
       <div className="h-full min-h-[50vh] flex flex-col items-center justify-center text-center p-8">
         <div className="max-w-md floating-container p-8">
-          <h2 className="text-lg font-semibold mb-2">Módulo no habilitado</h2>
+          <h2 className="text-lg font-semibold mb-2">{t('Módulo no habilitado')}</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Esta funcionalidad no está habilitada para tu cuenta. Contacta al
-            administrador si deseas activarla.
-          </p>
+             {t('Esta funcionalidad no está habilitada para tu cuenta. Contacta al administrador si deseas activarla.')} </p>
         </div>
       </div>
     );
@@ -683,7 +679,6 @@ function App() {
         <LiquidGlassLight />
         <GlobalSystemTooltip />
         <FormControlIconsEnhancer />
-        <GlobalDomTranslator />
         <OfflineSyncBanner />
         <ToastContainer
           position="top-right"

@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Outlet, useNavigate, Link, useLocation } from 'react-router-dom';
 import { useBusinessStore } from '../store/businessStore';
 import { useAuthStore } from '../store/authStore';
-import { useI18nStore } from '../i18n/translations';
-import { translateUiTextToEn } from '../i18n/fullDictionary';
+import { localizeVocabulary, useI18nStore } from '../i18n/translations';
 import apiClient from '../api/client';
 import ThemeCustomizerPopover from './ThemeCustomizerPopover';
 import NotificationBell from './NotificationBell';
@@ -105,12 +104,10 @@ export default function Layout() {
     (navLabels[key] && navLabels[key].trim()) || fallback;
   const isNavShown = (key: string) => !hiddenNavSet.has(key);
   const brandName = branding?.brand_name || '360PARTES';
-  const brandSub = branding?.brand_subtitle || 'Gestión comercial';
+  const brandSub = localizeVocabulary(branding?.brand_subtitle || 'Gestión comercial', lang);
   const primaryColor = branding?.primary_color || '#0F4C81';
-  const rawItemPlural = branding?.item_label_plural || 'Productos';
-  const rawBizPlural = branding?.business_label_plural || 'Negocios';
-  const itemPlural = lang === 'en' ? (translateUiTextToEn(rawItemPlural) || rawItemPlural) : rawItemPlural;
-  const bizPlural = lang === 'en' ? (translateUiTextToEn(rawBizPlural) || rawBizPlural) : rawBizPlural;
+  const itemPlural = localizeVocabulary(branding?.item_label_plural || 'Productos', lang);
+  const bizPlural = localizeVocabulary(branding?.business_label_plural || 'Negocios', lang);
 
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -237,13 +234,13 @@ export default function Layout() {
     setBizSearch('');
     navigate(businessPath(business.id, currentSlug || 'principal'));
     window.dispatchEvent(new Event('db_updated'));
-    toast.info(`Negocio activo: ${business.name}`);
+    toast.info(t('Negocio activo: {{v0}}', { v0: business.name }));
   };
 
   if (!currentBusiness) return null;
 
   const rawPageTitle = (currentSlug && ROUTE_TITLES[currentSlug]) || 'Operación';
-  const pageTitle = lang === 'en' ? (translateUiTextToEn(rawPageTitle) || rawPageTitle) : rawPageTitle;
+  const pageTitle = t(rawPageTitle);
 
   const filteredBusinesses = businesses.filter((b) =>
     b.name.toLowerCase().includes(bizSearch.trim().toLowerCase())
@@ -491,15 +488,14 @@ export default function Layout() {
               <div className="absolute top-full right-0 mt-2.5 w-72 liquid-glass-popover py-1.5 z-50">
                 <div className="px-3 py-2 border-b border-slate-200/70 dark:border-slate-800 space-y-2">
                   <div className="text-[10px] font-mono-num uppercase tracking-widest text-slate-400">
-                    Cambiar {bizPlural.toLowerCase()}
-                  </div>
+                    {t('Cambiar {{v0}}', { v0: bizPlural.toLowerCase() })}</div>
                   <div className="relative">
                     <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
                       type="text"
                       value={bizSearch}
                       onChange={(e) => setBizSearch(e.target.value)}
-                      placeholder={`Buscar ${bizPlural.toLowerCase()}...`}
+                      placeholder={t('Buscar {{v0}}...', { v0: bizPlural.toLowerCase() })}
                       className="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 outline-none focus:border-[var(--brand-primary)]"
                       autoFocus
                     />
@@ -507,7 +503,7 @@ export default function Layout() {
                 </div>
                 <div className="py-1 px-1.5 max-h-64 overflow-y-auto">
                   {filteredBusinesses.length === 0 ? (
-                    <div className="px-3 py-4 text-center text-xs text-slate-400">Sin coincidencias</div>
+                    <div className="px-3 py-4 text-center text-xs text-slate-400">{t('Sin coincidencias')}</div>
                   ) : (
                     filteredBusinesses.map((b) => (
                       <button
@@ -535,8 +531,7 @@ export default function Layout() {
                     className="block px-3 py-2 rounded-md text-xs font-semibold text-center hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                     style={{ color: primaryColor }}
                   >
-                    Ver todos los {bizPlural.toLowerCase()}
-                  </Link>
+                    {t('Ver todos los {{v0}}', { v0: bizPlural.toLowerCase() })}</Link>
                 </div>
               </div>
             )}

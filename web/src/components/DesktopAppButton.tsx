@@ -27,6 +27,7 @@ import {
   triggerPwaInstallPrompt,
   triggerSwPrecacheRefresh,
 } from '../utils/pwaInstall';
+import { useTranslation } from 'react-i18next';
 
 const SETUP_DOWNLOAD_URL = 'https://360partes.cloud/downloads/360PARTES-Setup-latest.exe';
 const PORTABLE_DOWNLOAD_URL = 'https://360partes.cloud/downloads/360PARTES-Portable-latest.exe';
@@ -36,6 +37,7 @@ const PORTABLE_DOWNLOAD_URL = 'https://360partes.cloud/downloads/360PARTES-Porta
  * desde Chrome/Brave/Edge, sincronizada al instante con la nube y sin descargas pesadas).
  */
 export default function DesktopAppButton() {
+  const { t } = useTranslation();
   const isElectron = isDesktopAppRuntime();
   const [isPwa, setIsPwa] = useState<boolean>(() => isStandalonePwa());
   const [canInstallPwa, setCanInstallPwa] = useState<boolean>(() => canPromptPwaInstall());
@@ -74,10 +76,10 @@ export default function DesktopAppButton() {
     try {
       const outcome = await triggerPwaInstallPrompt();
       if (outcome === 'accepted') {
-        toast.success('¡360PARTES instalada como App de Escritorio! Ya aparece en tu Escritorio y Menú Inicio.');
+        toast.success(t('¡360PARTES instalada como App de Escritorio! Ya aparece en tu Escritorio y Menú Inicio.'));
         await refreshStats();
       } else if (outcome === 'unavailable') {
-        toast.info('Haz clic en el ícono de Instalar (pantalla con flecha) en la barra de direcciones arriba a la derecha.');
+        toast.info(t('Haz clic en el ícono de Instalar (pantalla con flecha) en la barra de direcciones arriba a la derecha.'));
       }
     } finally {
       setInstalling(false);
@@ -111,7 +113,7 @@ export default function DesktopAppButton() {
           : 'Aplicación y negocios guardados para trabajar sin internet.'
       );
     } catch {
-      toast.error('Necesitas conexión a internet para descargar la copia offline inicial.');
+      toast.error(t('Necesitas conexión a internet para descargar la copia offline inicial.'));
     } finally {
       setPreloading(false);
     }
@@ -136,7 +138,7 @@ export default function DesktopAppButton() {
         }
       >
         <Monitor size={14} className={isRunningInstalled ? 'text-emerald-500 shrink-0' : 'text-sky-500 shrink-0'} />
-        <span className="hidden xl:inline">{isRunningInstalled ? 'App Offline' : 'App PC'}</span>
+        <span className="hidden xl:inline">{isRunningInstalled ? t('App Offline') : t('App PC')}</span>
       </button>
 
       <AnimatedModal open={open} onClose={() => setOpen(false)} maxWidthClass="max-w-lg">
@@ -149,18 +151,16 @@ export default function DesktopAppButton() {
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  360PARTES Escritorio (PWA Offline)
-                </h3>
+                   {t('360PARTES Escritorio (PWA Offline)')} </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Fluidez nativa 60/120 fps · Ventana propia en Windows · Funciona sin internet
-                </p>
+                   {t('Fluidez nativa 60/120 fps · Ventana propia en Windows · Funciona sin internet')} </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
               className="p-1.5 rounded-xl hover:bg-slate-200/70 dark:hover:bg-white/[0.08] text-slate-400 transition cursor-pointer"
-              title="Cerrar"
+              title={t('Cerrar')}
             >
               <X size={16} />
             </button>
@@ -172,27 +172,22 @@ export default function DesktopAppButton() {
               <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                 <Zap size={14} className="text-sky-500" />
                 {isRunningInstalled
-                  ? 'App de Escritorio activa en este equipo'
-                  : 'Instalar en Windows en 2 segundos (Recomendado)'}
+                  ? t('App de Escritorio activa en este equipo')
+                  : t('Instalar en Windows en 2 segundos (Recomendado)')}
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
-                {swReady ? 'Offline listo' : 'Activando offline...'}
+                {swReady ? t('Offline listo') : t('Activando offline...')}
               </span>
             </div>
 
             {isRunningInstalled ? (
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                Estás usando 360PARTES en modo aplicación de escritorio con aceleración nativa. Tienes{' '}
-                <strong className="font-mono-num">{cachedCount}</strong> vistas y catálogos guardados
-                localmente para seguir vendiendo aunque se caiga el internet.
-              </p>
+                 {t('Estás usando 360PARTES en modo aplicación de escritorio con aceleración nativa. Tienes')}{' '}
+                <strong className="font-mono-num">{cachedCount}</strong>  {t('vistas y catálogos guardados localmente para seguir vendiendo aunque se caiga el internet.')} </p>
             ) : canInstallPwa ? (
               <>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Crea una aplicación de escritorio real en Windows con acceso directo, ventana propia,
-                  actualizaciones automáticas, <strong>fluidez nativa de tu navegador</strong> y modo
-                  offline completo — sin descargar 90 MB ni bloqueos de Windows.
-                </p>
+                   {t('Crea una aplicación de escritorio real en Windows con acceso directo, ventana propia, actualizaciones automáticas,')} <strong>{t('fluidez nativa de tu navegador')}</strong>  {t('y modo offline completo — sin descargar 90 MB ni bloqueos de Windows.')} </p>
                 <button
                   type="button"
                   disabled={installing}
@@ -200,17 +195,15 @@ export default function DesktopAppButton() {
                   className="w-full btn-primary py-2.5 text-sm font-semibold"
                 >
                   {installing ? <RefreshCw size={15} className="animate-spin" /> : <Sparkles size={15} />}
-                  {installing ? 'Instalando...' : 'Instalar App de Escritorio ahora'}
+                  {installing ? t('Instalando...') : t('Instalar App de Escritorio ahora')}
                 </button>
               </>
             ) : (
               <div className="space-y-2">
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Tu navegador ya soporta instalar 360PARTES como App de Escritorio Offline con fluidez
-                  nativa (60/120 fps). Haz clic en el ícono{' '}
-                  <strong className="text-slate-900 dark:text-white">Instalar 360PARTES</strong> en la
-                  barra de direcciones arriba a la derecha (o en{' '}
-                  <strong className="text-slate-900 dark:text-white">Menú ☰ → Guardar y compartir → Instalar</strong>).
+                   {t('Tu navegador ya soporta instalar 360PARTES como App de Escritorio Offline con fluidez nativa (60/120 fps). Haz clic en el ícono')}{' '}
+                  <strong className="text-slate-900 dark:text-white">{t('Instalar 360PARTES')}</strong>  {t('en la barra de direcciones arriba a la derecha (o en')}{' '}
+                  <strong className="text-slate-900 dark:text-white">{t('Menú ☰ → Guardar y compartir → Instalar')}</strong>).
                 </p>
               </div>
             )}
@@ -224,10 +217,10 @@ export default function DesktopAppButton() {
             >
               <CloudDownload size={14} className={preloading ? 'animate-bounce' : ''} />
               {preloading
-                ? 'Descargando catálogo y datos para modo Offline...'
+                ? t('Descargando catálogo y datos para modo Offline...')
                 : currentBusiness?.name
-                  ? `Preparar "${currentBusiness.name}" para modo Offline (${cachedCount} en caché)`
-                  : `Sincronizar copia local para modo Offline (${cachedCount} en caché)`}
+                  ? t('Preparar "{{v0}}" para modo Offline ({{v1}} en caché)', { v0: currentBusiness.name, v1: cachedCount })
+                  : t('Sincronizar copia local para modo Offline ({{v0}} en caché)', { v0: cachedCount })}
             </button>
           </div>
 
@@ -235,45 +228,40 @@ export default function DesktopAppButton() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11.5px]">
             <div className="p-3 rounded-xl bg-slate-100/70 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08]">
               <Zap size={15} className="text-sky-500 mb-1.5" />
-              <div className="font-semibold text-slate-900 dark:text-white">Fluidez 60/120 fps</div>
+              <div className="font-semibold text-slate-900 dark:text-white">{t('Fluidez 60/120 fps')}</div>
               <div className="text-slate-500 dark:text-slate-400 mt-0.5">
-                Motor nativo sin capa pesada ni lag.
-              </div>
+                 {t('Motor nativo sin capa pesada ni lag.')} </div>
             </div>
             <div className="p-3 rounded-xl bg-slate-100/70 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08]">
               <WifiOff size={15} className="text-amber-500 mb-1.5" />
-              <div className="font-semibold text-slate-900 dark:text-white">100% Offline</div>
+              <div className="font-semibold text-slate-900 dark:text-white">{t('100% Offline')}</div>
               <div className="text-slate-500 dark:text-slate-400 mt-0.5">
-                Abre sin Wi-Fi y sincroniza ventas POS al volver.
-              </div>
+                 {t('Abre sin Wi-Fi y sincroniza ventas POS al volver.')} </div>
             </div>
             <div className="p-3 rounded-xl bg-slate-100/70 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08]">
               <CheckCircle2 size={15} className="text-emerald-500 mb-1.5" />
-              <div className="font-semibold text-slate-900 dark:text-white">Siempre al día</div>
+              <div className="font-semibold text-slate-900 dark:text-white">{t('Siempre al día')}</div>
               <div className="text-slate-500 dark:text-slate-400 mt-0.5">
-                Se actualiza sola sin reinstalar archivos.
-              </div>
+                 {t('Se actualiza sola sin reinstalar archivos.')} </div>
             </div>
           </div>
 
           {/* Opción alternativa .exe discreta */}
           <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-            <span>¿Prefieres instalador clásico (.exe)?</span>
+            <span>{t('¿Prefieres instalador clásico (.exe)?')}</span>
             <div className="flex items-center gap-3">
               <a
                 href={SETUP_DOWNLOAD_URL}
                 download
                 className="inline-flex items-center gap-1 text-sky-500 hover:underline font-medium"
               >
-                <Download size={12} /> Setup .exe
-              </a>
+                <Download size={12} />  {t('Setup .exe')} </a>
               <a
                 href={PORTABLE_DOWNLOAD_URL}
                 download
                 className="inline-flex items-center gap-1 text-indigo-400 hover:underline font-medium"
               >
-                <HardDrive size={12} /> Portable .exe
-              </a>
+                <HardDrive size={12} />  {t('Portable .exe')} </a>
             </div>
           </div>
         </div>

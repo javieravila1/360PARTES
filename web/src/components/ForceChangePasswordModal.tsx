@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import apiClient from '../api/client';
 import { useAuthStore } from '../store/authStore';
 import AnimatedModal from './AnimatedModal';
+import { useTranslation } from 'react-i18next';
 
 const PASSWORD_RULES = [
   { id: 'len', label: 'Mínimo 8 caracteres', test: (p: string) => p.length >= 8 },
@@ -14,6 +15,7 @@ const PASSWORD_RULES = [
 ];
 
 export default function ForceChangePasswordModal({ open }: { open: boolean }) {
+  const { t } = useTranslation();
   const fetchMe = useAuthStore((s) => s.fetchMe);
   const logout = useAuthStore((s) => s.logout);
 
@@ -32,11 +34,11 @@ export default function ForceChangePasswordModal({ open }: { open: boolean }) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword !== confirmPassword) {
-      toast.error('Las contraseñas nuevas no coinciden.');
+      toast.error(t('Las contraseñas nuevas no coinciden.'));
       return;
     }
     if (passedCount < PASSWORD_RULES.length) {
-      toast.warning('Cumple todos los requisitos de seguridad antes de continuar.');
+      toast.warning(t('Cumple todos los requisitos de seguridad antes de continuar.'));
       return;
     }
     setSaving(true);
@@ -45,7 +47,7 @@ export default function ForceChangePasswordModal({ open }: { open: boolean }) {
         current_password: currentPassword,
         new_password: newPassword,
       });
-      toast.success('¡Contraseña personal configurada! Ya puedes operar el sistema.');
+      toast.success(t('¡Contraseña personal configurada! Ya puedes operar el sistema.'));
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -65,10 +67,9 @@ export default function ForceChangePasswordModal({ open }: { open: boolean }) {
             <KeyRound className="w-5 h-5 text-amber-400" />
           </div>
           <div>
-            <h2 className="text-base font-bold text-white">Cambia tu Contraseña Inicial</h2>
+            <h2 className="text-base font-bold text-white">{t('Cambia tu Contraseña Inicial')}</h2>
             <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
-              Por seguridad, en tu primer ingreso debes reemplazar la contraseña temporal por una clave personal única.
-            </p>
+               {t('Por seguridad, en tu primer ingreso debes reemplazar la contraseña temporal por una clave personal única.')} </p>
           </div>
         </div>
 
@@ -76,19 +77,18 @@ export default function ForceChangePasswordModal({ open }: { open: boolean }) {
           <div className="rounded-xl bg-sky-500/10 border border-sky-500/25 p-3 flex items-start gap-2 text-[11px] text-sky-200">
             <ShieldAlert className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
             <span>
-              El sistema guarda un historial cifrado de contraseñas: no podrás reutilizar claves usadas anteriormente.
-            </span>
+               {t('El sistema guarda un historial cifrado de contraseñas: no podrás reutilizar claves usadas anteriormente.')} </span>
           </div>
 
           <div>
-            <label className="block text-slate-300 font-medium mb-1">Contraseña temporal actual</label>
+            <label className="block text-slate-300 font-medium mb-1">{t('Contraseña temporal actual')}</label>
             <div className="relative">
               <input
                 type={showPwd ? 'text' : 'password'}
                 required
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Ingresa la contraseña temporal"
+                placeholder={t('Ingresa la contraseña temporal')}
                 className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-sky-500 outline-none"
               />
               <button
@@ -102,13 +102,13 @@ export default function ForceChangePasswordModal({ open }: { open: boolean }) {
           </div>
 
           <div>
-            <label className="block text-slate-300 font-medium mb-1">Nueva contraseña personal</label>
+            <label className="block text-slate-300 font-medium mb-1">{t('Nueva contraseña personal')}</label>
             <input
               type={showPwd ? 'text' : 'password'}
               required
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Crea una contraseña segura"
+              placeholder={t('Crea una contraseña segura')}
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-sky-500 outline-none"
             />
             {/* Barra de fortaleza */}
@@ -137,17 +137,17 @@ export default function ForceChangePasswordModal({ open }: { open: boolean }) {
           </div>
 
           <div>
-            <label className="block text-slate-300 font-medium mb-1">Confirmar nueva contraseña</label>
+            <label className="block text-slate-300 font-medium mb-1">{t('Confirmar nueva contraseña')}</label>
             <input
               type={showPwd ? 'text' : 'password'}
               required
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Repite tu nueva contraseña"
+              placeholder={t('Repite tu nueva contraseña')}
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-sky-500 outline-none"
             />
             {confirmPassword && confirmPassword !== newPassword && (
-              <p className="text-[11px] text-rose-400 mt-1">Las contraseñas no coinciden.</p>
+              <p className="text-[11px] text-rose-400 mt-1">{t('Las contraseñas no coinciden.')}</p>
             )}
           </div>
 
@@ -157,14 +157,13 @@ export default function ForceChangePasswordModal({ open }: { open: boolean }) {
               onClick={() => logout()}
               className="px-3.5 py-2 rounded-xl border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
             >
-              Cerrar sesión
-            </button>
+               {t('Cerrar sesión')} </button>
             <button
               type="submit"
               disabled={!allValid || saving}
               className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-lg shadow-emerald-600/25 transition disabled:opacity-45 cursor-pointer"
             >
-              {saving ? 'Guardando...' : 'Establecer mi Contraseña'}
+              {saving ? t('Guardando...') : t('Establecer mi Contraseña')}
             </button>
           </div>
         </form>

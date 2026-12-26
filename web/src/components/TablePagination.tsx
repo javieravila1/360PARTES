@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface TablePaginationProps {
   currentPage: number;
@@ -15,6 +16,7 @@ export default function TablePagination({
   itemsPerPage,
   onPageChange,
 }: TablePaginationProps) {
+  const { t } = useTranslation();
   if (totalItems === 0) return null;
 
   const start = (currentPage - 1) * itemsPerPage + 1;
@@ -37,11 +39,11 @@ export default function TablePagination({
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5 border-t border-slate-200/70 dark:border-white/[0.07] bg-slate-50/60 dark:bg-white/[0.015]">
       <div className="text-xs text-slate-500 dark:text-slate-400">
-        Mostrando{' '}
+         {t('Mostrando')}{' '}
         <span className="font-semibold font-mono-num text-slate-800 dark:text-slate-100">
           {start}–{end}
         </span>{' '}
-        de{' '}
+         {t('de')}{' '}
         <span className="font-semibold font-mono-num text-slate-800 dark:text-slate-100">
           {totalItems}
         </span>
@@ -54,7 +56,7 @@ export default function TablePagination({
             onClick={() => onPageChange(Math.max(1, currentPage - 1))}
             disabled={currentPage === 1}
             className="h-8 w-8 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.08] disabled:opacity-35 transition cursor-pointer"
-            title="Página anterior"
+            title={t('Página anterior')}
           >
             <ChevronLeft size={15} />
           </button>
@@ -88,7 +90,7 @@ export default function TablePagination({
             onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
             disabled={currentPage === totalPages}
             className="h-8 w-8 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.08] disabled:opacity-35 transition cursor-pointer"
-            title="Página siguiente"
+            title={t('Página siguiente')}
           >
             <ChevronRight size={15} />
           </button>

@@ -19,6 +19,7 @@ import {
 import { toast } from 'react-toastify';
 import apiClient from '../api/client';
 import type { EmployeeOperationalRules } from '../store/authStore';
+import { useTranslation } from 'react-i18next';
 
 interface DelegableModule {
   key: string;
@@ -78,6 +79,7 @@ interface EmployeePolicyResponse {
 }
 
 export default function EmployeePermissionsManager() {
+  const { t } = useTranslation();
   const [data, setData] = useState<EmployeePolicyResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -223,7 +225,7 @@ export default function EmployeePermissionsManager() {
     if (!data) return;
     setModulesMap(normalizeModules(data.schema.modules, enabledModules));
     setPermsMap(normalizePerms(data.schema.permissions, permissionsMatrix));
-    toast.info(`Plantilla "${label}" cargada. Recuerda guardar los cambios.`);
+    toast.info(t('Plantilla "{{v0}}" cargada. Recuerda guardar los cambios.', { v0: label }));
   };
 
   const handleSave = async (applyToAllExisting = false) => {
@@ -263,7 +265,7 @@ export default function EmployeePermissionsManager() {
         });
         const emp = data?.staff.find((s) => s.id === targetId);
         toast.success(
-          `Permisos actualizados solo para ${emp ? `${emp.first_name} ${emp.last_name}`.trim() : 'el empleado'}.`
+          t('Permisos actualizados solo para {{v0}}.', { v0: emp ? `${emp.first_name} ${emp.last_name}`.trim() : 'el empleado' })
         );
       }
       await loadPolicy(true);
@@ -277,7 +279,7 @@ export default function EmployeePermissionsManager() {
   const handleCreateTemplate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newTplName.trim().length < 2) {
-      toast.warning('Escribe un nombre para la plantilla de rol');
+      toast.warning(t('Escribe un nombre para la plantilla de rol'));
       return;
     }
     setSavingTpl(true);
@@ -288,7 +290,7 @@ export default function EmployeePermissionsManager() {
         enabled_modules: modulesMap,
         permissions_matrix: permsMap,
       });
-      toast.success(`Plantilla "${newTplName.trim()}" guardada`);
+      toast.success(t('Plantilla "{{v0}}" guardada', { v0: newTplName.trim() }));
       setNewTplName('');
       setNewTplDesc('');
       setShowNewTemplate(false);
@@ -303,7 +305,7 @@ export default function EmployeePermissionsManager() {
   const handleDeleteTemplate = async (id: string, name: string) => {
     try {
       await apiClient.delete(`/settings/role-templates/${id}`);
-      toast.success(`Plantilla "${name}" eliminada`);
+      toast.success(t('Plantilla "{{v0}}" eliminada', { v0: name }));
       await loadPolicy(true);
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'No se pudo eliminar la plantilla');
@@ -322,8 +324,7 @@ export default function EmployeePermissionsManager() {
   if (loading) {
     return (
       <div className="floating-card p-8 text-center text-sm text-slate-500">
-        Cargando gestor de permisos de empleados...
-      </div>
+         {t('Cargando gestor de permisos de empleados...')} </div>
     );
   }
 
@@ -341,12 +342,9 @@ export default function EmployeePermissionsManager() {
           <ShieldCheck size={18} className="text-emerald-500 shrink-0 mt-0.5" />
           <div>
             <div className="text-xs font-bold text-slate-900 dark:text-white">
-              Control exclusivo para tus empleados / encargados
-            </div>
+               {t('Control exclusivo para tus empleados / encargados')} </div>
             <p className="text-[11.5px] text-slate-600 dark:text-slate-300 mt-0.5">
-              Cualquier restricción o permiso que configures aquí aplica <strong>únicamente a tus empleados</strong>.
-              Tus permisos como Dueño permanecen intactos y ningún empleado podrá exceder lo que tu plan habilita.
-            </p>
+               {t('Cualquier restricción o permiso que configures aquí aplica')} <strong>{t('únicamente a tus empleados')}</strong>{t('. Tus permisos como Dueño permanecen intactos y ningún empleado podrá exceder lo que tu plan habilita.')} </p>
           </div>
         </div>
         <button
@@ -354,18 +352,16 @@ export default function EmployeePermissionsManager() {
           onClick={() => loadPolicy(true)}
           className="btn-secondary text-xs px-3 py-1.5"
         >
-          <RefreshCw size={13} /> Actualizar
-        </button>
+          <RefreshCw size={13} />  {t('Actualizar')} </button>
       </div>
 
       {/* Selector de objetivo: Política Global o Empleado individual */}
       <div className="floating-card p-4 space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-            <Users size={14} /> ¿A quién deseas personalizar los permisos?
-          </div>
+            <Users size={14} />  {t('¿A quién deseas personalizar los permisos?')} </div>
           <span className="text-[11px] text-slate-500 font-mono-num">
-            {data.staff.length} empleado{data.staff.length === 1 ? '' : 's'} registrado{data.staff.length === 1 ? '' : 's'}
+            {data.staff.length}  {t('empleado')}{data.staff.length === 1 ? '' : 's'}  {t('registrado')}{data.staff.length === 1 ? '' : 's'}
           </span>
         </div>
 
@@ -381,7 +377,7 @@ export default function EmployeePermissionsManager() {
             style={isGlobalPolicy ? { backgroundColor: 'var(--brand-primary)' } : undefined}
           >
             <ShieldCheck size={14} />
-            <span>Política Base / Global de Empleados</span>
+            <span>{t('Política Base / Global de Empleados')}</span>
           </button>
 
           {data.staff.map((emp) => {
@@ -403,8 +399,7 @@ export default function EmployeePermissionsManager() {
                 <span>{fullName}</span>
                 {!emp.is_active && (
                   <span className="px-1.5 py-0.5 rounded-full text-[9px] bg-rose-500/20 text-rose-300">
-                    Inactivo
-                  </span>
+                     {t('Inactivo')} </span>
                 )}
               </button>
             );
@@ -415,12 +410,9 @@ export default function EmployeePermissionsManager() {
           <label className="mt-2 p-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.05] flex items-start justify-between gap-3 cursor-pointer">
             <div>
               <div className="text-xs font-semibold text-slate-900 dark:text-white">
-                Activar como tope máximo obligatorio para todos mis empleados
-              </div>
+                 {t('Activar como tope máximo obligatorio para todos mis empleados')} </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Si está activado, aunque un empleado tenga un permiso marcado individualmente, ningún empleado
-                podrá usar módulos o acciones desmarcadas en esta política base.
-              </p>
+                 {t('Si está activado, aunque un empleado tenga un permiso marcado individualmente, ningún empleado podrá usar módulos o acciones desmarcadas en esta política base.')} </p>
             </div>
             <input
               type="checkbox"
@@ -434,7 +426,7 @@ export default function EmployeePermissionsManager() {
         {activeEmployee && (
           <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-2 pt-1">
             <span>
-              Editando permisos individuales de{' '}
+               {t('Editando permisos individuales de')}{' '}
               <strong className="text-slate-900 dark:text-white">
                 {activeEmployee.first_name} {activeEmployee.last_name}
               </strong>{' '}
@@ -443,7 +435,7 @@ export default function EmployeePermissionsManager() {
             <span>·</span>
             <span>
               {activeEmployee.has_all_businesses
-                ? 'Todas tus sedes'
+                ? t('Todas tus sedes')
                 : activeEmployee.business_names.join(', ') || 'Sin sedes'}
             </span>
           </div>
@@ -455,15 +447,13 @@ export default function EmployeePermissionsManager() {
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
             <Sparkles size={14} className="text-amber-500" />
-            Perfiles rápidos y plantillas de rol propias
-          </div>
+             {t('Perfiles rápidos y plantillas de rol propias')} </div>
           <button
             type="button"
             onClick={() => setShowNewTemplate((v) => !v)}
             className="btn-secondary text-xs px-3 py-1.5"
           >
-            <Plus size={13} /> Guardar matriz actual como plantilla
-          </button>
+            <Plus size={13} />  {t('Guardar matriz actual como plantilla')} </button>
         </div>
 
         {showNewTemplate && (
@@ -472,21 +462,21 @@ export default function EmployeePermissionsManager() {
             className="p-3.5 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/80 dark:bg-white/[0.03] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end"
           >
             <div className="sm:col-span-4">
-              <label className="label-field">Nombre de la plantilla *</label>
+              <label className="label-field">{t('Nombre de la plantilla *')}</label>
               <input
                 required
                 value={newTplName}
                 onChange={(e) => setNewTplName(e.target.value)}
-                placeholder="Ej. Cajero Turno Tarde"
+                placeholder={t('Ej. Cajero Turno Tarde')}
                 className="input-field text-xs"
               />
             </div>
             <div className="sm:col-span-5">
-              <label className="label-field">Descripción (opcional)</label>
+              <label className="label-field">{t('Descripción (opcional)')}</label>
               <input
                 value={newTplDesc}
                 onChange={(e) => setNewTplDesc(e.target.value)}
-                placeholder="Vende en POS, consulta inventario y clientes"
+                placeholder={t('Vende en POS, consulta inventario y clientes')}
                 className="input-field text-xs"
               />
             </div>
@@ -496,15 +486,14 @@ export default function EmployeePermissionsManager() {
                 disabled={savingTpl}
                 className="btn-primary text-xs py-2 flex-1"
               >
-                {savingTpl ? 'Guardando...' : 'Crear'}
+                {savingTpl ? t('Guardando...') : t('Crear')}
               </button>
               <button
                 type="button"
                 onClick={() => setShowNewTemplate(false)}
                 className="btn-secondary text-xs py-2 px-3"
               >
-                Cancelar
-              </button>
+                 {t('Cancelar')} </button>
             </div>
           </form>
         )}
@@ -538,14 +527,14 @@ export default function EmployeePermissionsManager() {
                   {tpl.name}
                 </div>
                 <div className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
-                  {tpl.description || 'Plantilla personalizada'}
+                  {tpl.description || t('Plantilla personalizada')}
                 </div>
               </button>
               <button
                 type="button"
                 onClick={() => handleDeleteTemplate(tpl.id, tpl.name)}
                 className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 transition cursor-pointer shrink-0"
-                title="Eliminar plantilla"
+                title={t('Eliminar plantilla')}
               >
                 <Trash2 size={13} />
               </button>
@@ -561,11 +550,9 @@ export default function EmployeePermissionsManager() {
             <div>
               <h3 className="text-sm font-semibold flex items-center gap-2">
                 <ShieldCheck size={15} className="text-amber-500" />
-                Reglas de Seguridad y Control Operativo para Empleados
-              </h3>
+                 {t('Reglas de Seguridad y Control Operativo para Empleados')} </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Protege tus márgenes, limita descuentos en caja, exige PIN de supervisor y restringe horarios de acceso (nunca afecta al Dueño).
-              </p>
+                 {t('Protege tus márgenes, limita descuentos en caja, exige PIN de supervisor y restringe horarios de acceso (nunca afecta al Dueño).')} </p>
             </div>
           </div>
 
@@ -577,11 +564,9 @@ export default function EmployeePermissionsManager() {
                   <EyeOff size={15} className="text-rose-500 shrink-0 mt-0.5" />
                   <div>
                     <div className="font-semibold text-slate-900 dark:text-white">
-                      Ocultar costos de compra y márgenes a empleados
-                    </div>
+                       {t('Ocultar costos de compra y márgenes a empleados')} </div>
                     <p className="text-[11px] text-slate-500">
-                      Los empleados solo verán precio de venta y stock; el costo de compra y la utilidad quedan enmascarados desde el servidor.
-                    </p>
+                       {t('Los empleados solo verán precio de venta y stock; el costo de compra y la utilidad quedan enmascarados desde el servidor.')} </p>
                   </div>
                 </div>
                 <input
@@ -595,8 +580,7 @@ export default function EmployeePermissionsManager() {
               <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="label-field flex items-center gap-1">
-                    <Percent size={12} /> Tope máximo de descuento POS (%)
-                  </label>
+                    <Percent size={12} />  {t('Tope máximo de descuento POS (%)')} </label>
                   <input
                     type="number"
                     min={0}
@@ -614,7 +598,7 @@ export default function EmployeePermissionsManager() {
                 </div>
                 <div>
                   <label className="label-field flex items-center justify-between">
-                    <span>PIN Supervisor (4–8 dígitos)</span>
+                    <span>{t('PIN Supervisor (4–8 dígitos)')}</span>
                     <span
                       className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
                         opRules.has_supervisor_pin && !clearSupervisorPin
@@ -622,7 +606,7 @@ export default function EmployeePermissionsManager() {
                           : 'bg-slate-200 dark:bg-slate-700 text-slate-500'
                       }`}
                     >
-                      {opRules.has_supervisor_pin && !clearSupervisorPin ? 'Configurado' : 'Sin configurar'}
+                      {opRules.has_supervisor_pin && !clearSupervisorPin ? t('Configurado') : t('Sin configurar')}
                     </span>
                   </label>
                   <div className="flex gap-1.5">
@@ -646,7 +630,7 @@ export default function EmployeePermissionsManager() {
                           setSupervisorPinInput('');
                         }}
                         className="btn-secondary text-[11px] px-2 text-rose-500"
-                        title="Quitar PIN"
+                        title={t('Quitar PIN')}
                       >
                         <Trash2 size={13} />
                       </button>
@@ -664,8 +648,7 @@ export default function EmployeePermissionsManager() {
                       setOpRules({ ...opRules, require_supervisor_pin_discount: e.target.checked })
                     }
                   />
-                  Permitir superar el tope de descuento en POS con PIN de supervisor
-                </label>
+                   {t('Permitir superar el tope de descuento en POS con PIN de supervisor')} </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
@@ -674,8 +657,7 @@ export default function EmployeePermissionsManager() {
                       setOpRules({ ...opRules, require_supervisor_pin_cancel: e.target.checked })
                     }
                   />
-                  Exigir PIN de supervisor para anulaciones o devoluciones críticas
-                </label>
+                   {t('Exigir PIN de supervisor para anulaciones o devoluciones críticas')} </label>
               </div>
             </div>
 
@@ -686,11 +668,9 @@ export default function EmployeePermissionsManager() {
                   <Clock size={15} className="text-sky-500 shrink-0 mt-0.5" />
                   <div>
                     <div className="font-semibold text-slate-900 dark:text-white">
-                      Restringir acceso por horario laboral
-                    </div>
+                       {t('Restringir acceso por horario laboral')} </div>
                     <p className="text-[11px] text-slate-500">
-                      Bloquea automáticamente el ingreso y sesiones de empleados fuera de los días y horas autorizadas.
-                    </p>
+                       {t('Bloquea automáticamente el ingreso y sesiones de empleados fuera de los días y horas autorizadas.')} </p>
                   </div>
                 </div>
                 <input
@@ -704,7 +684,7 @@ export default function EmployeePermissionsManager() {
               <div className={`space-y-3 transition ${opRules.work_schedule_enabled ? '' : 'opacity-50 pointer-events-none'}`}>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="label-field">Hora de inicio</label>
+                    <label className="label-field">{t('Hora de inicio')}</label>
                     <input
                       type="time"
                       value={opRules.work_schedule_start}
@@ -713,7 +693,7 @@ export default function EmployeePermissionsManager() {
                     />
                   </div>
                   <div>
-                    <label className="label-field">Hora de cierre</label>
+                    <label className="label-field">{t('Hora de cierre')}</label>
                     <input
                       type="time"
                       value={opRules.work_schedule_end}
@@ -724,7 +704,7 @@ export default function EmployeePermissionsManager() {
                 </div>
 
                 <div>
-                  <label className="label-field">Días permitidos</label>
+                  <label className="label-field">{t('Días permitidos')}</label>
                   <div className="flex flex-wrap gap-1.5">
                     {[
                       { d: 1, l: 'Lun' },
@@ -771,11 +751,10 @@ export default function EmployeePermissionsManager() {
           <div>
             <h3 className="text-sm font-semibold flex items-center gap-2">
               <Layers size={15} style={{ color: 'var(--brand-primary)' }} />
-              Módulos permitidos para empleados ({activeModCount}/{data.schema.modules.length})
+               {t('Módulos permitidos para empleados (')}{activeModCount}/{data.schema.modules.length})
             </h3>
             <p className="text-xs text-slate-500">
-              Activa o desactiva los módulos del menú que podrá ver este perfil de empleado.
-            </p>
+               {t('Activa o desactiva los módulos del menú que podrá ver este perfil de empleado.')} </p>
           </div>
         </div>
 
@@ -824,19 +803,17 @@ export default function EmployeePermissionsManager() {
           <div>
             <h3 className="text-sm font-semibold flex items-center gap-2">
               <KeyRound size={15} style={{ color: 'var(--brand-primary)' }} />
-              Acciones granulares por recurso (Ver, Crear, Editar, Eliminar, Exportar)
-            </h3>
+               {t('Acciones granulares por recurso (Ver, Crear, Editar, Eliminar, Exportar)')} </h3>
             <p className="text-xs text-slate-500">
-              Haz clic en cada permiso para habilitarlo o restringirlo a tus empleados.
-            </p>
+               {t('Haz clic en cada permiso para habilitarlo o restringirlo a tus empleados.')} </p>
           </div>
         </div>
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-left text-xs uppercase tracking-wider text-slate-500">
-              <th className="px-4 py-3 font-semibold">Recurso</th>
-              <th className="px-4 py-3 font-semibold">Permisos para empleados</th>
-              <th className="px-4 py-3 font-semibold text-right">Rápido</th>
+              <th className="px-4 py-3 font-semibold">{t('Recurso')}</th>
+              <th className="px-4 py-3 font-semibold">{t('Permisos para empleados')}</th>
+              <th className="px-4 py-3 font-semibold text-right">{t('Rápido')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
@@ -877,7 +854,7 @@ export default function EmployeePermissionsManager() {
                       onClick={() => toggleWholeResource(res)}
                       className="text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
                     >
-                      {allOn ? 'Quitar todos' : 'Marcar todos'}
+                      {allOn ? t('Quitar todos') : t('Marcar todos')}
                     </button>
                   </td>
                 </tr>
@@ -898,7 +875,7 @@ export default function EmployeePermissionsManager() {
               className="btn-secondary text-xs px-4 py-2.5"
             >
               <Save size={14} />
-              {saving ? 'Guardando...' : 'Guardar política base de empleados'}
+              {saving ? t('Guardando...') : t('Guardar política base de empleados')}
             </button>
             {data.staff.length > 0 && (
               <button
@@ -909,8 +886,8 @@ export default function EmployeePermissionsManager() {
               >
                 <Users size={14} />
                 {saving
-                  ? 'Aplicando...'
-                  : `Guardar y aplicar a todos los empleados (${data.staff.length})`}
+                  ? t('Aplicando...')
+                  : t('Guardar y aplicar a todos los empleados ({{v0}})', { v0: data.staff.length })}
               </button>
             )}
           </>
@@ -923,8 +900,8 @@ export default function EmployeePermissionsManager() {
           >
             <Save size={14} />
             {saving
-              ? 'Guardando...'
-              : `Guardar permisos de ${activeEmployee?.first_name || 'empleado'}`}
+              ? t('Guardando...')
+              : t('Guardar permisos de {{v0}}', { v0: activeEmployee?.first_name || 'empleado' })}
           </button>
         )}
       </div>

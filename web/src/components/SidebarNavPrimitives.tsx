@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Menu, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface SidebarFlyoutCtxValue {
   inFlyout: boolean;
@@ -145,6 +146,7 @@ export function SidebarPillItem({
   compact?: boolean;
   keepFlyoutOpen?: boolean;
 }) {
+  const { t } = useTranslation();
   const { inFlyout, closeFlyout } = useContext(SidebarFlyoutContext);
   const effectiveExpanded = expanded || inFlyout;
 
@@ -200,7 +202,7 @@ export function SidebarPillItem({
           </span>
         )}
         {livePulse ? (
-          <span className="relative flex h-2 w-2" title="Activo">
+          <span className="relative flex h-2 w-2" title={t('Activo')}>
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
           </span>

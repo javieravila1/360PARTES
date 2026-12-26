@@ -16,6 +16,7 @@ import { toast } from 'react-toastify';
 import apiClient from '../api/client';
 import type { LoginDesignConfig, TenantBranding } from '../store/authStore';
 import { resolveLoginDesign } from '../pages/auth/Login';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   branding: TenantBranding;
@@ -62,6 +63,7 @@ export default function LoginDesignCustomizer({
   ownerId,
   onChangeLoginConfig,
 }: Props) {
+  const { t } = useTranslation();
   const [uploadingBg, setUploadingBg] = useState(false);
   const design = resolveLoginDesign(branding.login_config);
   const primary = branding.primary_color || '#0F4C81';
@@ -85,9 +87,9 @@ export default function LoginDesignCustomizer({
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       onChangeLoginConfig({ background_image_url: res.data.url, background_style: 'photo' }, 100);
-      toast.success('Imagen de fondo del Login actualizada');
+      toast.success(t('Imagen de fondo del Login actualizada'));
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'Error al subir la imagen de fondo');
+      toast.error(e?.response?.data?.detail || t('Error al subir la imagen de fondo'));
     } finally {
       setUploadingBg(false);
     }
@@ -99,11 +101,9 @@ export default function LoginDesignCustomizer({
         <div>
           <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-2">
             <Sparkles size={15} style={{ color: primary }} />
-            Diseño de la Pantalla de Inicio de Sesión (Login)
-          </h3>
+             {t('Diseño de la Pantalla de Inicio de Sesión (Login)')} </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Personaliza la distribución, estilo, fondo y textos del Login que verán tus empleados y socios en tu portal.
-          </p>
+             {t('Personaliza la distribución, estilo, fondo y textos del Login que verán tus empleados y socios en tu portal.')} </p>
         </div>
         <a
           href={previewUrl}
@@ -111,8 +111,7 @@ export default function LoginDesignCustomizer({
           rel="noopener noreferrer"
           className="btn-secondary text-xs px-3.5 py-2 inline-flex items-center gap-1.5"
         >
-          <ExternalLink size={13} /> Abrir vista previa del Login
-        </a>
+          <ExternalLink size={13} />  {t('Abrir vista previa del Login')} </a>
       </div>
 
       {/* Presets rápidos de Login */}
@@ -135,10 +134,10 @@ export default function LoginDesignCustomizer({
               style={active ? { boxShadow: `0 0 0 2px ${primary}` } : undefined}
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="text-xs font-semibold text-slate-900 dark:text-white">{preset.label}</span>
+                <span className="text-xs font-semibold text-slate-900 dark:text-white">{t(preset.label)}</span>
                 {active && <Check size={13} style={{ color: primary }} />}
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{preset.subtitle}</div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{t(preset.subtitle)}</div>
             </button>
           );
         })}
@@ -150,12 +149,12 @@ export default function LoginDesignCustomizer({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {/* Distribución */}
             <div>
-              <label className="label-field">Distribución</label>
+              <label className="label-field">{t('Distribución')}</label>
               <div className="grid grid-cols-3 gap-1.5">
                 {[
-                  { k: 'split', label: 'Clásico', icon: LayoutPanelLeft },
-                  { k: 'split_reversed', label: 'Invertido', icon: PanelRight },
-                  { k: 'centered', label: 'Centrado', icon: AlignCenter },
+                  { k: 'split', label: t('Clásico'), icon: LayoutPanelLeft },
+                  { k: 'split_reversed', label: t('Invertido'), icon: PanelRight },
+                  { k: 'centered', label: t('Centrado'), icon: AlignCenter },
                 ].map((opt) => {
                   const Icon = opt.icon;
                   const active = design.layout === opt.k;
@@ -182,12 +181,12 @@ export default function LoginDesignCustomizer({
 
             {/* Tema visual */}
             <div>
-              <label className="label-field">Estilo visual</label>
+              <label className="label-field">{t('Estilo visual')}</label>
               <div className="grid grid-cols-3 gap-1.5">
                 {[
-                  { k: 'light', label: 'Claro' },
-                  { k: 'dark', label: 'Oscuro' },
-                  { k: 'brand', label: 'Marca' },
+                  { k: 'light', label: t('Claro') },
+                  { k: 'dark', label: t('Oscuro') },
+                  { k: 'brand', label: t('Marca') },
                 ].map((opt) => {
                   const active = design.theme === opt.k;
                   return (
@@ -212,12 +211,12 @@ export default function LoginDesignCustomizer({
 
             {/* Fondo */}
             <div>
-              <label className="label-field">Tipo de fondo</label>
+              <label className="label-field">{t('Tipo de fondo')}</label>
               <div className="grid grid-cols-3 gap-1.5">
                 {[
-                  { k: 'photo', label: 'Foto', icon: ImageIcon },
-                  { k: 'gradient', label: 'Gradiente', icon: Palette },
-                  { k: 'solid', label: 'Sólido', icon: Square },
+                  { k: 'photo', label: t('Foto'), icon: ImageIcon },
+                  { k: 'gradient', label: t('Gradiente'), icon: Palette },
+                  { k: 'solid', label: t('Sólido'), icon: Square },
                 ].map((opt) => {
                   const Icon = opt.icon;
                   const active = design.background_style === opt.k;
@@ -247,11 +246,11 @@ export default function LoginDesignCustomizer({
           {design.background_style === 'photo' && (
             <div className="p-3 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.02] space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold">Imagen de fondo del Login</span>
+                <span className="text-xs font-semibold">{t('Imagen de fondo del Login')}</span>
                 <div className="flex items-center gap-2">
                   <label className="btn-secondary cursor-pointer inline-flex text-xs px-3 py-1.5">
                     <Upload size={13} />
-                    {uploadingBg ? 'Subiendo...' : 'Subir imagen propia'}
+                    {uploadingBg ? t('Subiendo...') : t('Subir imagen propia')}
                     <input
                       type="file"
                       accept="image/*"
@@ -268,14 +267,13 @@ export default function LoginDesignCustomizer({
                       onClick={() => onChangeLoginConfig({ background_image_url: null }, 120)}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium border border-rose-500/35 text-rose-500 hover:bg-rose-500/10 transition cursor-pointer"
                     >
-                      <Trash2 size={12} /> Quitar
-                    </button>
+                      <Trash2 size={12} />  {t('Quitar')} </button>
                   )}
                 </div>
               </div>
               <input
                 type="text"
-                placeholder="O pega URL directa de una fotografía (opcional)..."
+                placeholder={t('O pega URL directa de una fotografía (opcional)...')}
                 value={design.background_image_url || ''}
                 onChange={(e) => onChangeLoginConfig({ background_image_url: e.target.value }, 500)}
                 className="input-field text-xs"
@@ -286,7 +284,7 @@ export default function LoginDesignCustomizer({
           {/* Textos personalizables */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="label-field">Etiqueta superior</label>
+              <label className="label-field">{t('Etiqueta superior')}</label>
               <input
                 value={design.badge_text}
                 onChange={(e) => onChangeLoginConfig({ badge_text: e.target.value }, 450)}
@@ -295,7 +293,7 @@ export default function LoginDesignCustomizer({
               />
             </div>
             <div>
-              <label className="label-field">Título del formulario</label>
+              <label className="label-field">{t('Título del formulario')}</label>
               <input
                 value={design.form_title}
                 onChange={(e) => onChangeLoginConfig({ form_title: e.target.value }, 450)}
@@ -304,7 +302,7 @@ export default function LoginDesignCustomizer({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="label-field">Titular de bienvenida</label>
+              <label className="label-field">{t('Titular de bienvenida')}</label>
               <input
                 value={design.headline}
                 onChange={(e) => onChangeLoginConfig({ headline: e.target.value }, 450)}
@@ -313,7 +311,7 @@ export default function LoginDesignCustomizer({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="label-field">Descripción de portada</label>
+              <label className="label-field">{t('Descripción de portada')}</label>
               <textarea
                 rows={2}
                 value={design.description}
@@ -323,7 +321,7 @@ export default function LoginDesignCustomizer({
               />
             </div>
             <div>
-              <label className="label-field">Subtítulo del formulario</label>
+              <label className="label-field">{t('Subtítulo del formulario')}</label>
               <input
                 value={design.form_subtitle}
                 onChange={(e) => onChangeLoginConfig({ form_subtitle: e.target.value }, 450)}
@@ -332,7 +330,7 @@ export default function LoginDesignCustomizer({
               />
             </div>
             <div>
-              <label className="label-field">Texto del botón</label>
+              <label className="label-field">{t('Texto del botón')}</label>
               <input
                 value={design.button_text}
                 onChange={(e) => onChangeLoginConfig({ button_text: e.target.value }, 450)}
@@ -345,10 +343,9 @@ export default function LoginDesignCustomizer({
           {design.layout !== 'centered' && (
             <label className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200/70 dark:border-white/[0.08] cursor-pointer">
               <div>
-                <div className="text-xs font-semibold">Mostrar tarjetas informativas en la portada</div>
+                <div className="text-xs font-semibold">{t('Mostrar tarjetas informativas en la portada')}</div>
                 <div className="text-[11px] text-slate-500">
-                  Muestra los 3 bloques de beneficios (Multi-Bodega, Pagos/DIAN, Auditoría).
-                </div>
+                   {t('Muestra los 3 bloques de beneficios (Multi-Bodega, Pagos/DIAN, Auditoría).')} </div>
               </div>
               <input
                 type="checkbox"
@@ -363,8 +360,7 @@ export default function LoginDesignCustomizer({
         {/* Vista previa en vivo del Login */}
         <div className="xl:col-span-5 flex flex-col">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
-            Vista previa en tiempo real
-          </div>
+             {t('Vista previa en tiempo real')} </div>
           <div
             className="flex-1 min-h-[290px] rounded-2xl overflow-hidden border border-slate-300/80 dark:border-white/[0.12] shadow-inner relative"
             style={{

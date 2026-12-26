@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 export type DrawerSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 
@@ -44,6 +45,7 @@ export function SideDrawer({
   hideHeader = false,
   bodyClassName = 'p-6',
 }: SideDrawerProps) {
+  const { t } = useTranslation();
   const visible = Boolean(isOpen ?? open);
   const [mounted, setMounted] = useState(visible);
   const [closing, setClosing] = useState(false);
@@ -114,7 +116,7 @@ export function SideDrawer({
                 type="button"
                 onClick={onClose}
                 className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 hover:rotate-90 transition-all duration-200 shrink-0 cursor-pointer"
-                title="Cerrar (Esc)"
+                title={t('Cerrar (Esc)')}
               >
                 <X size={17} />
               </button>

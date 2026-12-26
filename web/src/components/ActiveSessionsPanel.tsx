@@ -15,6 +15,7 @@ import {
 import { toast } from 'react-toastify';
 import apiClient from '../api/client';
 import TablePagination from './TablePagination';
+import { useTranslation } from 'react-i18next';
 
 export interface ActiveSessionItem {
   id: string;
@@ -93,6 +94,7 @@ export default function ActiveSessionsPanel({
   mode?: 'self' | 'superadmin';
   owners?: Array<{ id: string; first_name: string; last_name: string; email: string }>;
 }) {
+  const { t } = useTranslation();
   const isSuperAdmin = mode === 'superadmin';
   const [data, setData] = useState<SessionsResponse>({
     total_active: 0,
@@ -184,7 +186,7 @@ export default function ActiveSessionsPanel({
     try {
       const endpoint = isSuperAdmin ? `/superadmin/sessions/${sessionId}` : `/auth/sessions/${sessionId}`;
       await apiClient.delete(endpoint);
-      toast.success('Sesión cerrada remotamente.');
+      toast.success(t('Sesión cerrada remotamente.'));
       await loadSessions();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'No se pudo cerrar esa sesión.');
@@ -201,10 +203,10 @@ export default function ActiveSessionsPanel({
         const res = await apiClient.post('/superadmin/sessions/revoke-others', {
           user_id: ownerFilter || null,
         });
-        toast.success(`Se cerraron ${res.data?.revoked_count ?? 0} sesiones remotas.`);
+        toast.success(t('Se cerraron {{v0}} sesiones remotas.', { v0: res.data?.revoked_count ?? 0 }));
       } else {
         const res = await apiClient.post('/auth/sessions/revoke-others');
-        toast.success(`Se cerraron ${res.data?.revoked_count ?? 0} sesiones remotas.`);
+        toast.success(t('Se cerraron {{v0}} sesiones remotas.', { v0: res.data?.revoked_count ?? 0 }));
       }
       await loadSessions();
     } catch (err: any) {
@@ -220,15 +222,14 @@ export default function ActiveSessionsPanel({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
-            Seguridad &gt; Sesiones
-          </div>
+             {t('Seguridad &gt; Sesiones')} </div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-0.5">
-            {isSuperAdmin ? 'Sesiones e historial de toda la plataforma' : 'Sesiones, dispositivos e historial'}
+            {isSuperAdmin ? t('Sesiones e historial de toda la plataforma') : t('Sesiones, dispositivos e historial')}
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             {isSuperAdmin
-              ? 'Historial completo de sesiones activas e inactivas (Web y App Móvil) de dueños y empleados, con ciudad y departamento exactos.'
-              : 'Registro de sesiones activas e inactivas de tu cuenta (navegador web y App Móvil Android) con cierre remoto inmediato.'}
+              ? t('Historial completo de sesiones activas e inactivas (Web y App Móvil) de dueños y empleados, con ciudad y departamento exactos.')
+              : t('Registro de sesiones activas e inactivas de tu cuenta (navegador web y App Móvil Android) con cierre remoto inmediato.')}
           </p>
         </div>
 
@@ -240,8 +241,7 @@ export default function ActiveSessionsPanel({
             className="btn-secondary text-xs px-3.5 py-2"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-            Actualizar
-          </button>
+             {t('Actualizar')} </button>
 
           {data.remote_count > 0 && (
             <button
@@ -252,8 +252,8 @@ export default function ActiveSessionsPanel({
             >
               <LogOut size={14} />
               {revokingOthers
-                ? 'Cerrando...'
-                : `Cerrar las demás sesiones (${data.remote_count})`}
+                ? t('Cerrando...')
+                : t('Cerrar las demás sesiones ({{v0}})', { v0: data.remote_count })}
             </button>
           )}
         </div>
@@ -263,7 +263,7 @@ export default function ActiveSessionsPanel({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         <div className="floating-card p-4 sm:p-5">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>Sesiones activas</span>
+            <span>{t('Sesiones activas')}</span>
             <Monitor size={16} className="text-sky-500" />
           </div>
           <div className="mt-2 flex items-baseline gap-2.5 flex-wrap">
@@ -271,14 +271,14 @@ export default function ActiveSessionsPanel({
               {data.total_active}
             </span>
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              {data.remote_count} remota{data.remote_count === 1 ? '' : 's'} · {totalClosedCount} inactiva{totalClosedCount === 1 ? '' : 's'}
+              {data.remote_count}  {t('remota')}{data.remote_count === 1 ? '' : 's'} · {totalClosedCount}  {t('inactiva')}{totalClosedCount === 1 ? '' : 's'}
             </span>
           </div>
         </div>
 
         <div className="floating-card p-4 sm:p-5">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>Canales conectados</span>
+            <span>{t('Canales conectados')}</span>
             <Smartphone size={16} className="text-indigo-500" />
           </div>
           <div className="mt-2 flex items-center gap-2.5 flex-wrap text-sm font-semibold">
@@ -291,17 +291,15 @@ export default function ActiveSessionsPanel({
             </span>
             <span className="text-slate-400">·</span>
             <span className="inline-flex items-center gap-1.5 text-slate-900 dark:text-white font-mono-num">
-              <Smartphone size={14} className="text-emerald-500" /> {data.mobile_count} Móvil
-            </span>
+              <Smartphone size={14} className="text-emerald-500" /> {data.mobile_count}  {t('Móvil')} </span>
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-            Sincronizado entre Web, App Escritorio Windows y Android
-          </p>
+             {t('Sincronizado entre Web, App Escritorio Windows y Android')} </p>
         </div>
 
         <div className="floating-card p-4 sm:p-5">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>Sesiones de riesgo alto</span>
+            <span>{t('Sesiones de riesgo alto')}</span>
             <ShieldAlert size={16} className={data.high_risk_count > 0 ? 'text-rose-500' : 'text-emerald-500'} />
           </div>
           <div className="mt-2">
@@ -314,8 +312,7 @@ export default function ActiveSessionsPanel({
             </span>
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Revisa el detalle y ciérralas si no las reconoces
-          </p>
+             {t('Revisa el detalle y ciérralas si no las reconoces')} </p>
         </div>
       </div>
 
@@ -343,7 +340,7 @@ export default function ActiveSessionsPanel({
               onChange={(e) => setOwnerFilter(e.target.value)}
               className="input-field sm:w-56 text-xs"
             >
-              <option value="">Todos los dueños y empleados</option>
+              <option value="">{t('Todos los dueños y empleados')}</option>
               {owners.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.first_name} {o.last_name} ({o.email})
@@ -354,9 +351,9 @@ export default function ActiveSessionsPanel({
 
           <div className="inline-flex rounded-xl border border-slate-200 dark:border-white/[0.1] p-0.5 bg-slate-100/70 dark:bg-white/[0.04]">
             {([
-              { id: 'ALL', label: `Todas (${data.items.length})` },
-              { id: 'ACTIVE', label: `Activas (${data.total_active})` },
-              { id: 'INACTIVE', label: `Inactivas (${totalClosedCount})` },
+              { id: 'ALL', label: t('Todas ({{v0}})', { v0: data.items.length }) },
+              { id: 'ACTIVE', label: t('Activas ({{v0}})', { v0: data.total_active }) },
+              { id: 'INACTIVE', label: t('Inactivas ({{v0}})', { v0: totalClosedCount }) },
             ] as const).map((tab) => (
               <button
                 key={tab.id}
@@ -387,7 +384,7 @@ export default function ActiveSessionsPanel({
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                {tab === 'ALL' ? 'Todos' : tab === 'WEB' ? 'Web' : tab === 'DESKTOP' ? 'PC Windows' : 'App Móvil'}
+                {tab === 'ALL' ? t('Todos') : tab === 'WEB' ? 'Web' : tab === 'DESKTOP' ? t('PC Windows') : t('App Móvil')}
               </button>
             ))}
           </div>
@@ -400,26 +397,24 @@ export default function ActiveSessionsPanel({
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-200/80 dark:border-white/[0.08] text-[10.5px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <th className="py-3.5 px-4">Dispositivo</th>
-                {isSuperAdmin && <th className="py-3.5 px-4">Usuario y Empresa</th>}
-                <th className="py-3.5 px-4">IP y Ubicación</th>
-                <th className="py-3.5 px-4">Inicio · Última actividad</th>
-                <th className="py-3.5 px-4">Estado</th>
-                <th className="py-3.5 px-4 text-right">Acción</th>
+                <th className="py-3.5 px-4">{t('Dispositivo')}</th>
+                {isSuperAdmin && <th className="py-3.5 px-4">{t('Usuario y Empresa')}</th>}
+                <th className="py-3.5 px-4">{t('IP y Ubicación')}</th>
+                <th className="py-3.5 px-4">{t('Inicio · Última actividad')}</th>
+                <th className="py-3.5 px-4">{t('Estado')}</th>
+                <th className="py-3.5 px-4 text-right">{t('Acción')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/60 dark:divide-white/[0.06]">
               {loading ? (
                 <tr>
                   <td colSpan={isSuperAdmin ? 6 : 5} className="py-10 text-center text-slate-500">
-                    Cargando historial de sesiones...
-                  </td>
+                     {t('Cargando historial de sesiones...')} </td>
                 </tr>
               ) : paginatedItems.length === 0 ? (
                 <tr>
                   <td colSpan={isSuperAdmin ? 6 : 5} className="py-10 text-center text-slate-500">
-                    No se encontraron registros de sesiones con estos filtros.
-                  </td>
+                     {t('No se encontraron registros de sesiones con estos filtros.')} </td>
                 </tr>
               ) : (
                 paginatedItems.map((s) => {
@@ -452,17 +447,15 @@ export default function ActiveSessionsPanel({
                               <span>{s.device_name}</span>
                               {isMobile && (
                                 <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
-                                  MÓVIL
-                                </span>
+                                   {t('MÓVIL')} </span>
                               )}
                               {isDesktop && (
                                 <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
-                                  PC WINDOWS
-                                </span>
+                                   {t('PC WINDOWS')} </span>
                               )}
                             </div>
                             <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                              {[s.browser, s.os_name].filter(Boolean).join(' · ') || 'Dispositivo identificado'}
+                              {[s.browser, s.os_name].filter(Boolean).join(' · ') || t('Dispositivo identificado')}
                             </div>
                           </div>
                         </div>
@@ -513,7 +506,7 @@ export default function ActiveSessionsPanel({
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1 mt-0.5">
                           <Clock size={10.5} />
                           {!isActive && s.revoked_at
-                            ? `Cerrada ${formatRelativeTime(s.revoked_at)}`
+                            ? t('Cerrada {{v0}}', { v0: formatRelativeTime(s.revoked_at) })
                             : formatRelativeTime(s.last_seen_at || s.created_at)}
                         </div>
                       </td>
@@ -524,13 +517,12 @@ export default function ActiveSessionsPanel({
                           {isActive ? (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                              {s.is_current ? 'Activa · Este equipo' : 'Activa'}
+                              {s.is_current ? t('Activa · Este equipo') : t('Activa')}
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-500/15 text-slate-600 dark:text-slate-300 border border-slate-400/25">
                               <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-                              Inactiva
-                            </span>
+                               {t('Inactiva')} </span>
                           )}
                           <span
                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
@@ -547,10 +539,10 @@ export default function ActiveSessionsPanel({
                               <ShieldCheck size={12} />
                             )}
                             {s.risk_level === 'high'
-                              ? 'Riesgo alto'
+                              ? t('Riesgo alto')
                               : s.risk_level === 'medium'
-                                ? 'Riesgo medio'
-                                : 'Riesgo bajo'}
+                                ? t('Riesgo medio')
+                                : t('Riesgo bajo')}
                           </span>
                         </div>
                       </td>
@@ -559,10 +551,10 @@ export default function ActiveSessionsPanel({
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         {!isActive ? (
                           <span className="text-[11px] text-slate-400">
-                            {s.revoked_at ? `Cerrada · ${formatDateTimeCo(s.revoked_at)}` : 'Sesión finalizada'}
+                            {s.revoked_at ? t('Cerrada · {{v0}}', { v0: formatDateTimeCo(s.revoked_at) }) : t('Sesión finalizada')}
                           </span>
                         ) : s.is_current ? (
-                          <span className="text-xs italic text-slate-400">Sesión actual</span>
+                          <span className="text-xs italic text-slate-400">{t('Sesión actual')}</span>
                         ) : (
                           <button
                             type="button"
@@ -571,7 +563,7 @@ export default function ActiveSessionsPanel({
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/[0.14] bg-white/80 dark:bg-white/[0.04] hover:border-rose-500/50 hover:text-rose-500 text-slate-700 dark:text-slate-200 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
                           >
                             <LogOut size={13} />
-                            {revokingId === s.id ? 'Cerrando...' : 'Cerrar sesión'}
+                            {revokingId === s.id ? t('Cerrando...') : t('Cerrar sesión')}
                           </button>
                         )}
                       </td>

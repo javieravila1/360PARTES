@@ -18,6 +18,7 @@ import {
   KeyRound,
   Sparkles,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface StaffMember {
   id: string;
@@ -54,6 +55,7 @@ interface StaffSchema {
 }
 
 export default function StaffManagementSection({ onClose }: { onClose?: () => void } = {}) {
+  const { t } = useTranslation();
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [businesses, setBusinesses] = useState<OwnerBusiness[]>([]);
   const [schema, setSchema] = useState<StaffSchema>({ modules: [], permissions: [], presets: [] });
@@ -190,7 +192,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
       enabled_modules: buildEmptyModules(schema, preset.enabled_modules),
       permissions_matrix: buildEmptyPerms(schema, preset.permissions_matrix),
     }));
-    toast.info(`Perfil "${preset.label}" aplicado`);
+    toast.info(t('Perfil "{{v0}}" aplicado', { v0: preset.label }));
   };
 
   const toggleBusiness = (bid: string) => {
@@ -224,11 +226,11 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.all_businesses && form.business_ids.length === 0) {
-      toast.warning('Selecciona al menos un negocio o marca "Todos mis negocios"');
+      toast.warning(t('Selecciona al menos un negocio o marca "Todos mis negocios"'));
       return;
     }
     if (!editingStaff && form.password.length < 6) {
-      toast.warning('La contraseña debe tener al menos 6 caracteres');
+      toast.warning(t('La contraseña debe tener al menos 6 caracteres'));
       return;
     }
 
@@ -247,7 +249,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
           enabled_modules: form.enabled_modules,
           permissions_matrix: form.permissions_matrix,
         });
-        toast.success('Encargado y permisos actualizados');
+        toast.success(t('Encargado y permisos actualizados'));
       } else {
         await apiClient.post('/staff/', {
           first_name: form.first_name.trim(),
@@ -260,7 +262,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
           enabled_modules: form.enabled_modules,
           permissions_matrix: form.permissions_matrix,
         });
-        toast.success('Encargado creado con permisos personalizados');
+        toast.success(t('Encargado creado con permisos personalizados'));
       }
       setShowModal(false);
       fetchAll();
@@ -275,7 +277,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
     if (!deletingStaff) return;
     try {
       await apiClient.delete(`/staff/${deletingStaff.id}`);
-      toast.success('Encargado eliminado');
+      toast.success(t('Encargado eliminado'));
       setDeletingStaff(null);
       fetchAll();
     } catch (err: any) {
@@ -294,16 +296,14 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
             <Users size={20} />
           </div>
           <div>
-            <h2 className="text-base font-semibold">Encargados y Parametrización de Permisos</h2>
+            <h2 className="text-base font-semibold">{t('Encargados y Parametrización de Permisos')}</h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Define exactamente qué módulos, acciones y negocios puede usar cada colaborador.
-            </p>
+               {t('Define exactamente qué módulos, acciones y negocios puede usar cada colaborador.')} </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={openCreate} className="btn-primary text-xs px-3.5 py-2">
-            <UserPlus size={15} /> Nuevo Encargado
-          </button>
+            <UserPlus size={15} />  {t('Nuevo Encargado')} </button>
           {onClose && (
             <button onClick={onClose} className="btn-secondary p-2">
               <X size={16} />
@@ -313,14 +313,13 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
       </div>
 
       {loading ? (
-        <div className="py-10 text-center text-sm text-slate-500">Cargando encargados...</div>
+        <div className="py-10 text-center text-sm text-slate-500">{t('Cargando encargados...')}</div>
       ) : staffList.length === 0 ? (
         <div className="border border-dashed border-slate-300 dark:border-slate-700 rounded-lg py-10 px-6 text-center">
           <ShieldCheck size={32} className="mx-auto text-slate-400 mb-2" />
-          <p className="text-sm font-medium">Aún no has creado ningún encargado</p>
+          <p className="text-sm font-medium">{t('Aún no has creado ningún encargado')}</p>
           <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-            Puedes crear encargados de solo consulta, cajeros, bodegueros o administradores de sucursal con permisos a la medida.
-          </p>
+             {t('Puedes crear encargados de solo consulta, cajeros, bodegueros o administradores de sucursal con permisos a la medida.')} </p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -346,10 +345,10 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
                       }`}
                     >
                       {member.is_active ? <CheckCircle2 size={10} /> : <Ban size={10} />}
-                      {member.is_active ? 'Activo' : 'Inactivo'}
+                      {member.is_active ? t('Activo') : t('Inactivo')}
                     </span>
                     <span className="erp-badge bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                      {member.has_business_access ? `${activeMods.length} módulos` : 'Solo consulta'}
+                      {member.has_business_access ? t('{{v0}} módulos', { v0: activeMods.length }) : t('Solo consulta')}
                     </span>
                   </div>
                   <div className="text-xs font-mono-num text-slate-500">{member.email}</div>
@@ -357,8 +356,8 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
                     <span className="text-[11px] text-slate-500 inline-flex items-center gap-1">
                       <Store size={11} />
                       {member.has_all_businesses
-                        ? 'Todos los negocios'
-                        : `${member.business_names.length} negocio(s)`}
+                        ? t('Todos los negocios')
+                        : t('{{v0}} negocio(s)', { v0: member.business_names.length })}
                     </span>
                     <span className="text-slate-300 dark:text-slate-700">·</span>
                     {activeMods.slice(0, 4).map((label) => (
@@ -370,7 +369,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
                       </span>
                     ))}
                     {activeMods.length > 4 && (
-                      <span className="text-[10.5px] text-slate-400">+{activeMods.length - 4} más</span>
+                      <span className="text-[10.5px] text-slate-400">+{activeMods.length - 4}  {t('más')}</span>
                     )}
                   </div>
                 </div>
@@ -378,14 +377,13 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
                   <button
                     onClick={() => openEdit(member)}
                     className="btn-secondary text-xs px-3 py-1.5"
-                    title="Editar datos y permisos"
+                    title={t('Editar datos y permisos')}
                   >
-                    <Edit2 size={13} /> Permisos / Editar
-                  </button>
+                    <Edit2 size={13} />  {t('Permisos / Editar')} </button>
                   <button
                     onClick={() => setDeletingStaff(member)}
                     className="p-2 rounded-md border border-rose-200 dark:border-rose-900/60 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
-                    title="Eliminar"
+                    title={t('Eliminar')}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -401,15 +399,14 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
         open={showModal}
         onClose={() => setShowModal(false)}
         title={editingStaff ? `Configurar Encargado — ${editingStaff.first_name}` : 'Nuevo Encargado'}
-        subtitle="Asigna negocios, selecciona un perfil rápido o personaliza cada módulo y acción"
+        subtitle={t('Asigna negocios, selecciona un perfil rápido o personaliza cada módulo y acción')}
         size="xl"
         footer={
           <div className="flex justify-end gap-2.5">
             <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">
-              Cancelar
-            </button>
+               {t('Cancelar')} </button>
             <button type="submit" form="staff-member-form" disabled={saving} className="btn-primary disabled:opacity-50">
-              {saving ? 'Guardando...' : editingStaff ? 'Guardar cambios' : 'Crear encargado'}
+              {saving ? t('Guardando...') : editingStaff ? t('Guardar cambios') : t('Crear encargado')}
             </button>
           </div>
         }
@@ -418,9 +415,9 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
           {/* Sub-tabs */}
           <div className="border-b border-slate-200 dark:border-slate-800 flex gap-2 -mt-2">
             {[
-              { k: 'account', label: 'Datos y Negocios', icon: Users },
-              { k: 'modules', label: 'Módulos habilitados', icon: Layers },
-              { k: 'permissions', label: 'Matriz de Permisos', icon: KeyRound },
+              { k: 'account', label: t('Datos y Negocios'), icon: Users },
+              { k: 'modules', label: t('Módulos habilitados'), icon: Layers },
+              { k: 'permissions', label: t('Matriz de Permisos'), icon: KeyRound },
             ].map((t) => {
               const Icon = t.icon;
               const active = modalTab === t.k;
@@ -447,8 +444,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
             {(schema.presets.length > 0 || customTemplates.length > 0) && modalTab !== 'account' && (
               <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
-                  <Sparkles size={12} /> Perfiles rápidos y plantillas propias (1 clic)
-                </div>
+                  <Sparkles size={12} />  {t('Perfiles rápidos y plantillas propias (1 clic)')} </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                   {schema.presets.map((pr) => (
                     <button
@@ -478,7 +474,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
                     >
                       <div className="text-xs font-semibold text-sky-700 dark:text-sky-300">{tpl.name}</div>
                       <div className="text-[10.5px] text-slate-500 mt-0.5 line-clamp-2">
-                        {tpl.description || 'Plantilla personalizada del dueño'}
+                        {tpl.description || t('Plantilla personalizada del dueño')}
                       </div>
                     </button>
                   ))}
@@ -490,7 +486,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="label-field">Nombre *</label>
+                    <label className="label-field">{t('Nombre *')}</label>
                     <input
                       required
                       value={form.first_name}
@@ -499,7 +495,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
                     />
                   </div>
                   <div>
-                    <label className="label-field">Apellido *</label>
+                    <label className="label-field">{t('Apellido *')}</label>
                     <input
                       required
                       value={form.last_name}
@@ -508,7 +504,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
                     />
                   </div>
                   <div>
-                    <label className="label-field">Correo electrónico *</label>
+                    <label className="label-field">{t('Correo electrónico *')}</label>
                     <input
                       required
                       type="email"
@@ -518,7 +514,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
                     />
                   </div>
                   <div>
-                    <label className="label-field">Teléfono</label>
+                    <label className="label-field">{t('Teléfono')}</label>
                     <input
                       value={form.phone}
                       onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -527,7 +523,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
                   </div>
                   <div className="sm:col-span-2">
                     <label className="label-field">
-                      {editingStaff ? 'Nueva contraseña (opcional)' : 'Contraseña *'}
+                      {editingStaff ? t('Nueva contraseña (opcional)') : t('Contraseña *')}
                     </label>
                     <div className="relative">
                       <input
@@ -556,7 +552,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
                       checked={form.is_active}
                       onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
                     />
-                    <span>Cuenta activa</span>
+                    <span>{t('Cuenta activa')}</span>
                   </label>
                 )}
 
@@ -567,7 +563,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
                       checked={form.all_businesses}
                       onChange={(e) => setForm({ ...form, all_businesses: e.target.checked })}
                     />
-                    <span>Acceso a todos mis negocios actuales y futuros</span>
+                    <span>{t('Acceso a todos mis negocios actuales y futuros')}</span>
                   </label>
 
                   {!form.all_businesses && (
@@ -671,18 +667,17 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
       <SideDrawer
         open={!!deletingStaff}
         onClose={() => setDeletingStaff(null)}
-        title="Eliminar encargado"
-        subtitle="Confirmación de revocación de acceso"
+        title={t('Eliminar encargado')}
+        subtitle={t('Confirmación de revocación de acceso')}
         size="sm"
         footer={
           <div className="flex justify-end gap-2.5">
-            <button onClick={() => setDeletingStaff(null)} className="btn-secondary">Cancelar</button>
+            <button onClick={() => setDeletingStaff(null)} className="btn-secondary">{t('Cancelar')}</button>
             <button
               onClick={handleDelete}
               className="px-4 py-2 rounded-md bg-rose-600 text-white text-sm font-medium hover:bg-rose-700 cursor-pointer"
             >
-              Eliminar
-            </button>
+               {t('Eliminar')} </button>
           </div>
         }
       >
@@ -692,8 +687,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
               <Trash2 size={20} />
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              ¿Seguro que deseas eliminar a <strong className="text-slate-900 dark:text-white">{deletingStaff.first_name} {deletingStaff.last_name}</strong>? Perderá acceso inmediato a la plataforma.
-            </p>
+               {t('¿Seguro que deseas eliminar a')} <strong className="text-slate-900 dark:text-white">{deletingStaff.first_name} {deletingStaff.last_name}</strong>{t('? Perderá acceso inmediato a la plataforma.')} </p>
           </div>
         )}
       </SideDrawer>

@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 export interface ProcessStepItem {
   id: string;
@@ -26,11 +27,12 @@ export function ProcessStepper({
   compact = false,
   className = '',
 }: ProcessStepperProps) {
+  const { t } = useTranslation();
   if (!steps.length) return null;
 
   return (
     <nav
-      aria-label="Pasos del proceso"
+      aria-label={t('Pasos del proceso')}
       className={`w-full ${
         compact
           ? 'px-2 py-2 rounded-xl bg-slate-100/70 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.08]'

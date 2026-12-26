@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { AlertTriangle, CreditCard, ExternalLink, MessageCircle, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import apiClient from '../api/client';
 import { useAuthStore } from '../store/authStore';
+import { useTranslation } from 'react-i18next';
 
 interface PaymentChannels {
   wompi_url?: string;
@@ -28,6 +29,7 @@ function RenewalModal({
   brandName: string;
   userEmail?: string;
 }) {
+  const { t } = useTranslation();
   if (!open) return null;
   const waNum = (channels.whatsapp || '573103690094').replace(/\D/g, '') || '573103690094';
   const waText = encodeURIComponent(
@@ -42,12 +44,12 @@ function RenewalModal({
           <div>
             <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <CreditCard className="w-5 h-5 text-sky-500" />
-              {isLifetimeCore ? 'Renovar Módulos Add-on' : 'Renovar Suscripción 360PARTES'}
+              {isLifetimeCore ? t('Renovar Módulos Add-on') : t('Renovar Suscripción 360PARTES')}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               {amountCop > 0
-                ? `Valor mensual actual: $${amountCop.toLocaleString('es-CO')} COP`
-                : 'Elige tu método preferido para renovar tu servicio al instante.'}
+                ? t('Valor mensual actual: ${{v0}} COP', { v0: amountCop.toLocaleString('es-CO') })
+                : t('Elige tu método preferido para renovar tu servicio al instante.')}
             </p>
           </div>
           <button
@@ -68,20 +70,18 @@ function RenewalModal({
                 rel="noopener noreferrer"
                 className="w-full py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold flex items-center justify-center gap-2 transition"
               >
-                <CreditCard className="w-4 h-4" /> Pagar en línea (Wompi / PSE / Nequi / Tarjeta)
-                <ExternalLink className="w-3.5 h-3.5" />
+                <CreditCard className="w-4 h-4" />  {t('Pagar en línea (Wompi / PSE / Nequi / Tarjeta)')} <ExternalLink className="w-3.5 h-3.5" />
               </a>
               {userEmail && (
                 <p className="text-[11px] text-slate-500 text-center">
-                  Usa tu correo registrado <strong className="font-mono">{userEmail}</strong> en Wompi para activación automática al instante.
-                </p>
+                   {t('Usa tu correo registrado')} <strong className="font-mono">{userEmail}</strong>  {t('en Wompi para activación automática al instante.')} </p>
               )}
             </div>
           )}
 
           {channels.bre_b_key && (
             <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1">
-              <div className="text-[11px] font-semibold text-slate-500">Llave Bre-B / Nequi / Transferencia</div>
+              <div className="text-[11px] font-semibold text-slate-500">{t('Llave Bre-B / Nequi / Transferencia')}</div>
               <div className="font-mono text-sm font-bold text-slate-900 dark:text-white">
                 {channels.bre_b_key}
               </div>
@@ -97,15 +97,13 @@ function RenewalModal({
             rel="noopener noreferrer"
             className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center justify-center gap-2 transition"
           >
-            <MessageCircle className="w-4 h-4" /> Enviar comprobante / Renovar por WhatsApp
-          </a>
+            <MessageCircle className="w-4 h-4" />  {t('Enviar comprobante / Renovar por WhatsApp')} </a>
         </div>
 
         <div className="text-[11px] text-slate-500 flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
-          <span>Tus datos siempre permanecen 100% seguros.</span>
+          <span>{t('Tus datos siempre permanecen 100% seguros.')}</span>
           <Link to="/terminos" onClick={onClose} className="text-sky-600 dark:text-sky-400 font-semibold hover:underline">
-            Ver Términos
-          </Link>
+             {t('Ver Términos')} </Link>
         </div>
       </div>
     </div>
@@ -113,6 +111,7 @@ function RenewalModal({
 }
 
 export default function SubscriptionBannerAndGate() {
+  const { t } = useTranslation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const userLoaded = useAuthStore((s) => s.userLoaded);
   const user = useAuthStore((s) => s.user);
@@ -174,11 +173,9 @@ export default function SubscriptionBannerAndGate() {
             </div>
             <div className="space-y-1.5">
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                Tu suscripción de 360PARTES requiere renovación
-              </h2>
+                 {t('Tu suscripción de 360PARTES requiere renovación')} </h2>
               <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                El período de vigencia y los días de gracia finalizaron. <strong>Todos tus productos, clientes, facturas e historial siguen 100% intactos</strong> y se reactivarán al instante apenas confirmes tu renovación.
-              </p>
+                 {t('El período de vigencia y los días de gracia finalizaron.')} <strong>{t('Todos tus productos, clientes, facturas e historial siguen 100% intactos')}</strong>  {t('y se reactivarán al instante apenas confirmes tu renovación.')} </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
               <button
@@ -186,8 +183,7 @@ export default function SubscriptionBannerAndGate() {
                 onClick={() => setModalOpen(true)}
                 className="flex-1 py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
               >
-                <CreditCard className="w-4 h-4" /> Renovar ahora
-              </button>
+                <CreditCard className="w-4 h-4" />  {t('Renovar ahora')} </button>
               <button
                 type="button"
                 disabled={checking}
@@ -201,17 +197,14 @@ export default function SubscriptionBannerAndGate() {
                 }}
                 className="py-3 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
               >
-                <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} /> Ya pagué
-              </button>
+                <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} />  {t('Ya pagué')} </button>
             </div>
             <div className="flex items-center justify-center gap-4 text-xs text-slate-500 pt-2">
               <Link to="/my-system" className="hover:underline font-medium">
-                Ver detalle de mi plan
-              </Link>
+                 {t('Ver detalle de mi plan')} </Link>
               <span>·</span>
               <Link to="/terminos" className="hover:underline font-medium">
-                Términos del servicio
-              </Link>
+                 {t('Términos del servicio')} </Link>
             </div>
           </div>
         </div>
@@ -260,13 +253,12 @@ export default function SubscriptionBannerAndGate() {
             onClick={() => setModalOpen(true)}
             className="px-3 py-1 rounded-lg bg-slate-950 text-white font-semibold hover:bg-slate-800 cursor-pointer"
           >
-            Renovar
-          </button>
+             {t('Renovar')} </button>
           <button
             type="button"
             onClick={() => setDismissedBanner(true)}
             className="p-1 rounded-lg hover:bg-black/10 cursor-pointer"
-            title="Ocultar aviso temporalmente"
+            title={t('Ocultar aviso temporalmente')}
           >
             <X className="w-3.5 h-3.5" />
           </button>

@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import { Download, FileSpreadsheet, Upload, X, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import apiClient from '../api/client';
+import { useTranslation } from 'react-i18next';
 
 export interface ParsedProductRow {
   sku?: string;
@@ -91,6 +92,7 @@ export default function ExcelProductImportModal({
   onClose: () => void;
   onImported: () => void;
 }) {
+  const { t } = useTranslation();
   const [rows, setRows] = useState<ParsedProductRow[]>([]);
   const [fileName, setFileName] = useState('');
   const [updateExisting, setUpdateExisting] = useState(true);
@@ -131,7 +133,7 @@ export default function ExcelProductImportModal({
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Productos');
     XLSX.writeFile(wb, 'Plantilla_Importacion_360PARTES.xlsx');
-    toast.success('Plantilla Excel descargada.');
+    toast.success(t('Plantilla Excel descargada.'));
   };
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -147,14 +149,14 @@ export default function ExcelProductImportModal({
         const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: '' });
         const mapped = mapRawExcelRows(json);
         if (mapped.length === 0) {
-          toast.warning('No se encontraron filas válidas (verifica que exista la columna "Nombre").');
+          toast.warning(t('No se encontraron filas válidas (verifica que exista la columna "Nombre").'));
           setRows([]);
           return;
         }
         setRows(mapped);
-        toast.info(`${mapped.length} productos listos para previsualizar e importar.`);
+        toast.info(t('{{v0}} productos listos para previsualizar e importar.', { v0: mapped.length }));
       } catch {
-        toast.error('No se pudo leer el archivo Excel. Verifica que sea .xlsx, .xls o .csv.');
+        toast.error(t('No se pudo leer el archivo Excel. Verifica que sea .xlsx, .xls o .csv.'));
       }
     };
     reader.readAsArrayBuffer(file);
@@ -170,7 +172,7 @@ export default function ExcelProductImportModal({
         update_existing_by_sku: updateExisting,
       });
       toast.success(
-        `Importación lista: ${data.created} creados, ${data.updated} actualizados${data.skipped ? `, ${data.skipped} omitidos` : ''}.`
+        t('Importación lista: {{v0}} creados, {{v1}} actualizados{{v2}}.', { v0: data.created, v1: data.updated, v2: data.skipped ? `, ${data.skipped} omitidos` : '' })
       );
       setRows([]);
       setFileName('');
@@ -192,11 +194,9 @@ export default function ExcelProductImportModal({
           <div>
             <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <FileSpreadsheet className="w-5 h-5 text-emerald-500" />
-              Importación Masiva de Productos (Onboarding Express)
-            </h3>
+               {t('Importación Masiva de Productos (Onboarding Express)')} </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Carga hasta 2.000 productos en segundos desde Excel (.xlsx, .xls, .csv). Categorías y marcas nuevas se crean automáticamente.
-            </p>
+               {t('Carga hasta 2.000 productos en segundos desde Excel (.xlsx, .xls, .csv). Categorías y marcas nuevas se crean automáticamente.')} </p>
           </div>
           <button
             type="button"
@@ -217,8 +217,8 @@ export default function ExcelProductImportModal({
               <Download className="w-5 h-5" />
             </div>
             <div>
-              <div className="font-bold text-slate-900 dark:text-white">1. Descargar Plantilla Excel</div>
-              <div className="text-[11px] text-slate-500">Formato listo con ejemplos y columnas estándar</div>
+              <div className="font-bold text-slate-900 dark:text-white">{t('1. Descargar Plantilla Excel')}</div>
+              <div className="text-[11px] text-slate-500">{t('Formato listo con ejemplos y columnas estándar')}</div>
             </div>
           </button>
 
@@ -228,9 +228,9 @@ export default function ExcelProductImportModal({
             </div>
             <div className="min-w-0">
               <div className="font-bold text-slate-900 dark:text-white truncate">
-                {fileName ? fileName : '2. Seleccionar Archivo Excel'}
+                {fileName ? fileName : t('2. Seleccionar Archivo Excel')}
               </div>
-              <div className="text-[11px] text-slate-500">Acepta .xlsx, .xls o .csv (máx. 2.000 filas)</div>
+              <div className="text-[11px] text-slate-500">{t('Acepta .xlsx, .xls o .csv (máx. 2.000 filas)')}</div>
             </div>
             <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFile} />
           </label>
@@ -241,12 +241,10 @@ export default function ExcelProductImportModal({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">
-                  {rows.length} productos detectados
-                </span>
+                  {t('{{v0}} productos detectados', { v0: rows.length })}</span>
                 {zeroPriceCount > 0 && (
                   <span className="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold inline-flex items-center gap-1">
-                    <AlertTriangle className="w-3.5 h-3.5" /> {zeroPriceCount} con precio venta $0
-                  </span>
+                    <AlertTriangle className="w-3.5 h-3.5" /> {zeroPriceCount}  {t('con precio venta $0')} </span>
                 )}
               </div>
               <label className="inline-flex items-center gap-2 text-slate-600 dark:text-slate-300 cursor-pointer">
@@ -255,8 +253,7 @@ export default function ExcelProductImportModal({
                   checked={updateExisting}
                   onChange={(e) => setUpdateExisting(e.target.checked)}
                 />
-                Actualizar si el SKU ya existe
-              </label>
+                 {t('Actualizar si el SKU ya existe')} </label>
             </div>
 
             <div className="overflow-auto rounded-2xl border border-slate-200 dark:border-slate-800 max-h-60">
@@ -264,11 +261,11 @@ export default function ExcelProductImportModal({
                 <thead className="bg-slate-50 dark:bg-slate-800/70 sticky top-0 text-slate-500 uppercase text-[10px]">
                   <tr>
                     <th className="py-2 px-3">SKU</th>
-                    <th className="py-2 px-3">Nombre</th>
-                    <th className="py-2 px-3">Categoría / Marca</th>
-                    <th className="py-2 px-3 text-right">Costo</th>
-                    <th className="py-2 px-3 text-right">Precio</th>
-                    <th className="py-2 px-3 text-right">Stock</th>
+                    <th className="py-2 px-3">{t('Nombre')}</th>
+                    <th className="py-2 px-3">{t('Categoría / Marca')}</th>
+                    <th className="py-2 px-3 text-right">{t('Costo')}</th>
+                    <th className="py-2 px-3 text-right">{t('Precio')}</th>
+                    <th className="py-2 px-3 text-right">{t('Stock')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800/60">
@@ -290,7 +287,7 @@ export default function ExcelProductImportModal({
               </table>
             </div>
             {rows.length > 25 && (
-              <p className="text-[11px] text-slate-400">Mostrando las primeras 25 de {rows.length} filas...</p>
+              <p className="text-[11px] text-slate-400">{t('Mostrando las primeras 25 de {{v0}} filas...', { v0: rows.length })}</p>
             )}
           </div>
         )}
@@ -301,8 +298,7 @@ export default function ExcelProductImportModal({
             onClick={onClose}
             className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
           >
-            Cancelar
-          </button>
+             {t('Cancelar')} </button>
           <button
             type="button"
             disabled={importing || rows.length === 0}
@@ -311,11 +307,10 @@ export default function ExcelProductImportModal({
           >
             {importing ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" /> Importando...
-              </>
+                <Loader2 className="w-4 h-4 animate-spin" />  {t('Importando...')} </>
             ) : (
               <>
-                <CheckCircle2 className="w-4 h-4" /> Importar {rows.length > 0 ? `${rows.length} productos` : ''}
+                <CheckCircle2 className="w-4 h-4" />  {t('Importar')} {rows.length > 0 ? t('{{v0}} productos', { v0: rows.length }) : ''}
               </>
             )}
           </button>

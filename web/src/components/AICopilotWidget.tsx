@@ -3,6 +3,7 @@ import { Send, X, Trash2, Sparkles, Wrench, AlertCircle, CheckCircle2, Brain, Ey
 import apiClient from '../api/client';
 import { useAuthStore } from '../store/authStore';
 import { useBusinessStore } from '../store/businessStore';
+import { useTranslation } from 'react-i18next';
 
 type CopilotCorner = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
 
@@ -67,6 +68,7 @@ const QUICK_PROMPTS = [
 ];
 
 export default function AICopilotWidget() {
+  const { t } = useTranslation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const canUseCopilot = useAuthStore((s) => s.canUseCopilot);
@@ -303,7 +305,7 @@ export default function AICopilotWidget() {
       <button
         type="button"
         onClick={() => persistHidden(false)}
-        title="Mostrar Copiloto IA"
+        title={t('Mostrar Copiloto IA')}
         className={`fixed top-1/2 -translate-y-1/2 z-[65] flex items-center justify-center w-7 h-12 text-white shadow-lg transition-all hover:w-9 cursor-pointer ${
           isRightSide ? 'right-0 rounded-l-xl' : 'left-0 rounded-r-xl'
         }`}
@@ -348,14 +350,14 @@ export default function AICopilotWidget() {
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-semibold text-sm tracking-tight truncate">Copiloto Operativo</span>
+                  <span className="font-semibold text-sm tracking-tight truncate">{t('Copiloto Operativo')}</span>
                   <span className="text-[10px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30">
                     GROQ
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-300 truncate">
-                  {currentBusiness ? `Sede: ${currentBusiness.name}` : 'Análisis Multi-Sede'}
-                  {canExecute ? ' · Lectura + Acciones' : ' · Solo consulta'}
+                  {currentBusiness ? t('Sede: {{v0}}', { v0: currentBusiness.name }) : t('Análisis Multi-Sede')}
+                  {canExecute ? t(' · Lectura + Acciones') : t(' · Solo consulta')}
                 </p>
               </div>
             </div>
@@ -369,7 +371,7 @@ export default function AICopilotWidget() {
                 className={`px-2 py-1 rounded-md text-[11px] font-mono-num flex items-center gap-1 transition cursor-pointer ${
                   showMemories ? 'bg-amber-500 text-slate-950 font-semibold' : 'text-slate-300 hover:bg-white/10'
                 }`}
-                title="Memoria aprendida de tus negocios"
+                title={t('Memoria aprendida de tus negocios')}
               >
                 <Brain size={13} /> {memoriesCount}
               </button>
@@ -383,21 +385,21 @@ export default function AICopilotWidget() {
                   ])
                 }
                 className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
-                title="Limpiar chat"
+                title={t('Limpiar chat')}
               >
                 <Trash2 size={15} />
               </button>
               <button
                 onClick={() => persistHidden(true)}
                 className="p-1.5 rounded-md text-slate-400 hover:text-amber-300 hover:bg-white/10 transition cursor-pointer"
-                title="Ocultar botón flotante"
+                title={t('Ocultar botón flotante')}
               >
                 <EyeOff size={15} />
               </button>
               <button
                 onClick={() => setOpen(false)}
                 className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
-                title="Minimizar"
+                title={t('Minimizar')}
               >
                 <X size={17} />
               </button>
@@ -406,11 +408,11 @@ export default function AICopilotWidget() {
 
           {!user.is_superadmin && usage && (
             <div className="px-4 py-1.5 bg-slate-100 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between text-[11px] font-mono-num text-slate-600 dark:text-slate-300">
-              <span>Plan IA: {usage.status?.toUpperCase()}</span>
+              <span>{t('Plan IA: {{v0}}', { v0: usage.status?.toUpperCase() })}</span>
               <span>
                 {usage.monthly_limit
-                  ? `${usage.used_this_month} / ${usage.monthly_limit} consultas`
-                  : `${usage.used_this_month} consultas (ilimitado)`}
+                  ? t('{{v0}} / {{v1}} consultas', { v0: usage.used_this_month, v1: usage.monthly_limit })
+                  : t('{{v0}} consultas (ilimitado)', { v0: usage.used_this_month })}
               </span>
             </div>
           )}
@@ -421,24 +423,20 @@ export default function AICopilotWidget() {
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                    Memoria aprendida ({memories.length})
-                  </h4>
+                    {t('Memoria aprendida ({{v0}})', { v0: memories.length })}</h4>
                   <p className="text-[11px] text-slate-500">
-                    Reglas, márgenes y hábitos que el copiloto recuerda entre sesiones.
-                  </p>
+                     {t('Reglas, márgenes y hábitos que el copiloto recuerda entre sesiones.')} </p>
                 </div>
                 <button
                   onClick={() => setShowMemories(false)}
                   className="text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline"
                 >
-                  Volver al chat
-                </button>
+                   {t('Volver al chat')} </button>
               </div>
               {memories.length === 0 ? (
                 <div className="p-4 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 text-center">
-                  Aún no hay reglas guardadas. Dile al copiloto algo como:
-                  <br />
-                  <em>&ldquo;Recuerda que en Duramax buscamos mínimo 30% de margen.&rdquo;</em>
+                   {t('Aún no hay reglas guardadas. Dile al copiloto algo como:')} <br />
+                  <em>{t('&ldquo;Recuerda que en Duramax buscamos mínimo 30% de margen.&rdquo;')}</em>
                 </div>
               ) : (
                 memories.map((m) => (
@@ -455,7 +453,7 @@ export default function AICopilotWidget() {
                     <button
                       onClick={() => handleDeleteMemory(m.id)}
                       className="text-slate-400 hover:text-rose-500 p-1 shrink-0"
-                      title="Olvidar"
+                      title={t('Olvidar')}
                     >
                       <X size={14} />
                     </button>
@@ -497,8 +495,7 @@ export default function AICopilotWidget() {
                   >
                     {m.needsApiKey && (
                       <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 text-xs font-semibold mb-1">
-                        <AlertCircle size={14} /> API Key de Groq pendiente
-                      </div>
+                        <AlertCircle size={14} />  {t('API Key de Groq pendiente')} </div>
                     )}
                     {m.content}
                   </div>
@@ -508,15 +505,13 @@ export default function AICopilotWidget() {
               {loading && (
                 <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono-num px-1">
                   <Sparkles size={13} className="animate-spin text-amber-500" />
-                  Analizando sedes y ejecutando herramientas...
-                </div>
+                   {t('Analizando sedes y ejecutando herramientas...')} </div>
               )}
 
               {messages.length <= 1 && !loading && (
                 <div className="pt-1 space-y-1.5">
                   <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
-                    Consultas estratégicas
-                  </p>
+                     {t('Consultas estratégicas')} </p>
                   <div className="flex flex-wrap gap-1.5">
                     {QUICK_PROMPTS.map((q) => (
                       <button
@@ -557,7 +552,7 @@ export default function AICopilotWidget() {
               type="submit"
               disabled={loading || !input.trim()}
               className="btn-primary px-3 py-2 shrink-0"
-              title="Enviar"
+              title={t('Enviar')}
             >
               <Send size={16} />
             </button>
@@ -593,7 +588,7 @@ export default function AICopilotWidget() {
         boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 28px -10px rgba(0,0,0,0.45)',
         borderRadius: '999px',
       }}
-      title="Clic para abrir · Arrastra a cualquier esquina"
+      title={t('Clic para abrir · Arrastra a cualquier esquina')}
     >
       {/* Botón rápido para ocultar el botón flotante cuando estorbe */}
       <button
@@ -603,7 +598,7 @@ export default function AICopilotWidget() {
           e.stopPropagation();
           persistHidden(true);
         }}
-        title="Ocultar Copiloto IA"
+        title={t('Ocultar Copiloto IA')}
         className={`absolute -top-2 ${
           isRightSide ? '-left-1.5' : '-right-1.5'
         } w-5 h-5 rounded-full bg-slate-900/95 hover:bg-rose-600 text-slate-300 hover:text-white border border-white/20 flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity shadow cursor-pointer`}
@@ -620,9 +615,9 @@ export default function AICopilotWidget() {
         </span>
       </div>
       <div className="text-left hidden sm:block">
-        <div className="text-xs font-semibold leading-tight tracking-tight">Copiloto IA</div>
+        <div className="text-xs font-semibold leading-tight tracking-tight">{t('Copiloto IA')}</div>
         <div className="text-[10px] font-mono-num text-amber-300 leading-tight">
-          {dragPos ? 'Suelta en esquina' : open ? 'Minimizar' : 'Pregúntame'}
+          {dragPos ? t('Suelta en esquina') : open ? t('Minimizar') : t('Pregúntame')}
         </div>
       </div>
     </div>

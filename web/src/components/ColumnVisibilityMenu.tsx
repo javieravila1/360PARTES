@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Columns3, RotateCcw } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 export interface TableColumnDef {
   key: string;
@@ -58,6 +59,7 @@ export default function ColumnVisibilityMenu({
   onToggle,
   onReset,
 }: ColumnVisibilityMenuProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -78,25 +80,23 @@ export default function ColumnVisibilityMenu({
         type="button"
         onClick={() => setOpen((v) => !v)}
         className="btn-secondary text-xs py-1.5 px-2.5 inline-flex items-center gap-1.5"
-        title="Personalizar columnas visibles"
+        title={t('Personalizar columnas visibles')}
       >
         <Columns3 size={14} />
-        <span>Columnas ({visibleCount}/{columns.length})</span>
+        <span>{t('Columnas ({{v0}}/{{v1}})', { v0: visibleCount, v1: columns.length })}</span>
       </button>
 
       {open && (
         <div className="absolute right-0 mt-2 w-60 z-40 liquid-glass-popover p-3 space-y-2">
           <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-slate-700/70 pb-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Columnas visibles
-            </span>
+               {t('Columnas visibles')} </span>
             <button
               type="button"
               onClick={onReset}
               className="text-[11px] text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
             >
-              <RotateCcw size={11} /> Restablecer
-            </button>
+              <RotateCcw size={11} />  {t('Restablecer')} </button>
           </div>
           <div className="space-y-1 max-h-64 overflow-y-auto">
             {columns.map((col) => (

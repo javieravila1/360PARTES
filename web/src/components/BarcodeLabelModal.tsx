@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Printer, Barcode, X, Minus, Plus } from 'lucide-react';
 import AnimatedModal from './AnimatedModal';
 import { formatMoney, type BarcodeLabelSettings, type OperationalSettings } from '../utils/formatting';
+import { useTranslation } from 'react-i18next';
 
 // Tabla Code 128B (ASCII 32..126 + Start B=104 + Stop=106)
 const CODE128_PATTERNS: string[] = [
@@ -78,6 +79,7 @@ export function BarcodeLabelPreview({
   config,
   settings,
 }: BarcodeLabelPreviewProps) {
+  const { t } = useTranslation();
   const sizeKey = config?.size || '50x25mm';
   const dim = LABEL_DIMENSIONS[sizeKey] || LABEL_DIMENSIONS['50x25mm'];
   const showName = config?.show_name !== false;
@@ -120,7 +122,7 @@ export function BarcodeLabelPreview({
 
       {showName && (
         <div className="text-[10.5px] font-bold leading-tight text-slate-900 truncate my-0.5">
-          {name || 'Producto de ejemplo'}
+          {name || t('Producto de ejemplo')}
         </div>
       )}
 
@@ -128,7 +130,7 @@ export function BarcodeLabelPreview({
 
       {showSku && (
         <div className="text-center text-[9.5px] font-mono font-bold tracking-widest text-slate-800 leading-none">
-          {code || 'SKU-0001'}
+          {code || t('SKU-0001')}
         </div>
       )}
     </div>
@@ -157,6 +159,7 @@ export default function BarcodeLabelModal({
   logoUrl,
   settings,
 }: BarcodeLabelModalProps) {
+  const { t } = useTranslation();
   const defaultCfg = settings?.barcode_label;
   const [size, setSize] = useState<'40x20mm' | '50x25mm' | '60x40mm'>(
     (defaultCfg?.size as any) || '50x25mm'
@@ -251,8 +254,7 @@ export default function BarcodeLabelModal({
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Imprimir Etiqueta Térmica
-              </h3>
+                 {t('Imprimir Etiqueta Térmica')} </h3>
               <p className="text-[11px] text-slate-500 truncate max-w-[260px]">
                 {product.name} · {code}
               </p>
@@ -281,7 +283,7 @@ export default function BarcodeLabelModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="label-field">Tamaño de etiqueta</label>
+            <label className="label-field">{t('Tamaño de etiqueta')}</label>
             <div className="grid grid-cols-3 gap-1.5">
               {(['40x20mm', '50x25mm', '60x40mm'] as const).map((sz) => (
                 <button
@@ -300,7 +302,7 @@ export default function BarcodeLabelModal({
             </div>
           </div>
           <div>
-            <label className="label-field">Cantidad de copias</label>
+            <label className="label-field">{t('Cantidad de copias')}</label>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -330,10 +332,9 @@ export default function BarcodeLabelModal({
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
           <button type="button" onClick={onClose} className="btn-secondary text-xs">
-            Cancelar
-          </button>
+             {t('Cancelar')} </button>
           <button type="button" onClick={handlePrint} className="btn-primary text-xs">
-            <Printer size={14} /> Imprimir {copies > 1 ? `${copies} etiquetas` : 'etiqueta'}
+            <Printer size={14} />  {t('Imprimir')} {copies > 1 ? t('{{v0}} etiquetas', { v0: copies }) : t('etiqueta')}
           </button>
         </div>
       </div>

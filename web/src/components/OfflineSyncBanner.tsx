@@ -13,12 +13,14 @@ import {
   removeOfflineSale,
   markOfflineSaleError,
 } from '../utils/offlinePosQueue';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Barra superior no bloqueante de estado Offline/Online y sincronización automática
  * para 360PARTES Windows Desktop y navegador Web.
  */
 export default function OfflineSyncBanner() {
+  const { t } = useTranslation();
   const [isOffline, setIsOffline] = useState<boolean>(
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
@@ -74,7 +76,7 @@ export default function OfflineSyncBanner() {
       }
       if (syncedCount > 0) {
         toast.success(
-          `Conexión restablecida: ${syncedCount} venta${syncedCount === 1 ? '' : 's'} offline sincronizada${syncedCount === 1 ? '' : 's'} con la nube.`
+          t('Conexión restablecida: {{v0}} venta{{v1}} offline sincronizada{{v2}} con la nube.', { v0: syncedCount, v1: syncedCount === 1 ? '' : 's', v2: syncedCount === 1 ? '' : 's' })
         );
         window.dispatchEvent(new Event('offline_queue_synced'));
       }
@@ -94,7 +96,7 @@ export default function OfflineSyncBanner() {
           setIsOffline(false);
           window.dispatchEvent(new Event('backend_recovered'));
           if (wasOffline && !silent) {
-            toast.success('Conectado nuevamente a 360PARTES Cloud.');
+            toast.success(t('Conectado nuevamente a 360PARTES Cloud.'));
           }
           await syncAllQueuedSales();
           return true;
@@ -106,7 +108,7 @@ export default function OfflineSyncBanner() {
         refreshLocalCounts();
       }
       if (!silent) {
-        toast.info('Sin conexión aún. Puedes seguir operando en modo local offline.');
+        toast.info(t('Sin conexión aún. Puedes seguir operando en modo local offline.'));
       }
       return false;
     },
@@ -177,19 +179,16 @@ export default function OfflineSyncBanner() {
         </div>
         <div className="min-w-0">
           <div className="text-xs font-bold flex items-center gap-1.5 flex-wrap">
-            <span>{isOffline ? 'Modo Offline Activo' : 'Sincronizando pendientes'}</span>
+            <span>{isOffline ? t('Modo Offline Activo') : t('Sincronizando pendientes')}</span>
             {isDesktop && (
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/25">
-                <Monitor size={10} /> Windows Desktop
-              </span>
+                <Monitor size={10} />  {t('Windows Desktop')} </span>
             )}
           </div>
           <p className="text-[11px] text-slate-300 truncate">
             {isOffline
-              ? `Trabajando con datos locales (${cachedEntries} vistas en caché)${
-                  pendingSales > 0 ? ` · ${pendingSales} venta${pendingSales === 1 ? '' : 's'} en cola` : ''
-                }`
-              : `${pendingSales} venta${pendingSales === 1 ? '' : 's'} POS esperando subida automática`}
+              ? t('Trabajando con datos locales ({{v0}} vistas en caché){{v1}}', { v0: cachedEntries, v1: pendingSales > 0 ? ` · ${pendingSales} venta${pendingSales === 1 ? '' : 's'} en cola` : '' })
+              : t('{{v0}} venta{{v1}} POS esperando subida automática', { v0: pendingSales, v1: pendingSales === 1 ? '' : 's' })}
           </p>
         </div>
       </div>
@@ -203,7 +202,7 @@ export default function OfflineSyncBanner() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition cursor-pointer disabled:opacity-60"
           >
             <CheckCircle2 size={13} />
-            {syncing ? 'Sincronizando...' : 'Sincronizar ahora'}
+            {syncing ? t('Sincronizando...') : t('Sincronizar ahora')}
           </button>
         ) : (
           <button
@@ -213,7 +212,7 @@ export default function OfflineSyncBanner() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition cursor-pointer disabled:opacity-60"
           >
             <RefreshCw size={13} className={checking ? 'animate-spin' : ''} />
-            {checking ? 'Probando...' : 'Reconectar'}
+            {checking ? t('Probando...') : t('Reconectar')}
           </button>
         )}
       </div>

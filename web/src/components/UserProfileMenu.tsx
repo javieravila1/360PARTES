@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useBusinessStore } from '../store/businessStore';
+import { useTranslation } from 'react-i18next';
+import { localizeVocabulary, useI18nStore } from '../i18n/translations';
 
 interface UserProfileMenuProps {
   /** Acción opcional de cambio de contraseña (útil en vistas standalone como Disponibilidad). */
@@ -21,6 +23,8 @@ interface UserProfileMenuProps {
 }
 
 export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMenuProps) {
+  const { t } = useTranslation();
+  const lang = useI18nStore((s) => s.lang);
   const navigate = useNavigate();
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
@@ -34,10 +38,10 @@ export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMe
   const branding = user?.tenant_config?.branding;
   const brandName = branding?.brand_name || '360PARTES';
   const primaryColor = branding?.primary_color || '#0F4C81';
-  const bizPlural = branding?.business_label_plural || 'Negocios';
+  const bizPlural = localizeVocabulary(branding?.business_label_plural || 'Negocios', lang);
 
   const userFullName =
-    `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.email || 'Usuario';
+    `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.email || t('Usuario');
 
   const userInitials = (() => {
     const f = user?.first_name?.trim()?.[0] || '';
@@ -47,10 +51,10 @@ export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMe
   })();
 
   const userRoleLabel = user?.is_superadmin
-    ? 'Superadministrador de Plataforma'
+    ? t('Superadministrador de Plataforma')
     : user?.is_employee || user?.is_staff_only
-      ? `Encargado · ${brandName}`
-      : `Propietario · ${brandName}`;
+      ? t('Encargado · {{v0}}', { v0: brandName })
+      : t('Propietario · {{v0}}', { v0: brandName });
 
   const inBusinessShell =
     Boolean(currentBusiness) &&
@@ -147,10 +151,10 @@ export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMe
               style={{ backgroundColor: primaryColor }}
             >
               {user?.is_superadmin
-                ? 'SuperAdmin'
+                ? t('SuperAdmin')
                 : user?.is_employee || user?.is_staff_only
-                  ? 'Encargado'
-                  : 'Propietario'}
+                  ? t('Encargado')
+                  : t('Propietario')}
             </span>
           </div>
 
@@ -162,8 +166,7 @@ export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMe
                 className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <Shield size={14} style={{ color: primaryColor }} />
-                Consola SuperAdmin
-              </button>
+                 {t('Consola SuperAdmin')} </button>
             )}
 
             {!user?.is_staff_only && !location.pathname.startsWith('/businesses') && (
@@ -173,7 +176,7 @@ export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMe
                 className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <Store size={14} className="text-slate-400" />
-                {user?.is_superadmin ? 'Dueños Contratados' : `Mis ${bizPlural}`}
+                {user?.is_superadmin ? t('Dueños Contratados') : t('Mis {{v0}}', { v0: bizPlural })}
               </button>
             )}
 
@@ -188,8 +191,7 @@ export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMe
                 className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <Search size={14} className="text-slate-400" />
-                Disponibilidad Global
-              </button>
+                 {t('Disponibilidad Global')} </button>
             )}
 
             <button
@@ -203,8 +205,7 @@ export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMe
               className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
             >
               <Sliders size={14} className="text-slate-400" />
-              Mi Plan y Permisos
-            </button>
+               {t('Mi Plan y Permisos')} </button>
 
             <button
               type="button"
@@ -217,8 +218,7 @@ export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMe
               className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
             >
               <Palette size={14} style={{ color: primaryColor }} />
-              Personalización Visual
-            </button>
+               {t('Personalización Visual')} </button>
 
             <button
               type="button"
@@ -233,8 +233,7 @@ export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMe
               className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
             >
               <MonitorSmartphone size={14} className="text-sky-500" />
-              Sesiones y Dispositivos
-            </button>
+               {t('Sesiones y Dispositivos')} </button>
 
             {inBusinessShell && !user?.is_staff_only && (
               <button
@@ -243,8 +242,7 @@ export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMe
                 className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <Settings size={14} className="text-slate-400" />
-                Configuración y Seguridad
-              </button>
+                 {t('Configuración y Seguridad')} </button>
             )}
 
             {onChangePasswordClick && (
@@ -257,8 +255,7 @@ export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMe
                 className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <Key size={14} className="text-slate-400" />
-                Cambiar Contraseña
-              </button>
+                 {t('Cambiar Contraseña')} </button>
             )}
           </div>
 
@@ -269,8 +266,7 @@ export default function UserProfileMenu({ onChangePasswordClick }: UserProfileMe
               className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
             >
               <LogOut size={14} />
-              Cerrar sesión
-            </button>
+               {t('Cerrar sesión')} </button>
           </div>
         </div>
       )}

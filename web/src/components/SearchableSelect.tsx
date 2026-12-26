@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 export interface SelectOption {
   value: string;
@@ -48,6 +49,7 @@ export function SearchableSelect({
   className = '',
   noResultsText = 'Sin coincidencias',
 }: SearchableSelectProps) {
+  const { t } = useTranslation();
   const effectiveEmptyLabel = emptyOptionLabel ?? emptyLabel;
   const effectiveClearable = clearable ?? allowClear ?? true;
   const [open, setOpen] = useState(false);
@@ -160,7 +162,7 @@ export function SearchableSelect({
                 onChange('');
               }}
               className="p-0.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-              title="Limpiar selección"
+              title={t('Limpiar selección')}
             >
               <X size={13} />
             </span>

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { SideDrawer } from './SideDrawer';
 import { SearchableSelect } from './SearchableSelect';
+import { useTranslation } from 'react-i18next';
 
 interface ConsolidatedReportModalProps {
   isOpen: boolean;
@@ -18,6 +19,7 @@ interface ConsolidatedReportModalProps {
 }
 
 export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusiness }: ConsolidatedReportModalProps) {
+  const { t } = useTranslation();
   const [reportData, setReportData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [timeFilter, setTimeFilter] = useState('all_time');
@@ -33,7 +35,7 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
       const { data } = await apiClient.get(`/businesses/consolidated-report?${params}`);
       setReportData(data);
     } catch (error) {
-      toast.error('Error al cargar informe consolidado');
+      toast.error(t('Error al cargar informe consolidado'));
     } finally {
       setLoading(false);
     }
@@ -68,7 +70,7 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
 
   const handleExportExcel = () => {
     if (!reportData || !reportData.businesses || reportData.businesses.length === 0) {
-      toast.warning('No hay datos para exportar');
+      toast.warning(t('No hay datos para exportar'));
       return;
     }
 
@@ -139,15 +141,15 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
 
       const dateStr = new Date().toISOString().slice(0, 10);
       XLSX.writeFile(wb, `Informe_General_Negocios_${dateStr}.xlsx`);
-      toast.success('Informe Excel descargado correctamente');
+      toast.success(t('Informe Excel descargado correctamente'));
     } catch (e) {
-      toast.error('Error al generar el archivo Excel');
+      toast.error(t('Error al generar el archivo Excel'));
     }
   };
 
   const handleExportPDF = () => {
     if (!reportData || !reportData.businesses || reportData.businesses.length === 0) {
-      toast.warning('No hay datos para exportar');
+      toast.warning(t('No hay datos para exportar'));
       return;
     }
 
@@ -172,12 +174,12 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
 
       // Resumen de KPIs en cajas
       const kpis = [
-        { label: 'Ventas Totales', val: formatCurrency(reportData.totals.total_sales) },
-        { label: 'Gastos Totales', val: formatCurrency(reportData.totals.total_expenses) },
-        { label: 'Ganancia d. Gastos', val: formatCurrency(reportData.totals.profit_after_expenses) },
-        { label: 'Costo Inventario', val: formatCurrency(reportData.totals.inventory_cost) },
-        { label: 'Valor Inventario', val: formatCurrency(reportData.totals.inventory_value) },
-        { label: 'Stock Unidades', val: reportData.totals.total_stock.toLocaleString() },
+        { label: t('Ventas Totales'), val: formatCurrency(reportData.totals.total_sales) },
+        { label: t('Gastos Totales'), val: formatCurrency(reportData.totals.total_expenses) },
+        { label: t('Ganancia d. Gastos'), val: formatCurrency(reportData.totals.profit_after_expenses) },
+        { label: t('Costo Inventario'), val: formatCurrency(reportData.totals.inventory_cost) },
+        { label: t('Valor Inventario'), val: formatCurrency(reportData.totals.inventory_value) },
+        { label: t('Stock Unidades'), val: reportData.totals.total_stock.toLocaleString() },
       ];
 
       const kpiWidth = (pageWidth - 28) / kpis.length;
@@ -276,9 +278,9 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
 
       const dateStr = new Date().toISOString().slice(0, 10);
       doc.save(`Informe_General_Negocios_${dateStr}.pdf`);
-      toast.success('Informe PDF descargado correctamente');
+      toast.success(t('Informe PDF descargado correctamente'));
     } catch (e) {
-      toast.error('Error al generar el archivo PDF');
+      toast.error(t('Error al generar el archivo PDF'));
     }
   };
 
@@ -301,8 +303,8 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
     <SideDrawer
       open={isOpen}
       onClose={onClose}
-      title="Informe General de Negocios"
-      subtitle={`Consolidado multinegocio · ${reportData?.businesses_count || 0} sedes · ${getPeriodLabel()}`}
+      title={t('Informe General de Negocios')}
+      subtitle={t('Consolidado multinegocio · {{v0}} sedes · {{v1}}', { v0: reportData?.businesses_count || 0, v1: getPeriodLabel() })}
       size="2xl"
       headerExtra={
         <div className="flex items-center gap-2">
@@ -310,15 +312,14 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
             onClick={handleExportExcel}
             disabled={loading || !reportData}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-xs bg-emerald-600 hover:bg-emerald-700 text-white transition disabled:opacity-50 cursor-pointer"
-            title="Descargar en formato Excel (.xlsx)"
+            title={t('Descargar en formato Excel (.xlsx)')}
           >
-            <Download size={14} /> Excel
-          </button>
+            <Download size={14} />  {t('Excel')} </button>
           <button
             onClick={handleExportPDF}
             disabled={loading || !reportData}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-xs bg-rose-600 hover:bg-rose-700 text-white transition disabled:opacity-50 cursor-pointer"
-            title="Descargar en formato PDF (.pdf)"
+            title={t('Descargar en formato PDF (.pdf)')}
           >
             <FileText size={14} /> PDF
           </button>
@@ -326,8 +327,8 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
       }
       footer={
         <div className="flex items-center justify-between gap-3 text-xs text-slate-500">
-          <span>* Ganancias después de gastos = Ventas Totales − Gastos Totales</span>
-          <button onClick={onClose} className="btn-secondary">Cerrar</button>
+          <span>{t('* Ganancias después de gastos = Ventas Totales − Gastos Totales')}</span>
+          <button onClick={onClose} className="btn-secondary">{t('Cerrar')}</button>
         </div>
       }
     >
@@ -344,12 +345,12 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
                 searchPlaceholder="Buscar período..."
                 icon={<Clock size={14} />}
                 options={[
-                  { value: 'all_time', label: 'Todo el tiempo' },
-                  { value: 'today', label: 'Hoy' },
-                  { value: 'this_week', label: 'Esta semana' },
-                  { value: 'this_month', label: 'Este mes' },
-                  { value: 'this_semester', label: 'Este semestre' },
-                  { value: 'this_year', label: 'Este año' },
+                  { value: 'all_time', label: t('Todo el tiempo') },
+                  { value: 'today', label: t('Hoy') },
+                  { value: 'this_week', label: t('Esta semana') },
+                  { value: 'this_month', label: t('Este mes') },
+                  { value: 'this_semester', label: t('Este semestre') },
+                  { value: 'this_year', label: t('Este año') },
                 ]}
               />
             </div>
@@ -357,7 +358,7 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
             {/* Custom Range */}
             <div className="flex items-center gap-1.5 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-md">
               <Calendar size={13} className="text-slate-400" />
-              <span className="text-[10px] font-mono-num uppercase text-slate-400">Desde</span>
+              <span className="text-[10px] font-mono-num uppercase text-slate-400">{t('Desde')}</span>
               <input
                 type="date"
                 value={startDate}
@@ -365,7 +366,7 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
                 className="bg-transparent border-none outline-none text-xs font-mono-num text-slate-700 dark:text-slate-200 p-0.5"
               />
               <span className="text-slate-300 dark:text-slate-600">—</span>
-              <span className="text-[10px] font-mono-num uppercase text-slate-400">Hasta</span>
+              <span className="text-[10px] font-mono-num uppercase text-slate-400">{t('Hasta')}</span>
               <input
                 type="date"
                 value={endDate}
@@ -377,7 +378,7 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
                 <button
                   onClick={() => { setStartDate(''); setEndDate(''); }}
                   className="ml-1 text-slate-400 hover:text-rose-500 cursor-pointer"
-                  title="Limpiar fechas"
+                  title={t('Limpiar fechas')}
                 >
                   <X size={14} />
                 </button>
@@ -386,7 +387,7 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
           </div>
 
           <div className="text-[11px] text-slate-500 dark:text-slate-400">
-            Período: <span className="font-semibold text-slate-800 dark:text-slate-100">{getPeriodLabel()}</span>
+             {t('Período:')} <span className="font-semibold text-slate-800 dark:text-slate-100">{getPeriodLabel()}</span>
           </div>
         </div>
 
@@ -395,12 +396,12 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
           {loading ? (
             <div className="py-20 flex flex-col items-center justify-center">
               <div className="animate-spin rounded-full h-10 w-10 border-4 border-indigo-500 border-t-transparent mb-3"></div>
-              <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Calculando métricas consolidadas...</p>
+              <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">{t('Calculando métricas consolidadas...')}</p>
             </div>
           ) : !reportData || reportData.businesses.length === 0 ? (
             <div className="py-16 text-center text-slate-500 dark:text-slate-400">
               <Store size={48} className="mx-auto mb-3 opacity-40" />
-              <p className="text-base font-bold">No se encontraron negocios activos</p>
+              <p className="text-base font-bold">{t('No se encontraron negocios activos')}</p>
             </div>
           ) : (
             <>
@@ -408,60 +409,59 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <StatMiniCard
                   icon={TrendingUp}
-                  title="Ventas Totales"
+                  title={t('Ventas Totales')}
                   value={formatCurrency(reportData.totals.total_sales)}
                   textColor="text-indigo-600 dark:text-indigo-400"
                   glowColor="bg-indigo-500"
-                  subtitle={`${reportData.totals.sales_count} ventas en total`}
+                  subtitle={t('{{v0}} ventas en total', { v0: reportData.totals.sales_count })}
                 />
                 <StatMiniCard
                   icon={DollarSign}
-                  title="Gastos Totales"
+                  title={t('Gastos Totales')}
                   value={formatCurrency(reportData.totals.total_expenses)}
                   textColor="text-amber-600 dark:text-amber-400"
                   glowColor="bg-amber-500"
-                  subtitle="Egresos en todas las sedes"
+                  subtitle={t('Egresos en todas las sedes')}
                 />
                 <StatMiniCard
                   icon={Sparkles}
-                  title="Ganancias Después de Gastos"
+                  title={t('Ganancias Después de Gastos')}
                   value={formatCurrency(reportData.totals.profit_after_expenses)}
                   textColor={reportData.totals.profit_after_expenses >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}
                   glowColor={reportData.totals.profit_after_expenses >= 0 ? "bg-emerald-500" : "bg-rose-500"}
-                  subtitle="Ventas Totales - Gastos Totales"
+                  subtitle={t('Ventas Totales - Gastos Totales')}
                 />
                 <StatMiniCard
                   icon={Boxes}
-                  title="Inversión en Inventario"
+                  title={t('Inversión en Inventario')}
                   value={formatCurrency(reportData.totals.inventory_cost)}
                   textColor="text-teal-600 dark:text-teal-400"
                   glowColor="bg-teal-500"
-                  subtitle={`Valor comercial: ${formatCurrency(reportData.totals.inventory_value)}`}
+                  subtitle={t('Valor comercial: {{v0}}', { v0: formatCurrency(reportData.totals.inventory_value) })}
                 />
               </div>
 
               {/* Fila secundaria de resumen */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Ganancia Bruta (Margen)</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">{t('Ganancia Bruta (Margen)')}</span>
                   <p className="text-lg font-bold text-slate-800 dark:text-white mt-0.5">
                     {formatCurrency(reportData.totals.total_profit)}
                   </p>
                 </div>
                 <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Margen Potencial Inventario</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">{t('Margen Potencial Inventario')}</span>
                   <p className="text-lg font-bold text-cyan-600 dark:text-cyan-400 mt-0.5">
                     +{formatCurrency(reportData.totals.potential_profit)}
                   </p>
                 </div>
                 <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Unidades en Stock</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">{t('Unidades en Stock')}</span>
                   <p className="text-lg font-bold text-slate-800 dark:text-white mt-0.5">
-                    {Number(reportData.totals.total_stock || 0).toLocaleString()} unids.
-                  </p>
+                    {t('{{v0}} unids.', { v0: Number(reportData.totals.total_stock || 0).toLocaleString() })}</p>
                 </div>
                 <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Cuentas por Pagar</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">{t('Cuentas por Pagar')}</span>
                   <p className="text-lg font-bold text-rose-600 dark:text-rose-400 mt-0.5">
                     {formatCurrency(reportData.totals.total_payables)}
                   </p>
@@ -472,27 +472,25 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
               <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
                 <div className="p-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
                   <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                    <Store size={18} className="text-indigo-500" /> Desglose Detallado por Negocio
-                  </h3>
+                    <Store size={18} className="text-indigo-500" />  {t('Desglose Detallado por Negocio')} </h3>
                   <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    {reportData.businesses.length} Negocios Registrados
-                  </span>
+                    {t('{{v0}} Negocios Registrados', { v0: reportData.businesses.length })}</span>
                 </div>
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 font-bold uppercase tracking-wider">
-                        <th className="p-3 pl-4">Negocio</th>
-                        <th className="p-3 text-right">Ventas Totales</th>
-                        <th className="p-3 text-right">Gastos Totales</th>
-                        <th className="p-3 text-right bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400">Ganancias d. Gastos</th>
-                        <th className="p-3 text-right">Ganancia Bruta</th>
-                        <th className="p-3 text-right">Costo Inv.</th>
-                        <th className="p-3 text-right">Valor Inv.</th>
-                        <th className="p-3 text-center">Stock</th>
-                        <th className="p-3 text-right">Por Pagar</th>
-                        <th className="p-3 text-center pr-4">Acción</th>
+                        <th className="p-3 pl-4">{t('Negocio')}</th>
+                        <th className="p-3 text-right">{t('Ventas Totales')}</th>
+                        <th className="p-3 text-right">{t('Gastos Totales')}</th>
+                        <th className="p-3 text-right bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400">{t('Ganancias d. Gastos')}</th>
+                        <th className="p-3 text-right">{t('Ganancia Bruta')}</th>
+                        <th className="p-3 text-right">{t('Costo Inv.')}</th>
+                        <th className="p-3 text-right">{t('Valor Inv.')}</th>
+                        <th className="p-3 text-center">{t('Stock')}</th>
+                        <th className="p-3 text-right">{t('Por Pagar')}</th>
+                        <th className="p-3 text-center pr-4">{t('Acción')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
@@ -512,7 +510,7 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
                           </td>
                           <td className="p-3 text-right font-bold text-slate-800 dark:text-slate-200">
                             {formatCurrency(b.total_sales)}
-                            <span className="block text-[10px] font-normal text-slate-400">{b.sales_count} ventas</span>
+                            <span className="block text-[10px] font-normal text-slate-400">{t('{{v0}} ventas', { v0: b.sales_count })}</span>
                           </td>
                           <td className="p-3 text-right font-semibold text-amber-600 dark:text-amber-400">
                             {formatCurrency(b.total_expenses)}
@@ -535,7 +533,7 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
                             <span className="px-2 py-0.5 rounded-full font-bold text-[11px] bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
                               {Number(b.total_stock || 0).toLocaleString()}
                             </span>
-                            <span className="block text-[10px] text-slate-400">{b.total_products} refs</span>
+                            <span className="block text-[10px] text-slate-400">{t('{{v0}} refs', { v0: b.total_products })}</span>
                           </td>
                           <td className="p-3 text-right font-semibold text-rose-600 dark:text-rose-400">
                             {formatCurrency(b.total_payables)}
@@ -548,9 +546,9 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
                                   onClose();
                                 }}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition cursor-pointer"
-                                title="Entrar a administrar este negocio"
+                                title={t('Entrar a administrar este negocio')}
                               >
-                                Entrar <ArrowUpRight size={13} />
+                                 {t('Entrar')} <ArrowUpRight size={13} />
                               </button>
                             )}
                           </td>
@@ -562,8 +560,7 @@ export default function ConsolidatedReportModal({ isOpen, onClose, onSelectBusin
                     <tfoot>
                       <tr className="bg-slate-100 dark:bg-slate-700/80 font-black text-slate-900 dark:text-white border-t-2 border-slate-300 dark:border-slate-600">
                         <td className="p-3.5 pl-4 uppercase tracking-wider text-xs">
-                          TOTALES CONSOLIDADOS
-                        </td>
+                           {t('TOTALES CONSOLIDADOS')} </td>
                         <td className="p-3.5 text-right text-indigo-600 dark:text-indigo-400 text-sm">
                           {formatCurrency(reportData.totals.total_sales)}
                         </td>
