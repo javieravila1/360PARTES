@@ -11,12 +11,13 @@ import {
   Plus,
   X,
 } from 'lucide-react';
-import { DemoScreen, type DemoViewId } from './DemoScreens';
 import {
   AmbientSpatialShowcase,
   AnimatedBentoGrid,
   BlurReveal,
   HeroThreeCardFan,
+  REAL_SYSTEM_SCREENS,
+  RealSystemGallery,
   RollingPillButton,
 } from './PaymarkPrimitives';
 import { captureUtmParams, formatUtmTag, type UtmAttribution } from '../../utils/routes';
@@ -31,9 +32,9 @@ const CONTAINER = 'max-w-[1262px] mx-auto px-4 md:px-5 lg:px-10';
 
 const NAV_LINKS = [
   { id: 'sistema', label: 'Sistema' },
+  { id: 'pantallas', label: 'Pantallas' },
   { id: 'modulos', label: 'Módulos' },
   { id: 'planes', label: 'Planes' },
-  { id: 'sectores', label: 'Negocios' },
   { id: 'faq', label: 'Preguntas' },
 ];
 
@@ -48,19 +49,10 @@ const PARTNER_CAPABILITIES = [
   'MULTI-SEDE',
 ];
 
-const DEMO_VIEWS: Array<{ id: DemoViewId; label: string; title: string }> = [
-  { id: 'inventario', label: 'Inventario', title: 'Inventario y Multi-Bodega' },
-  { id: 'pos', label: 'Punto de Venta', title: 'Punto de Venta Omnicanal' },
-  { id: 'tickets', label: 'Facturación DIAN', title: 'Facturación Electrónica DIAN y Factus' },
-  { id: 'dashboard', label: 'Analítica BI', title: 'Analítica BI y Rentabilidad' },
-  { id: 'mapa', label: 'Mapa de Sedes', title: 'Mapa de Sedes y Cobertura' },
-  { id: 'panel', label: 'Panel Principal', title: 'Resumen Ejecutivo del Propietario' },
-];
-
 const STICKY_FEATURES = [
   {
     id: 'inv',
-    demoView: 'inventario' as DemoViewId,
+    screenId: 'inventory',
     title: 'Controla referencias, costos y bodegas sin perder una unidad',
     description:
       'Visualiza existencias por sede en tiempo real, maneja lotes FIFO/FEFO, listas de precios mayoristas e imprime códigos de barras térmicos en segundos.',
@@ -70,7 +62,7 @@ const STICKY_FEATURES = [
   },
   {
     id: 'pos',
-    demoView: 'pos' as DemoViewId,
+    screenId: 'pos',
     title: 'Vende en mostrador o desde Android, incluso sin internet',
     description:
       'Factura con lector de barras, aplica cupones o combos y cobra con efectivo, transferencia, tarjeta o link Wompi. Si cae internet, la cola offline sincroniza sola.',
@@ -80,7 +72,7 @@ const STICKY_FEATURES = [
   },
   {
     id: 'bi',
-    demoView: 'dashboard' as DemoViewId,
+    screenId: 'analytics',
     title: 'Facturación DIAN legal y analítica financiera en vivo',
     description:
       'Emite facturas electrónicas UBL 2.1 o vía Factus con CUFE y XML, ofrece Portal B2B a tus clientes y arma tus propios reportes en el Constructor Visual BI.',
@@ -191,8 +183,8 @@ export default function LandingPage() {
     if (!lightboxOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLightboxOpen(false);
-      if (e.key === 'ArrowRight') setDemoIdx((i) => (i + 1) % DEMO_VIEWS.length);
-      if (e.key === 'ArrowLeft') setDemoIdx((i) => (i - 1 + DEMO_VIEWS.length) % DEMO_VIEWS.length);
+      if (e.key === 'ArrowRight') setDemoIdx((i) => (i + 1) % REAL_SYSTEM_SCREENS.length);
+      if (e.key === 'ArrowLeft') setDemoIdx((i) => (i - 1 + REAL_SYSTEM_SCREENS.length) % REAL_SYSTEM_SCREENS.length);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -205,8 +197,8 @@ export default function LandingPage() {
     window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 84, behavior: 'smooth' });
   };
 
-  const openDemo = (viewId: DemoViewId) => {
-    const idx = DEMO_VIEWS.findIndex((v) => v.id === viewId);
+  const openDemo = (screenId: string) => {
+    const idx = REAL_SYSTEM_SCREENS.findIndex((v) => v.id === screenId);
     if (idx >= 0) setDemoIdx(idx);
     setLightboxOpen(true);
   };
@@ -223,7 +215,7 @@ export default function LandingPage() {
   const scrolled = scrollY > 48;
   const activeSector = SECTOR_SLIDES[sectorIdx];
   const nextSector = SECTOR_SLIDES[(sectorIdx + 1) % SECTOR_SLIDES.length];
-  const activeDemo = DEMO_VIEWS[demoIdx];
+  const activeDemo = REAL_SYSTEM_SCREENS[demoIdx];
 
   return (
     <div
@@ -375,9 +367,9 @@ export default function LandingPage() {
             </form>
           </BlurReveal>
 
-          {/* Abanico 3D de 3 tarjetas metálicas oscuras emergiendo del fondo */}
+          {/* Abanico 3D de 3 pantallas reales del sistema emergiendo del fondo */}
           <BlurReveal delay={200} className="mt-12 sm:mt-14">
-            <HeroThreeCardFan scrollY={scrollY} onInspectDemo={() => openDemo('inventario')} />
+            <HeroThreeCardFan scrollY={scrollY} onSelectScreen={openDemo} />
           </BlurReveal>
         </div>
       </section>
@@ -447,30 +439,29 @@ export default function LandingPage() {
                     <div className="pt-2">
                       <RollingPillButton
                         label="Ver en vivo"
-                        onClick={() => openDemo(feat.demoView)}
+                        onClick={() => openDemo(feat.screenId)}
                       />
                     </div>
                   </div>
 
-                  {/* Columna derecha: Fotografía tonal + Widget UI flotante sangrando a la izquierda */}
-                  <div className="lg:col-span-7 relative flex justify-end">
+                  {/* Columna derecha: Fotografía documental con animación Ken Burns + Widget UI flotante */}
+                  <div className="lg:col-span-7 relative flex justify-end group">
                     <div className="relative w-full lg:w-[90%] h-[300px] sm:h-[380px] lg:h-[440px] rounded-[22px] overflow-hidden bg-[#0A101C]">
                       <img
                         src={feat.image}
                         alt={feat.imageAlt}
                         loading="lazy"
-                        className="w-full h-full object-cover brightness-[0.72] contrast-[1.08] saturate-[0.82]"
+                        className="w-full h-full object-cover brightness-[0.78] contrast-[1.06] saturate-[0.86] animate-pm-photo-breathe group-hover:brightness-[0.9] transition-all duration-700"
                       />
-                      {/* Gradiente azul oscuro para integrar la foto con el diseño */}
                       <div
                         aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-tr from-[#080B12]/80 via-[#0F244D]/25 to-transparent"
+                        className="absolute inset-0 bg-gradient-to-tr from-[#080B12]/78 via-[#0F244D]/22 to-transparent"
                       />
                     </div>
 
                     {/* WIDGET UI FLOTANTE SUPERPUESTO SOBRE EL BORDE IZQUIERDO DE LA FOTO (FIRMA PAYMARK) */}
                     {feat.widgetType === 'bars' && (
-                      <div className="absolute bottom-4 left-3 sm:bottom-6 sm:-left-4 lg:left-[-12%] z-20 w-[235px] sm:w-[265px] rounded-2xl bg-[#0A101D]/92 backdrop-blur-xl border border-white/[0.10] p-4 shadow-[0_24px_60px_rgba(0,0,0,0.85)]">
+                      <div className="absolute bottom-4 left-3 sm:bottom-6 sm:-left-4 lg:left-[-12%] z-20 w-[235px] sm:w-[265px] rounded-2xl bg-[#0A101D]/92 backdrop-blur-xl border border-white/[0.10] p-4 shadow-[0_24px_60px_rgba(0,0,0,0.85)] animate-pm-float-a">
                         <div className="flex items-center justify-between text-[11px] text-slate-400">
                           <span>Valor Inventario</span>
                           <span className="text-emerald-400 font-mono">+18.4%</span>
@@ -555,6 +546,9 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+
+      {/* ==================== 4B. GALERÍA ANIMADA DE PANTALLAS REALES DEL SISTEMA ==================== */}
+      <RealSystemGallery onOpenLightbox={openDemo} />
 
       {/* ==================== 5. SECCIÓN ESPACIAL 4 ESQUINAS (AMBIENT STATEMENT) ==================== */}
       <AmbientSpatialShowcase whatsappHref={whatsappHref} />
@@ -703,9 +697,10 @@ export default function LandingPage() {
               <div className="md:col-span-5">
                 <div className="aspect-square rounded-2xl overflow-hidden bg-[#0E1420] border border-white/[0.08]">
                   <img
+                    key={activeSector.image}
                     src={activeSector.image}
                     alt={activeSector.author}
-                    className="w-full h-full object-cover grayscale contrast-[1.15] brightness-[0.88] hover:grayscale-0 transition-all duration-700"
+                    className="w-full h-full object-cover grayscale contrast-[1.15] brightness-[0.88] hover:grayscale-0 hover:scale-[1.04] transition-all duration-700 animate-pm-screen-enter"
                   />
                 </div>
               </div>
@@ -956,7 +951,7 @@ export default function LandingPage() {
                     </button>
                   </li>
                   <li>
-                    <button type="button" data-no-auto-icon="true" onClick={() => openDemo('inventario')} className="hover:text-white transition cursor-pointer">
+                    <button type="button" data-no-auto-icon="true" onClick={() => openDemo('analytics')} className="hover:text-white transition cursor-pointer">
                       Vista interactiva
                     </button>
                   </li>
@@ -1049,7 +1044,7 @@ export default function LandingPage() {
         <MessageCircle size={24} />
       </a>
 
-      {/* LIGHTBOX INTERACTIVO DE PANTALLAS DEMOSTRATIVAS */}
+      {/* LIGHTBOX PANTALLA COMPLETA CON CAPTURAS REALES 1440x900 */}
       {lightboxOpen && (
         <div
           className="fixed inset-0 z-50 bg-[#05080F]/92 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
@@ -1061,7 +1056,7 @@ export default function LandingPage() {
           >
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-white/10">
               <div className="flex flex-wrap items-center gap-1.5">
-                {DEMO_VIEWS.map((v, i) => (
+                {REAL_SYSTEM_SCREENS.map((v, i) => (
                   <button
                     key={v.id}
                     type="button"
@@ -1090,8 +1085,13 @@ export default function LandingPage() {
                 </button>
               </div>
             </div>
-            <div className="p-4 sm:p-6 bg-[#071121] min-h-[440px] sm:min-h-[540px]">
-              <DemoScreen view={activeDemo.id} />
+            <div className="p-3 sm:p-5 bg-[#071121]">
+              <img
+                key={activeDemo.id}
+                src={activeDemo.image}
+                alt={activeDemo.title}
+                className="w-full max-h-[78vh] object-contain rounded-xl border border-white/10 animate-pm-screen-enter"
+              />
             </div>
           </div>
         </div>

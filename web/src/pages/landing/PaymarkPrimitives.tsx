@@ -4,14 +4,76 @@ import {
   BarChart3,
   Building2,
   Check,
-  FileCheck2,
+  Maximize2,
   Package,
+  Pause,
+  Play,
   Receipt,
   ShieldCheck,
   ShoppingCart,
   Smartphone,
   WifiOff,
 } from 'lucide-react';
+
+export interface RealSystemScreenItem {
+  id: string;
+  label: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+  image: string;
+}
+
+export const REAL_SYSTEM_SCREENS: RealSystemScreenItem[] = [
+  {
+    id: 'analytics',
+    label: 'Analítica BI',
+    badge: 'Dashboard Financiero en Vivo',
+    title: 'Ventas, balance neto, utilidad por lote y alertas críticas',
+    subtitle: 'Visualiza tu operación diaria y mensual con gráficas comparativas de ingresos vs. ganancias reales.',
+    image: '/images/ui-analytics.webp?v=1',
+  },
+  {
+    id: 'pos',
+    label: 'Punto de Venta',
+    badge: 'POS Omnicanal + Offline',
+    title: 'Mostrador ultrarrápido con combos, lotes y pagos integrados',
+    subtitle: 'Atajos de teclado (F2/F8/F12), listas de precios automáticas, cupones y seguimiento paso a paso.',
+    image: '/images/ui-pos.webp?v=1',
+  },
+  {
+    id: 'inventory',
+    label: 'Inventario',
+    badge: 'Catálogo Multi-Bodega',
+    title: 'Stock en tiempo real, alertas mínimas y códigos de barras',
+    subtitle: 'Controla referencias, marcas, categorías, precios por tarifa e importación masiva desde Excel.',
+    image: '/images/ui-inventory.webp?v=1',
+  },
+  {
+    id: 'bi-builder',
+    label: 'Constructor BI',
+    badge: 'Reportes Personalizados',
+    title: 'Arma tus propias gráficas y tablas cruzadas en un clic',
+    subtitle: 'Cruza ventas, inventario o gastos por categoría, marca o vendedor y guarda tus reportes favoritos.',
+    image: '/images/ui-bi-builder.webp?v=1',
+  },
+  {
+    id: 'kanban',
+    label: 'Cotizaciones',
+    badge: 'Pipeline Kanban Comercial',
+    title: 'Cotizaciones, órdenes, remisiones y garantías convertibles a POS',
+    subtitle: 'Arrastra o cambia etapas personalizadas, notifica por WhatsApp y factura en un solo clic.',
+    image: '/images/ui-kanban.webp?v=1',
+  },
+  {
+    id: 'map',
+    label: 'Mapa de Sedes',
+    badge: 'Georreferenciación y Cobertura',
+    title: 'Ubica tus sucursales y busca stock disponible por cercanía',
+    subtitle: 'Consulta existencias en otras bodegas ordenadas por distancia real sobre OpenStreetMap.',
+    image: '/images/ui-map.webp?v=1',
+  },
+];
 
 /* ============================================================================
    1. BOTÓN PÍLDORA 3D CON ANIMACIÓN VERTICAL TIPO SLOT-MACHINE (FIRMA PAYMARK)
@@ -137,193 +199,275 @@ export function BlurReveal({
 }
 
 /* ============================================================================
-   3. HERO 3-CARD LAYERED DARK METALLIC FAN (FUNDIDO CON EL FONDO AZUL OSCURO)
+   3. HERO 3-SCREEN REAL SYSTEM FAN (CAPTURAS REALES DE DEMOQA + 3D PARALLAX + SHEEN)
 ============================================================================ */
 export function HeroThreeCardFan({
   scrollY = 0,
   compact = false,
-  onInspectDemo,
+  onSelectScreen,
 }: {
   scrollY?: number;
   compact?: boolean;
-  onInspectDemo?: () => void;
+  onSelectScreen?: (screenId: string) => void;
 }) {
-  const parallaxCenter = Math.min(28, scrollY * 0.04);
-  const parallaxSide = Math.min(44, scrollY * 0.075);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const spread = Math.min(34, scrollY * 0.055);
+  const lift = Math.min(24, scrollY * 0.035);
+
+  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (compact) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - r.left) / r.width - 0.5;
+    const ny = (e.clientY - r.top) / r.height - 0.5;
+    setTilt({ rx: -ny * 5.5, ry: nx * 7.5 });
+  };
 
   return (
     <div
+      onMouseMove={handleMove}
+      onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
+      style={{ perspective: '1600px' }}
       className={`relative mx-auto w-full ${
-        compact ? 'max-w-[780px] h-[220px] sm:h-[260px]' : 'max-w-[960px] h-[270px] sm:h-[360px] lg:h-[410px]'
+        compact
+          ? 'max-w-[840px] h-[220px] sm:h-[270px]'
+          : 'max-w-[1140px] h-[270px] sm:h-[400px] lg:h-[470px]'
       } flex items-end justify-center select-none`}
     >
-      {/* Tarjeta lateral IZQUIERDA (recedida en el fondo oscuro) */}
       <div
-        className="hidden sm:flex flex-col justify-between absolute left-0 bottom-4 w-[46%] aspect-[16/10] rounded-[20px] p-5 bg-gradient-to-br from-[#0F182A] via-[#0B1220] to-[#070B14] border border-white/[0.08] shadow-[0_30px_70px_rgba(0,0,0,0.8)] overflow-hidden transition-transform duration-150"
+        className="relative w-full h-full flex items-end justify-center transition-transform duration-300 ease-out"
         style={{
-          transform: `translate3d(${-parallaxSide * 0.35}px, ${parallaxSide * 0.25}px, 0)`,
+          transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+          transformStyle: 'preserve-3d',
         }}
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-12 -left-10 w-44 h-44 rounded-full bg-[#2563EB]/20 blur-[50px]"
-        />
-        <div className="relative z-10 flex items-center justify-between text-[11px] text-slate-400">
-          <span className="inline-flex items-center gap-1.5 font-medium text-blue-300/90">
-            <ShoppingCart size={13} /> POS · Caja #1
-          </span>
-          <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px]">
-            Offline OK
-          </span>
-        </div>
-        <div className="relative z-10 space-y-2">
-          <div className="text-[11px] text-slate-400">Ventas del día</div>
-          <div className="text-[26px] font-medium tracking-[-0.02em] text-white tabular-nums">
-            $4.820.500
-          </div>
-          <div className="flex items-end gap-1.5 h-10 pt-1">
-            {[38, 62, 48, 84, 70, 95, 76].map((h, i) => (
-              <span
-                key={i}
-                className="flex-1 rounded-t-sm bg-gradient-to-t from-[#1D4ED8]/40 to-[#60A5FA]/80"
-                style={{ height: `${h}%` }}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Tarjeta lateral DERECHA (recedida en el fondo oscuro) */}
-      <div
-        className="hidden sm:flex flex-col justify-between absolute right-0 bottom-4 w-[46%] aspect-[16/10] rounded-[20px] p-5 bg-gradient-to-bl from-[#101A2E] via-[#0B1220] to-[#070B14] border border-white/[0.08] shadow-[0_30px_70px_rgba(0,0,0,0.8)] overflow-hidden transition-transform duration-150"
-        style={{
-          transform: `translate3d(${parallaxSide * 0.35}px, ${parallaxSide * 0.25}px, 0)`,
-        }}
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-10 -right-8 w-44 h-44 rounded-full bg-[#38BDF8]/18 blur-[50px]"
-        />
-        <div className="relative z-10 flex items-center justify-between text-[11px] text-slate-400">
-          <span className="inline-flex items-center gap-1.5 font-medium text-sky-300/90">
-            <FileCheck2 size={13} /> DIAN · Factus
-          </span>
-          <span className="text-[10px] font-mono text-slate-400">UBL 2.1</span>
-        </div>
-        <div className="relative z-10 space-y-2.5">
-          {[
-            { n: 'FE-001482 · Taller El Rayo', v: '$890.000', ok: true },
-            { n: 'FE-001483 · Costa Norte', v: '$1.420.000', ok: true },
-            { n: 'Wompi Link · Nequi', v: '$315.000', ok: true },
-          ].map((row) => (
-            <div
-              key={row.n}
-              className="flex items-center justify-between text-[11px] px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.05]"
-            >
-              <span className="text-slate-300 truncate pr-2">{row.n}</span>
-              <span className="font-mono text-white font-medium shrink-0">{row.v}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* TARJETA CENTRAL PROTAGONISTA (metálica azul-obsidiana con luz volumétrica diagonal) */}
-      <div
-        onClick={onInspectDemo}
-        className={`relative z-20 w-[94%] sm:w-[62%] aspect-[16/10] rounded-[22px] p-6 sm:p-7 bg-gradient-to-br from-[#162544] via-[#0E1729] to-[#080C15] border border-blue-300/[0.16] shadow-[0_38px_100px_-12px_rgba(0,0,0,0.92),0_0_90px_-30px_rgba(37,99,235,0.55)] overflow-hidden flex flex-col justify-between ${
-          onInspectDemo ? 'cursor-pointer group' : ''
-        }`}
-        style={{
-          transform: `translate3d(0, ${-parallaxCenter * 0.4}px, 0)`,
-        }}
-      >
-        {/* Rayo de luz volumétrico azul-cobalto interno (efecto Paymark adaptado a azul) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full bg-gradient-to-br from-[#60A5FA]/35 via-[#2563EB]/25 to-transparent blur-[55px]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -left-16 w-80 h-64 rounded-full bg-[#38BDF8]/18 blur-[65px]"
-        />
-        {/* Filo especular superior */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-8 top-0 h-[1px] bg-gradient-to-r from-transparent via-blue-200/45 to-transparent"
-        />
-
-        {/* Marca de agua geométrica sutil 360 */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-4 -bottom-6 font-landing text-[120px] sm:text-[150px] font-semibold leading-none tracking-[-0.06em] text-white/[0.04]"
+        {/* PANTALLA REAL IZQUIERDA: PUNTO DE VENTA */}
+        <button
+          type="button"
+          data-no-auto-icon="true"
+          onClick={() => onSelectScreen?.('pos')}
+          className="hidden sm:block absolute left-0 bottom-5 w-[47%] aspect-[16/10] rounded-[18px] overflow-hidden bg-[#0A101C] border border-white/[0.10] shadow-[0_30px_80px_rgba(0,0,0,0.85)] opacity-75 hover:opacity-100 hover:z-30 transition-all duration-500 cursor-pointer group"
+          style={{
+            transform: `translate3d(${-spread * 0.55}px, ${spread * 0.25}px, -40px) rotateY(11deg)`,
+          }}
         >
-          360
-        </div>
-
-        {/* Cabecera de la tarjeta central */}
-        <div className="relative z-10 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <img src="/logo.png" alt="360PARTES" className="w-7 h-7 object-contain" />
-            <div className="leading-tight">
-              <div className="text-[13px] font-medium text-white tracking-tight">360PARTES Cloud</div>
-              <div className="text-[10.5px] text-blue-200/65">Multi-Sede · Tiempo Real</div>
-            </div>
-          </div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.07] border border-white/[0.10] text-[10.5px] font-medium text-blue-100">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8] animate-pulse" />
-            3 Sedes Activas
+          <img
+            src="/images/ui-pos.webp?v=1"
+            alt="Punto de Venta real 360PARTES"
+            className="w-full h-full object-cover object-left-top group-hover:scale-[1.03] transition-transform duration-700"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-[#080B12]/70 via-transparent to-transparent" />
+          <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-[#080B12]/80 border border-white/15 text-[11px] font-medium text-blue-100 backdrop-blur-md">
+            Punto de Venta POS
           </span>
-        </div>
+        </button>
 
-        {/* Contenido central: métricas en vivo + minitabla limpia */}
-        <div className="relative z-10 grid grid-cols-3 gap-2.5 my-2">
-          <div className="rounded-xl bg-black/25 border border-white/[0.07] p-3">
-            <div className="text-[10px] text-slate-400">Ventas Mes</div>
-            <div className="text-[15px] sm:text-[19px] font-medium text-white tabular-nums mt-0.5">
-              $38.4M
-            </div>
-            <div className="text-[10px] text-emerald-400 mt-0.5">+24.8%</div>
-          </div>
-          <div className="rounded-xl bg-black/25 border border-white/[0.07] p-3">
-            <div className="text-[10px] text-slate-400">Utilidad Neta</div>
-            <div className="text-[15px] sm:text-[19px] font-medium text-[#60A5FA] tabular-nums mt-0.5">
-              $12.6M
-            </div>
-            <div className="text-[10px] text-blue-200/70 mt-0.5">32.8% margen</div>
-          </div>
-          <div className="rounded-xl bg-black/25 border border-white/[0.07] p-3">
-            <div className="text-[10px] text-slate-400">Stock Global</div>
-            <div className="text-[15px] sm:text-[19px] font-medium text-white tabular-nums mt-0.5">
-              1.482
-            </div>
-            <div className="text-[10px] text-sky-300 mt-0.5">DIAN · Wompi</div>
-          </div>
-        </div>
-
-        {/* Pie de tarjeta */}
-        <div className="relative z-10 flex items-center justify-between pt-2 border-t border-white/[0.08] text-[11px] text-blue-100/75">
-          <span className="font-mono tracking-wider uppercase text-white/80">
-            tuempresa.360partes.cloud
+        {/* PANTALLA REAL DERECHA: INVENTARIO / CONSTRUCTOR BI */}
+        <button
+          type="button"
+          data-no-auto-icon="true"
+          onClick={() => onSelectScreen?.('bi-builder')}
+          className="hidden sm:block absolute right-0 bottom-5 w-[47%] aspect-[16/10] rounded-[18px] overflow-hidden bg-[#0A101C] border border-white/[0.10] shadow-[0_30px_80px_rgba(0,0,0,0.85)] opacity-75 hover:opacity-100 hover:z-30 transition-all duration-500 cursor-pointer group"
+          style={{
+            transform: `translate3d(${spread * 0.55}px, ${spread * 0.25}px, -40px) rotateY(-11deg)`,
+          }}
+        >
+          <img
+            src="/images/ui-bi-builder.webp?v=1"
+            alt="Constructor Visual BI real 360PARTES"
+            className="w-full h-full object-cover object-left-top group-hover:scale-[1.03] transition-transform duration-700"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-tl from-[#080B12]/70 via-transparent to-transparent" />
+          <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-[#080B12]/80 border border-white/15 text-[11px] font-medium text-blue-100 backdrop-blur-md">
+            Constructor Visual BI
           </span>
-          {onInspectDemo && (
-            <span className="text-sky-300 group-hover:text-white transition font-medium">
-              Explorar demo en vivo →
-            </span>
-          )}
+        </button>
+
+        {/* PANTALLA REAL PROTAGONISTA CENTRAL: ANALÍTICA BI */}
+        <div
+          onClick={() => onSelectScreen?.('analytics')}
+          className={`relative z-20 w-[96%] sm:w-[68%] aspect-[16/10] rounded-[22px] p-2 bg-gradient-to-b from-blue-300/[0.18] via-[#0E1729]/90 to-[#080B12] shadow-[0_42px_110px_-14px_rgba(0,0,0,0.95),0_0_95px_-28px_rgba(37,99,235,0.6)] overflow-hidden transition-transform duration-200 ${
+            onSelectScreen ? 'cursor-pointer group' : ''
+          }`}
+          style={{
+            transform: `translate3d(0, ${-lift * 0.45}px, 20px)`,
+          }}
+        >
+          <div className="relative w-full h-full rounded-[16px] overflow-hidden bg-[#071121] border border-white/[0.08]">
+            <img
+              src="/images/ui-analytics.webp?v=1"
+              alt="Analítica BI y Finanzas real de 360PARTES"
+              className="w-full h-full object-cover object-left-top group-hover:scale-[1.02] transition-transform duration-700"
+            />
+            {/* Barrido de luz especular diagonal animado */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/[0.16] to-transparent animate-pm-sheen"
+            />
+            {/* Badge sutil en esquina superior derecha */}
+            {!compact && (
+              <div className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#080B12]/80 border border-blue-400/30 backdrop-blur-md text-[11px] font-medium text-blue-100">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8] animate-pulse" />
+                Interfaz real · Entorno demo
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Degradado inferior para que las 3 tarjetas emerjan del fondo #080B12 sin corte */}
+      {/* Fusión orgánica inferior hacia el fondo #080B12 */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 -bottom-2 h-24 z-30 bg-gradient-to-t from-[#080B12] via-[#080B12]/70 to-transparent"
+        className="pointer-events-none absolute inset-x-0 -bottom-2 h-24 z-30 bg-gradient-to-t from-[#080B12] via-[#080B12]/75 to-transparent"
       />
     </div>
   );
 }
 
 /* ============================================================================
-   4. SECCIÓN ESPACIAL 4 ESQUINAS (BAND 5 DE PAYMARK: "Who Says an ERP Can't...")
+   3B. GALERÍA ANIMADA DE PANTALLAS REALES DEL SISTEMA (AUTO-PLAY + CROSSFADE + THUMBNAILS)
+============================================================================ */
+export function RealSystemGallery({
+  onOpenLightbox,
+}: {
+  onOpenLightbox: (screenId: string) => void;
+}) {
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [playing, setPlaying] = useState(true);
+
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setInterval(() => {
+      setActiveIdx((i) => (i + 1) % REAL_SYSTEM_SCREENS.length);
+    }, 5500);
+    return () => window.clearInterval(id);
+  }, [playing]);
+
+  const current = REAL_SYSTEM_SCREENS[activeIdx];
+
+  return (
+    <section id="pantallas" className="py-16 md:py-24 bg-[#080B12] relative overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 w-[900px] h-[420px] rounded-full bg-[#2563EB]/[0.15] blur-[140px]"
+      />
+
+      <div className="relative z-10 max-w-[1262px] mx-auto px-4 md:px-5 lg:px-10">
+        <BlurReveal className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+          <div className="max-w-[650px] space-y-2.5">
+            <span className="inline-block text-[12px] font-mono uppercase tracking-[0.16em] text-[#60A5FA]">
+              Pantallas reales del software
+            </span>
+            <h2 className="font-landing text-[34px] sm:text-[44px] lg:text-[48px] font-medium tracking-[-0.02em] leading-[1.08] text-white">
+              Así se ve 360PARTES operando en vivo
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              data-no-auto-icon="true"
+              onClick={() => setPlaying((v) => !v)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.10] text-[13px] font-medium text-blue-100 transition cursor-pointer"
+            >
+              {playing ? <Pause size={13} /> : <Play size={13} />}
+              {playing ? 'Pausar recorrido' : 'Reanudar'}
+            </button>
+            <button
+              type="button"
+              data-no-auto-icon="true"
+              onClick={() => onOpenLightbox(current.id)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2563EB] hover:bg-[#3B82F6] text-[13px] font-medium text-white transition cursor-pointer"
+            >
+              <Maximize2 size={13} /> Pantalla completa
+            </button>
+          </div>
+        </BlurReveal>
+
+        {/* Contenedor principal con animación de entrada + barra de progreso */}
+        <BlurReveal delay={80}>
+          <div className="rounded-[28px] bg-[#0E1420] border border-white/[0.08] p-4 sm:p-6 shadow-[0_36px_100px_-24px_rgba(0,0,0,0.9)]">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 px-1">
+              <div>
+                <div className="text-[12px] font-mono text-[#60A5FA]">{current.badge}</div>
+                <h3 className="text-[20px] sm:text-[23px] font-medium tracking-[-0.015em] text-white mt-0.5">
+                  {current.title}
+                </h3>
+                <p className="text-[14px] text-[#9BA5B8] mt-0.5">{current.subtitle}</p>
+              </div>
+              <div className="text-[12px] font-mono text-white/45 shrink-0">
+                0{activeIdx + 1} / 0{REAL_SYSTEM_SCREENS.length}
+              </div>
+            </div>
+
+            {/* Marco de captura real 16:10 con crossfade + zoom suave */}
+            <div
+              onClick={() => onOpenLightbox(current.id)}
+              className="relative aspect-[16/10] w-full rounded-[18px] overflow-hidden bg-[#071121] border border-blue-400/20 cursor-pointer group"
+            >
+              <img
+                key={current.id}
+                src={current.image}
+                alt={current.title}
+                className="w-full h-full object-cover object-left-top animate-pm-screen-enter group-hover:scale-[1.015] transition-transform duration-700"
+              />
+              {/* Degradado inferior sutil para fundir con el marco oscuro */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#071121]/85 via-transparent to-transparent"
+              />
+            </div>
+
+            {/* Dock de 6 miniaturas reales interactivas con barra de progreso animada */}
+            <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+              {REAL_SYSTEM_SCREENS.map((scr, idx) => {
+                const isActive = idx === activeIdx;
+                return (
+                  <button
+                    key={scr.id}
+                    type="button"
+                    data-no-auto-icon="true"
+                    onClick={() => setActiveIdx(idx)}
+                    className={`relative text-left rounded-xl overflow-hidden border transition-all duration-300 cursor-pointer ${
+                      isActive
+                        ? 'border-[#38BDF8]/70 bg-[#131E33] shadow-[0_10px_28px_-10px_rgba(56,189,248,0.5)] -translate-y-0.5'
+                        : 'border-white/[0.07] bg-white/[0.02] opacity-65 hover:opacity-100 hover:border-white/20'
+                    }`}
+                  >
+                    <div className="aspect-[16/10] overflow-hidden bg-[#071121]">
+                      <img
+                        src={scr.image}
+                        alt={scr.label}
+                        loading="lazy"
+                        className="w-full h-full object-cover object-left-top"
+                      />
+                    </div>
+                    <div className="px-2.5 py-2">
+                      <div className="text-[12px] font-medium text-white truncate">{scr.label}</div>
+                    </div>
+                    {/* Barra de progreso en la miniatura activa */}
+                    {isActive && (
+                      <div className="absolute inset-x-0 bottom-0 h-[2.5px] bg-white/10">
+                        <div
+                          key={`${scr.id}-${playing}`}
+                          className={`h-full bg-gradient-to-r from-[#2563EB] to-[#38BDF8] ${
+                            playing ? 'animate-pm-bar-fill' : 'w-full'
+                          }`}
+                        />
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </BlurReveal>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================================
+   4. SECCIÓN ESPACIAL 4 ESQUINAS (BAND 5 DE PAYMARK)
 ============================================================================ */
 export function AmbientSpatialShowcase({
   whatsappHref,
@@ -332,13 +476,11 @@ export function AmbientSpatialShowcase({
 }) {
   return (
     <section className="relative py-28 sm:py-36 lg:py-[210px] overflow-hidden bg-[#080B12]">
-      {/* Brillo radial azul cobalto centrado */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[720px] h-[420px] rounded-full bg-[#1D4ED8]/[0.20] blur-[140px]"
       />
 
-      {/* Líneas de circuito sutiles entrando por los costados */}
       <svg
         aria-hidden="true"
         className="pointer-events-none hidden lg:block absolute inset-0 w-full h-full opacity-25"
@@ -363,31 +505,20 @@ export function AmbientSpatialShowcase({
         </defs>
       </svg>
 
-      {/* 4 TARJETAS UI FLOTANTES EN LAS 4 ESQUINAS (VIGNETTEADAS EN EL FONDO) */}
+      {/* 4 mini-vistas flotantes en las 4 esquinas */}
       <div
         aria-hidden="true"
         className="pointer-events-none hidden lg:block absolute inset-0 max-w-[1440px] mx-auto"
       >
-        {/* Esquina superior izquierda: Feed de ventas en tiempo real */}
-        <div className="absolute top-14 left-6 xl:left-12 w-[270px] rounded-2xl bg-[#0E1420]/75 border border-white/[0.07] p-4 backdrop-blur-md opacity-70 animate-pm-float-a">
-          <div className="text-[11px] font-medium text-slate-400 mb-2.5 flex items-center justify-between">
-            <span>Actividad reciente</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-          </div>
-          <div className="space-y-2 text-[11.5px]">
-            <div className="flex justify-between text-slate-300">
-              <span>Venta · Sede Centro</span>
-              <span className="text-emerald-400 font-mono">+$285.000</span>
-            </div>
-            <div className="flex justify-between text-slate-400">
-              <span>Link Wompi · Nequi</span>
-              <span className="text-sky-400 font-mono">+$142.000</span>
-            </div>
+        <div className="absolute top-14 left-6 xl:left-12 w-[270px] rounded-2xl bg-[#0E1420]/80 border border-white/[0.08] overflow-hidden backdrop-blur-md opacity-75 animate-pm-float-a shadow-2xl">
+          <img src="/images/ui-kanban.webp?v=1" alt="" className="w-full h-24 object-cover object-left-top opacity-80" />
+          <div className="p-3 flex items-center justify-between text-[11px]">
+            <span className="text-slate-300">Pipeline Cotizaciones</span>
+            <span className="text-sky-400 font-mono">Kanban</span>
           </div>
         </div>
 
-        {/* Esquina inferior izquierda: Gráfica spline de ingresos */}
-        <div className="absolute bottom-14 left-8 xl:left-16 w-[285px] rounded-2xl bg-[#0E1420]/75 border border-white/[0.07] p-4 backdrop-blur-md opacity-70 animate-pm-float-b">
+        <div className="absolute bottom-14 left-8 xl:left-16 w-[285px] rounded-2xl bg-[#0E1420]/80 border border-white/[0.08] p-4 backdrop-blur-md opacity-75 animate-pm-float-b shadow-2xl">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-slate-400">Ingresos Consolidados</span>
             <span className="text-[10.5px] text-emerald-400">+32.4%</span>
@@ -413,8 +544,7 @@ export function AmbientSpatialShowcase({
           </svg>
         </div>
 
-        {/* Esquina superior derecha: Factura DIAN aprobada */}
-        <div className="absolute top-16 right-8 xl:right-14 w-[265px] rounded-2xl bg-[#0E1420]/75 border border-white/[0.07] p-4 backdrop-blur-md opacity-70 animate-pm-float-b">
+        <div className="absolute top-16 right-8 xl:right-14 w-[265px] rounded-2xl bg-[#0E1420]/80 border border-white/[0.08] p-4 backdrop-blur-md opacity-75 animate-pm-float-b shadow-2xl">
           <div className="flex items-center gap-2.5">
             <span className="w-8 h-8 rounded-full bg-[#2563EB]/20 border border-blue-400/30 flex items-center justify-center text-[#60A5FA]">
               <Check size={15} />
@@ -430,23 +560,15 @@ export function AmbientSpatialShowcase({
           </div>
         </div>
 
-        {/* Esquina inferior derecha: Portal B2B + Multi-sede */}
-        <div className="absolute bottom-16 right-6 xl:right-14 w-[275px] rounded-2xl bg-[#0E1420]/75 border border-white/[0.07] p-4 backdrop-blur-md opacity-70 animate-pm-float-a">
-          <div className="text-[11px] text-slate-400 mb-2">Stock Multi-Sede en vivo</div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-xl bg-white/[0.03] border border-white/[0.06] p-2.5">
-              <div className="text-[10px] text-slate-400">Barranquilla</div>
-              <div className="text-[14px] font-medium text-white tabular-nums mt-0.5">482 und.</div>
-            </div>
-            <div className="rounded-xl bg-white/[0.03] border border-white/[0.06] p-2.5">
-              <div className="text-[10px] text-slate-400">Medellín</div>
-              <div className="text-[14px] font-medium text-sky-300 tabular-nums mt-0.5">319 und.</div>
-            </div>
+        <div className="absolute bottom-16 right-6 xl:right-14 w-[275px] rounded-2xl bg-[#0E1420]/80 border border-white/[0.08] overflow-hidden backdrop-blur-md opacity-75 animate-pm-float-a shadow-2xl">
+          <img src="/images/ui-map.webp?v=1" alt="" className="w-full h-24 object-cover object-center opacity-80" />
+          <div className="p-3 flex items-center justify-between text-[11px]">
+            <span className="text-slate-300">Mapa Multi-Sede</span>
+            <span className="text-emerald-400 font-mono">3 Sedes · GPS</span>
           </div>
         </div>
       </div>
 
-      {/* Contenido central protagonista */}
       <div className="relative z-10 max-w-[680px] mx-auto px-5 text-center space-y-6">
         <BlurReveal>
           <h2 className="font-landing text-[36px] sm:text-[46px] lg:text-[52px] font-medium tracking-[-0.025em] leading-[1.08] text-white">
@@ -487,7 +609,6 @@ export function AnimatedBentoGrid() {
         </BlurReveal>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* BENTO 1 (TOP LEFT): FLUJO ANIMADO COBRO -> DIAN + STOCK */}
           <BlurReveal>
             <div className="relative h-[440px] sm:h-[465px] rounded-[32px] bg-[#0E1420] overflow-hidden p-7 sm:p-9 flex flex-col justify-between">
               <div
@@ -495,10 +616,8 @@ export function AnimatedBentoGrid() {
                 className="pointer-events-none absolute top-10 left-1/2 -translate-x-1/2 w-[360px] h-[220px] rounded-full bg-[#2563EB]/20 blur-[85px]"
               />
 
-              {/* Diagrama animado de flujo en vivo */}
               <div className="relative z-10 flex-1 flex items-center justify-center">
                 <div className="relative w-full max-w-[430px] flex items-center justify-between">
-                  {/* Línea conectora con pulso viajero */}
                   <div className="absolute left-[118px] right-[118px] top-1/2 -translate-y-1/2 h-[2px] bg-gradient-to-r from-blue-500/20 via-sky-400/50 to-blue-500/20">
                     <span className="animate-pm-flow-dot absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-[#38BDF8] shadow-[0_0_18px_4px_rgba(56,189,248,0.85)]" />
                   </div>
@@ -533,7 +652,6 @@ export function AnimatedBentoGrid() {
             </div>
           </BlurReveal>
 
-          {/* BENTO 2 (TOP RIGHT): ANILLOS CONCÉNTRICOS CON PÍLDORAS ORBITANDO */}
           <BlurReveal delay={90}>
             <div className="relative h-[440px] sm:h-[465px] rounded-[32px] bg-[#0E1420] overflow-hidden p-7 sm:p-9 flex flex-col justify-between">
               <div
@@ -541,18 +659,15 @@ export function AnimatedBentoGrid() {
                 className="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 w-[300px] h-[240px] rounded-full bg-[#38BDF8]/16 blur-[85px]"
               />
 
-              {/* Órbitas concéntricas */}
               <div className="relative z-10 flex-1 flex items-center justify-center">
                 <div className="relative w-[270px] h-[240px] flex items-center justify-center">
                   <div className="absolute w-[230px] h-[230px] rounded-full border border-dashed border-blue-300/15" />
                   <div className="absolute w-[155px] h-[155px] rounded-full border border-blue-300/15" />
 
-                  {/* Núcleo central */}
                   <div className="relative z-10 w-16 h-16 rounded-2xl bg-[#131D31] border border-blue-400/30 shadow-[0_0_45px_rgba(37,99,235,0.45)] flex items-center justify-center">
                     <img src="/logo.png" alt="360PARTES" className="w-9 h-9 object-contain" />
                   </div>
 
-                  {/* 4 Píldoras orbitantes */}
                   {[
                     { label: 'Inventario', icon: Package, pos: 'top-2 left-0', anim: 'animate-pm-float-a' },
                     { label: 'App Offline', icon: WifiOff, pos: 'top-5 right-0', anim: 'animate-pm-float-b' },
@@ -587,10 +702,8 @@ export function AnimatedBentoGrid() {
             </div>
           </BlurReveal>
 
-          {/* BENTO 3 (BOTTOM FULL-WIDTH): TARJETAS MULTI-SEDE FLOTANDO SOBRE ONDAS */}
           <BlurReveal delay={140} className="lg:col-span-2">
             <div className="relative min-h-[380px] sm:min-h-[420px] rounded-[32px] bg-[#0E1420] overflow-hidden p-7 sm:p-10 flex flex-col justify-end">
-              {/* Fondo de líneas de contorno sutiles */}
               <svg
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 w-full h-full opacity-20"
@@ -608,7 +721,6 @@ export function AnimatedBentoGrid() {
                 ))}
               </svg>
 
-              {/* Tarjetas metálicas inclinadas deslizándose suavemente */}
               <div className="relative z-10 flex items-center justify-center gap-5 sm:gap-7 pt-2 pb-10 overflow-hidden">
                 {[
                   { name: 'Sede Barranquilla', sub: 'barranquilla.360partes.cloud', stat: '548 SKUs · Activa', icon: Building2 },
@@ -639,7 +751,6 @@ export function AnimatedBentoGrid() {
                 })}
               </div>
 
-              {/* Fusión suave inferior hacia #0E1420 */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0E1420] via-[#0E1420]/90 to-transparent z-10"

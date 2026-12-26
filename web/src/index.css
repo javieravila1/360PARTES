@@ -1795,3 +1795,41 @@ textarea[data-field-icon="file"] {
 .animate-pm-drift {
   animation: pm-card-drift 9s ease-in-out infinite;
 }
+
+@keyframes pm-sheen {
+  0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
+  20% { opacity: 0.45; }
+  45% { transform: translateX(220%) skewX(-18deg); opacity: 0; }
+  100% { transform: translateX(220%) skewX(-18deg); opacity: 0; }
+}
+
+@keyframes pm-photo-breathe {
+  0%, 100% { transform: scale(1.01) translate3d(0, 0, 0); }
+  50% { transform: scale(1.065) translate3d(-4px, -4px, 0); }
+}
+
+@keyframes pm-screen-enter {
+  0% { opacity: 0; transform: scale(1.035); filter: blur(6px); }
+  100% { opacity: 1; transform: scale(1); filter: blur(0px); }
+}
+
+@keyframes pm-bar-fill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+.animate-pm-sheen {
+  animation: pm-sheen 6.5s ease-in-out infinite;
+}
+
+.animate-pm-photo-breathe {
+  animation: pm-photo-breathe 14s ease-in-out infinite;
+}
+
+.animate-pm-screen-enter {
+  animation: pm-screen-enter 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-pm-bar-fill {
+  animation: pm-bar-fill 5.5s linear forwards;
+}
