@@ -19,6 +19,7 @@ import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { formatMoney } from '../../utils/formatting';
+import { useTranslation } from 'react-i18next';
 
 type TabKey = 'documents' | 'config' | 'resolutions';
 
@@ -41,6 +42,7 @@ export default function ElectronicInvoicingPage({
   defaultTab = 'documents',
   onConfigChanged,
 }: ElectronicInvoicingPageProps = {}) {
+  const { t } = useTranslation();
   const settings = useAuthStore((s) => s.user?.tenant_config?.settings);
   const isSuperAdmin = Boolean(useAuthStore((s) => s.user?.is_superadmin));
   const canConfigure = isSuperAdmin;
@@ -125,12 +127,12 @@ export default function ElectronicInvoicingPage({
           business_ids: bulkBusinessIds,
         });
         toast.success(
-          `Configuración fiscal aplicada a ${data.updated_count} sedes con cifrado Fernet.`,
+          t('Configuración fiscal aplicada a {{v0}} sedes con cifrado Fernet.', { v0: data.updated_count }),
         );
       } else {
         const { data } = await apiClient.put('/fiscal/config', payload, reqOpts);
         setConfig(data);
-        toast.success('Configuración fiscal guardada con cifrado Fernet.');
+        toast.success(t('Configuración fiscal guardada con cifrado Fernet.'));
       }
       setSecretsForm({
         software_pin: '',
@@ -151,7 +153,7 @@ export default function ElectronicInvoicingPage({
   const uploadCertificate = async () => {
     if (!canConfigure) return;
     if (!p12File || !p12Password) {
-      toast.warning('Selecciona el archivo .p12/.pfx e ingresa su contraseña.');
+      toast.warning(t('Selecciona el archivo .p12/.pfx e ingresa su contraseña.'));
       return;
     }
     const fd = new FormData();
@@ -164,13 +166,13 @@ export default function ElectronicInvoicingPage({
           headers: { 'Content-Type': 'multipart/form-data' },
         });
         toast.success(
-          `Certificado ${data.certificate_filename} aplicado y cifrado en ${data.updated_count} sedes.`,
+          t('Certificado {{v0}} aplicado y cifrado en {{v1}} sedes.', { v0: data.certificate_filename, v1: data.updated_count }),
         );
       } else {
         const { data } = await apiClient.post('/fiscal/config/certificate', fd, {
           headers: { 'Content-Type': 'multipart/form-data', ...(bizHeaders || {}) },
         });
-        toast.success(`Certificado ${data.certificate_filename} verificado y cifrado correctamente.`);
+        toast.success(t('Certificado {{v0}} verificado y cifrado correctamente.', { v0: data.certificate_filename }));
       }
       setP12File(null);
       setP12Password('');
@@ -204,11 +206,11 @@ export default function ElectronicInvoicingPage({
           business_ids: bulkBusinessIds,
         });
         toast.success(
-          `Sincronizados ${data.ranges_per_business} rangos Factus en ${data.synced_businesses} sedes.`,
+          t('Sincronizados {{v0}} rangos Factus en {{v1}} sedes.', { v0: data.ranges_per_business, v1: data.synced_businesses }),
         );
       } else {
         const { data } = await apiClient.post('/fiscal/factus/sync-ranges', {}, reqOpts);
-        toast.success(`Sincronizados ${data.synced_count} rangos de numeración desde Factus.`);
+        toast.success(t('Sincronizados {{v0}} rangos de numeración desde Factus.', { v0: data.synced_count }));
       }
       loadAll();
       onConfigChanged?.();
@@ -230,7 +232,7 @@ export default function ElectronicInvoicingPage({
         },
         reqOpts,
       );
-      toast.success('Resolución fiscal creada.');
+      toast.success(t('Resolución fiscal creada.'));
       loadAll();
       onConfigChanged?.();
     } catch (err: any) {
@@ -241,7 +243,7 @@ export default function ElectronicInvoicingPage({
   const emitSale = async (saleId: string) => {
     try {
       const { data } = await apiClient.post(`/fiscal/documents/emit-sale/${saleId}`, {}, reqOpts);
-      toast.success(`Documento ${data.full_number} emitido (${data.status}).`);
+      toast.success(t('Documento {{v0}} emitido ({{v1}}).', { v0: data.full_number, v1: data.status }));
       loadAll();
       onConfigChanged?.();
     } catch (err: any) {
@@ -252,7 +254,7 @@ export default function ElectronicInvoicingPage({
   const emitCreditNote = async (saleId: string) => {
     try {
       const { data } = await apiClient.post(`/fiscal/documents/credit-note/${saleId}`, {}, reqOpts);
-      toast.success(`Nota Crédito ${data.full_number} emitida (${data.status}).`);
+      toast.success(t('Nota Crédito {{v0}} emitida ({{v1}}).', { v0: data.full_number, v1: data.status }));
       loadAll();
       onConfigChanged?.();
     } catch (err: any) {
@@ -263,7 +265,7 @@ export default function ElectronicInvoicingPage({
   const retryDoc = async (docId: string) => {
     try {
       const { data } = await apiClient.post(`/fiscal/documents/${docId}/retry`, {}, reqOpts);
-      toast.info(`Reintento procesado: ${data.full_number} (${data.status}).`);
+      toast.info(t('Reintento procesado: {{v0}} ({{v1}}).', { v0: data.full_number, v1: data.status }));
       loadAll();
       onConfigChanged?.();
     } catch (err: any) {
@@ -284,7 +286,7 @@ export default function ElectronicInvoicingPage({
       a.click();
       URL.revokeObjectURL(url);
     } catch {
-      toast.error('XML no disponible.');
+      toast.error(t('XML no disponible.'));
     }
   };
 
@@ -301,7 +303,7 @@ export default function ElectronicInvoicingPage({
       a.click();
       URL.revokeObjectURL(url);
     } catch {
-      toast.error('PDF no disponible.');
+      toast.error(t('PDF no disponible.'));
     }
   };
 
@@ -312,15 +314,15 @@ export default function ElectronicInvoicingPage({
           <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <FileText className="w-5 h-5 text-emerald-500" />
             {isBulkMode
-              ? `Configuración Masiva DIAN / Factus (${bulkBusinessIds?.length} sedes)`
+              ? t('Configuración Masiva DIAN / Factus ({{v0}} sedes)', { v0: bulkBusinessIds?.length })
               : managedBusinessName
-                ? `Configuración DIAN / Factus · ${managedBusinessName}`
-                : 'Facturación Electrónica (DIAN Directo & Factus)'}
+                ? t('Configuración DIAN / Factus · {{v0}}', { v0: managedBusinessName })
+                : t('Facturación Electrónica (DIAN Directo & Factus)')}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {canConfigure
-              ? 'Parametrización centralizada de credenciales Factus API (OAuth2) o DIAN Directo (.p12), rangos de numeración y pruebas en vivo.'
-              : 'Emite facturas electrónicas, notas crédito y descarga PDF/XML. La configuración técnica es administrada por 360PARTES.'}
+              ? t('Parametrización centralizada de credenciales Factus API (OAuth2) o DIAN Directo (.p12), rangos de numeración y pruebas en vivo.')
+              : t('Emite facturas electrónicas, notas crédito y descarga PDF/XML. La configuración técnica es administrada por 360PARTES.')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -332,7 +334,7 @@ export default function ElectronicInvoicingPage({
               className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              {testingConnection ? 'Probando...' : 'Probar conexión'}
+              {testingConnection ? t('Probando...') : t('Probar conexión')}
             </button>
           )}
           <button
@@ -340,8 +342,7 @@ export default function ElectronicInvoicingPage({
             onClick={loadAll}
             className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
-            <RefreshCw className="w-3.5 h-3.5" /> Actualizar
-          </button>
+            <RefreshCw className="w-3.5 h-3.5" />  {t('Actualizar')} </button>
         </div>
       </div>
 
@@ -350,12 +351,11 @@ export default function ElectronicInvoicingPage({
         <div className="floating-container p-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-sky-500 bg-sky-50/40 dark:bg-sky-950/20">
           <div className="space-y-1 min-w-0">
             <div className="text-xs font-bold text-sky-900 dark:text-sky-200">
-              Modo masivo activo · Los cambios se aplicarán a {bulkBusinessIds.length} sedes a la vez
-            </div>
+              {t('Modo masivo activo · Los cambios se aplicarán a {{v0}} sedes a la vez', { v0: bulkBusinessIds.length })}</div>
             <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate max-w-2xl">
               {(bulkBusinessNames || []).slice(0, 6).join(', ')}
               {(bulkBusinessNames || []).length > 6
-                ? ` y ${(bulkBusinessNames || []).length - 6} más`
+                ? t('y {{v0}} más', { v0: (bulkBusinessNames || []).length - 6 })
                 : ''}
             </div>
           </div>
@@ -365,8 +365,7 @@ export default function ElectronicInvoicingPage({
               onClick={onClearBulk}
               className="px-3 py-1.5 rounded-xl border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 text-[11px] font-semibold hover:bg-sky-100 dark:hover:bg-sky-900/40 cursor-pointer"
             >
-              Volver a edición individual
-            </button>
+               {t('Volver a edición individual')} </button>
           )}
         </div>
       )}
@@ -377,12 +376,11 @@ export default function ElectronicInvoicingPage({
           <div className="space-y-0.5">
             <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-500" />
-              Integración Fiscal Administrada por 360PARTES
-            </div>
+               {t('Integración Fiscal Administrada por 360PARTES')} </div>
             <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
               {readiness?.ready_for_emission
-                ? `Conexión activa vía ${config?.provider_mode === 'FACTUS' ? 'Factus API' : 'DIAN Directo'} (${config?.environment}) · Emisor NIT ${config?.nit || '—'}${config?.dv ? `-${config.dv}` : ''}. Ya puedes emitir facturas con un clic.`
-                : 'Tu conexión de facturación electrónica (Factus / DIAN) está pendiente de activación por el equipo administrador de 360PARTES. No necesitas configurar llaves técnicas.'}
+                ? t('Conexión activa vía {{v0}} ({{v1}}) · Emisor NIT {{v2}}{{v3}}. Ya puedes emitir facturas con un clic.', { v0: config?.provider_mode === 'FACTUS' ? 'Factus API' : 'DIAN Directo', v1: config?.environment, v2: config?.nit || '—', v3: config?.dv ? `-${config.dv}` : '' })
+                : t('Tu conexión de facturación electrónica (Factus / DIAN) está pendiente de activación por el equipo administrador de 360PARTES. No necesitas configurar llaves técnicas.')}
             </p>
           </div>
           <span
@@ -392,7 +390,7 @@ export default function ElectronicInvoicingPage({
                 : 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
             }`}
           >
-            {readiness?.ready_for_emission ? 'Activa y lista' : 'Pendiente de activación'}
+            {readiness?.ready_for_emission ? t('Activa y lista') : t('Pendiente de activación')}
           </span>
         </div>
       )}
@@ -403,7 +401,7 @@ export default function ElectronicInvoicingPage({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <span>Alistamiento de Producción ({readiness.provider_mode} · {readiness.environment})</span>
+                <span>{t('Alistamiento de Producción ({{v0}} · {{v1}})', { v0: readiness.provider_mode, v1: readiness.environment })}</span>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                     readiness.ready_for_emission
@@ -411,12 +409,11 @@ export default function ElectronicInvoicingPage({
                       : 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
                   }`}
                 >
-                  {readiness.ready_for_emission ? 'Listo para emitir' : `${readiness.score_percent}% completado`}
+                  {readiness.ready_for_emission ? t('Listo para emitir') : t('{{v0}}% completado', { v0: readiness.score_percent })}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Verifica cada requisito antes de pasar tu facturación electrónica a producción.
-              </p>
+                 {t('Verifica cada requisito antes de pasar tu facturación electrónica a producción.')} </p>
             </div>
             <div className="w-36 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
               <div
@@ -486,8 +483,7 @@ export default function ElectronicInvoicingPage({
           {/* Emisión rápida desde ventas recientes */}
           <div className="floating-container p-4 space-y-2.5">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Emisión Rápida desde Ventas Recientes
-            </h3>
+               {t('Emisión Rápida desde Ventas Recientes')} </h3>
             <div className="flex flex-wrap gap-2">
               {recentSales.slice(0, 6).map((s) => (
                 <div
@@ -503,33 +499,31 @@ export default function ElectronicInvoicingPage({
                     onClick={() => emitSale(s.id)}
                     className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold flex items-center gap-1"
                   >
-                    <Send className="w-3 h-3" /> Emitir FE
-                  </button>
+                    <Send className="w-3 h-3" />  {t('Emitir FE')} </button>
                 </div>
               ))}
               {recentSales.length === 0 && (
-                <p className="text-xs text-slate-500">Registra una venta en el POS para emitir su factura electrónica.</p>
+                <p className="text-xs text-slate-500">{t('Registra una venta en el POS para emitir su factura electrónica.')}</p>
               )}
             </div>
           </div>
 
           <div className="floating-container overflow-hidden">
             {loading ? (
-              <div className="p-8 text-center text-xs text-slate-500">Cargando documentos...</div>
+              <div className="p-8 text-center text-xs text-slate-500">{t('Cargando documentos...')}</div>
             ) : documents.length === 0 ? (
               <div className="p-10 text-center text-sm text-slate-500">
-                Aún no se han emitido documentos electrónicos en esta sede.
-              </div>
+                 {t('Aún no se han emitido documentos electrónicos en esta sede.')} </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase text-[10px]">
                     <tr>
-                      <th className="px-4 py-3 text-left">Número / Tipo</th>
-                      <th className="px-4 py-3 text-left">Modo</th>
-                      <th className="px-4 py-3 text-left">CUFE / CUDE</th>
-                      <th className="px-4 py-3 text-center">Estado</th>
-                      <th className="px-4 py-3 text-right">Acciones</th>
+                      <th className="px-4 py-3 text-left">{t('Número / Tipo')}</th>
+                      <th className="px-4 py-3 text-left">{t('Modo')}</th>
+                      <th className="px-4 py-3 text-left">{t('CUFE / CUDE')}</th>
+                      <th className="px-4 py-3 text-center">{t('Estado')}</th>
+                      <th className="px-4 py-3 text-right">{t('Acciones')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -598,8 +592,7 @@ export default function ElectronicInvoicingPage({
                                 onClick={() => emitCreditNote(d.sale_id)}
                                 className="px-2 py-1 rounded-lg border border-amber-300 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-900/30"
                               >
-                                Nota Crédito
-                              </button>
+                                 {t('Nota Crédito')} </button>
                             )}
                             {d.status !== 'ACCEPTED' && (
                               <button
@@ -607,8 +600,7 @@ export default function ElectronicInvoicingPage({
                                 onClick={() => retryDoc(d.id)}
                                 className="px-2 py-1 rounded-lg bg-sky-600 text-white hover:bg-sky-700"
                               >
-                                Reintentar
-                              </button>
+                                 {t('Reintentar')} </button>
                             )}
                           </div>
                         </td>
@@ -627,30 +619,29 @@ export default function ElectronicInvoicingPage({
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 text-xs">
           <form onSubmit={saveConfig} className="lg:col-span-2 floating-container p-5 space-y-4">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              Motor de Facturación Electrónica
-            </h3>
+               {t('Motor de Facturación Electrónica')} </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-slate-500 mb-1">Modo de Conexión</label>
+                <label className="block text-slate-500 mb-1">{t('Modo de Conexión')}</label>
                 <select
                   value={config.provider_mode}
                   onChange={(e) => setConfig({ ...config, provider_mode: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold"
                 >
-                  <option value="NONE">Desactivado</option>
-                  <option value="DIAN_DIRECT">Conexión Directa DIAN (UBL 2.1 + .p12)</option>
-                  <option value="FACTUS">Factus API Colombia (OAuth2)</option>
+                  <option value="NONE">{t('Desactivado')}</option>
+                  <option value="DIAN_DIRECT">{t('Conexión Directa DIAN (UBL 2.1 + .p12)')}</option>
+                  <option value="FACTUS">{t('Factus API Colombia (OAuth2)')}</option>
                 </select>
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Ambiente</label>
+                <label className="block text-slate-500 mb-1">{t('Ambiente')}</label>
                 <select
                   value={config.environment}
                   onChange={(e) => setConfig({ ...config, environment: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                 >
-                  <option value="SANDBOX">Habilitación / Sandbox</option>
-                  <option value="PRODUCTION">Producción Real</option>
+                  <option value="SANDBOX">{t('Habilitación / Sandbox')}</option>
+                  <option value="PRODUCTION">{t('Producción Real')}</option>
                 </select>
               </div>
               <div className="flex flex-col justify-end gap-1.5">
@@ -660,23 +651,21 @@ export default function ElectronicInvoicingPage({
                     checked={Boolean(config.is_active)}
                     onChange={(e) => setConfig({ ...config, is_active: e.target.checked })}
                   />
-                  Activo en esta sede
-                </label>
+                   {t('Activo en esta sede')} </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={Boolean(config.auto_emit_on_sale)}
                     onChange={(e) => setConfig({ ...config, auto_emit_on_sale: e.target.checked })}
                   />
-                  Emitir automáticamente al vender
-                </label>
+                   {t('Emitir automáticamente al vender')} </label>
               </div>
             </div>
 
             {/* Datos del contribuyente */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
               <div>
-                <label className="block text-slate-500 mb-1">NIT Emisor (sin DV)</label>
+                <label className="block text-slate-500 mb-1">{t('NIT Emisor (sin DV)')}</label>
                 <input
                   value={config.nit || ''}
                   onChange={(e) => setConfig({ ...config, nit: e.target.value })}
@@ -684,7 +673,7 @@ export default function ElectronicInvoicingPage({
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Dígito Verificación (DV)</label>
+                <label className="block text-slate-500 mb-1">{t('Dígito Verificación (DV)')}</label>
                 <input
                   value={config.dv || ''}
                   onChange={(e) => setConfig({ ...config, dv: e.target.value })}
@@ -692,7 +681,7 @@ export default function ElectronicInvoicingPage({
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Municipio DANE</label>
+                <label className="block text-slate-500 mb-1">{t('Municipio DANE')}</label>
                 <input
                   value={config.municipality_dane_code || '11001'}
                   onChange={(e) => setConfig({ ...config, municipality_dane_code: e.target.value })}
@@ -700,7 +689,7 @@ export default function ElectronicInvoicingPage({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-slate-500 mb-1">Razón Social Legal</label>
+                <label className="block text-slate-500 mb-1">{t('Razón Social Legal')}</label>
                 <input
                   value={config.business_legal_name || ''}
                   onChange={(e) => setConfig({ ...config, business_legal_name: e.target.value })}
@@ -708,7 +697,7 @@ export default function ElectronicInvoicingPage({
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Correo Fiscal</label>
+                <label className="block text-slate-500 mb-1">{t('Correo Fiscal')}</label>
                 <input
                   type="email"
                   value={config.fiscal_email || ''}
@@ -722,11 +711,10 @@ export default function ElectronicInvoicingPage({
             {config.provider_mode === 'DIAN_DIRECT' && (
               <div className="p-4 rounded-2xl bg-sky-50/50 dark:bg-sky-950/20 border border-sky-200/70 dark:border-sky-800/50 space-y-3">
                 <h4 className="font-bold text-sky-800 dark:text-sky-300">
-                  Credenciales Conexión Directa DIAN (Anexo Técnico 1.9)
-                </h4>
+                   {t('Credenciales Conexión Directa DIAN (Anexo Técnico 1.9)')} </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-slate-500 mb-1">Software ID (DIAN)</label>
+                    <label className="block text-slate-500 mb-1">{t('Software ID (DIAN)')}</label>
                     <input
                       value={config.software_id || ''}
                       onChange={(e) => setConfig({ ...config, software_id: e.target.value })}
@@ -735,18 +723,18 @@ export default function ElectronicInvoicingPage({
                   </div>
                   <div>
                     <label className="block text-slate-500 mb-1">
-                      Software PIN {config.has_software_pin && <span className="text-emerald-600">✓</span>}
+                       {t('Software PIN')} {config.has_software_pin && <span className="text-emerald-600">✓</span>}
                     </label>
                     <input
                       type="password"
                       value={secretsForm.software_pin}
                       onChange={(e) => setSecretsForm({ ...secretsForm, software_pin: e.target.value })}
-                      placeholder="PIN de 5 dígitos"
+                      placeholder={t('PIN de 5 dígitos')}
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-500 mb-1">TestSetId (Habilitación)</label>
+                    <label className="block text-slate-500 mb-1">{t('TestSetId (Habilitación)')}</label>
                     <input
                       value={config.test_set_id || ''}
                       onChange={(e) => setConfig({ ...config, test_set_id: e.target.value })}
@@ -762,42 +750,41 @@ export default function ElectronicInvoicingPage({
               <div className="p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/50 space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-emerald-800 dark:text-emerald-300">
-                    Credenciales Factus API Colombia (OAuth2)
-                  </h4>
+                     {t('Credenciales Factus API Colombia (OAuth2)')} </h4>
                   <button
                     type="button"
                     onClick={syncFactusRanges}
                     className="px-3 py-1 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 cursor-pointer"
                   >
                     {isBulkMode
-                      ? `Sincronizar Rangos (${bulkBusinessIds?.length} sedes)`
-                      : 'Sincronizar Rangos Factus'}
+                      ? t('Sincronizar Rangos ({{v0}} sedes)', { v0: bulkBusinessIds?.length })
+                      : t('Sincronizar Rangos Factus')}
                   </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-slate-500 mb-1">
-                      Client ID {config.has_factus_credentials && <span className="text-emerald-600">✓</span>}
+                       {t('Client ID')} {config.has_factus_credentials && <span className="text-emerald-600">✓</span>}
                     </label>
                     <input
                       value={secretsForm.factus_client_id}
                       onChange={(e) => setSecretsForm({ ...secretsForm, factus_client_id: e.target.value })}
-                      placeholder="Client ID OAuth2 Factus"
+                      placeholder={t('Client ID OAuth2 Factus')}
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-500 mb-1">Client Secret</label>
+                    <label className="block text-slate-500 mb-1">{t('Client Secret')}</label>
                     <input
                       type="password"
                       value={secretsForm.factus_client_secret}
                       onChange={(e) => setSecretsForm({ ...secretsForm, factus_client_secret: e.target.value })}
-                      placeholder="Client Secret Factus"
+                      placeholder={t('Client Secret Factus')}
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-500 mb-1">Usuario Factus (Email)</label>
+                    <label className="block text-slate-500 mb-1">{t('Usuario Factus (Email)')}</label>
                     <input
                       value={secretsForm.factus_username}
                       onChange={(e) => setSecretsForm({ ...secretsForm, factus_username: e.target.value })}
@@ -806,7 +793,7 @@ export default function ElectronicInvoicingPage({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-500 mb-1">Contraseña Factus</label>
+                    <label className="block text-slate-500 mb-1">{t('Contraseña Factus')}</label>
                     <input
                       type="password"
                       value={secretsForm.factus_password}
@@ -824,24 +811,22 @@ export default function ElectronicInvoicingPage({
               className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow cursor-pointer"
             >
               {saving
-                ? 'Guardando...'
+                ? t('Guardando...')
                 : isBulkMode
-                  ? `Guardar Configuración Fiscal en ${bulkBusinessIds?.length} sedes`
-                  : 'Guardar Configuración Fiscal'}
+                  ? t('Guardar Configuración Fiscal en {{v0}} sedes', { v0: bulkBusinessIds?.length })
+                  : t('Guardar Configuración Fiscal')}
             </button>
           </form>
 
           {/* Tarjeta Certificado Digital .p12 (para DIAN Directo) */}
           <div className="floating-container p-5 space-y-3">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <KeyRound className="w-4 h-4 text-amber-500" /> Certificado Digital (.p12 / .pfx)
-            </h3>
+              <KeyRound className="w-4 h-4 text-amber-500" />  {t('Certificado Digital (.p12 / .pfx)')} </h3>
             <p className="text-slate-500 leading-relaxed">
-              Requerido para firma XAdES-BES en <strong>Conexión Directa DIAN</strong>. Se valida criptográficamente y se almacena cifrado en reposo con Fernet.
-            </p>
+               {t('Requerido para firma XAdES-BES en')} <strong>{t('Conexión Directa DIAN')}</strong>{t('. Se valida criptográficamente y se almacena cifrado en reposo con Fernet.')} </p>
             {config.has_certificate_p12 && (
               <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-semibold">
-                ✓ Certificado activo: {config.certificate_filename || 'certificado.p12'}
+                 {t('✓ Certificado activo:')} {config.certificate_filename || 'certificado.p12'}
               </div>
             )}
             <label
@@ -881,8 +866,7 @@ export default function ElectronicInvoicingPage({
                         {p12File.name}
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {(p12File.size / 1024).toFixed(1)} KB · Listo para verificar
-                      </div>
+                        {t('{{v0}} KB · Listo para verificar', { v0: (p12File.size / 1024).toFixed(1) })}</div>
                     </div>
                   </div>
                   <button
@@ -892,7 +876,7 @@ export default function ElectronicInvoicingPage({
                       e.stopPropagation();
                       setP12File(null);
                     }}
-                    title="Quitar archivo"
+                    title={t('Quitar archivo')}
                     className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition shrink-0 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -905,11 +889,10 @@ export default function ElectronicInvoicingPage({
                   </div>
                   <div>
                     <div className="font-semibold text-slate-800 dark:text-slate-100">
-                      Seleccionar certificado <span className="text-sky-500">.p12 / .pfx</span>
+                       {t('Seleccionar certificado')} <span className="text-sky-500">{t('.p12 / .pfx')}</span>
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      Haz clic aquí o arrastra el archivo (máx. 2 MB)
-                    </div>
+                       {t('Haz clic aquí o arrastra el archivo (máx. 2 MB)')} </div>
                   </div>
                 </>
               )}
@@ -918,7 +901,7 @@ export default function ElectronicInvoicingPage({
               type="password"
               value={p12Password}
               onChange={(e) => setP12Password(e.target.value)}
-              placeholder="Contraseña del certificado .p12"
+              placeholder={t('Contraseña del certificado .p12')}
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
             />
             <button
@@ -928,8 +911,8 @@ export default function ElectronicInvoicingPage({
             >
               <Upload className="w-4 h-4" />{' '}
               {isBulkMode
-                ? `Subir .p12 a ${bulkBusinessIds?.length} sedes`
-                : 'Subir y Verificar .p12'}
+                ? t('Subir .p12 a {{v0}} sedes', { v0: bulkBusinessIds?.length })
+                : t('Subir y Verificar .p12')}
             </button>
           </div>
         </div>
@@ -940,23 +923,23 @@ export default function ElectronicInvoicingPage({
         <div className={`grid grid-cols-1 ${canConfigure ? 'lg:grid-cols-2' : ''} gap-5 text-xs`}>
           {canConfigure && (
           <form onSubmit={createResolution} className="floating-container p-5 space-y-3">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Nueva Resolución / Rango</h3>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('Nueva Resolución / Rango')}</h3>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-slate-500 mb-1">Tipo Documento</label>
+                <label className="block text-slate-500 mb-1">{t('Tipo Documento')}</label>
                 <select
                   value={resForm.doc_type}
                   onChange={(e) => setResForm({ ...resForm, doc_type: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                 >
-                  <option value="INVOICE">Factura Electrónica</option>
-                  <option value="CREDIT_NOTE">Nota Crédito</option>
-                  <option value="DEBIT_NOTE">Nota Débito</option>
-                  <option value="SUPPORT_DOC">Documento Soporte</option>
+                  <option value="INVOICE">{t('Factura Electrónica')}</option>
+                  <option value="CREDIT_NOTE">{t('Nota Crédito')}</option>
+                  <option value="DEBIT_NOTE">{t('Nota Débito')}</option>
+                  <option value="SUPPORT_DOC">{t('Documento Soporte')}</option>
                 </select>
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Prefijo</label>
+                <label className="block text-slate-500 mb-1">{t('Prefijo')}</label>
                 <input
                   required
                   value={resForm.prefix}
@@ -965,7 +948,7 @@ export default function ElectronicInvoicingPage({
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">N° Resolución DIAN</label>
+                <label className="block text-slate-500 mb-1">{t('N° Resolución DIAN')}</label>
                 <input
                   required
                   value={resForm.resolution_number}
@@ -974,17 +957,17 @@ export default function ElectronicInvoicingPage({
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">ID Rango Factus (opcional)</label>
+                <label className="block text-slate-500 mb-1">{t('ID Rango Factus (opcional)')}</label>
                 <input
                   type="number"
                   value={resForm.external_range_id}
                   onChange={(e) => setResForm({ ...resForm, external_range_id: e.target.value })}
-                  placeholder="Ej. 8"
+                  placeholder={t('Ej. 8')}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Desde</label>
+                <label className="block text-slate-500 mb-1">{t('Desde')}</label>
                 <input
                   type="number"
                   value={resForm.range_from}
@@ -993,7 +976,7 @@ export default function ElectronicInvoicingPage({
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Hasta</label>
+                <label className="block text-slate-500 mb-1">{t('Hasta')}</label>
                 <input
                   type="number"
                   value={resForm.range_to}
@@ -1003,7 +986,7 @@ export default function ElectronicInvoicingPage({
               </div>
             </div>
             <div>
-              <label className="block text-slate-500 mb-1">Clave Técnica DIAN (para CUFE Directo)</label>
+              <label className="block text-slate-500 mb-1">{t('Clave Técnica DIAN (para CUFE Directo)')}</label>
               <input
                 type="password"
                 value={resForm.technical_key}
@@ -1015,27 +998,24 @@ export default function ElectronicInvoicingPage({
               type="submit"
               className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center justify-center gap-1.5"
             >
-              <Plus className="w-4 h-4" /> Guardar Resolución
-            </button>
+              <Plus className="w-4 h-4" />  {t('Guardar Resolución')} </button>
           </form>
           )}
 
           <div className="space-y-3">
             {resolutions.length === 0 && (
               <div className="floating-container p-6 text-center text-slate-500">
-                Aún no hay resoluciones o rangos sincronizados para esta sede.
-              </div>
+                 {t('Aún no hay resoluciones o rangos sincronizados para esta sede.')} </div>
             )}
             {resolutions.map((r) => (
               <div key={r.id} className="floating-container p-4 flex items-start justify-between gap-2">
                 <div>
                   <div className="font-bold text-slate-900 dark:text-white">
-                    {r.doc_type} · Prefijo {r.prefix}
-                    {r.external_range_id ? ` (Factus #${r.external_range_id})` : ''}
+                    {r.doc_type}  {t('· Prefijo')} {r.prefix}
+                    {r.external_range_id ? t('(Factus #{{v0}})', { v0: r.external_range_id }) : ''}
                   </div>
                   <div className="text-slate-500">
-                    Resolución: {r.resolution_number} · Rango {r.range_from} – {r.range_to} (Actual: {r.current_number})
-                  </div>
+                    {t('Resolución: {{v0}} · Rango {{v1}} – {{v2}} (Actual: {{v3}})', { v0: r.resolution_number, v1: r.range_from, v2: r.range_to, v3: r.current_number })}</div>
                 </div>
                 {canConfigure && (
                   <button

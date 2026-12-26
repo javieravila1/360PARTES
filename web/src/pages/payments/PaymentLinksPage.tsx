@@ -19,10 +19,12 @@ import { useAuthStore } from '../../store/authStore';
 import { formatMoney } from '../../utils/formatting';
 import { buildWhatsAppUrl, DEFAULT_MESSAGE_TEMPLATES, renderMessageTemplate } from '../../utils/messageTemplates';
 import QrCodeCanvas from '../../components/QrCodeCanvas';
+import { useTranslation } from 'react-i18next';
 
 type TabKey = 'links' | 'gateways' | 'transactions';
 
 export default function PaymentLinksPage() {
+  const { t } = useTranslation();
   const authUser = useAuthStore((s) => s.user);
   const settings = authUser?.tenant_config?.settings;
   const [tab, setTab] = useState<TabKey>('links');
@@ -117,7 +119,7 @@ export default function PaymentLinksPage() {
         expires_in_minutes: Number(linkForm.expires_in_minutes || 60),
         base_public_url: window.location.origin,
       });
-      toast.success(`Link de pago ${data.code} creado.`);
+      toast.success(t('Link de pago {{v0}} creado.', { v0: data.code }));
       setShowCreateLink(false);
       setSelectedQrLink(data);
       setLinkForm({
@@ -160,7 +162,7 @@ export default function PaymentLinksPage() {
   const handleCancelLink = async (linkId: string) => {
     try {
       await apiClient.post(`/payments/links/${linkId}/cancel`);
-      toast.info('Link cancelado y reservas liberadas.');
+      toast.info(t('Link cancelado y reservas liberadas.'));
       loadData();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'No se pudo cancelar.');
@@ -186,7 +188,7 @@ export default function PaymentLinksPage() {
         is_default: gwForm.is_default,
         is_active: true,
       });
-      toast.success(`Pasarela ${gwForm.provider} guardada con credenciales cifradas.`);
+      toast.success(t('Pasarela {{v0}} guardada con credenciales cifradas.', { v0: gwForm.provider }));
       setGwForm({ ...gwForm, secret_key: '', webhook_secret: '', integrity_secret: '' });
       loadData();
     } catch (err: any) {
@@ -200,7 +202,7 @@ export default function PaymentLinksPage() {
       if (data.ok) {
         toast.success(data.message);
         if (Array.isArray(data.warnings) && data.warnings.length > 0) {
-          toast.warning(`Pendiente para producción: ${data.warnings.join(' · ')}`);
+          toast.warning(t('Pendiente para producción: {{v0}}', { v0: data.warnings.join(' · ') }));
         }
       } else {
         toast.warning(data.message);
@@ -213,7 +215,7 @@ export default function PaymentLinksPage() {
   const copyLink = (code: string) => {
     const url = `${window.location.origin}/pay/${code}`;
     navigator.clipboard?.writeText(url);
-    toast.success('Enlace de pago copiado al portapapeles.');
+    toast.success(t('Enlace de pago copiado al portapapeles.'));
   };
 
   const shareWhatsapp = (lk: any) => {
@@ -235,11 +237,9 @@ export default function PaymentLinksPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <CreditCard className="w-5 h-5 text-sky-500" /> Pagos en Línea y Pasarelas Omnicanales
-          </h1>
+            <CreditCard className="w-5 h-5 text-sky-500" />  {t('Pagos en Línea y Pasarelas Omnicanales')} </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Genera links y QR (Wompi · PSE · Nequi · Bre-B · Mercado Pago · Stripe) con registro automático de ventas y compras.
-          </p>
+             {t('Genera links y QR (Wompi · PSE · Nequi · Bre-B · Mercado Pago · Stripe) con registro automático de ventas y compras.')} </p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -254,8 +254,7 @@ export default function PaymentLinksPage() {
             onClick={() => setShowCreateLink(true)}
             className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow"
           >
-            <Plus className="w-4 h-4" /> Nuevo Link / QR de Pago
-          </button>
+            <Plus className="w-4 h-4" />  {t('Nuevo Link / QR de Pago')} </button>
         </div>
       </div>
 
@@ -287,22 +286,22 @@ export default function PaymentLinksPage() {
       {tab === 'links' && (
         <div className="floating-container overflow-hidden">
           {loading ? (
-            <div className="p-8 text-center text-xs text-slate-500">Cargando enlaces...</div>
+            <div className="p-8 text-center text-xs text-slate-500">{t('Cargando enlaces...')}</div>
           ) : links.length === 0 ? (
             <div className="p-10 text-center text-sm text-slate-500">
-              Aún no has generado links de pago en esta sede. Haz clic en <strong>Nuevo Link / QR de Pago</strong>.
+               {t('Aún no has generado links de pago en esta sede. Haz clic en')} <strong>{t('Nuevo Link / QR de Pago')}</strong>.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase text-[10px]">
                   <tr>
-                    <th className="px-4 py-3 text-left">Código / Concepto</th>
-                    <th className="px-4 py-3 text-left">Tipo</th>
-                    <th className="px-4 py-3 text-left">Pasarela</th>
-                    <th className="px-4 py-3 text-right">Monto</th>
-                    <th className="px-4 py-3 text-center">Estado</th>
-                    <th className="px-4 py-3 text-right">Acciones</th>
+                    <th className="px-4 py-3 text-left">{t('Código / Concepto')}</th>
+                    <th className="px-4 py-3 text-left">{t('Tipo')}</th>
+                    <th className="px-4 py-3 text-left">{t('Pasarela')}</th>
+                    <th className="px-4 py-3 text-right">{t('Monto')}</th>
+                    <th className="px-4 py-3 text-center">{t('Estado')}</th>
+                    <th className="px-4 py-3 text-right">{t('Acciones')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -315,10 +314,10 @@ export default function PaymentLinksPage() {
                       <td className="px-4 py-3">
                         <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-semibold">
                           {lk.link_type === 'SUPPLIER_PURCHASE'
-                            ? 'Compra Proveedor'
+                            ? t('Compra Proveedor')
                             : lk.link_type === 'CUSTOMER_DEBT'
-                            ? 'Cobro Cartera'
-                            : 'Venta Online'}
+                            ? t('Cobro Cartera')
+                            : t('Venta Online')}
                         </span>
                       </td>
                       <td className="px-4 py-3 font-medium">{lk.provider}</td>
@@ -343,7 +342,7 @@ export default function PaymentLinksPage() {
                           <button
                             type="button"
                             onClick={() => setSelectedQrLink(lk)}
-                            title="Ver QR"
+                            title={t('Ver QR')}
                             className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
                           >
                             <QrCode className="w-3.5 h-3.5" />
@@ -351,7 +350,7 @@ export default function PaymentLinksPage() {
                           <button
                             type="button"
                             onClick={() => copyLink(lk.code)}
-                            title="Copiar enlace"
+                            title={t('Copiar enlace')}
                             className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
                           >
                             <Copy className="w-3.5 h-3.5" />
@@ -359,7 +358,7 @@ export default function PaymentLinksPage() {
                           <button
                             type="button"
                             onClick={() => shareWhatsapp(lk)}
-                            title="Enviar por WhatsApp"
+                            title={t('Enviar por WhatsApp')}
                             className="p-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30"
                           >
                             <Send className="w-3.5 h-3.5" />
@@ -369,15 +368,14 @@ export default function PaymentLinksPage() {
                               <button
                                 type="button"
                                 onClick={() => handleConfirmManual(lk.id)}
-                                title="Confirmar pago recibido (registra Venta/Compra automáticamente)"
+                                title={t('Confirmar pago recibido (registra Venta/Compra automáticamente)')}
                                 className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold flex items-center gap-1"
                               >
-                                <CheckCircle2 className="w-3 h-3" /> Aprobar
-                              </button>
+                                <CheckCircle2 className="w-3 h-3" />  {t('Aprobar')} </button>
                               <button
                                 type="button"
                                 onClick={() => handleCancelLink(lk.id)}
-                                title="Cancelar link"
+                                title={t('Cancelar link')}
                                 className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30"
                               >
                                 <XCircle className="w-3.5 h-3.5" />
@@ -400,11 +398,10 @@ export default function PaymentLinksPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
           <form onSubmit={handleSaveGateway} className="floating-container p-5 space-y-3">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Conectar Pasarela Omnicanal
-            </h3>
+               {t('Conectar Pasarela Omnicanal')} </h3>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-slate-500 mb-1">Proveedor</label>
+                <label className="block text-slate-500 mb-1">{t('Proveedor')}</label>
                 <select
                   value={gwForm.provider}
                   onChange={(e) => {
@@ -424,26 +421,26 @@ export default function PaymentLinksPage() {
                   }}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                 >
-                  <option value="WOMPI">Wompi (Colombia · PSE, Nequi, QR, Bre-B, Tarjetas)</option>
-                  <option value="MERCADOPAGO">Mercado Pago (LATAM)</option>
-                  <option value="STRIPE">Stripe (Global · Tarjetas / Apple Pay)</option>
-                  <option value="MANUAL_QR">QR Directo / Bre-B / Transferencia</option>
+                  <option value="WOMPI">{t('Wompi (Colombia · PSE, Nequi, QR, Bre-B, Tarjetas)')}</option>
+                  <option value="MERCADOPAGO">{t('Mercado Pago (LATAM)')}</option>
+                  <option value="STRIPE">{t('Stripe (Global · Tarjetas / Apple Pay)')}</option>
+                  <option value="MANUAL_QR">{t('QR Directo / Bre-B / Transferencia')}</option>
                 </select>
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Ambiente</label>
+                <label className="block text-slate-500 mb-1">{t('Ambiente')}</label>
                 <select
                   value={gwForm.environment}
                   onChange={(e) => setGwForm({ ...gwForm, environment: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                 >
-                  <option value="SANDBOX">Sandbox (Pruebas)</option>
-                  <option value="PRODUCTION">Producción (Real)</option>
+                  <option value="SANDBOX">{t('Sandbox (Pruebas)')}</option>
+                  <option value="PRODUCTION">{t('Producción (Real)')}</option>
                 </select>
               </div>
             </div>
             <div>
-              <label className="block text-slate-500 mb-1">Nombre visible</label>
+              <label className="block text-slate-500 mb-1">{t('Nombre visible')}</label>
               <input
                 required
                 value={gwForm.display_name}
@@ -456,28 +453,28 @@ export default function PaymentLinksPage() {
               <>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-slate-500 mb-1">Public Key</label>
+                    <label className="block text-slate-500 mb-1">{t('Public Key')}</label>
                     <input
                       value={gwForm.public_key}
                       onChange={(e) => setGwForm({ ...gwForm, public_key: e.target.value })}
-                      placeholder="pub_test_... / pk_..."
+                      placeholder={t('pub_test_... / pk_...')}
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-500 mb-1">Secret Key / Access Token</label>
+                    <label className="block text-slate-500 mb-1">{t('Secret Key / Access Token')}</label>
                     <input
                       type="password"
                       value={gwForm.secret_key}
                       onChange={(e) => setGwForm({ ...gwForm, secret_key: e.target.value })}
-                      placeholder="prv_... / APP_USR-..."
+                      placeholder={t('prv_... / APP_USR-...')}
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                     />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-slate-500 mb-1">Webhook / Events Secret</label>
+                    <label className="block text-slate-500 mb-1">{t('Webhook / Events Secret')}</label>
                     <input
                       type="password"
                       value={gwForm.webhook_secret}
@@ -487,7 +484,7 @@ export default function PaymentLinksPage() {
                   </div>
                   {gwForm.provider === 'WOMPI' && (
                     <div>
-                      <label className="block text-slate-500 mb-1">Integrity Secret (Wompi)</label>
+                      <label className="block text-slate-500 mb-1">{t('Integrity Secret (Wompi)')}</label>
                       <input
                         type="password"
                         value={gwForm.integrity_secret}
@@ -501,21 +498,21 @@ export default function PaymentLinksPage() {
             ) : (
               <div className="space-y-2">
                 <div>
-                  <label className="block text-slate-500 mb-1">Llave Bre-B / Nequi / Cuenta</label>
+                  <label className="block text-slate-500 mb-1">{t('Llave Bre-B / Nequi / Cuenta')}</label>
                   <input
                     value={gwForm.bre_b_key}
                     onChange={(e) => setGwForm({ ...gwForm, bre_b_key: e.target.value })}
-                    placeholder="@minegocio o 3001234567"
+                    placeholder={t('@minegocio o 3001234567')}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-500 mb-1">Instrucciones para el cliente</label>
+                  <label className="block text-slate-500 mb-1">{t('Instrucciones para el cliente')}</label>
                   <textarea
                     rows={2}
                     value={gwForm.instructions}
                     onChange={(e) => setGwForm({ ...gwForm, instructions: e.target.value })}
-                    placeholder="Escanea el QR o transfiere a la llave Bre-B y envía el comprobante."
+                    placeholder={t('Escanea el QR o transfiere a la llave Bre-B y envía el comprobante.')}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                   />
                 </div>
@@ -528,22 +525,19 @@ export default function PaymentLinksPage() {
                 checked={gwForm.is_default}
                 onChange={(e) => setGwForm({ ...gwForm, is_default: e.target.checked })}
               />
-              Usar como pasarela predeterminada
-            </label>
+               {t('Usar como pasarela predeterminada')} </label>
             <button
               type="submit"
               className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold"
             >
-              Guardar Pasarela (Cifrado Fernet)
-            </button>
+               {t('Guardar Pasarela (Cifrado Fernet)')} </button>
           </form>
 
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Pasarelas Activas</h3>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t('Pasarelas Activas')}</h3>
             {gateways.length === 0 ? (
               <div className="floating-container p-6 text-center text-slate-500">
-                No hay pasarelas configuradas. Puedes crear links en modo QR Directo o conectar Wompi/Mercado Pago/Stripe.
-              </div>
+                 {t('No hay pasarelas configuradas. Puedes crear links en modo QR Directo o conectar Wompi/Mercado Pago/Stripe.')} </div>
             ) : (
               gateways.map((g) => (
                 <div key={g.id} className="floating-container p-4 space-y-2">
@@ -556,26 +550,22 @@ export default function PaymentLinksPage() {
                         </span>
                         {g.is_default && (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
-                            Principal
-                          </span>
+                             {t('Principal')} </span>
                         )}
                       </div>
                       <div className="flex items-center gap-2 mt-1">
                         <p className="text-[11px] text-slate-500 font-mono break-all">
-                          Webhook: {window.location.origin}
-                          {g.webhook_url}
-                        </p>
+                          {t('Webhook: {{v0}} {{v1}}', { v0: window.location.origin, v1: g.webhook_url })}</p>
                         <button
                           type="button"
                           onClick={() => {
                             const fullWebhook = `${window.location.origin}${g.webhook_url}`;
                             navigator.clipboard?.writeText(fullWebhook);
-                            toast.success('URL de Webhook copiada');
+                            toast.success(t('URL de Webhook copiada'));
                           }}
                           className="text-[10.5px] font-semibold text-sky-600 dark:text-sky-400 hover:underline shrink-0 cursor-pointer"
                         >
-                          Copiar
-                        </button>
+                           {t('Copiar')} </button>
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
@@ -584,13 +574,12 @@ export default function PaymentLinksPage() {
                         onClick={() => handleTestGateway(g.id)}
                         className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px]"
                       >
-                        Probar
-                      </button>
+                         {t('Probar')} </button>
                       <button
                         type="button"
                         onClick={async () => {
                           await apiClient.delete(`/payments/gateways/${g.id}`);
-                          toast.info('Pasarela eliminada');
+                          toast.info(t('Pasarela eliminada'));
                           loadData();
                         }}
                         className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg"
@@ -613,19 +602,18 @@ export default function PaymentLinksPage() {
             <table className="w-full text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase text-[10px]">
                 <tr>
-                  <th className="px-4 py-3 text-left">Referencia TX</th>
-                  <th className="px-4 py-3 text-left">Pasarela / Método</th>
-                  <th className="px-4 py-3 text-left">Flujo</th>
-                  <th className="px-4 py-3 text-right">Monto</th>
-                  <th className="px-4 py-3 text-center">Estado</th>
+                  <th className="px-4 py-3 text-left">{t('Referencia TX')}</th>
+                  <th className="px-4 py-3 text-left">{t('Pasarela / Método')}</th>
+                  <th className="px-4 py-3 text-left">{t('Flujo')}</th>
+                  <th className="px-4 py-3 text-right">{t('Monto')}</th>
+                  <th className="px-4 py-3 text-center">{t('Estado')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {transactions.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
-                      Aún no hay transacciones omnicanales registradas.
-                    </td>
+                       {t('Aún no hay transacciones omnicanales registradas.')} </td>
                   </tr>
                 ) : (
                   transactions.map((tx) => (
@@ -660,41 +648,41 @@ export default function PaymentLinksPage() {
             className="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-6 space-y-4 text-xs shadow-2xl"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Crear Link / QR de Pago</h3>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">{t('Crear Link / QR de Pago')}</h3>
               <button type="button" onClick={() => setShowCreateLink(false)} className="text-slate-400 hover:text-slate-600">
                 ✕
               </button>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-slate-500 mb-1">Tipo de operación</label>
+                <label className="block text-slate-500 mb-1">{t('Tipo de operación')}</label>
                 <select
                   value={linkForm.link_type}
                   onChange={(e) => setLinkForm({ ...linkForm, link_type: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
                 >
-                  <option value="SALE_CART">Venta de productos (crea Venta automática)</option>
-                  <option value="CUSTOMER_DEBT">Cobro de cartera / deuda</option>
-                  <option value="SUPPLIER_PURCHASE">Pago a proveedor (crea Compra automática)</option>
+                  <option value="SALE_CART">{t('Venta de productos (crea Venta automática)')}</option>
+                  <option value="CUSTOMER_DEBT">{t('Cobro de cartera / deuda')}</option>
+                  <option value="SUPPLIER_PURCHASE">{t('Pago a proveedor (crea Compra automática)')}</option>
                 </select>
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Pasarela</label>
+                <label className="block text-slate-500 mb-1">{t('Pasarela')}</label>
                 <select
                   value={linkForm.provider}
                   onChange={(e) => setLinkForm({ ...linkForm, provider: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
                 >
-                  <option value="">Predeterminada</option>
+                  <option value="">{t('Predeterminada')}</option>
                   <option value="WOMPI">Wompi</option>
                   <option value="MERCADOPAGO">Mercado Pago</option>
                   <option value="STRIPE">Stripe</option>
-                  <option value="MANUAL_QR">QR Directo / Bre-B</option>
+                  <option value="MANUAL_QR">{t('QR Directo / Bre-B')}</option>
                 </select>
               </div>
             </div>
             <div>
-              <label className="block text-slate-500 mb-1">Producto del catálogo (opcional)</label>
+              <label className="block text-slate-500 mb-1">{t('Producto del catálogo (opcional)')}</label>
               <div className="flex gap-2">
                 <select
                   value={linkForm.product_id}
@@ -708,11 +696,10 @@ export default function PaymentLinksPage() {
                   }}
                   className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
                 >
-                  <option value="">-- Monto libre / Sin producto específico --</option>
+                  <option value="">{t('-- Monto libre / Sin producto específico --')}</option>
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} · {formatMoney(p.selling_price, settings)} (Stock: {p.current_stock})
-                    </option>
+                      {t('{{v0}} · {{v1}} (Stock: {{v2}})', { v0: p.name, v1: formatMoney(p.selling_price, settings), v2: p.current_stock })}</option>
                   ))}
                 </select>
                 {linkForm.product_id && (
@@ -722,24 +709,24 @@ export default function PaymentLinksPage() {
                     value={linkForm.quantity}
                     onChange={(e) => setLinkForm({ ...linkForm, quantity: Number(e.target.value) })}
                     className="w-20 px-2 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
-                    placeholder="Cant."
+                    placeholder={t('Cant.')}
                   />
                 )}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-slate-500 mb-1">Concepto / Título</label>
+                <label className="block text-slate-500 mb-1">{t('Concepto / Título')}</label>
                 <input
                   required
                   value={linkForm.title}
                   onChange={(e) => setLinkForm({ ...linkForm, title: e.target.value })}
-                  placeholder="Ej. Pedido #450"
+                  placeholder={t('Ej. Pedido #450')}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Monto (si es libre)</label>
+                <label className="block text-slate-500 mb-1">{t('Monto (si es libre)')}</label>
                 <input
                   type="number"
                   value={linkForm.total_manual}
@@ -753,20 +740,20 @@ export default function PaymentLinksPage() {
               <input
                 value={linkForm.payer_name}
                 onChange={(e) => setLinkForm({ ...linkForm, payer_name: e.target.value })}
-                placeholder="Nombre pagador"
+                placeholder={t('Nombre pagador')}
                 className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
               />
               <input
                 value={linkForm.payer_phone}
                 onChange={(e) => setLinkForm({ ...linkForm, payer_phone: e.target.value })}
-                placeholder="WhatsApp (+57...)"
+                placeholder={t('WhatsApp (+57...)')}
                 className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
               />
               <input
                 type="email"
                 value={linkForm.payer_email}
                 onChange={(e) => setLinkForm({ ...linkForm, payer_email: e.target.value })}
-                placeholder="Correo"
+                placeholder={t('Correo')}
                 className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
               />
             </div>
@@ -776,11 +763,9 @@ export default function PaymentLinksPage() {
                 onClick={() => setShowCreateLink(false)}
                 className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700"
               >
-                Cancelar
-              </button>
+                 {t('Cancelar')} </button>
               <button type="submit" className="px-4 py-2 rounded-xl bg-sky-600 text-white font-semibold hover:bg-sky-700">
-                Generar Link y QR
-              </button>
+                 {t('Generar Link y QR')} </button>
             </div>
           </form>
         </div>
@@ -811,31 +796,27 @@ export default function PaymentLinksPage() {
                 onClick={() => copyLink(selectedQrLink.code)}
                 className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold flex items-center gap-1"
               >
-                <Copy className="w-3.5 h-3.5" /> Copiar
-              </button>
+                <Copy className="w-3.5 h-3.5" />  {t('Copiar')} </button>
               <button
                 type="button"
                 onClick={() => shareWhatsapp(selectedQrLink)}
                 className="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold flex items-center gap-1"
               >
-                <Send className="w-3.5 h-3.5" /> WhatsApp
-              </button>
+                <Send className="w-3.5 h-3.5" />  {t('WhatsApp')} </button>
               <a
                 href={`/pay/${selectedQrLink.code}`}
                 target="_blank"
                 rel="noreferrer"
                 className="px-3 py-2 rounded-xl bg-sky-600 text-white text-xs font-semibold flex items-center gap-1"
               >
-                <ExternalLink className="w-3.5 h-3.5" /> Abrir
-              </a>
+                <ExternalLink className="w-3.5 h-3.5" />  {t('Abrir')} </a>
             </div>
             <button
               type="button"
               onClick={() => setSelectedQrLink(null)}
               className="text-xs text-slate-400 hover:text-slate-600"
             >
-              Cerrar
-            </button>
+               {t('Cerrar')} </button>
           </div>
         </div>
       )}

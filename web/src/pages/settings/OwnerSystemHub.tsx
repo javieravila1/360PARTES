@@ -30,6 +30,8 @@ import UserProfileMenu from '../../components/UserProfileMenu';
 import ActiveSessionsPanel from '../../components/ActiveSessionsPanel';
 import LoginDesignCustomizer from '../../components/LoginDesignCustomizer';
 import EmployeePermissionsManager from '../../components/EmployeePermissionsManager';
+import { useTranslation } from 'react-i18next';
+import { localizeVocabulary, useI18nStore } from '../../i18n/translations';
 
 interface SystemInfoResponse {
   user: {
@@ -116,6 +118,8 @@ const isValidHexColor = (val: unknown): val is string =>
   typeof val === 'string' && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(val.trim());
 
 export default function OwnerSystemHub({ embedded = false }: { embedded?: boolean }) {
+  const { t } = useTranslation();
+  const lang = useI18nStore((s) => s.lang);
   const navigate = useNavigate();
   const location = useLocation();
   const currentBusiness = useBusinessStore((s) => s.currentBusiness);
@@ -342,7 +346,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
       await apiClient.put('/auth/my-branding', { logo_url: nextUrl });
       await fetchMe();
       setSyncState('saved');
-      toast.success('Logo aplicado');
+      toast.success(t('Logo aplicado'));
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'Error al subir el logo');
     } finally {
@@ -361,7 +365,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
       await apiClient.put('/auth/my-branding', { logo_url: null });
       await fetchMe();
       setSyncState('saved');
-      toast.success('Logo eliminado correctamente');
+      toast.success(t('Logo eliminado correctamente'));
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'Error al eliminar el logo');
     } finally {
@@ -389,8 +393,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
   if (loading) {
     return (
       <div className={embedded ? 'py-12 text-center text-sm text-slate-500' : 'min-h-screen flex items-center justify-center text-sm text-slate-500'}>
-        Cargando perfil del sistema...
-      </div>
+         {t('Cargando perfil del sistema...')} </div>
     );
   }
 
@@ -413,13 +416,11 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-3">
             <button onClick={handleSmartBack} className="btn-secondary px-3 py-2">
-              <ArrowLeft size={16} /> Volver
-            </button>
+              <ArrowLeft size={16} />  {t('Volver')} </button>
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight">Mi Sistema, Permisos y Apariencia</h1>
+              <h1 className="text-2xl font-semibold tracking-tight">{t('Mi Sistema, Permisos y Apariencia')}</h1>
               <p className="text-sm text-slate-500 dark:text-slate-400">
-                Consulta tu plan activo, módulos, permisos asignados y personaliza el entorno visual de tu empresa.
-              </p>
+                 {t('Consulta tu plan activo, módulos, permisos asignados y personaliza el entorno visual de tu empresa.')} </p>
             </div>
           </div>
           <div className="flex items-center gap-2.5">
@@ -432,15 +433,15 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
       {/* Pestañas */}
       <div className="flex flex-wrap gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-2">
         {[
-          { key: 'overview', label: 'Resumen y Plan', icon: Sliders },
-          { key: 'modules', label: `Módulos (${activeModulesCount}/${data.catalogs.modules.length})`, icon: Layers },
-          { key: 'permissions', label: 'Matriz de Permisos', icon: ShieldCheck },
+          { key: 'overview', label: t('Resumen y Plan'), icon: Sliders },
+          { key: 'modules', label: t('Módulos ({{v0}}/{{v1}})', { v0: activeModulesCount, v1: data.catalogs.modules.length }), icon: Layers },
+          { key: 'permissions', label: t('Matriz de Permisos'), icon: ShieldCheck },
           {
             key: 'appearance',
             label: data.user.can_customize_branding ? 'Personalización Visual' : 'Apariencia Personal',
             icon: Palette,
           },
-          { key: 'sessions', label: 'Sesiones y Dispositivos', icon: MonitorSmartphone },
+          { key: 'sessions', label: t('Sesiones y Dispositivos'), icon: MonitorSmartphone },
         ].map((t) => {
           const Icon = t.icon;
           const active = tab === t.key;
@@ -468,7 +469,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="floating-card p-4">
               <div className="flex items-center justify-between text-xs uppercase tracking-wider text-slate-500 mb-2">
-                <span>{data.user.is_superadmin ? 'Dueños contratados' : 'Negocios activos'}</span>
+                <span>{data.user.is_superadmin ? t('Dueños contratados') : t('Negocios activos')}</span>
                 {data.user.is_superadmin ? <Users size={15} /> : <Store size={15} />}
               </div>
               <div className="text-2xl font-semibold font-mono-num">
@@ -483,7 +484,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
 
             <div className="floating-card p-4">
               <div className="flex items-center justify-between text-xs uppercase tracking-wider text-slate-500 mb-2">
-                <span>{data.user.is_superadmin ? 'Sedes en plataforma' : 'Encargados'}</span>
+                <span>{data.user.is_superadmin ? t('Sedes en plataforma') : t('Encargados')}</span>
                 {data.user.is_superadmin ? <Store size={15} /> : <Users size={15} />}
               </div>
               <div className="text-2xl font-semibold font-mono-num">
@@ -491,8 +492,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   <>
                     {data.usage.total_platform_businesses ?? 0}
                     <span className="text-xs text-slate-400 font-normal ml-2">
-                      · {data.usage.staff_count} encargados
-                    </span>
+                      {t('· {{v0}} encargados', { v0: data.usage.staff_count })}</span>
                   </>
                 ) : (
                   <>
@@ -507,7 +507,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
 
             <div className="floating-card p-4">
               <div className="flex items-center justify-between text-xs uppercase tracking-wider text-slate-500 mb-2">
-                <span>Módulos habilitados</span>
+                <span>{t('Módulos habilitados')}</span>
                 <Layers size={15} />
               </div>
               <div className="text-2xl font-semibold font-mono-num">
@@ -518,7 +518,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
 
             <div className="floating-card p-4">
               <div className="flex items-center justify-between text-xs uppercase tracking-wider text-slate-500 mb-2">
-                <span>Copiloto IA (Groq)</span>
+                <span>{t('Copiloto IA (Groq)')}</span>
                 <Sparkles size={15} className="text-amber-500" />
               </div>
               <div className="flex items-center gap-2">
@@ -529,16 +529,16 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                       : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                   }`}
                 >
-                  {aiSub?.is_active && mods.ai_copilot ? 'ACTIVO' : (aiSub?.status || 'INACTIVO').toUpperCase()}
+                  {aiSub?.is_active && mods.ai_copilot ? t('ACTIVO') : (aiSub?.status || 'INACTIVO').toUpperCase()}
                 </span>
               </div>
               {aiSub && (
                 <div className="mt-1.5 text-xs font-mono-num text-slate-500">
                   {aiSub.monthly_limit
-                    ? `${aiSub.used_this_month} / ${aiSub.monthly_limit} consultas este mes`
-                    : `${aiSub.used_this_month} consultas este mes`}
+                    ? t('{{v0}} / {{v1}} consultas este mes', { v0: aiSub.used_this_month, v1: aiSub.monthly_limit })
+                    : t('{{v0}} consultas este mes', { v0: aiSub.used_this_month })}
                   {aiSub.expires_at && (
-                    <div>Vence: {new Date(aiSub.expires_at).toLocaleDateString('es-CO')}</div>
+                    <div>{t('Vence: {{v0}}', { v0: new Date(aiSub.expires_at).toLocaleDateString('es-CO') })}</div>
                   )}
                 </div>
               )}
@@ -552,8 +552,8 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   <ShieldCheck size={16} className="text-sky-500 shrink-0" />
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     {data.tenant_config.billing.billing_model === 'LIFETIME_CORE'
-                      ? 'Licencia Base Perpetua (Cliente Fundador)'
-                      : 'Suscripción SaaS Activa'}
+                      ? t('Licencia Base Perpetua (Cliente Fundador)')
+                      : t('Suscripción SaaS Activa')}
                   </h3>
                   <span
                     className={`erp-badge text-[10px] ${
@@ -565,48 +565,45 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                     }`}
                   >
                     {data.tenant_config.billing.billing_model === 'LIFETIME_CORE'
-                      ? 'BASE SIN VENCIMIENTO'
+                      ? t('BASE SIN VENCIMIENTO')
                       : (data.tenant_config.billing.core_status || 'ACTIVE').toUpperCase()}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {data.tenant_config.billing.billing_model === 'LIFETIME_CORE'
-                    ? 'Tu plataforma base de inventario, ventas, caja, compras y reportes nunca vence. Los módulos adicionales (DIAN, Pagos Online, Puente Contable, Mapas e IA) se gestionan bajo suscripción independiente.'
+                    ? t('Tu plataforma base de inventario, ventas, caja, compras y reportes nunca vence. Los módulos adicionales (DIAN, Pagos Online, Puente Contable, Mapas e IA) se gestionan bajo suscripción independiente.')
                     : data.tenant_config.billing.core_expires_at
-                    ? `Próxima renovación: ${new Date(
+                    ? t('Próxima renovación: {{v0}}{{v1}}.', { v0: new Date(
                         data.tenant_config.billing.core_expires_at
-                      ).toLocaleDateString('es-CO')}${
-                        data.tenant_config.billing.plan_monthly_price
+                      ).toLocaleDateString('es-CO'), v1: data.tenant_config.billing.plan_monthly_price
                           ? ` · $${Number(
                               data.tenant_config.billing.plan_monthly_price
                             ).toLocaleString('es-CO')} COP/mes`
-                          : ''
-                      }.`
-                    : 'Plan SaaS gestionado en la nube con respaldos diarios y actualizaciones continuas.'}
+                          : '' })
+                    : t('Plan SaaS gestionado en la nube con respaldos diarios y actualizaciones continuas.')}
                 </p>
               </div>
               <Link
                 to="/terminos"
                 className="shrink-0 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline"
               >
-                Ver Términos de Servicio y SLA →
-              </Link>
+                 {t('Ver Términos de Servicio y SLA →')} </Link>
             </div>
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="floating-card p-5 space-y-3">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">Datos de la cuenta</h3>
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">{t('Datos de la cuenta')}</h3>
               <dl className="grid grid-cols-2 gap-y-2.5 text-sm">
-                <dt className="text-slate-500">Titular</dt>
+                <dt className="text-slate-500">{t('Titular')}</dt>
                 <dd className="font-medium">{data.user.first_name} {data.user.last_name}</dd>
-                <dt className="text-slate-500">Correo</dt>
+                <dt className="text-slate-500">{t('Correo')}</dt>
                 <dd className="font-mono-num text-xs">{data.user.email}</dd>
-                <dt className="text-slate-500">Marca configurada</dt>
+                <dt className="text-slate-500">{t('Marca configurada')}</dt>
                 <dd className="font-medium">{branding.brand_name}</dd>
-                <dt className="text-slate-500">Industria</dt>
+                <dt className="text-slate-500">{t('Industria')}</dt>
                 <dd className="font-mono-num text-xs">{branding.industry_type}</dd>
-                <dt className="text-slate-500">Contraste / Letra</dt>
+                <dt className="text-slate-500">{t('Contraste / Letra')}</dt>
                 <dd className="font-mono-num text-xs uppercase">{branding.contrast_level || 'standard'} · {branding.font_scale || 'md'}</dd>
               </dl>
             </div>
@@ -616,16 +613,14 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                 <>
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-                      Dueños / Admins contratados ({(data.usage.owners || []).length})
-                    </h3>
+                      {t('Dueños / Admins contratados ({{v0}})', { v0: (data.usage.owners || []).length })}</h3>
                     <button
                       type="button"
                       onClick={() => navigate('/superadmin')}
                       className="text-xs font-medium hover:underline cursor-pointer"
                       style={{ color: branding.primary_color }}
                     >
-                      Gestionar
-                    </button>
+                       {t('Gestionar')} </button>
                   </div>
                   <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                     {(data.usage.owners || []).map((o) => (
@@ -656,19 +651,19 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                           </div>
                         </div>
                         <span className="erp-badge shrink-0 bg-slate-200/70 dark:bg-white/[0.08] text-slate-600 dark:text-slate-300 text-[10px]">
-                          {o.businesses_count} {o.businesses_count === 1 ? 'sede' : 'sedes'}
+                          {o.businesses_count} {o.businesses_count === 1 ? t('sede') : t('sedes')}
                         </span>
                       </button>
                     ))}
                     {(data.usage.owners || []).length === 0 && (
-                      <p className="text-xs text-slate-500">Aún no hay dueños contratados registrados.</p>
+                      <p className="text-xs text-slate-500">{t('Aún no hay dueños contratados registrados.')}</p>
                     )}
                   </div>
                 </>
               ) : (
                 <>
                   <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-                    {branding.business_label_plural || 'Negocios'} asociados ({data.usage.businesses.length})
+                    {t('{{v0}} asociados ({{v1}})', { v0: localizeVocabulary(branding.business_label_plural || 'Negocios', lang), v1: data.usage.businesses.length })}
                   </h3>
                   <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
                     {data.usage.businesses.map((b) => (
@@ -681,7 +676,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                       </span>
                     ))}
                     {data.usage.businesses.length === 0 && (
-                      <p className="text-xs text-slate-500">Aún no tienes negocios creados.</p>
+                      <p className="text-xs text-slate-500">{t('Aún no tienes negocios creados.')}</p>
                     )}
                   </div>
                 </>
@@ -729,7 +724,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                         }`}
                       >
                         {enabled ? <Check size={11} /> : <Lock size={11} />}
-                        {enabled ? 'Activo' : 'Bloqueado'}
+                        {enabled ? t('Activo') : t('Bloqueado')}
                       </span>
                     </div>
                   );
@@ -757,8 +752,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   }`}
                   style={permSubTab === 'employees' ? { backgroundColor: branding.primary_color } : undefined}
                 >
-                  Permisos de mis Empleados (Editable)
-                </button>
+                   {t('Permisos de mis Empleados (Editable)')} </button>
                 <button
                   type="button"
                   data-no-auto-icon="true"
@@ -770,8 +764,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   }`}
                   style={permSubTab === 'owner' ? { backgroundColor: branding.primary_color } : undefined}
                 >
-                  Mis Permisos del Plan (Dueño)
-                </button>
+                   {t('Mis Permisos del Plan (Dueño)')} </button>
               </div>
             </div>
           )}
@@ -783,8 +776,8 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-left text-xs uppercase tracking-wider text-slate-500">
-                    <th className="px-4 py-3 font-semibold">Recurso</th>
-                    <th className="px-4 py-3 font-semibold">Acciones habilitadas / restringidas</th>
+                    <th className="px-4 py-3 font-semibold">{t('Recurso')}</th>
+                    <th className="px-4 py-3 font-semibold">{t('Acciones habilitadas / restringidas')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
@@ -827,10 +820,9 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
           <div className="floating-card p-5 space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
-                <h3 className="text-sm font-semibold">Paletas de sistema predefinidas</h3>
+                <h3 className="text-sm font-semibold">{t('Paletas de sistema predefinidas')}</h3>
                 <p className="text-xs text-slate-500">
-                  Cada cambio se aplica y guarda en tiempo real sin necesidad de confirmar.
-                </p>
+                   {t('Cada cambio se aplica y guarda en tiempo real sin necesidad de confirmar.')} </p>
               </div>
               <div className="flex items-center gap-2.5">
                 <span
@@ -844,15 +836,13 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                 >
                   {syncState === 'saving' ? (
                     <>
-                      <Loader2 size={12} className="animate-spin" /> Aplicando...
-                    </>
+                      <Loader2 size={12} className="animate-spin" />  {t('Aplicando...')} </>
                   ) : syncState === 'error' ? (
                     <>
-                      <AlertCircle size={12} /> Error al guardar
-                    </>
+                      <AlertCircle size={12} />  {t('Error al guardar')} </>
                   ) : (
                     <>
-                      <Check size={12} /> {syncState === 'saved' ? 'Guardado automáticamente' : 'Cambios instantáneos'}
+                      <Check size={12} /> {syncState === 'saved' ? t('Guardado automáticamente') : t('Cambios instantáneos')}
                     </>
                   )}
                 </span>
@@ -861,8 +851,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   onClick={() => applyThemePreset(data.catalogs.theme_presets[0])}
                   className="btn-secondary text-xs px-3 py-1.5"
                 >
-                  <RotateCcw size={13} /> Restaurar base
-                </button>
+                  <RotateCcw size={13} />  {t('Restaurar base')} </button>
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
@@ -911,7 +900,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* Identidad y Logo */}
             <div className="floating-card p-5 space-y-4">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">Identidad y Logo</h3>
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">{t('Identidad y Logo')}</h3>
               <div className="flex items-center gap-4">
                 <div
                   className="w-16 h-16 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden text-white font-semibold text-lg shrink-0"
@@ -927,7 +916,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   <div className="flex flex-wrap items-center gap-2">
                     <label className="btn-secondary cursor-pointer inline-flex text-xs px-3 py-2">
                       <Upload size={14} />
-                      {uploadingLogo ? 'Subiendo logo...' : 'Subir archivo de logo'}
+                      {uploadingLogo ? t('Subiendo logo...') : t('Subir archivo de logo')}
                       <input
                         type="file"
                         accept="image/*"
@@ -945,13 +934,12 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                         onClick={handleRemoveLogo}
                         className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium border border-rose-500/35 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer disabled:opacity-50"
                       >
-                        <Trash2 size={13} /> Eliminar foto
-                      </button>
+                        <Trash2 size={13} />  {t('Eliminar foto')} </button>
                     )}
                   </div>
                   <input
                     type="text"
-                    placeholder="O pega URL directa del logo..."
+                    placeholder={t('O pega URL directa del logo...')}
                     value={branding.logo_url || ''}
                     onChange={(e) => applyBrandingChange({ logo_url: e.target.value }, 500)}
                     className="input-field text-xs"
@@ -961,7 +949,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="label-field">Nombre comercial</label>
+                  <label className="label-field">{t('Nombre comercial')}</label>
                   <input
                     value={branding.brand_name}
                     onChange={(e) => applyBrandingChange({ brand_name: e.target.value }, 450)}
@@ -969,7 +957,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   />
                 </div>
                 <div>
-                  <label className="label-field">Subtítulo</label>
+                  <label className="label-field">{t('Subtítulo')}</label>
                   <input
                     value={branding.brand_subtitle}
                     onChange={(e) => applyBrandingChange({ brand_subtitle: e.target.value }, 450)}
@@ -977,7 +965,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   />
                 </div>
                 <div>
-                  <label className="label-field">Ítem (singular)</label>
+                  <label className="label-field">{t('Ítem (singular)')}</label>
                   <input
                     value={branding.item_label_singular}
                     onChange={(e) => applyBrandingChange({ item_label_singular: e.target.value }, 450)}
@@ -985,7 +973,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   />
                 </div>
                 <div>
-                  <label className="label-field">Ítem (plural)</label>
+                  <label className="label-field">{t('Ítem (plural)')}</label>
                   <input
                     value={branding.item_label_plural}
                     onChange={(e) => applyBrandingChange({ item_label_plural: e.target.value }, 450)}
@@ -993,7 +981,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   />
                 </div>
                 <div>
-                  <label className="label-field">Negocio (singular)</label>
+                  <label className="label-field">{t('Negocio (singular)')}</label>
                   <input
                     value={branding.business_label_singular}
                     onChange={(e) => applyBrandingChange({ business_label_singular: e.target.value }, 450)}
@@ -1001,7 +989,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                   />
                 </div>
                 <div>
-                  <label className="label-field">Negocio (plural)</label>
+                  <label className="label-field">{t('Negocio (plural)')}</label>
                   <input
                     value={branding.business_label_plural}
                     onChange={(e) => applyBrandingChange({ business_label_plural: e.target.value }, 450)}
@@ -1014,18 +1002,17 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
             {/* Contraste, Tamaño de Letra, Bordes y Modo */}
             <div className="floating-card p-5 space-y-4">
               <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-                Accesibilidad, Contraste y Tipografía
-              </h3>
+                 {t('Accesibilidad, Contraste y Tipografía')} </h3>
 
               <div>
-                <label className="label-field">Tipografía corporativa</label>
+                <label className="label-field">{t('Tipografía corporativa')}</label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {[
                     { k: 'albert', label: 'Albert Sans', sample: 'Moderna' },
                     { k: 'inter', label: 'Inter', sample: 'Técnica' },
-                    { k: 'jakarta', label: 'Plus Jakarta', sample: 'Comercial' },
+                    { k: 'jakarta', label: t('Plus Jakarta'), sample: 'Comercial' },
                     { k: 'dm', label: 'DM Sans', sample: 'Minimalista' },
-                    { k: 'ibm', label: 'IBM Plex', sample: 'Corporativa' },
+                    { k: 'ibm', label: t('IBM Plex'), sample: 'Corporativa' },
                   ].map((opt) => (
                     <button
                       key={opt.k}
@@ -1048,12 +1035,12 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
               </div>
 
               <div>
-                <label className="label-field">Densidad de tablas y tarjetas</label>
+                <label className="label-field">{t('Densidad de tablas y tarjetas')}</label>
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { k: 'compact', label: 'Compacta' },
-                    { k: 'standard', label: 'Estándar' },
-                    { k: 'comfortable', label: 'Amplia' },
+                    { k: 'compact', label: t('Compacta') },
+                    { k: 'standard', label: t('Estándar') },
+                    { k: 'comfortable', label: t('Amplia') },
                   ].map((opt) => (
                     <button
                       key={opt.k}
@@ -1073,13 +1060,13 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
               </div>
 
               <div>
-                <label className="label-field">Tamaño de letra del sistema</label>
+                <label className="label-field">{t('Tamaño de letra del sistema')}</label>
                 <div className="grid grid-cols-4 gap-2">
                   {[
-                    { k: 'sm', label: 'Compacto' },
-                    { k: 'md', label: 'Normal' },
-                    { k: 'lg', label: 'Grande' },
-                    { k: 'xl', label: 'Extra' },
+                    { k: 'sm', label: t('Compacto') },
+                    { k: 'md', label: t('Normal') },
+                    { k: 'lg', label: t('Grande') },
+                    { k: 'xl', label: t('Extra') },
                   ].map((opt) => (
                     <button
                       key={opt.k}
@@ -1099,12 +1086,12 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
               </div>
 
               <div>
-                <label className="label-field">Contraste de la aplicación</label>
+                <label className="label-field">{t('Contraste de la aplicación')}</label>
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { k: 'soft', label: 'Suave' },
-                    { k: 'standard', label: 'Estándar' },
-                    { k: 'high', label: 'Alto contraste' },
+                    { k: 'soft', label: t('Suave') },
+                    { k: 'standard', label: t('Estándar') },
+                    { k: 'high', label: t('Alto contraste') },
                   ].map((opt) => (
                     <button
                       key={opt.k}
@@ -1125,30 +1112,30 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="label-field">Geometría de bordes</label>
+                  <label className="label-field">{t('Geometría de bordes')}</label>
                   <SearchableSelect
                     value={branding.border_radius || 'md'}
                     onChange={(v) => applyBrandingChange({ border_radius: v }, 150)}
                     allowClear={false}
                     searchPlaceholder="Buscar estilo..."
                     options={[
-                      { value: 'sharp', label: 'Recto Industrial (4px)' },
-                      { value: 'md', label: 'Precisión (10px)' },
-                      { value: 'rounded', label: 'Suave (16px)' },
+                      { value: 'sharp', label: t('Recto Industrial (4px)') },
+                      { value: 'md', label: t('Precisión (10px)') },
+                      { value: 'rounded', label: t('Suave (16px)') },
                     ]}
                   />
                 </div>
                 <div>
-                  <label className="label-field">Modo de color</label>
+                  <label className="label-field">{t('Modo de color')}</label>
                   <SearchableSelect
                     value={branding.theme_mode || 'system'}
                     onChange={(v) => applyBrandingChange({ theme_mode: v }, 150)}
                     allowClear={false}
                     searchPlaceholder="Buscar modo..."
                     options={[
-                      { value: 'system', label: 'Automático / Manual' },
-                      { value: 'light', label: 'Siempre Claro' },
-                      { value: 'dark', label: 'Siempre Oscuro' },
+                      { value: 'system', label: t('Automático / Manual') },
+                      { value: 'light', label: t('Siempre Claro') },
+                      { value: 'dark', label: t('Siempre Oscuro') },
                     ]}
                   />
                 </div>
@@ -1157,10 +1144,9 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
               <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800 space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs font-semibold">Guía de lectura de registros</div>
+                    <div className="text-xs font-semibold">{t('Guía de lectura de registros')}</div>
                     <p className="text-[11px] text-slate-500">
-                      Línea guía horizontal que sigue el cursor para revisar tablas.
-                    </p>
+                       {t('Línea guía horizontal que sigue el cursor para revisar tablas.')} </p>
                   </div>
                   <button
                     type="button"
@@ -1181,10 +1167,9 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs font-semibold">Movimiento reducido</div>
+                    <div className="text-xs font-semibold">{t('Movimiento reducido')}</div>
                     <p className="text-[11px] text-slate-500">
-                      Desactiva animaciones y transiciones en todo el portal.
-                    </p>
+                       {t('Desactiva animaciones y transiciones en todo el portal.')} </p>
                   </div>
                   <button
                     type="button"
@@ -1205,10 +1190,9 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs font-semibold">Reducir transparencia (Liquid Glass)</div>
+                    <div className="text-xs font-semibold">{t('Reducir transparencia (Liquid Glass)')}</div>
                     <p className="text-[11px] text-slate-500">
-                      Convierte las capas cristalinas en superficies sólidas de máxima opacidad.
-                    </p>
+                       {t('Convierte las capas cristalinas en superficies sólidas de máxima opacidad.')} </p>
                   </div>
                   <button
                     type="button"
@@ -1238,19 +1222,18 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
           {/* Paleta completa del sistema */}
           <div className="floating-card p-5 space-y-4">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-              Colores completos del sistema (Modo Claro y Modo Oscuro)
-            </h3>
+               {t('Colores completos del sistema (Modo Claro y Modo Oscuro)')} </h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
               {[
-                { key: 'primary_color', label: 'Color Primario' },
-                { key: 'accent_color', label: 'Color Acento' },
-                { key: 'sidebar_color', label: 'Barra Lateral' },
-                { key: 'background_color', label: 'Fondo (Claro)' },
-                { key: 'surface_color', label: 'Tarjetas (Claro)' },
-                { key: 'text_color', label: 'Texto (Claro)' },
-                { key: 'dark_background_color', label: 'Fondo (Oscuro)' },
-                { key: 'dark_surface_color', label: 'Tarjetas (Oscuro)' },
-                { key: 'dark_text_color', label: 'Texto (Oscuro)' },
+                { key: 'primary_color', label: t('Color Primario') },
+                { key: 'accent_color', label: t('Color Acento') },
+                { key: 'sidebar_color', label: t('Barra Lateral') },
+                { key: 'background_color', label: t('Fondo (Claro)') },
+                { key: 'surface_color', label: t('Tarjetas (Claro)') },
+                { key: 'text_color', label: t('Texto (Claro)') },
+                { key: 'dark_background_color', label: t('Fondo (Oscuro)') },
+                { key: 'dark_surface_color', label: t('Tarjetas (Oscuro)') },
+                { key: 'dark_text_color', label: t('Texto (Oscuro)') },
               ].map((c) => (
                 <div key={c.key} className="p-2.5 rounded-md border border-slate-200 dark:border-slate-700 space-y-1.5">
                   <div className="text-[11px] font-medium text-slate-500">{c.label}</div>
@@ -1278,29 +1261,26 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-                  Widgets del Inicio / Dashboard y App Instalable (PWA)
-                </h3>
+                   {t('Widgets del Inicio / Dashboard y App Instalable (PWA)')} </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Elige qué bloques operativos aparecen en tu pantalla de inicio. Tu PWA instalada en{' '}
+                   {t('Elige qué bloques operativos aparecen en tu pantalla de inicio. Tu PWA instalada en')}{' '}
                   <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
-                    {data.tenant_config.slug ? `${data.tenant_config.slug}.360partes.cloud` : '360partes.cloud'}
+                    {data.tenant_config.slug ? t('{{v0}}.360partes.cloud', { v0: data.tenant_config.slug }) : t('360partes.cloud')}
                   </span>{' '}
-                  toma automáticamente tu marca, colores y logo.
-                </p>
+                   {t('toma automáticamente tu marca, colores y logo.')} </p>
               </div>
               <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                PWA White-Label Activa
-              </span>
+                 {t('PWA White-Label Activa')} </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {[
-                { key: 'quick_actions', label: 'Accesos Rápidos', desc: 'Tarjetas de operación comercial y módulos' },
-                { key: 'kpis', label: 'Resumen Financiero (KPIs)', desc: 'Ventas, gastos, balance e inventario del mes' },
-                { key: 'low_stock', label: 'Alertas de Stock Crítico', desc: 'Productos por debajo del mínimo' },
-                { key: 'recent_sales', label: 'Actividad Reciente', desc: 'Últimos movimientos y ventas en vivo' },
-                { key: 'sales_chart', label: 'Gráficas de Ventas', desc: 'Tendencias en la vista de Analítica BI' },
-                { key: 'top_products', label: 'Top Productos', desc: 'Artículos más vendidos en Analítica BI' },
+                { key: 'quick_actions', label: t('Accesos Rápidos'), desc: t('Tarjetas de operación comercial y módulos') },
+                { key: 'kpis', label: t('Resumen Financiero (KPIs)'), desc: t('Ventas, gastos, balance e inventario del mes') },
+                { key: 'low_stock', label: t('Alertas de Stock Crítico'), desc: t('Productos por debajo del mínimo') },
+                { key: 'recent_sales', label: t('Actividad Reciente'), desc: t('Últimos movimientos y ventas en vivo') },
+                { key: 'sales_chart', label: t('Gráficas de Ventas'), desc: t('Tendencias en la vista de Analítica BI') },
+                { key: 'top_products', label: t('Top Productos'), desc: t('Artículos más vendidos en Analítica BI') },
               ].map((w) => {
                 const currentWidgets = branding.dashboard_widgets || {};
                 const enabled = currentWidgets[w.key] !== false;
@@ -1344,11 +1324,9 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-                  Menú Lateral (Sidebar) y Vocabulario del Negocio
-                </h3>
+                   {t('Menú Lateral (Sidebar) y Vocabulario del Negocio')} </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Renombra cualquier módulo a tu industria (ej. Clientes → Talleres/Pacientes, Ventas → Órdenes) u oculta accesos del menú que no usas a diario.
-                </p>
+                   {t('Renombra cualquier módulo a tu industria (ej. Clientes → Talleres/Pacientes, Ventas → Órdenes) u oculta accesos del menú que no usas a diario.')} </p>
               </div>
               <button
                 type="button"
@@ -1359,15 +1337,14 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                     });
                     await fetchMe();
                     await loadData();
-                    toast.info('Menú lateral restablecido a nombres por defecto.');
+                    toast.info(t('Menú lateral restablecido a nombres por defecto.'));
                   } catch {
-                    toast.error('No se pudo restablecer el menú.');
+                    toast.error(t('No se pudo restablecer el menú.'));
                   }
                 }}
                 className="btn-secondary text-xs px-3 py-1.5"
               >
-                <RotateCcw size={13} /> Restablecer menú
-              </button>
+                <RotateCcw size={13} />  {t('Restablecer menú')} </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
@@ -1404,7 +1381,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                     <input
                       type="checkbox"
                       checked={!isHidden}
-                      title="Mostrar u ocultar en menú lateral"
+                      title={t('Mostrar u ocultar en menú lateral')}
                       onChange={async (e) => {
                         const nextHidden = e.target.checked
                           ? hiddenList.filter((k) => k !== item.key)
@@ -1415,7 +1392,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                           });
                           await fetchMe();
                         } catch {
-                          toast.error('No se pudo actualizar visibilidad.');
+                          toast.error(t('No se pudo actualizar visibilidad.'));
                         }
                       }}
                     />
@@ -1433,9 +1410,9 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                             workspace_customization: { ...ws, nav_labels: nextLabels, hidden_nav_keys: hiddenList },
                           });
                           await fetchMe();
-                          toast.success('Etiqueta de menú actualizada');
+                          toast.success(t('Etiqueta de menú actualizada'));
                         } catch {
-                          toast.error('No se pudo guardar la etiqueta.');
+                          toast.error(t('No se pudo guardar la etiqueta.'));
                         }
                       }}
                       className="flex-1 bg-transparent text-xs font-medium outline-none border-b border-transparent focus:border-sky-500 py-0.5"
@@ -1462,9 +1439,9 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
           <div className="floating-card p-5 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 dark:border-slate-800 pb-4">
               <div>
-                <h3 className="text-sm font-semibold">Preferencias Visuales y Accesibilidad Personal</h3>
+                <h3 className="text-sm font-semibold">{t('Preferencias Visuales y Accesibilidad Personal')}</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Personaliza tu experiencia de lectura y tema sin modificar el logo ni la identidad corporativa de{' '}
+                   {t('Personaliza tu experiencia de lectura y tema sin modificar el logo ni la identidad corporativa de')}{' '}
                   <strong>{branding.brand_name}</strong>.
                 </p>
               </div>
@@ -1472,23 +1449,22 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                 type="button"
                 onClick={() => {
                   resetUserPrefs(userId);
-                  toast.info('Preferencias restauradas a la configuración de la empresa');
+                  toast.info(t('Preferencias restauradas a la configuración de la empresa'));
                 }}
                 className="btn-secondary text-xs px-3 py-1.5"
               >
-                <RotateCcw size={13} /> Restaurar valores de empresa
-              </button>
+                <RotateCcw size={13} />  {t('Restaurar valores de empresa')} </button>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="space-y-4">
                 <div>
-                  <label className="label-field">Esquema de color</label>
+                  <label className="label-field">{t('Esquema de color')}</label>
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { k: 'light' as const, label: 'Claro' },
-                      { k: 'dark' as const, label: 'Oscuro' },
-                      { k: 'system' as const, label: 'Automático' },
+                      { k: 'light' as const, label: t('Claro') },
+                      { k: 'dark' as const, label: t('Oscuro') },
+                      { k: 'system' as const, label: t('Automático') },
                     ].map((opt) => {
                       const active = (personalPrefs.theme_mode || branding.theme_mode || 'system') === opt.k;
                       return (
@@ -1511,13 +1487,13 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                 </div>
 
                 <div>
-                  <label className="label-field">Tamaño de letra del sistema</label>
+                  <label className="label-field">{t('Tamaño de letra del sistema')}</label>
                   <div className="grid grid-cols-4 gap-2">
                     {[
-                      { k: 'sm' as const, label: 'Compacto' },
-                      { k: 'md' as const, label: 'Normal' },
-                      { k: 'lg' as const, label: 'Grande' },
-                      { k: 'xl' as const, label: 'Extra' },
+                      { k: 'sm' as const, label: t('Compacto') },
+                      { k: 'md' as const, label: t('Normal') },
+                      { k: 'lg' as const, label: t('Grande') },
+                      { k: 'xl' as const, label: t('Extra') },
                     ].map((opt) => {
                       const active = (personalPrefs.font_scale || branding.font_scale || 'md') === opt.k;
                       return (
@@ -1540,12 +1516,12 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                 </div>
 
                 <div>
-                  <label className="label-field">Contraste de la aplicación</label>
+                  <label className="label-field">{t('Contraste de la aplicación')}</label>
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { k: 'soft' as const, label: 'Suave' },
-                      { k: 'standard' as const, label: 'Estándar' },
-                      { k: 'high' as const, label: 'Alto contraste' },
+                      { k: 'soft' as const, label: t('Suave') },
+                      { k: 'standard' as const, label: t('Estándar') },
+                      { k: 'high' as const, label: t('Alto contraste') },
                     ].map((opt) => {
                       const active = (personalPrefs.contrast_level || branding.contrast_level || 'standard') === opt.k;
                       return (
@@ -1570,12 +1546,12 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
 
               <div className="space-y-4">
                 <div>
-                  <label className="label-field">Geometría de bordes</label>
+                  <label className="label-field">{t('Geometría de bordes')}</label>
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { k: 'sharp' as const, label: 'Recto (4px)' },
-                      { k: 'md' as const, label: 'Precisión (10px)' },
-                      { k: 'rounded' as const, label: 'Suave (16px)' },
+                      { k: 'sharp' as const, label: t('Recto (4px)') },
+                      { k: 'md' as const, label: t('Precisión (10px)') },
+                      { k: 'rounded' as const, label: t('Suave (16px)') },
                     ].map((opt) => {
                       const active = (personalPrefs.border_radius || branding.border_radius || 'md') === opt.k;
                       return (
@@ -1600,10 +1576,9 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                 <div className="p-4 rounded-lg border border-slate-200 dark:border-slate-700/80 space-y-3.5">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-xs font-semibold">Guía de lectura de registros</div>
+                      <div className="text-xs font-semibold">{t('Guía de lectura de registros')}</div>
                       <p className="text-[11px] text-slate-500">
-                        Línea guía horizontal que sigue el cursor para revisar tablas e inventarios.
-                      </p>
+                         {t('Línea guía horizontal que sigue el cursor para revisar tablas e inventarios.')} </p>
                     </div>
                     <button
                       type="button"
@@ -1625,10 +1600,9 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
 
                   <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-200/70 dark:border-slate-800">
                     <div>
-                      <div className="text-xs font-semibold">Movimiento reducido</div>
+                      <div className="text-xs font-semibold">{t('Movimiento reducido')}</div>
                       <p className="text-[11px] text-slate-500">
-                        Desactiva animaciones y transiciones en todo el portal.
-                      </p>
+                         {t('Desactiva animaciones y transiciones en todo el portal.')} </p>
                     </div>
                     <button
                       type="button"
@@ -1650,10 +1624,9 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
 
                   <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-200/70 dark:border-slate-800">
                     <div>
-                      <div className="text-xs font-semibold">Reducir transparencia (Liquid Glass)</div>
+                      <div className="text-xs font-semibold">{t('Reducir transparencia (Liquid Glass)')}</div>
                       <p className="text-[11px] text-slate-500">
-                        Convierte las capas cristalinas en superficies sólidas opacas.
-                      </p>
+                         {t('Convierte las capas cristalinas en superficies sólidas opacas.')} </p>
                     </div>
                     <button
                       type="button"

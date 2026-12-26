@@ -24,6 +24,7 @@ import {
   type PipelineStageDef,
 } from '../../utils/formatting';
 import { buildWhatsAppUrl } from '../../utils/messageTemplates';
+import { useTranslation } from 'react-i18next';
 
 const DEFAULT_STAGES: PipelineStageDef[] = [
   { key: 'DRAFT', label: 'Borrador / Cotización', color: '#64748B', notify_whatsapp: false },
@@ -42,6 +43,7 @@ const DOC_TYPE_LABELS: Record<string, string> = {
 };
 
 export default function CommercialDocsPage() {
+  const { t } = useTranslation();
   const currentBusiness = useBusinessStore((s) => s.currentBusiness);
   const authUser = useAuthStore((s) => s.user);
   const fetchMe = useAuthStore((s) => s.fetchMe);
@@ -93,7 +95,7 @@ export default function CommercialDocsPage() {
       setCustomers(cRes.data || []);
       setProducts(pRes.data || []);
     } catch {
-      toast.error('Error al cargar documentos comerciales.');
+      toast.error(t('Error al cargar documentos comerciales.'));
     } finally {
       setLoading(false);
     }
@@ -136,7 +138,7 @@ export default function CommercialDocsPage() {
   const handleCreateDoc = async (e: React.FormEvent) => {
     e.preventDefault();
     if (items.length === 0) {
-      toast.warning('Agrega al menos un producto o servicio al documento.');
+      toast.warning(t('Agrega al menos un producto o servicio al documento.'));
       return;
     }
     setSaving(true);
@@ -155,7 +157,7 @@ export default function CommercialDocsPage() {
         notes: notes.trim() || null,
         terms_and_conditions: terms.trim() || null,
       });
-      toast.success(`${DOC_TYPE_LABELS[docType]} creada correctamente.`);
+      toast.success(t('{{v0}} creada correctamente.', { v0: DOC_TYPE_LABELS[docType] }));
       setDrawerOpen(false);
       setDocStep(0);
       setItems([]);
@@ -176,9 +178,9 @@ export default function CommercialDocsPage() {
       await apiClient.put(`/commercial-docs/${doc.id}`, { status: nextStatus });
       setDocs((prev) => prev.map((d) => (d.id === doc.id ? { ...d, status: nextStatus } : d)));
       const st = stages.find((s) => s.key === nextStatus);
-      toast.success(`${doc.doc_number} movida a «${st?.label || nextStatus}».`);
+      toast.success(t('{{v0}} movida a «{{v1}}».', { v0: doc.doc_number, v1: st?.label || nextStatus }));
     } catch {
-      toast.error('No se pudo actualizar el estado.');
+      toast.error(t('No se pudo actualizar el estado.'));
     }
   };
 
@@ -188,7 +190,7 @@ export default function CommercialDocsPage() {
         payment_method: 'EFECTIVO',
         payment_status: 'PAID',
       });
-      toast.success(`${doc.doc_number} convertida en venta POS e inventario descontado.`);
+      toast.success(t('{{v0}} convertida en venta POS e inventario descontado.', { v0: doc.doc_number }));
       loadData();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'No se pudo convertir en venta.');
@@ -239,9 +241,9 @@ export default function CommercialDocsPage() {
       await apiClient.put('/settings/tenant', { pipeline_stages_config: editStages });
       await fetchMe();
       setStagesOpen(false);
-      toast.success('Etapas del pipeline guardadas.');
+      toast.success(t('Etapas del pipeline guardadas.'));
     } catch {
-      toast.error('No se pudieron guardar las etapas.');
+      toast.error(t('No se pudieron guardar las etapas.'));
     }
   };
 
@@ -250,11 +252,9 @@ export default function CommercialDocsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <ClipboardList className="text-sky-500" /> Cotizaciones, Órdenes, Remisiones y Garantías
-          </h1>
+            <ClipboardList className="text-sky-500" />  {t('Cotizaciones, Órdenes, Remisiones y Garantías')} </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Gestiona tu flujo de trabajo en Kanban personalizado, imprime documentos comerciales y convierte a venta en 1 clic.
-          </p>
+             {t('Gestiona tu flujo de trabajo en Kanban personalizado, imprime documentos comerciales y convierte a venta en 1 clic.')} </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -265,11 +265,9 @@ export default function CommercialDocsPage() {
             }}
             className="btn-secondary text-xs py-2 px-3"
           >
-            <Settings2 size={14} /> Personalizar Etapas
-          </button>
+            <Settings2 size={14} />  {t('Personalizar Etapas')} </button>
           <button type="button" onClick={() => setDrawerOpen(true)} className="btn-primary text-xs py-2 px-4">
-            <Plus size={15} /> Nuevo Documento
-          </button>
+            <Plus size={15} />  {t('Nuevo Documento')} </button>
         </div>
       </div>
 
@@ -281,7 +279,7 @@ export default function CommercialDocsPage() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar folio, cliente o notas..."
+              placeholder={t('Buscar folio, cliente o notas...')}
               className="input-field pl-8 py-1.5 text-xs"
             />
           </div>
@@ -317,8 +315,7 @@ export default function CommercialDocsPage() {
               viewMode === 'kanban' ? 'bg-white dark:bg-slate-900 shadow text-sky-600' : 'text-slate-500'
             }`}
           >
-            <Kanban size={13} /> Kanban
-          </button>
+            <Kanban size={13} />  {t('Kanban')} </button>
           <button
             type="button"
             onClick={() => setViewMode('table')}
@@ -326,13 +323,12 @@ export default function CommercialDocsPage() {
               viewMode === 'table' ? 'bg-white dark:bg-slate-900 shadow text-sky-600' : 'text-slate-500'
             }`}
           >
-            <List size={13} /> Lista
-          </button>
+            <List size={13} />  {t('Lista')} </button>
         </div>
       </div>
 
       {loading ? (
-        <div className="floating-card p-10 text-center text-sm text-slate-500">Cargando documentos...</div>
+        <div className="floating-card p-10 text-center text-sm text-slate-500">{t('Cargando documentos...')}</div>
       ) : viewMode === 'kanban' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 items-start">
           {stages.map((st) => {
@@ -350,7 +346,7 @@ export default function CommercialDocsPage() {
                 </div>
 
                 {colDocs.length === 0 ? (
-                  <p className="text-[11px] text-slate-400 text-center py-6">Sin documentos aquí</p>
+                  <p className="text-[11px] text-slate-400 text-center py-6">{t('Sin documentos aquí')}</p>
                 ) : (
                   <div className="space-y-2.5">
                     {colDocs.map((doc) => (
@@ -361,9 +357,9 @@ export default function CommercialDocsPage() {
                             {DOC_TYPE_LABELS[doc.doc_type] || doc.doc_type}
                           </span>
                         </div>
-                        <div className="font-semibold text-slate-900 dark:text-white truncate">{doc.customer_name || 'Cliente'}</div>
+                        <div className="font-semibold text-slate-900 dark:text-white truncate">{doc.customer_name || t('Cliente')}</div>
                         <div className="flex items-center justify-between text-[11px] text-slate-500">
-                          <span>{(doc.items || []).length} ítem(s)</span>
+                          <span>{t('{{v0}} ítem(s)', { v0: (doc.items || []).length })}</span>
                           <span className="font-mono-num font-bold text-slate-900 dark:text-white">
                             {formatMoney(doc.total, opSettings)}
                           </span>
@@ -381,10 +377,10 @@ export default function CommercialDocsPage() {
 
                         <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-200/60 dark:border-slate-800">
                           <div className="flex items-center gap-1">
-                            <button type="button" onClick={() => handlePrintDoc(doc)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer" title="Imprimir PDF">
+                            <button type="button" onClick={() => handlePrintDoc(doc)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer" title={t('Imprimir PDF')}>
                               <Printer size={14} />
                             </button>
-                            <button type="button" onClick={() => notifyStatusWhatsApp(doc)} className="p-1.5 rounded-lg hover:bg-emerald-500/10 text-emerald-500 cursor-pointer" title="Avisar por WhatsApp">
+                            <button type="button" onClick={() => notifyStatusWhatsApp(doc)} className="p-1.5 rounded-lg hover:bg-emerald-500/10 text-emerald-500 cursor-pointer" title={t('Avisar por WhatsApp')}>
                               <MessageCircle size={14} />
                             </button>
                           </div>
@@ -394,12 +390,10 @@ export default function CommercialDocsPage() {
                               onClick={() => handleConvertToSale(doc)}
                               className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                             >
-                              <ShoppingCart size={12} /> Facturar
-                            </button>
+                              <ShoppingCart size={12} />  {t('Facturar')} </button>
                           ) : doc.converted_sale_id ? (
                             <span className="text-[10.5px] text-emerald-600 font-semibold inline-flex items-center gap-1">
-                              <CheckCircle2 size={12} /> Facturada
-                            </span>
+                              <CheckCircle2 size={12} />  {t('Facturada')} </span>
                           ) : null}
                         </div>
                       </div>
@@ -415,12 +409,12 @@ export default function CommercialDocsPage() {
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr>
-                <th className="px-4 py-3">Folio</th>
-                <th className="px-4 py-3">Tipo</th>
-                <th className="px-4 py-3">Cliente</th>
-                <th className="px-4 py-3">Estado</th>
-                <th className="px-4 py-3">Total</th>
-                <th className="px-4 py-3 text-right">Acciones</th>
+                <th className="px-4 py-3">{t('Folio')}</th>
+                <th className="px-4 py-3">{t('Tipo')}</th>
+                <th className="px-4 py-3">{t('Cliente')}</th>
+                <th className="px-4 py-3">{t('Estado')}</th>
+                <th className="px-4 py-3">{t('Total')}</th>
+                <th className="px-4 py-3 text-right">{t('Acciones')}</th>
               </tr>
             </thead>
             <tbody>
@@ -428,7 +422,7 @@ export default function CommercialDocsPage() {
                 <tr key={doc.id}>
                   <td className="px-4 py-3 font-mono font-bold text-sky-600">{doc.doc_number}</td>
                   <td className="px-4 py-3">{DOC_TYPE_LABELS[doc.doc_type] || doc.doc_type}</td>
-                  <td className="px-4 py-3 font-medium">{doc.customer_name || 'Cliente'}</td>
+                  <td className="px-4 py-3 font-medium">{doc.customer_name || t('Cliente')}</td>
                   <td className="px-4 py-3">
                     <select
                       value={doc.status}
@@ -443,16 +437,15 @@ export default function CommercialDocsPage() {
                   <td className="px-4 py-3 font-mono-num font-bold">{formatMoney(doc.total, opSettings)}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex items-center gap-1.5">
-                      <button type="button" onClick={() => handlePrintDoc(doc)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" title="Imprimir PDF">
+                      <button type="button" onClick={() => handlePrintDoc(doc)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" title={t('Imprimir PDF')}>
                         <Printer size={14} />
                       </button>
-                      <button type="button" onClick={() => notifyStatusWhatsApp(doc)} className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-500/10 cursor-pointer" title="WhatsApp">
+                      <button type="button" onClick={() => notifyStatusWhatsApp(doc)} className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-500/10 cursor-pointer" title={t('WhatsApp')}>
                         <MessageCircle size={14} />
                       </button>
                       {!doc.converted_sale_id && (
                         <button type="button" onClick={() => handleConvertToSale(doc)} className="px-2 py-1 rounded-lg bg-emerald-600 text-white font-semibold cursor-pointer">
-                          Facturar
-                        </button>
+                           {t('Facturar')} </button>
                       )}
                       <button
                         type="button"
@@ -477,8 +470,8 @@ export default function CommercialDocsPage() {
       <SideDrawer
         open={drawerOpen}
         onClose={() => { setDrawerOpen(false); setDocStep(0); }}
-        title="Nuevo Documento Comercial"
-        subtitle="Cotización, Orden de Servicio, Remisión o Certificado de Garantía"
+        title={t('Nuevo Documento Comercial')}
+        subtitle={t('Cotización, Orden de Servicio, Remisión o Certificado de Garantía')}
         size="lg"
         footer={
           <div className="flex justify-between gap-2 w-full">
@@ -487,29 +480,28 @@ export default function CommercialDocsPage() {
               onClick={() => (docStep > 0 ? setDocStep(docStep - 1) : setDrawerOpen(false))}
               className="btn-secondary"
             >
-              {docStep > 0 ? 'Anterior' : 'Cancelar'}
+              {docStep > 0 ? t('Anterior') : t('Cancelar')}
             </button>
             {docStep < 2 ? (
               <button
                 type="button"
                 onClick={() => {
                   if (docStep === 0 && !customerName.trim() && !customerId) {
-                    toast.warning('Indica el nombre del cliente para continuar.');
+                    toast.warning(t('Indica el nombre del cliente para continuar.'));
                     return;
                   }
                   if (docStep === 1 && items.length === 0) {
-                    toast.warning('Agrega al menos un producto o servicio para continuar.');
+                    toast.warning(t('Agrega al menos un producto o servicio para continuar.'));
                     return;
                   }
                   setDocStep(docStep + 1);
                 }}
                 className="btn-primary"
               >
-                Siguiente paso
-              </button>
+                 {t('Siguiente paso')} </button>
             ) : (
               <button type="submit" form="commercial-doc-form" disabled={saving} className="btn-primary">
-                {saving ? 'Guardando...' : 'Crear Documento'}
+                {saving ? t('Guardando...') : t('Crear Documento')}
               </button>
             )}
           </div>
@@ -520,9 +512,9 @@ export default function CommercialDocsPage() {
             currentStep={docStep}
             onStepClick={(idx) => setDocStep(idx)}
             steps={[
-              { id: 'client', title: 'Tipo y Cliente', description: 'Documento y destinatario' },
-              { id: 'items', title: 'Ítems y Precios', description: 'Productos o servicios' },
-              { id: 'terms', title: 'Condiciones', description: 'Notas y confirmación' },
+              { id: 'client', title: t('Tipo y Cliente'), description: t('Documento y destinatario') },
+              { id: 'items', title: t('Ítems y Precios'), description: t('Productos o servicios') },
+              { id: 'terms', title: t('Condiciones'), description: t('Notas y confirmación') },
             ]}
           />
 
@@ -545,7 +537,7 @@ export default function CommercialDocsPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="label-field">Cliente registrado (opcional)</label>
+              <label className="label-field">{t('Cliente registrado (opcional)')}</label>
               <select
                 value={customerId}
                 onChange={(e) => {
@@ -558,28 +550,28 @@ export default function CommercialDocsPage() {
                 }}
                 className="input-field"
               >
-                <option value="">-- Cliente libre / nuevo --</option>
+                <option value="">{t('-- Cliente libre / nuevo --')}</option>
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="label-field">Nombre cliente *</label>
+              <label className="label-field">{t('Nombre cliente *')}</label>
               <input required value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="input-field" />
             </div>
             <div>
-              <label className="label-field">WhatsApp / Teléfono</label>
+              <label className="label-field">{t('WhatsApp / Teléfono')}</label>
               <input value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className="input-field font-mono-num" />
             </div>
             {docType === 'WARRANTY' ? (
               <div>
-                <label className="label-field">Días de garantía</label>
+                <label className="label-field">{t('Días de garantía')}</label>
                 <input type="number" min={1} value={warrantyDays} onChange={(e) => setWarrantyDays(Number(e.target.value) || 30)} className="input-field font-mono-num" />
               </div>
             ) : (
               <div>
-                <label className="label-field">Válida hasta (opcional)</label>
+                <label className="label-field">{t('Válida hasta (opcional)')}</label>
                 <input type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} className="input-field font-mono-num" />
               </div>
             )}
@@ -589,16 +581,16 @@ export default function CommercialDocsPage() {
 
           {docStep === 1 && (
           <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
-            <div className="font-semibold">Ítems del documento</div>
+            <div className="font-semibold">{t('Ítems del documento')}</div>
             <div className="flex flex-wrap gap-2">
               <select value={pickProductId} onChange={(e) => setPickProductId(e.target.value)} className="flex-1 min-w-[200px] input-field py-1.5">
-                <option value="">Selecciona producto del inventario...</option>
+                <option value="">{t('Selecciona producto del inventario...')}</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>{p.name} — {formatMoney(p.selling_price, opSettings)}</option>
                 ))}
               </select>
               <input type="number" min={1} value={pickQty} onChange={(e) => setPickQty(Math.max(1, Number(e.target.value) || 1))} className="w-20 input-field py-1.5 font-mono-num" />
-              <button type="button" onClick={addItemFromProduct} className="btn-secondary text-xs py-1.5 px-3">+ Agregar</button>
+              <button type="button" onClick={addItemFromProduct} className="btn-secondary text-xs py-1.5 px-3">{t('+ Agregar')}</button>
             </div>
             {items.length > 0 && (
               <div className="space-y-1.5">
@@ -620,9 +612,9 @@ export default function CommercialDocsPage() {
           <div className="space-y-3">
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between">
             <div>
-              <div className="text-[10.5px] uppercase tracking-wider text-slate-500">Resumen del documento</div>
+              <div className="text-[10.5px] uppercase tracking-wider text-slate-500">{t('Resumen del documento')}</div>
               <div className="font-semibold text-slate-900 dark:text-white mt-0.5">
-                {DOC_TYPE_LABELS[docType]} · {customerName || 'Cliente General'} ({items.length} ítem{items.length === 1 ? '' : 's'})
+                {DOC_TYPE_LABELS[docType]} · {customerName || t('Cliente General')} ({items.length}  {t('ítem')}{items.length === 1 ? '' : 's'})
               </div>
             </div>
             <div className="font-mono-num font-bold text-sm text-sky-600 dark:text-sky-400">
@@ -630,11 +622,11 @@ export default function CommercialDocsPage() {
             </div>
           </div>
           <div>
-            <label className="label-field">Notas / Diagnóstico / Detalle</label>
+            <label className="label-field">{t('Notas / Diagnóstico / Detalle')}</label>
             <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="input-field" />
           </div>
           <div>
-            <label className="label-field">Términos y condiciones del documento</label>
+            <label className="label-field">{t('Términos y condiciones del documento')}</label>
             <textarea rows={2} value={terms} onChange={(e) => setTerms(e.target.value)} className="input-field" />
           </div>
           </div>
@@ -646,13 +638,13 @@ export default function CommercialDocsPage() {
       <SideDrawer
         open={stagesOpen}
         onClose={() => setStagesOpen(false)}
-        title="Personalizar Etapas del Pipeline Kanban"
-        subtitle="Adapta el flujo de estados a tu negocio (ej. Taller, Distribuidora, Ferretería)"
+        title={t('Personalizar Etapas del Pipeline Kanban')}
+        subtitle={t('Adapta el flujo de estados a tu negocio (ej. Taller, Distribuidora, Ferretería)')}
         size="md"
         footer={
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setStagesOpen(false)} className="btn-secondary">Cancelar</button>
-            <button type="button" onClick={handleSaveStages} className="btn-primary">Guardar Etapas</button>
+            <button type="button" onClick={() => setStagesOpen(false)} className="btn-secondary">{t('Cancelar')}</button>
+            <button type="button" onClick={handleSaveStages} className="btn-primary">{t('Guardar Etapas')}</button>
           </div>
         }
       >
@@ -699,8 +691,7 @@ export default function CommercialDocsPage() {
             }
             className="btn-secondary text-xs w-full"
           >
-            <Plus size={14} /> Añadir etapa
-          </button>
+            <Plus size={14} />  {t('Añadir etapa')} </button>
         </div>
       </SideDrawer>
     </div>

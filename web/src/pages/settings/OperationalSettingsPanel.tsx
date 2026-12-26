@@ -219,7 +219,7 @@ export default function OperationalSettingsPanel() {
         }))
       );
     } catch {
-      toast.error('No se pudo cargar la configuración operativa.');
+      toast.error(t('No se pudo cargar la configuración operativa.'));
     } finally {
       setLoading(false);
     }
@@ -262,7 +262,7 @@ export default function OperationalSettingsPanel() {
       setClearSmtpPassword(false);
       await fetchMe();
       await loadAll();
-      toast.success('Parametrización guardada y aplicada en todo el sistema.');
+      toast.success(t('Parametrización guardada y aplicada en todo el sistema.'));
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'Error al guardar configuración.');
     } finally {
@@ -273,7 +273,7 @@ export default function OperationalSettingsPanel() {
   const saveSequence = async (seq: SequenceItem) => {
     try {
       await apiClient.put('/settings/sequences', seq);
-      toast.success(`Consecutivo ${seq.doc_type} actualizado (${seq.prefix}).`);
+      toast.success(t('Consecutivo {{v0}} actualizado ({{v1}}).', { v0: seq.doc_type, v1: seq.prefix }));
       const res = await apiClient.get('/settings/sequences');
       setSequences(res.data || []);
     } catch (e: any) {
@@ -294,7 +294,7 @@ export default function OperationalSettingsPanel() {
         coverage_radius_km: branchGeo.coverage_radius_km,
       });
       setActiveBusiness({ ...activeBusiness, ...data });
-      toast.success('Ubicación geográfica de la sede guardada.');
+      toast.success(t('Ubicación geográfica de la sede guardada.'));
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'No se pudo guardar la ubicación de la sede.');
     } finally {
@@ -305,27 +305,27 @@ export default function OperationalSettingsPanel() {
   const applyIndustryPreset = (industry: string) => {
     const presets: Record<string, CustomFieldDef[]> = {
       REPUESTOS: [
-        { key: 'oem_code', label: 'Código OEM', type: 'text', searchable: true, show_in_table: true },
-        { key: 'vehicle_compat', label: 'Vehículo / Modelo compatible', type: 'text', searchable: true, show_in_table: true },
-        { key: 'location_bin', label: 'Estante / Ubicación', type: 'text', show_in_table: true },
+        { key: 'oem_code', label: t('Código OEM'), type: 'text', searchable: true, show_in_table: true },
+        { key: 'vehicle_compat', label: t('Vehículo / Modelo compatible'), type: 'text', searchable: true, show_in_table: true },
+        { key: 'location_bin', label: t('Estante / Ubicación'), type: 'text', show_in_table: true },
       ],
       FARMACIA: [
-        { key: 'invima', label: 'Registro INVIMA', type: 'text', searchable: true, show_in_table: true },
-        { key: 'active_ingredient', label: 'Principio activo', type: 'text', searchable: true, show_in_table: true },
-        { key: 'expiration_date', label: 'Fecha vencimiento', type: 'date', show_in_table: true },
+        { key: 'invima', label: t('Registro INVIMA'), type: 'text', searchable: true, show_in_table: true },
+        { key: 'active_ingredient', label: t('Principio activo'), type: 'text', searchable: true, show_in_table: true },
+        { key: 'expiration_date', label: t('Fecha vencimiento'), type: 'date', show_in_table: true },
       ],
       MODA: [
-        { key: 'size', label: 'Talla', type: 'select', options: ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Única'], show_in_table: true },
-        { key: 'color', label: 'Color', type: 'text', show_in_table: true },
+        { key: 'size', label: t('Talla'), type: 'select', options: ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Única'], show_in_table: true },
+        { key: 'color', label: t('Color'), type: 'text', show_in_table: true },
       ],
       TECNOLOGIA: [
-        { key: 'serial_imei', label: 'Serial / IMEI', type: 'text', searchable: true, show_in_table: true, show_in_receipt: true },
-        { key: 'warranty_months', label: 'Garantía (meses)', type: 'number', show_in_table: true, show_in_receipt: true },
+        { key: 'serial_imei', label: t('Serial / IMEI'), type: 'text', searchable: true, show_in_table: true, show_in_receipt: true },
+        { key: 'warranty_months', label: t('Garantía (meses)'), type: 'number', show_in_table: true, show_in_receipt: true },
       ],
     };
     if (!settings) return;
     setSettings({ ...settings, custom_fields_schema: presets[industry] || [] });
-    toast.info(`Plantilla de campos "${industry}" cargada. Recuerda guardar.`);
+    toast.info(t('Plantilla de campos "{{v0}}" cargada. Recuerda guardar.', { v0: industry }));
   };
 
   const createRoleTemplate = async () => {
@@ -341,7 +341,7 @@ export default function OperationalSettingsPanel() {
       setNewRoleDesc('');
       const res = await apiClient.get('/settings/role-templates');
       setRoleTemplates(res.data || []);
-      toast.success('Plantilla de rol creada.');
+      toast.success(t('Plantilla de rol creada.'));
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'Error creando plantilla de rol.');
     }
@@ -351,17 +351,16 @@ export default function OperationalSettingsPanel() {
     try {
       await apiClient.delete(`/settings/role-templates/${id}`);
       setRoleTemplates((prev) => prev.filter((r) => r.id !== id));
-      toast.success('Plantilla eliminada.');
+      toast.success(t('Plantilla eliminada.'));
     } catch {
-      toast.error('No se pudo eliminar.');
+      toast.error(t('No se pudo eliminar.'));
     }
   };
 
   if (loading || !settings) {
     return (
       <div className="floating-container p-8 text-center text-sm text-slate-500">
-        Cargando parametrización operativa...
-      </div>
+         {t('Cargando parametrización operativa...')} </div>
     );
   }
 
@@ -374,40 +373,40 @@ export default function OperationalSettingsPanel() {
       groupKey: 'company',
       groupLabel: t('settings.cat.company', 'Empresa y Sedes'),
       items: [
-        { id: 'localization', label: 'País, Moneda e Impuestos', icon: Globe, keywords: 'pais moneda iva impuesto slug subdominio zona horaria' },
-        { id: 'branch_overrides', label: 'Overrides por Sede', icon: Building2, keywords: 'sede sucursal independiente recibo impuesto tarifa' },
-        { id: 'sequences', label: 'Consecutivos', icon: Hash, keywords: 'numeracion factura prefijo resolucion' },
-        ...(hasModule('geo_maps') ? [{ id: 'branch_geo' as SubTab, label: 'Ubicación de Sede', icon: MapPin, keywords: 'mapa gps latitud longitud ciudad dane' }] : []),
+        { id: 'localization', label: t('País, Moneda e Impuestos'), icon: Globe, keywords: 'pais moneda iva impuesto slug subdominio zona horaria' },
+        { id: 'branch_overrides', label: t('Overrides por Sede'), icon: Building2, keywords: 'sede sucursal independiente recibo impuesto tarifa' },
+        { id: 'sequences', label: t('Consecutivos'), icon: Hash, keywords: 'numeracion factura prefijo resolucion' },
+        ...(hasModule('geo_maps') ? [{ id: 'branch_geo' as SubTab, label: t('Ubicación de Sede'), icon: MapPin, keywords: 'mapa gps latitud longitud ciudad dane' }] : []),
       ],
     },
     {
       groupKey: 'sales',
       groupLabel: t('settings.cat.sales', 'Ventas, Precios y Documentos'),
       items: [
-        { id: 'receipt', label: 'Ticket, PDF, Firma y Sello', icon: Receipt, keywords: 'ticket recibo pos 58mm 80mm a4 qr firma sello marca agua' },
-        { id: 'price_lists', label: 'Listas de Precios', icon: BadgePercent, keywords: 'mayorista taller vip tarifa volumen descuento' },
-        { id: 'promotions', label: 'Cupones, Combos y Puntos', icon: Gift, keywords: 'cupon descuento combo kit puntos fidelizacion lealtad' },
-        { id: 'rules', label: 'Reglas de Stock y Precios', icon: PackageCheck, keywords: 'fifo fefo stock negativo costo margen credito' },
-        { id: 'catalogs', label: 'Catálogos (Pagos / Gastos)', icon: ListChecks, keywords: 'metodos pago gastos unidades medida' },
-        { id: 'custom_fields', label: 'Campos e Impresión Etiquetas', icon: Sliders, keywords: 'campos personalizados placa imei codigo barras etiqueta termica' },
-        { id: 'deep_personalization', label: 'Formularios, PIN y Procesos', icon: ShieldCheck, keywords: 'formularios obligatorio ocultar pin aprobacion etapas compras devoluciones' },
+        { id: 'receipt', label: t('Ticket, PDF, Firma y Sello'), icon: Receipt, keywords: 'ticket recibo pos 58mm 80mm a4 qr firma sello marca agua' },
+        { id: 'price_lists', label: t('Listas de Precios'), icon: BadgePercent, keywords: 'mayorista taller vip tarifa volumen descuento' },
+        { id: 'promotions', label: t('Cupones, Combos y Puntos'), icon: Gift, keywords: 'cupon descuento combo kit puntos fidelizacion lealtad' },
+        { id: 'rules', label: t('Reglas de Stock y Precios'), icon: PackageCheck, keywords: 'fifo fefo stock negativo costo margen credito' },
+        { id: 'catalogs', label: t('Catálogos (Pagos / Gastos)'), icon: ListChecks, keywords: 'metodos pago gastos unidades medida' },
+        { id: 'custom_fields', label: t('Campos e Impresión Etiquetas'), icon: Sliders, keywords: 'campos personalizados placa imei codigo barras etiqueta termica' },
+        { id: 'deep_personalization', label: t('Formularios, PIN y Procesos'), icon: ShieldCheck, keywords: 'formularios obligatorio ocultar pin aprobacion etapas compras devoluciones' },
       ],
     },
     {
       groupKey: 'channels',
       groupLabel: t('settings.cat.channels', 'Canales y Automatización'),
       items: [
-        { id: 'public_catalog', label: 'Catálogo Público y Portal B2B', icon: ShoppingBag, keywords: 'tienda online catalogo publico whatsapp portal clientes mi cuenta' },
+        { id: 'public_catalog', label: t('Catálogo Público y Portal B2B'), icon: ShoppingBag, keywords: 'tienda online catalogo publico whatsapp portal clientes mi cuenta' },
         { id: 'ai_notif', label: hasModule('ai_copilot') ? 'Alertas, WhatsApp e IA' : 'Alertas y Plantillas', icon: Sparkles, keywords: 'whatsapp correo plantilla ia copiloto groq byok' },
-        { id: 'automations', label: 'Automatizaciones y SMTP', icon: Zap, keywords: 'cierre diario correo smtp remitente reglas alerta' },
+        { id: 'automations', label: t('Automatizaciones y SMTP'), icon: Zap, keywords: 'cierre diario correo smtp remitente reglas alerta' },
       ],
     },
     {
       groupKey: 'security',
       groupLabel: t('settings.cat.security', 'Seguridad e Integraciones'),
       items: [
-        { id: 'roles', label: 'Plantillas de Roles', icon: ShieldCheck, keywords: 'roles empleados permisos plantilla' },
-        { id: 'integrations', label: 'API Keys y Webhooks', icon: Webhook, keywords: 'api key webhook zapier n8n make hmac integracion' },
+        { id: 'roles', label: t('Plantillas de Roles'), icon: ShieldCheck, keywords: 'roles empleados permisos plantilla' },
+        { id: 'integrations', label: t('API Keys y Webhooks'), icon: Webhook, keywords: 'api key webhook zapier n8n make hmac integracion' },
       ],
     },
   ];
@@ -444,10 +443,10 @@ export default function OperationalSettingsPanel() {
           ...settings,
           receipt: { ...settings.receipt, [field]: data.url, show_signature: true },
         });
-        toast.success('Imagen cargada. Recuerda guardar los cambios.');
+        toast.success(t('Imagen cargada. Recuerda guardar los cambios.'));
       }
     } catch {
-      toast.error('No se pudo subir la imagen.');
+      toast.error(t('No se pudo subir la imagen.'));
     } finally {
       setUploadingAsset(null);
     }
@@ -506,7 +505,7 @@ export default function OperationalSettingsPanel() {
 
         <nav className="space-y-3.5 max-h-[68vh] overflow-y-auto pr-0.5">
           {filteredGroups.length === 0 ? (
-            <p className="text-xs text-slate-400 text-center py-4">Sin ajustes para «{settingsSearch}»</p>
+            <p className="text-xs text-slate-400 text-center py-4">{t('Sin ajustes para «{{v0}}»', { v0: settingsSearch })}</p>
           ) : (
             filteredGroups.map((group) => (
               <div key={group.groupKey} className="space-y-1">
@@ -544,7 +543,7 @@ export default function OperationalSettingsPanel() {
           <div className="flex items-center gap-2">
             {currentTabMeta && <currentTabMeta.icon className="w-4 h-4 text-sky-500" />}
             <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-              {currentTabMeta?.label || 'Configuración'}
+              {currentTabMeta?.label || t('Configuración')}
             </h2>
           </div>
 
@@ -565,11 +564,10 @@ export default function OperationalSettingsPanel() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="floating-container p-5 space-y-4">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <Globe className="w-4 h-4 text-sky-500" /> Localización, Moneda y Portal White-Label
-            </h3>
+              <Globe className="w-4 h-4 text-sky-500" />  {t('Localización, Moneda y Portal White-Label')} </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block text-slate-500 mb-1">País base</label>
+                <label className="block text-slate-500 mb-1">{t('País base')}</label>
                 <select
                   value={settings.localization.country_iso2}
                   onChange={(e) => {
@@ -593,7 +591,7 @@ export default function OperationalSettingsPanel() {
                   }}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                 >
-                  {countries.length === 0 && <option value="CO">Colombia (CO)</option>}
+                  {countries.length === 0 && <option value="CO">{t('Colombia (CO)')}</option>}
                   {countries.map((c) => (
                     <option key={c.iso2} value={c.iso2}>
                       {c.name} ({c.default_currency})
@@ -602,7 +600,7 @@ export default function OperationalSettingsPanel() {
                 </select>
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Código Moneda (ISO)</label>
+                <label className="block text-slate-500 mb-1">{t('Código Moneda (ISO)')}</label>
                 <input
                   value={settings.localization.currency}
                   onChange={(e) =>
@@ -615,7 +613,7 @@ export default function OperationalSettingsPanel() {
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Símbolo</label>
+                <label className="block text-slate-500 mb-1">{t('Símbolo')}</label>
                 <input
                   value={settings.localization.currency_symbol}
                   onChange={(e) =>
@@ -628,7 +626,7 @@ export default function OperationalSettingsPanel() {
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Decimales</label>
+                <label className="block text-slate-500 mb-1">{t('Decimales')}</label>
                 <select
                   value={settings.localization.decimal_places}
                   onChange={(e) =>
@@ -639,12 +637,12 @@ export default function OperationalSettingsPanel() {
                   }
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                 >
-                  <option value={0}>0 (ej. $45.000)</option>
-                  <option value={2}>2 (ej. $45.000,00)</option>
+                  <option value={0}>{t('0 (ej. $45.000)')}</option>
+                  <option value={2}>{t('2 (ej. $45.000,00)')}</option>
                 </select>
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Zona Horaria (IANA)</label>
+                <label className="block text-slate-500 mb-1">{t('Zona Horaria (IANA)')}</label>
                 <input
                   value={settings.localization.timezone}
                   onChange={(e) =>
@@ -657,7 +655,7 @@ export default function OperationalSettingsPanel() {
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Slug White-Label (Login propio)</label>
+                <label className="block text-slate-500 mb-1">{t('Slug White-Label (Login propio)')}</label>
                 <input
                   value={slug}
                   placeholder="mi-empresa"
@@ -668,13 +666,13 @@ export default function OperationalSettingsPanel() {
             </div>
             {slug && (
               <p className="text-[11px] text-sky-600 dark:text-sky-400">
-                URL de acceso personalizado para tu equipo: <strong>{window.location.origin}/login?org={slug}</strong>
+                 {t('URL de acceso personalizado para tu equipo:')} <strong>{t('{{v0}}/login?org={{v1}}', { v0: window.location.origin, v1: slug })}</strong>
               </p>
             )}
           </div>
 
           <div className="floating-container p-5 space-y-4">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Impuestos (IVA / IGV / ITBIS)</h3>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t('Impuestos (IVA / IGV / ITBIS)')}</h3>
             <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
               <input
                 type="checkbox"
@@ -682,11 +680,10 @@ export default function OperationalSettingsPanel() {
                 onChange={(e) => setSettings({ ...settings, tax: { ...settings.tax, enabled: e.target.checked } })}
                 className="rounded"
               />
-              Activar cálculo de impuestos en ventas y links de pago
-            </label>
+               {t('Activar cálculo de impuestos en ventas y links de pago')} </label>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block text-slate-500 mb-1">Nombre del impuesto</label>
+                <label className="block text-slate-500 mb-1">{t('Nombre del impuesto')}</label>
                 <input
                   value={settings.tax.name}
                   onChange={(e) => setSettings({ ...settings, tax: { ...settings.tax, name: e.target.value } })}
@@ -694,7 +691,7 @@ export default function OperationalSettingsPanel() {
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Tarifa por defecto (%)</label>
+                <label className="block text-slate-500 mb-1">{t('Tarifa por defecto (%)')}</label>
                 <input
                   type="number"
                   step="0.5"
@@ -715,8 +712,7 @@ export default function OperationalSettingsPanel() {
                 }
                 className="rounded"
               />
-              Los precios de los productos ya incluyen impuesto (IVA incluido)
-            </label>
+               {t('Los precios de los productos ya incluyen impuesto (IVA incluido)')} </label>
           </div>
         </div>
       )}
@@ -725,9 +721,9 @@ export default function OperationalSettingsPanel() {
       {tab === 'receipt' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="floating-container p-5 space-y-4 text-xs">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Plantilla de Comprobante POS y PDF</h3>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t('Plantilla de Comprobante POS y PDF')}</h3>
             <div>
-              <label className="block text-slate-500 mb-1.5">Estilo visual de plantilla (4 diseños)</label>
+              <label className="block text-slate-500 mb-1.5">{t('Estilo visual de plantilla (4 diseños)')}</label>
               <div className="grid grid-cols-2 gap-2">
                 {DOCUMENT_TEMPLATE_STYLES.map((tpl) => {
                   const active = (settings.receipt.template_style || 'classic') === tpl.id;
@@ -752,7 +748,7 @@ export default function OperationalSettingsPanel() {
               </div>
             </div>
             <div>
-              <label className="block text-slate-500 mb-1">Formato de papel</label>
+              <label className="block text-slate-500 mb-1">{t('Formato de papel')}</label>
               <div className="flex gap-2">
                 {['58mm', '80mm', 'A4'].map((w) => (
                   <button
@@ -772,7 +768,7 @@ export default function OperationalSettingsPanel() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-slate-500 mb-1">Alineación de cabecera y logo</label>
+                <label className="block text-slate-500 mb-1">{t('Alineación de cabecera y logo')}</label>
                 <div className="grid grid-cols-3 gap-1.5">
                   {(
                     [
@@ -799,7 +795,7 @@ export default function OperationalSettingsPanel() {
                 </div>
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Color de cabecera / acento PDF</label>
+                <label className="block text-slate-500 mb-1">{t('Color de cabecera / acento PDF')}</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
@@ -811,7 +807,7 @@ export default function OperationalSettingsPanel() {
                   />
                   <input
                     value={settings.receipt.header_color || ''}
-                    placeholder="Usa color de marca"
+                    placeholder={t('Usa color de marca')}
                     onChange={(e) =>
                       setSettings({ ...settings, receipt: { ...settings.receipt, header_color: e.target.value } })
                     }
@@ -865,8 +861,7 @@ export default function OperationalSettingsPanel() {
                     })
                   }
                 />
-                Logo en el QR (estilo marca)
-              </label>
+                 {t('Logo en el QR (estilo marca)')} </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
@@ -878,12 +873,11 @@ export default function OperationalSettingsPanel() {
                     })
                   }
                 />
-                Marca de agua de fondo
-              </label>
+                 {t('Marca de agua de fondo')} </label>
             </div>
             {settings.receipt.show_watermark && (
               <div>
-                <label className="block text-slate-500 mb-1">Texto de marca de agua</label>
+                <label className="block text-slate-500 mb-1">{t('Texto de marca de agua')}</label>
                 <input
                   value={settings.receipt.watermark_text || ''}
                   onChange={(e) =>
@@ -896,7 +890,7 @@ export default function OperationalSettingsPanel() {
             )}
             {settings.receipt.show_qr && (
               <div>
-                <label className="block text-slate-500 mb-1">Estilo visual del código QR</label>
+                <label className="block text-slate-500 mb-1">{t('Estilo visual del código QR')}</label>
                 <div className="flex gap-2">
                   {(
                     [
@@ -926,47 +920,47 @@ export default function OperationalSettingsPanel() {
               </div>
             )}
             <div>
-              <label className="block text-slate-500 mb-1">Texto de cabecera</label>
+              <label className="block text-slate-500 mb-1">{t('Texto de cabecera')}</label>
               <input
                 value={settings.receipt.header_text || ''}
                 onChange={(e) =>
                   setSettings({ ...settings, receipt: { ...settings.receipt, header_text: e.target.value } })
                 }
-                placeholder="Ej. Régimen Común · Factura POS"
+                placeholder={t('Ej. Régimen Común · Factura POS')}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
             </div>
             <div>
-              <label className="block text-slate-500 mb-1">Política de garantía / devolución</label>
+              <label className="block text-slate-500 mb-1">{t('Política de garantía / devolución')}</label>
               <textarea
                 rows={2}
                 value={settings.receipt.warranty_text || ''}
                 onChange={(e) =>
                   setSettings({ ...settings, receipt: { ...settings.receipt, warranty_text: e.target.value } })
                 }
-                placeholder="Garantía de 30 días presentando este comprobante..."
+                placeholder={t('Garantía de 30 días presentando este comprobante...')}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
             </div>
             <div>
-              <label className="block text-slate-500 mb-1">Pie de página</label>
+              <label className="block text-slate-500 mb-1">{t('Pie de página')}</label>
               <input
                 value={settings.receipt.footer_text || ''}
                 onChange={(e) =>
                   setSettings({ ...settings, receipt: { ...settings.receipt, footer_text: e.target.value } })
                 }
-                placeholder="¡Gracias por su compra!"
+                placeholder={t('¡Gracias por su compra!')}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
             </div>
             <div>
-              <label className="block text-slate-500 mb-1">Redes sociales / WhatsApp en pie de recibo</label>
+              <label className="block text-slate-500 mb-1">{t('Redes sociales / WhatsApp en pie de recibo')}</label>
               <input
                 value={settings.receipt.social_footer || ''}
                 onChange={(e) =>
                   setSettings({ ...settings, receipt: { ...settings.receipt, social_footer: e.target.value } })
                 }
-                placeholder="WhatsApp: +57 300 000 0000 · @miempresa"
+                placeholder={t('WhatsApp: +57 300 000 0000 · @miempresa')}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
             </div>
@@ -974,7 +968,7 @@ export default function OperationalSettingsPanel() {
             {/* Firma digital y sello comercial en facturas/cotizaciones */}
             <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
               <label className="flex items-center justify-between font-semibold cursor-pointer">
-                <span>Incluir firma autorizada y/o sello comercial</span>
+                <span>{t('Incluir firma autorizada y/o sello comercial')}</span>
                 <input
                   type="checkbox"
                   checked={Boolean(settings.receipt.show_signature)}
@@ -986,19 +980,19 @@ export default function OperationalSettingsPanel() {
               {settings.receipt.show_signature && (
                 <div className="space-y-2">
                   <div>
-                    <label className="block text-slate-500 mb-1">Etiqueta bajo la firma</label>
+                    <label className="block text-slate-500 mb-1">{t('Etiqueta bajo la firma')}</label>
                     <input
                       value={settings.receipt.signature_label || ''}
                       onChange={(e) =>
                         setSettings({ ...settings, receipt: { ...settings.receipt, signature_label: e.target.value } })
                       }
-                      placeholder="Firma Autorizada / Gerencia"
+                      placeholder={t('Firma Autorizada / Gerencia')}
                       className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <label className="btn-secondary text-[11px] py-1.5 px-2.5 cursor-pointer justify-center">
-                      <Upload size={13} /> {uploadingAsset === 'signature_image_url' ? 'Subiendo...' : 'Subir Firma PNG'}
+                      <Upload size={13} /> {uploadingAsset === 'signature_image_url' ? t('Subiendo...') : t('Subir Firma PNG')}
                       <input
                         type="file"
                         accept="image/*"
@@ -1007,7 +1001,7 @@ export default function OperationalSettingsPanel() {
                       />
                     </label>
                     <label className="btn-secondary text-[11px] py-1.5 px-2.5 cursor-pointer justify-center">
-                      <Upload size={13} /> {uploadingAsset === 'stamp_image_url' ? 'Subiendo...' : 'Subir Sello PNG'}
+                      <Upload size={13} /> {uploadingAsset === 'stamp_image_url' ? t('Subiendo...') : t('Subir Sello PNG')}
                       <input
                         type="file"
                         accept="image/*"
@@ -1023,11 +1017,11 @@ export default function OperationalSettingsPanel() {
 
           <div className="floating-container p-5 space-y-3">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <Eye className="w-4 h-4 text-sky-500" /> Vista Previa en Vivo ({settings.receipt.paper_width})
+              <Eye className="w-4 h-4 text-sky-500" />  {t('Vista Previa en Vivo (')}{settings.receipt.paper_width})
             </h3>
             <div className="bg-slate-100 dark:bg-slate-950 rounded-xl p-4 flex justify-center overflow-auto max-h-[600px]">
               <iframe
-                title="Vista previa recibo"
+                title={t('Vista previa recibo')}
                 srcDoc={previewHtml}
                 className="bg-white rounded-lg shadow border border-slate-200"
                 style={{
@@ -1094,11 +1088,10 @@ export default function OperationalSettingsPanel() {
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                Consecutivos Secuenciales por Sede ({activeBusiness?.name || 'Selecciona sede'})
+                 {t('Consecutivos Secuenciales por Sede (')}{activeBusiness?.name || t('Selecciona sede')})
               </h3>
               <p className="text-xs text-slate-500">
-                Numeración atómica sin saltos ni duplicados bajo concurrencia (`SELECT ... FOR UPDATE`).
-              </p>
+                 {t('Numeración atómica sin saltos ni duplicados bajo concurrencia (`SELECT ... FOR UPDATE`).')} </p>
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1130,12 +1123,11 @@ export default function OperationalSettingsPanel() {
                       onClick={() => saveSequence(existing)}
                       className="px-3 py-1 rounded-lg bg-sky-600 text-white font-medium hover:bg-sky-700"
                     >
-                      Guardar
-                    </button>
+                       {t('Guardar')} </button>
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     <div>
-                      <label className="text-[11px] text-slate-500">Prefijo</label>
+                      <label className="text-[11px] text-slate-500">{t('Prefijo')}</label>
                       <input
                         value={existing.prefix}
                         onChange={(e) => updateLocal({ prefix: e.target.value })}
@@ -1143,7 +1135,7 @@ export default function OperationalSettingsPanel() {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] text-slate-500">Actual</label>
+                      <label className="text-[11px] text-slate-500">{t('Actual')}</label>
                       <input
                         type="number"
                         value={existing.current_number}
@@ -1152,7 +1144,7 @@ export default function OperationalSettingsPanel() {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] text-slate-500">Dígitos</label>
+                      <label className="text-[11px] text-slate-500">{t('Dígitos')}</label>
                       <input
                         type="number"
                         min={1}
@@ -1164,7 +1156,7 @@ export default function OperationalSettingsPanel() {
                     </div>
                   </div>
                   <p className="text-[11px] text-slate-500">
-                    Siguiente: <strong>{existing.prefix}{String(existing.current_number + 1).padStart(existing.padding || 5, '0')}</strong>
+                     {t('Siguiente:')} <strong>{existing.prefix}{String(existing.current_number + 1).padStart(existing.padding || 5, '0')}</strong>
                   </p>
                 </div>
               );
@@ -1248,7 +1240,7 @@ export default function OperationalSettingsPanel() {
       {tab === 'rules' && (
         <div className="floating-container p-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Inventario y Lotes</h3>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t('Inventario y Lotes')}</h3>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
@@ -1260,8 +1252,7 @@ export default function OperationalSettingsPanel() {
                   })
                 }
               />
-              Permitir ventas con stock negativo
-            </label>
+               {t('Permitir ventas con stock negativo')} </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
@@ -1273,8 +1264,7 @@ export default function OperationalSettingsPanel() {
                   })
                 }
               />
-              Bloquear ventas por debajo del precio de costo
-            </label>
+               {t('Bloquear ventas por debajo del precio de costo')} </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
@@ -1286,10 +1276,9 @@ export default function OperationalSettingsPanel() {
                   })
                 }
               />
-              Respetar precio mínimo de venta configurado por producto
-            </label>
+               {t('Respetar precio mínimo de venta configurado por producto')} </label>
             <div>
-              <label className="block text-slate-500 mb-1">Estrategia de descuento de lotes</label>
+              <label className="block text-slate-500 mb-1">{t('Estrategia de descuento de lotes')}</label>
               <select
                 value={settings.inventory_rules.lot_deduction_strategy}
                 onChange={(e) =>
@@ -1300,18 +1289,18 @@ export default function OperationalSettingsPanel() {
                 }
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               >
-                <option value="FIFO">FIFO (Primero en entrar, primero en salir)</option>
-                <option value="FEFO">FEFO (Primero en vencer, primero en salir)</option>
-                <option value="MANUAL">Manual</option>
+                <option value="FIFO">{t('FIFO (Primero en entrar, primero en salir)')}</option>
+                <option value="FEFO">{t('FEFO (Primero en vencer, primero en salir)')}</option>
+                <option value="MANUAL">{t('Manual')}</option>
               </select>
             </div>
           </div>
 
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Descuentos, Márgenes y Crédito</h3>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t('Descuentos, Márgenes y Crédito')}</h3>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-slate-500 mb-1">Umbral stock bajo</label>
+                <label className="block text-slate-500 mb-1">{t('Umbral stock bajo')}</label>
                 <input
                   type="number"
                   value={settings.inventory_rules.default_low_stock_threshold}
@@ -1328,7 +1317,7 @@ export default function OperationalSettingsPanel() {
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Tope descuento encargados (%)</label>
+                <label className="block text-slate-500 mb-1">{t('Tope descuento encargados (%)')}</label>
                 <input
                   type="number"
                   min={0}
@@ -1347,7 +1336,7 @@ export default function OperationalSettingsPanel() {
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Margen sugerido (%)</label>
+                <label className="block text-slate-500 mb-1">{t('Margen sugerido (%)')}</label>
                 <input
                   type="number"
                   value={settings.inventory_rules.default_target_margin_pct}
@@ -1364,7 +1353,7 @@ export default function OperationalSettingsPanel() {
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Días de crédito estándar</label>
+                <label className="block text-slate-500 mb-1">{t('Días de crédito estándar')}</label>
                 <input
                   type="number"
                   value={settings.inventory_rules.default_credit_days}
@@ -1415,11 +1404,9 @@ export default function OperationalSettingsPanel() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Campos Personalizados por Industria (Productos, Clientes y Ventas)
-                </h3>
+                   {t('Campos Personalizados por Industria (Productos, Clientes y Ventas)')} </h3>
                 <p className="text-slate-500">
-                  Agrega datos clave de tu operación (ej. Placa, Kilometraje, Técnico, Chasis, Talla) sin tocar código.
-                </p>
+                   {t('Agrega datos clave de tu operación (ej. Placa, Kilometraje, Técnico, Chasis, Talla) sin tocar código.')} </p>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {cfEntity === 'products' &&
@@ -1430,39 +1417,36 @@ export default function OperationalSettingsPanel() {
                       onClick={() => applyIndustryPreset(ind)}
                       className="px-2.5 py-1 rounded-lg border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-900/30"
                     >
-                      Preset {ind}
-                    </button>
+                      {t('Preset {{v0}}', { v0: ind })}</button>
                   ))}
                 {cfEntity === 'customers' && (
                   <button
                     type="button"
                     onClick={() => {
                       updateActiveFields([
-                        { key: 'placa_vehiculo', label: 'Placa vehículo', type: 'text', show_in_table: true },
-                        { key: 'tipo_cliente', label: 'Tipo cliente (Taller / Final)', type: 'text', show_in_table: true },
+                        { key: 'placa_vehiculo', label: t('Placa vehículo'), type: 'text', show_in_table: true },
+                        { key: 'tipo_cliente', label: t('Tipo cliente (Taller / Final)'), type: 'text', show_in_table: true },
                       ]);
-                      toast.info('Preset de clientes cargado. Recuerda guardar.');
+                      toast.info(t('Preset de clientes cargado. Recuerda guardar.'));
                     }}
                     className="px-2.5 py-1 rounded-lg border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300"
                   >
-                    Preset Taller / Repuestos
-                  </button>
+                     {t('Preset Taller / Repuestos')} </button>
                 )}
                 {cfEntity === 'sales' && (
                   <button
                     type="button"
                     onClick={() => {
                       updateActiveFields([
-                        { key: 'placa', label: 'Placa / Orden de trabajo', type: 'text', show_in_receipt: true },
-                        { key: 'kilometraje', label: 'Kilometraje', type: 'number', show_in_receipt: true },
-                        { key: 'tecnico', label: 'Técnico / Mecánico asignado', type: 'text', show_in_receipt: true },
+                        { key: 'placa', label: t('Placa / Orden de trabajo'), type: 'text', show_in_receipt: true },
+                        { key: 'kilometraje', label: t('Kilometraje'), type: 'number', show_in_receipt: true },
+                        { key: 'tecnico', label: t('Técnico / Mecánico asignado'), type: 'text', show_in_receipt: true },
                       ]);
-                      toast.info('Preset de ventas cargado. Recuerda guardar.');
+                      toast.info(t('Preset de ventas cargado. Recuerda guardar.'));
                     }}
                     className="px-2.5 py-1 rounded-lg border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300"
                   >
-                    Preset Orden de Servicio
-                  </button>
+                     {t('Preset Orden de Servicio')} </button>
                 )}
                 <button
                   type="button"
@@ -1471,7 +1455,7 @@ export default function OperationalSettingsPanel() {
                       ...activeFields,
                       {
                         key: `campo_${activeFields.length + 1}`,
-                        label: 'Nuevo Campo',
+                        label: t('Nuevo Campo'),
                         type: 'text',
                         show_in_table: true,
                       },
@@ -1479,8 +1463,7 @@ export default function OperationalSettingsPanel() {
                   }
                   className="px-3 py-1 rounded-lg bg-sky-600 text-white font-medium flex items-center gap-1"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Añadir Campo
-                </button>
+                  <Plus className="w-3.5 h-3.5" />  {t('Añadir Campo')} </button>
               </div>
             </div>
 
@@ -1510,8 +1493,7 @@ export default function OperationalSettingsPanel() {
 
             {activeFields.length === 0 ? (
               <p className="text-slate-500 py-3">
-                No hay campos personalizados configurados para esta entidad. Usa «Añadir Campo» o un preset rápido.
-              </p>
+                 {t('No hay campos personalizados configurados para esta entidad. Usa «Añadir Campo» o un preset rápido.')} </p>
             ) : (
               <div className="space-y-2">
                 {activeFields.map((cf, idx) => (
@@ -1528,7 +1510,7 @@ export default function OperationalSettingsPanel() {
                     />
                     <input
                       value={cf.label}
-                      placeholder="Etiqueta visible"
+                      placeholder={t('Etiqueta visible')}
                       onChange={(e) => {
                         const next = [...activeFields];
                         next[idx] = { ...cf, label: e.target.value };
@@ -1545,10 +1527,10 @@ export default function OperationalSettingsPanel() {
                       }}
                       className="col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                     >
-                      <option value="text">Texto</option>
-                      <option value="number">Número</option>
-                      <option value="date">Fecha</option>
-                      <option value="select">Lista desplegable</option>
+                      <option value="text">{t('Texto')}</option>
+                      <option value="number">{t('Número')}</option>
+                      <option value="date">{t('Fecha')}</option>
+                      <option value="select">{t('Lista desplegable')}</option>
                     </select>
                     <div className="col-span-2 flex justify-end">
                       <button
@@ -1571,15 +1553,13 @@ export default function OperationalSettingsPanel() {
               <div className="flex items-center gap-2">
                 <Barcode className="w-4 h-4 text-sky-500" />
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Diseñador de Etiquetas de Código de Barras (Impresora Térmica)
-                </h3>
+                   {t('Diseñador de Etiquetas de Código de Barras (Impresora Térmica)')} </h3>
               </div>
               <p className="text-slate-500">
-                Configura el formato por defecto para imprimir etiquetas Code128 directamente desde tu Inventario.
-              </p>
+                 {t('Configura el formato por defecto para imprimir etiquetas Code128 directamente desde tu Inventario.')} </p>
 
               <div>
-                <label className="block text-slate-500 mb-1">Tamaño del rollo térmico</label>
+                <label className="block text-slate-500 mb-1">{t('Tamaño del rollo térmico')}</label>
                 <div className="flex gap-2">
                   {(['40x20mm', '50x25mm', '60x40mm'] as const).map((sz) => (
                     <button
@@ -1620,11 +1600,11 @@ export default function OperationalSettingsPanel() {
               </div>
 
               <div>
-                <label className="block text-slate-500 mb-1">Prefijo del precio (opcional)</label>
+                <label className="block text-slate-500 mb-1">{t('Prefijo del precio (opcional)')}</label>
                 <input
                   value={bcCfg.price_prefix}
                   onChange={(e) => updateBc({ price_prefix: e.target.value })}
-                  placeholder="Ej. PVP"
+                  placeholder={t('Ej. PVP')}
                   className="w-48 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                 />
               </div>
@@ -1632,8 +1612,7 @@ export default function OperationalSettingsPanel() {
 
             <div className="p-5 rounded-xl bg-slate-100/90 dark:bg-slate-950/70 border border-dashed border-slate-300 dark:border-slate-700 space-y-2.5 text-center">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Vista previa etiqueta ({bcCfg.size})
-              </div>
+                {t('Vista previa etiqueta ({{v0}})', { v0: bcCfg.size })}</div>
               <BarcodeLabelPreview
                 name="Pastillas de Freno Cerámica Delantera"
                 code="REP-4501-CER"
@@ -1652,18 +1631,18 @@ export default function OperationalSettingsPanel() {
       {/* 7. PLANTILLAS DE ROLES REUTILIZABLES */}
       {tab === 'roles' && (
         <div className="floating-container p-5 space-y-4 text-xs">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Plantillas de Roles de Equipo</h3>
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t('Plantillas de Roles de Equipo')}</h3>
           <div className="flex flex-wrap gap-2">
             <input
               value={newRoleName}
               onChange={(e) => setNewRoleName(e.target.value)}
-              placeholder="Ej. Cajero Nocturno, Bodeguero, Contador..."
+              placeholder={t('Ej. Cajero Nocturno, Bodeguero, Contador...')}
               className="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
             />
             <input
               value={newRoleDesc}
               onChange={(e) => setNewRoleDesc(e.target.value)}
-              placeholder="Descripción breve"
+              placeholder={t('Descripción breve')}
               className="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
             />
             <button
@@ -1671,15 +1650,14 @@ export default function OperationalSettingsPanel() {
               onClick={createRoleTemplate}
               className="px-4 py-2 rounded-xl bg-sky-600 text-white font-semibold hover:bg-sky-700"
             >
-              Crear Plantilla
-            </button>
+               {t('Crear Plantilla')} </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {roleTemplates.map((rt) => (
               <div key={rt.id} className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-2">
                 <div>
                   <p className="font-semibold text-slate-900 dark:text-white">{rt.name}</p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">{rt.description || 'Sin descripción'}</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">{rt.description || t('Sin descripción')}</p>
                 </div>
                 <button
                   type="button"
@@ -1723,8 +1701,7 @@ export default function OperationalSettingsPanel() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="floating-container p-5 space-y-3">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <BellRing className="w-4 h-4 text-amber-500" /> Reglas de Notificaciones en Tiempo Real
-            </h3>
+              <BellRing className="w-4 h-4 text-amber-500" />  {t('Reglas de Notificaciones en Tiempo Real')} </h3>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
@@ -1736,8 +1713,7 @@ export default function OperationalSettingsPanel() {
                   })
                 }
               />
-              Alertar automáticamente cuando un producto llegue a stock crítico
-            </label>
+               {t('Alertar automáticamente cuando un producto llegue a stock crítico')} </label>
             {hasModule('online_payments') && (
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -1750,15 +1726,14 @@ export default function OperationalSettingsPanel() {
                     })
                   }
                 />
-                Notificar al aprobarse pagos online (Wompi / MP / Stripe / QR)
-              </label>
+                 {t('Notificar al aprobarse pagos online (Wompi / MP / Stripe / QR)')} </label>
             )}
             <div>
-              <label className="block text-slate-500 mb-1">Alertar ventas destacadas mayores a (opcional)</label>
+              <label className="block text-slate-500 mb-1">{t('Alertar ventas destacadas mayores a (opcional)')}</label>
               <input
                 type="number"
                 value={settings.notifications.large_sale_alert_amount ?? ''}
-                placeholder="Ej. 1000000"
+                placeholder={t('Ej. 1000000')}
                 onChange={(e) =>
                   setSettings({
                     ...settings,
@@ -1776,10 +1751,9 @@ export default function OperationalSettingsPanel() {
           {hasModule('ai_copilot') && (
           <div className="floating-container p-5 space-y-3">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-violet-500" /> Copiloto IA (Prompt Propio + BYOK)
-            </h3>
+              <Sparkles className="w-4 h-4 text-violet-500" />  {t('Copiloto IA (Prompt Propio + BYOK)')} </h3>
             <div>
-              <label className="block text-slate-500 mb-1">Instrucciones de negocio para el Copiloto IA</label>
+              <label className="block text-slate-500 mb-1">{t('Instrucciones de negocio para el Copiloto IA')}</label>
               <textarea
                 rows={4}
                 value={settings.ai_config?.system_instructions || ''}
@@ -1789,22 +1763,21 @@ export default function OperationalSettingsPanel() {
                     ai_config: { ...(settings.ai_config || {}), system_instructions: e.target.value },
                   })
                 }
-                placeholder="Ej. Prioriza alertas de alta rotación, sugiere compras cuando queden menos de 5 días de stock..."
+                placeholder={t('Ej. Prioriza alertas de alta rotación, sugiere compras cuando queden menos de 5 días de stock...')}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
             </div>
             <div>
               <label className="block text-slate-500 mb-1">
-                API Key propia de Groq (BYOK opcional · cifrada con Fernet)
-                {user?.tenant_config?.has_custom_ai_key && (
-                  <span className="ml-2 text-emerald-600 font-semibold">✓ Configurada</span>
+                 {t('API Key propia de Groq (BYOK opcional · cifrada con Fernet)')} {user?.tenant_config?.has_custom_ai_key && (
+                  <span className="ml-2 text-emerald-600 font-semibold">{t('✓ Configurada')}</span>
                 )}
               </label>
               <input
                 type="password"
                 value={aiByokKey}
                 onChange={(e) => setAiByokKey(e.target.value)}
-                placeholder="gsk_... (dejar vacío para usar la global)"
+                placeholder={t('gsk_... (dejar vacío para usar la global)')}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
             </div>
@@ -1817,11 +1790,9 @@ export default function OperationalSettingsPanel() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-emerald-500" /> Plantillas de Mensajes (WhatsApp y Correos White-Label)
-              </h3>
+                <MessageSquare className="w-4 h-4 text-emerald-500" />  {t('Plantillas de Mensajes (WhatsApp y Correos White-Label)')} </h3>
               <p className="text-slate-500 mt-0.5">
-                Personaliza el tono y texto de tus mensajes enviados por WhatsApp y la firma de los correos de tu marca.
-              </p>
+                 {t('Personaliza el tono y texto de tus mensajes enviados por WhatsApp y la firma de los correos de tu marca.')} </p>
             </div>
           </div>
 
@@ -1858,7 +1829,7 @@ export default function OperationalSettingsPanel() {
               />
 
               <div className="space-y-1">
-                <span className="text-[11px] text-slate-500">Haz clic para insertar variable dinámica:</span>
+                <span className="text-[11px] text-slate-500">{t('Haz clic para insertar variable dinámica:')}</span>
                 <div className="flex flex-wrap gap-1.5">
                   {['{cliente}', '{empresa}', '{sede}', '{factura}', '{total}', '{saldo}', '{link_pago}'].map((v) => (
                     <button
@@ -1881,8 +1852,7 @@ export default function OperationalSettingsPanel() {
             <div className="space-y-3">
               <div className="p-4 rounded-xl bg-emerald-500/[0.08] border border-emerald-500/25 space-y-2">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                  Vista previa en WhatsApp
-                </div>
+                   {t('Vista previa en WhatsApp')} </div>
                 <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">
                   {renderMessageTemplate(msgTemplates[activeMsgTemplate], sampleVars)}
                 </div>
@@ -1895,14 +1865,13 @@ export default function OperationalSettingsPanel() {
                     checked={msgTemplates.email_use_brand_colors !== false}
                     onChange={(e) => updateMsgTemplate({ email_use_brand_colors: e.target.checked })}
                   />
-                  Usar mi logo y color corporativo en correos del sistema (recuperación y avisos)
-                </label>
+                   {t('Usar mi logo y color corporativo en correos del sistema (recuperación y avisos)')} </label>
                 <div>
-                  <label className="block text-slate-500 mb-1">Pie de firma para correos electrónicos</label>
+                  <label className="block text-slate-500 mb-1">{t('Pie de firma para correos electrónicos')}</label>
                   <input
                     value={msgTemplates.email_brand_footer}
                     onChange={(e) => updateMsgTemplate({ email_brand_footer: e.target.value })}
-                    placeholder="Ej. Atentamente, el equipo de Mi Empresa · +57 300 000 0000"
+                    placeholder={t('Ej. Atentamente, el equipo de Mi Empresa · +57 300 000 0000')}
                     className="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                   />
                 </div>
@@ -1920,11 +1889,10 @@ export default function OperationalSettingsPanel() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                Georreferenciación de la Sede: {activeBusiness?.name || 'Sin sede activa'}
+                 {t('Georreferenciación de la Sede:')} {activeBusiness?.name || t('Sin sede activa')}
               </h3>
               <p className="text-slate-500">
-                Ubica esta sede en OpenStreetMap para búsquedas de stock cercano y facturación DIAN/Factus.
-              </p>
+                 {t('Ubica esta sede en OpenStreetMap para búsquedas de stock cercano y facturación DIAN/Factus.')} </p>
             </div>
             <button
               type="button"
@@ -1932,12 +1900,11 @@ export default function OperationalSettingsPanel() {
               onClick={saveBranchGeo}
               className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center gap-1.5"
             >
-              <Save className="w-4 h-4" /> Guardar Ubicación
-            </button>
+              <Save className="w-4 h-4" />  {t('Guardar Ubicación')} </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
-              <label className="block text-slate-500 mb-1">Ciudad / Municipio DANE</label>
+              <label className="block text-slate-500 mb-1">{t('Ciudad / Municipio DANE')}</label>
               <select
                 value={branchGeo.city_dane_code}
                 onChange={(e) => {
@@ -1959,7 +1926,7 @@ export default function OperationalSettingsPanel() {
               </select>
             </div>
             <div>
-              <label className="block text-slate-500 mb-1">Dirección formateada</label>
+              <label className="block text-slate-500 mb-1">{t('Dirección formateada')}</label>
               <input
                 value={branchGeo.formatted_address}
                 onChange={(e) => setBranchGeo({ ...branchGeo, formatted_address: e.target.value })}
@@ -1967,7 +1934,7 @@ export default function OperationalSettingsPanel() {
               />
             </div>
             <div>
-              <label className="block text-slate-500 mb-1">Radio de cobertura (km)</label>
+              <label className="block text-slate-500 mb-1">{t('Radio de cobertura (km)')}</label>
               <input
                 type="number"
                 value={branchGeo.coverage_radius_km}

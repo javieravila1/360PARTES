@@ -25,6 +25,7 @@ import {
   savePosCatalogCache,
   type PendingOfflineSale,
 } from '../../utils/offlinePosQueue';
+import { useTranslation } from 'react-i18next';
 
 interface ProductBatch {
   id: string;
@@ -57,6 +58,7 @@ interface CartItem extends Product {
 }
 
 export default function Sales() {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<'POS' | 'HISTORY'>(() =>
     searchParams.get('tab')?.toLowerCase() === 'history' ? 'HISTORY' : 'POS'
@@ -199,7 +201,7 @@ export default function Sales() {
     const queue = getOfflineSalesQueue(currentBusiness.id);
     if (queue.length === 0) return;
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      if (!silent) toast.warning('Aún sin conexión a internet. Las ventas siguen seguras en cola.');
+      if (!silent) toast.warning(t('Aún sin conexión a internet. Las ventas siguen seguras en cola.'));
       return;
     }
 
@@ -230,14 +232,14 @@ export default function Sales() {
     setSyncingOffline(false);
     if (syncedCount > 0) {
       toast.success(
-        `${syncedCount} ${syncedCount === 1 ? 'venta offline sincronizada' : 'ventas offline sincronizadas'} con el servidor.`
+        t('{{v0}} {{v1}} con el servidor.', { v0: syncedCount, v1: syncedCount === 1 ? 'venta offline sincronizada' : 'ventas offline sincronizadas' })
       );
       fetchData();
       if (activeTab === 'HISTORY') fetchHistory();
       window.dispatchEvent(new Event('db_updated'));
     }
     if (failedCount > 0 && !silent) {
-      toast.error(`${failedCount} ventas pendientes requieren revisión.`);
+      toast.error(t('{{v0}} ventas pendientes requieren revisión.', { v0: failedCount }));
     }
   };
 
@@ -250,7 +252,7 @@ export default function Sales() {
     };
     const onOffline = () => {
       setIsOnline(false);
-      toast.info('Sin internet: POS operando en modo Offline. Tus ventas se guardarán localmente.');
+      toast.info(t('Sin internet: POS operando en modo Offline. Tus ventas se guardarán localmente.'));
     };
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
@@ -328,8 +330,8 @@ export default function Sales() {
       });
       added++;
     }
-    if (added > 0) toast.success(`Combo «${bundle.name}» agregado al carrito.`);
-    else toast.warning('Los productos de este combo no tienen stock disponible.');
+    if (added > 0) toast.success(t('Combo «{{v0}}» agregado al carrito.', { v0: bundle.name }));
+    else toast.warning(t('Los productos de este combo no tienen stock disponible.'));
   };
 
   const handleApplyCouponPos = async () => {
@@ -341,7 +343,7 @@ export default function Sales() {
       });
       setAppliedCoupon({ code: data.code, discount: Number(data.discount_amount || 0) });
       setDiscountAmount(Number(data.discount_amount || 0));
-      toast.success(`Cupón ${data.code} aplicado (-${formatMoney(data.discount_amount, opSettings)}).`);
+      toast.success(t('Cupón {{v0}} aplicado (-{{v1}}).', { v0: data.code, v1: formatMoney(data.discount_amount, opSettings) }));
     } catch (err: any) {
       setAppliedCoupon(null);
       toast.error(err?.response?.data?.detail || 'Cupón inválido.');
@@ -420,7 +422,7 @@ export default function Sales() {
           return;
         }
       }
-      toast.error('Error al cargar datos');
+      toast.error(t('Error al cargar datos'));
     }
   };
 
@@ -430,7 +432,7 @@ export default function Sales() {
       const { data } = await apiClient.get('/sales/');
       setSalesHistory(data);
     } catch (e) {
-      toast.error('Error al cargar historial de ventas');
+      toast.error(t('Error al cargar historial de ventas'));
     } finally {
       setHistoryLoading(false);
     }
@@ -546,7 +548,7 @@ export default function Sales() {
     const cartKey = batchId ? `${product.id}-${batchId}` : product.id;
 
     if (currentStock <= 0) {
-      toast.warning('Producto o lote agotado');
+      toast.warning(t('Producto o lote agotado'));
       return;
     }
 
@@ -554,7 +556,7 @@ export default function Sales() {
       const existing = prev.find(item => item.cart_key === cartKey);
       if (existing) {
         if (existing.cart_quantity >= currentStock) {
-          toast.warning('Stock máximo alcanzado para este lote');
+          toast.warning(t('Stock máximo alcanzado para este lote'));
           return prev;
         }
         const nextQty = existing.cart_quantity + 1;
@@ -629,7 +631,7 @@ export default function Sales() {
     if (cust?.price_list_id) {
       applyPriceListToCart(cust.price_list_id);
       const pl = priceLists.find((l) => l.id === cust.price_list_id);
-      if (pl) toast.info(`Tarifa aplicada automáticamente: ${pl.name}`);
+      if (pl) toast.info(t('Tarifa aplicada automáticamente: {{v0}}', { v0: pl.name }));
     } else {
       applyPriceListToCart(defaultPriceListId);
     }
@@ -640,7 +642,7 @@ export default function Sales() {
       if (item.cart_key === cart_key) {
         const newQ = item.cart_quantity + delta;
         if (newQ > item.current_stock) {
-          toast.warning('No hay más stock disponible');
+          toast.warning(t('No hay más stock disponible'));
           return item;
         }
         if (newQ <= 0) return item;
@@ -770,7 +772,7 @@ export default function Sales() {
 
   const handleGeneratePaymentLink = async () => {
     if (cart.length === 0) {
-      toast.warning('Agrega productos al carrito para generar un link de pago.');
+      toast.warning(t('Agrega productos al carrito para generar un link de pago.'));
       return;
     }
     setCreatingLink(true);
@@ -794,7 +796,7 @@ export default function Sales() {
       });
       const url = `${window.location.origin}/pay/${data.code}`;
       navigator.clipboard?.writeText(url);
-      toast.success(`Link de pago ${data.code} creado y copiado: ${url}`);
+      toast.success(t('Link de pago {{v0}} creado y copiado: {{v1}}', { v0: data.code, v1: url }));
       setCart([]);
       setDiscountAmount(0);
     } catch (err: any) {
@@ -807,7 +809,7 @@ export default function Sales() {
   const handleEmitFiscal = async (saleId: string) => {
     try {
       const { data } = await apiClient.post(`/fiscal/documents/emit-sale/${saleId}`);
-      toast.success(`Factura electrónica ${data.full_number} emitida (${data.status}).`);
+      toast.success(t('Factura electrónica {{v0}} emitida ({{v1}}).', { v0: data.full_number, v1: data.status }));
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'Configura DIAN Directo o Factus primero en Facturación Electrónica.');
     }
@@ -815,18 +817,18 @@ export default function Sales() {
 
   const onCobrarClick = () => {
     if (cart.length === 0) {
-      toast.warning('El carrito de compras está vacío');
+      toast.warning(t('El carrito de compras está vacío'));
       return;
     }
     const salesFormRules = authUser?.tenant_config?.settings?.workspace_customization?.form_rules?.sales;
     if (salesFormRules?.require_customer && !selectedCustomerId) {
-      toast.warning('Tu configuración exige seleccionar un cliente registrado antes de cobrar.');
+      toast.warning(t('Tu configuración exige seleccionar un cliente registrado antes de cobrar.'));
       return;
     }
     if (salesFormRules?.require_customer_doc) {
       const cust = customers.find((c) => c.id === selectedCustomerId);
       if (!cust || !cust.document_id) {
-        toast.warning('Tu configuración exige que el cliente tenga Cédula / NIT registrado.');
+        toast.warning(t('Tu configuración exige que el cliente tenga Cédula / NIT registrado.'));
         return;
       }
     }
@@ -835,7 +837,7 @@ export default function Sales() {
     const discPct = subtotal > 0 ? ((discountAmount || 0) / subtotal) * 100 : 0;
     if (maxDiscNoPin > 0 && maxDiscNoPin < 100 && discPct > maxDiscNoPin && !supervisorPin.trim()) {
       toast.warning(
-        `El descuento (${discPct.toFixed(1)}%) supera tu límite sin PIN (${maxDiscNoPin}%). Ingresa el PIN del supervisor en la confirmación.`
+        t('El descuento ({{v0}}%) supera tu límite sin PIN ({{v1}}%). Ingresa el PIN del supervisor en la confirmación.', { v0: discPct.toFixed(1), v1: maxDiscNoPin })
       );
     }
     setShowConfirmSaleModal(true);
@@ -898,7 +900,7 @@ export default function Sales() {
       });
 
       toast.info(
-        `Venta ${queued.localId} guardada en modo Offline. Se sincronizará automáticamente al volver internet.`
+        t('Venta {{v0}} guardada en modo Offline. Se sincronizará automáticamente al volver internet.', { v0: queued.localId })
       );
       setCart([]);
       setDiscountAmount(0);
@@ -914,7 +916,7 @@ export default function Sales() {
 
     try {
       await apiClient.post('/sales/', saleData);
-      toast.success('Venta registrada con éxito');
+      toast.success(t('Venta registrada con éxito'));
       setCart([]);
       setDiscountAmount(0);
       setAppliedCoupon(null);
@@ -942,7 +944,7 @@ export default function Sales() {
     setIsDeletingSale(true);
     try {
       await apiClient.delete(`/sales/${saleToDelete.id}`);
-      toast.success('Venta eliminada y stock restaurado al inventario');
+      toast.success(t('Venta eliminada y stock restaurado al inventario'));
       setSaleToDelete(null);
       fetchHistory();
       fetchData();
@@ -973,21 +975,18 @@ export default function Sales() {
             )}
             <div className="min-w-0">
               <span className="font-bold">
-                {!isOnline ? 'Modo POS Offline activo' : 'Ventas offline listas para sincronizar'}
+                {!isOnline ? t('Modo POS Offline activo') : t('Ventas offline listas para sincronizar')}
               </span>
               <span className="opacity-85 ml-2">
                 {!isOnline
                   ? usingCachedCatalog
-                    ? 'Operando con catálogo local en caché. Puedes seguir vendiendo con normalidad.'
-                    : 'Sin conexión a internet. Las ventas se guardarán en tu dispositivo.'
-                  : `${pendingOfflineSales.length} ${
-                      pendingOfflineSales.length === 1 ? 'venta pendiente' : 'ventas pendientes'
-                    } por subir al servidor.`}
+                    ? t('Operando con catálogo local en caché. Puedes seguir vendiendo con normalidad.')
+                    : t('Sin conexión a internet. Las ventas se guardarán en tu dispositivo.')
+                  : t('{{v0}} {{v1}} por subir al servidor.', { v0: pendingOfflineSales.length, v1: pendingOfflineSales.length === 1 ? 'venta pendiente' : 'ventas pendientes' })}
               </span>
               {pendingOfflineSales.length > 0 && !isOnline && (
                 <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-500/20 font-bold">
-                  {pendingOfflineSales.length} en cola
-                </span>
+                  {t('{{v0}} en cola', { v0: pendingOfflineSales.length })}</span>
               )}
             </div>
           </div>
@@ -1000,7 +999,7 @@ export default function Sales() {
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-semibold transition cursor-pointer shrink-0"
             >
               <RefreshCw size={13} className={syncingOffline ? 'animate-spin' : ''} />
-              {syncingOffline ? 'Sincronizando...' : `Sincronizar (${pendingOfflineSales.length})`}
+              {syncingOffline ? t('Sincronizando...') : t('Sincronizar ({{v0}})', { v0: pendingOfflineSales.length })}
             </button>
           )}
         </div>
@@ -1018,8 +1017,7 @@ export default function Sales() {
             }`}
             style={activeTab === 'POS' ? { backgroundColor: 'var(--brand-primary)' } : undefined}
           >
-            <ShoppingCart size={15} /> Punto de Venta
-          </button>
+            <ShoppingCart size={15} />  {t('Punto de Venta')} </button>
           <button
             type="button"
             onClick={() => setActiveTab('HISTORY')}
@@ -1030,8 +1028,7 @@ export default function Sales() {
             }`}
             style={activeTab === 'HISTORY' ? { backgroundColor: 'var(--brand-primary)' } : undefined}
           >
-            <History size={15} /> Historial de Ventas
-          </button>
+            <History size={15} />  {t('Historial de Ventas')} </button>
         </div>
 
         {activeTab === 'POS' && (
@@ -1039,9 +1036,9 @@ export default function Sales() {
             {/* Selector de modo POS (Clásico · Táctil/Favoritos · Escáner) */}
             <div className="inline-flex items-center p-0.5 rounded-full border border-slate-200/80 dark:border-white/[0.10] bg-white/70 dark:bg-white/[0.04]">
               {([
-                { id: 'classic', label: 'Clásico', icon: ShoppingCart },
-                { id: 'touch', label: 'Favoritos', icon: Star },
-                { id: 'scanner', label: 'Escáner', icon: ScanBarcode },
+                { id: 'classic', label: t('Clásico'), icon: ShoppingCart },
+                { id: 'touch', label: t('Favoritos'), icon: Star },
+                { id: 'scanner', label: t('Escáner'), icon: ScanBarcode },
               ] as const).map((m) => {
                 const MIcon = m.icon;
                 const active = posMode === m.id;
@@ -1064,13 +1061,13 @@ export default function Sales() {
 
             <div className="hidden xl:flex items-center gap-1.5 text-[10.5px] text-slate-400 px-2">
               <Keyboard size={12} />
-              <span>F2 Buscar</span>·<span>F8 Desc.</span>·<span>F12 Cobrar</span>
+              <span>{t('F2 Buscar')}</span>·<span>{t('F8 Desc.')}</span>·<span>{t('F12 Cobrar')}</span>
             </div>
 
             {([
-              { id: 'all', label: 'Todos', count: products.length },
-              { id: 'available', label: 'Disponibles', count: products.filter((p) => p.current_stock > 0).length },
-              { id: 'low', label: 'Stock bajo', count: products.filter((p) => p.current_stock > 0 && p.current_stock <= 5).length },
+              { id: 'all', label: t('Todos'), count: products.length },
+              { id: 'available', label: t('Disponibles'), count: products.filter((p) => p.current_stock > 0).length },
+              { id: 'low', label: t('Stock bajo'), count: products.filter((p) => p.current_stock > 0 && p.current_stock <= 5).length },
             ] as const).map((f) => {
               const active = posStockFilter === f.id;
               return (
@@ -1149,7 +1146,7 @@ export default function Sales() {
                       setPosPage(1);
                     }}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
-                    title="Limpiar búsqueda"
+                    title={t('Limpiar búsqueda')}
                   >
                     <X size={15} />
                   </button>
@@ -1163,7 +1160,7 @@ export default function Sales() {
                     setPosPage(1);
                   }}
                   options={brands.map(b => ({ value: b.id, label: b.name }))}
-                  placeholder={`Todas las marcas (${brands.length})`}
+                  placeholder={t('Todas las marcas ({{v0}})', { v0: brands.length })}
                   emptyLabel={`Todas las marcas (${brands.length})`}
                   searchPlaceholder="Buscar marca..."
                   icon={<Tag size={14} />}
@@ -1175,7 +1172,7 @@ export default function Sales() {
                     setPosPage(1);
                   }}
                   options={categories.map(c => ({ value: c.id, label: c.name }))}
-                  placeholder={`Todas las categorías (${categories.length})`}
+                  placeholder={t('Todas las categorías ({{v0}})', { v0: categories.length })}
                   emptyLabel={`Todas las categorías (${categories.length})`}
                   searchPlaceholder="Buscar categoría..."
                   icon={<FolderTree size={14} />}
@@ -1188,8 +1185,7 @@ export default function Sales() {
                   {bundles.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 inline-flex items-center gap-1">
-                        <Layers size={11} className="text-sky-500" /> Combos:
-                      </span>
+                        <Layers size={11} className="text-sky-500" />  {t('Combos:')} </span>
                       {bundles.map((b) => (
                         <button
                           key={b.id}
@@ -1206,7 +1202,7 @@ export default function Sales() {
                   {posMode === 'touch' && (
                     <div className="space-y-1.5">
                       <div className="text-[10.5px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1">
-                        <Star size={11} /> Botonera Rápida de Favoritos ({favoriteIds.length})
+                        <Star size={11} />  {t('Botonera Rápida de Favoritos (')}{favoriteIds.length})
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
                         {(favoriteIds.length > 0
@@ -1237,7 +1233,7 @@ export default function Sales() {
               {posCurrentProducts.length === 0 ? (
                 <div className="h-56 flex flex-col items-center justify-center text-slate-400 gap-2">
                   <Package size={36} className="opacity-30" />
-                  <p className="text-sm">No se encontraron artículos con estos filtros.</p>
+                  <p className="text-sm">{t('No se encontraron artículos con estos filtros.')}</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -1300,11 +1296,11 @@ export default function Sales() {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-1.5 mb-0.5">
                               <span className="text-[10.5px] font-mono-num text-slate-400 truncate">
-                                {p.sku || brandLabel || 'ARTÍCULO'}
+                                {p.sku || brandLabel || t('ARTÍCULO')}
                               </span>
                               <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono-num font-semibold border shrink-0 ${stockBadgeCls}`}>
                                 <span className={`w-1.5 h-1.5 rounded-full ${dotCls}`} />
-                                {isOut ? 'Agotado' : `${p.current_stock}`}
+                                {isOut ? t('Agotado') : `${p.current_stock}`}
                               </span>
                             </div>
                             <h3 className="font-semibold text-[13.5px] leading-snug text-slate-900 dark:text-slate-100 line-clamp-2">
@@ -1327,12 +1323,10 @@ export default function Sales() {
                           </span>
                           {inCartQty > 0 ? (
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-sky-500/20 text-sky-600 dark:text-sky-300 border border-sky-400/35">
-                              ×{inCartQty} en orden
-                            </span>
+                              {t('×{{v0}} en orden', { v0: inCartQty })}</span>
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium text-slate-500 dark:text-slate-400 bg-slate-100/80 dark:bg-white/[0.05] group-hover:bg-sky-500/15 group-hover:text-sky-500 dark:group-hover:text-sky-300 transition">
-                              <Plus size={12} /> Agregar
-                            </span>
+                              <Plus size={12} />  {t('Agregar')} </span>
                           )}
                         </div>
                       </div>
@@ -1361,11 +1355,9 @@ export default function Sales() {
                 </div>
                 <div>
                   <h2 className="font-semibold text-sm text-slate-900 dark:text-white leading-tight">
-                    Orden Actual
-                  </h2>
+                     {t('Orden Actual')} </h2>
                   <p className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
-                    {cart.reduce((s, i) => s + i.cart_quantity, 0)} und. · {cart.length} líneas
-                  </p>
+                    {t('{{v0}} und. · {{v1}} líneas', { v0: cart.reduce((s, i) => s + i.cart_quantity, 0), v1: cart.length })}</p>
                 </div>
               </div>
               {cart.length > 0 && (
@@ -1374,8 +1366,7 @@ export default function Sales() {
                   onClick={() => setCart([])}
                   className="text-[11px] font-semibold text-rose-500 hover:text-rose-400 px-2.5 py-1 rounded-full hover:bg-rose-500/10 transition cursor-pointer"
                 >
-                  Vaciar
-                </button>
+                   {t('Vaciar')} </button>
               )}
             </div>
 
@@ -1385,9 +1376,9 @@ export default function Sales() {
                 compact
                 currentStep={cart.length === 0 ? 0 : selectedCustomerId || paymentMethod !== 'EFECTIVO' ? 2 : 1}
                 steps={[
-                  { id: 'items', title: 'Artículos' },
-                  { id: 'client', title: 'Cliente / Pago' },
-                  { id: 'checkout', title: 'Facturar' },
+                  { id: 'items', title: t('Artículos') },
+                  { id: 'client', title: t('Cliente / Pago') },
+                  { id: 'checkout', title: t('Facturar') },
                 ]}
               />
             </div>
@@ -1400,11 +1391,9 @@ export default function Sales() {
                     <ShoppingCart size={26} className="opacity-50" />
                   </div>
                   <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                    Tu orden está vacía
-                  </p>
+                     {t('Tu orden está vacía')} </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                    Haz clic en cualquier artículo del catálogo o escanea su código para empezar a cobrar.
-                  </p>
+                     {t('Haz clic en cualquier artículo del catálogo o escanea su código para empezar a cobrar.')} </p>
                 </div>
               ) : (
                 cart.map(item => (
@@ -1420,12 +1409,11 @@ export default function Sales() {
                         <div className="flex flex-wrap items-center gap-1.5">
                           {item.batch_id && (
                             <span className="text-[10.5px] font-mono-num text-sky-500 dark:text-sky-300">
-                              Lote #{item.batch_id.substring(0, 6)}
-                            </span>
+                              {t('Lote #{{v0}}', { v0: item.batch_id.substring(0, 6) })}</span>
                           )}
                           {item.applied_price_label && item.selling_price !== item.base_selling_price && (
                             <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-                              {item.applied_price_label}{item.is_volume_tier ? ' · Vol.' : ''}
+                              {item.applied_price_label}{item.is_volume_tier ? t(' · Vol.') : ''}
                             </span>
                           )}
                         </div>
@@ -1434,7 +1422,7 @@ export default function Sales() {
                         type="button"
                         onClick={() => removeFromCart(item.cart_key)}
                         className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer shrink-0"
-                        title="Quitar artículo"
+                        title={t('Quitar artículo')}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -1493,13 +1481,12 @@ export default function Sales() {
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                 <div className="sm:col-span-7">
                   <label className="block text-[10px] font-mono-num uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400 mb-1">
-                    Cliente
-                  </label>
+                     {t('Cliente')} </label>
                   <SearchableSelect
                     value={selectedCustomerId}
                     onChange={handleSelectCustomer}
                     options={customers.map(c => ({ value: c.id, label: c.name, sublabel: c.phone || c.email }))}
-                    placeholder="Consumidor Final"
+                    placeholder={t('Consumidor Final')}
                     emptyLabel="Consumidor Final"
                     searchPlaceholder="Buscar cliente..."
                     icon={<User size={13} />}
@@ -1507,8 +1494,7 @@ export default function Sales() {
                 </div>
                 <div className="sm:col-span-5">
                   <label className="block text-[10px] font-mono-num uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400 mb-1">
-                    Fecha
-                  </label>
+                     {t('Fecha')} </label>
                   <div className="relative">
                     <input
                       type="date"
@@ -1521,8 +1507,7 @@ export default function Sales() {
                 {priceLists.length > 1 && (
                   <div className="sm:col-span-12">
                     <label className="block text-[10px] font-mono-num uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400 mb-1">
-                      Lista de Precios
-                    </label>
+                       {t('Lista de Precios')} </label>
                     <select
                       value={selectedPriceListId}
                       onChange={(e) => applyPriceListToCart(e.target.value)}
@@ -1530,7 +1515,7 @@ export default function Sales() {
                     >
                       {priceLists.map((pl) => (
                         <option key={pl.id} value={pl.id}>
-                          {pl.name} {pl.discount_pct > 0 ? `(-${pl.discount_pct}%)` : ''} {pl.min_qty > 1 ? `· auto x${pl.min_qty}+` : ''}
+                          {pl.name} {pl.discount_pct > 0 ? `(-${pl.discount_pct}%)` : ''} {pl.min_qty > 1 ? t('· auto x{{v0}}+', { v0: pl.min_qty }) : ''}
                         </option>
                       ))}
                     </select>
@@ -1541,13 +1526,12 @@ export default function Sales() {
               {/* Método de pago — Cápsulas segmentadas */}
               <div>
                 <label className="block text-[10px] font-mono-num uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400 mb-1.5">
-                  Método de pago
-                </label>
+                   {t('Método de pago')} </label>
                 <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-200/50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08]">
                   {([
-                    { id: 'EFECTIVO', label: 'Efectivo', icon: Banknote },
-                    { id: 'TRANSFERENCIA', label: 'Transf.', icon: Landmark },
-                    { id: 'TARJETA', label: 'Tarjeta', icon: CreditCard },
+                    { id: 'EFECTIVO', label: t('Efectivo'), icon: Banknote },
+                    { id: 'TRANSFERENCIA', label: t('Transf.'), icon: Landmark },
+                    { id: 'TARJETA', label: t('Tarjeta'), icon: CreditCard },
                   ] as const).map((pm) => {
                     const Icon = pm.icon;
                     const active = paymentMethod === pm.id;
@@ -1574,8 +1558,7 @@ export default function Sales() {
               {saleCustomFields.length > 0 && (
                 <div className="p-3 rounded-2xl bg-white/80 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.08] space-y-2">
                   <div className="text-[10px] font-mono-num uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
-                    Datos adicionales de la venta
-                  </div>
+                     {t('Datos adicionales de la venta')} </div>
                   <div className="grid grid-cols-1 gap-2">
                     {saleCustomFields.map((cf) => (
                       <div key={cf.key}>
@@ -1603,7 +1586,7 @@ export default function Sales() {
                   <input
                     value={couponCodeInput}
                     onChange={(e) => setCouponCodeInput(e.target.value.toUpperCase())}
-                    placeholder="Cupón promo (ej. PROMO10)"
+                    placeholder={t('Cupón promo (ej. PROMO10)')}
                     className="flex-1 px-2.5 py-1.5 rounded-xl border border-slate-200/80 dark:border-white/[0.10] bg-white dark:bg-black/25 font-mono text-xs outline-none"
                   />
                   <button
@@ -1611,8 +1594,7 @@ export default function Sales() {
                     onClick={handleApplyCouponPos}
                     className="px-3 py-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 text-xs font-semibold cursor-pointer hover:bg-emerald-500/20"
                   >
-                    Aplicar
-                  </button>
+                     {t('Aplicar')} </button>
                 </div>
 
                 {(() => {
@@ -1626,7 +1608,7 @@ export default function Sales() {
                     <div className="p-2.5 rounded-xl bg-violet-500/10 border border-violet-500/25 flex items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-1.5 text-violet-700 dark:text-violet-300 font-semibold">
                         <Gift size={14} />
-                        <span>{pts} pts disponibles ({formatMoney(pts * ptVal, opSettings)})</span>
+                        <span>{t('{{v0}} pts disponibles ({{v1}})', { v0: pts, v1: formatMoney(pts * ptVal, opSettings) })}</span>
                       </div>
                       {pts >= minPts && (
                         <button
@@ -1641,13 +1623,13 @@ export default function Sales() {
                               if (usablePts >= minPts) {
                                 setRedeemPoints(usablePts);
                                 setDiscountAmount((appliedCoupon?.discount || 0) + usablePts * ptVal);
-                                toast.success(`Canjeando ${usablePts} puntos (-${formatMoney(usablePts * ptVal, opSettings)}).`);
+                                toast.success(t('Canjeando {{v0}} puntos (-{{v1}}).', { v0: usablePts, v1: formatMoney(usablePts * ptVal, opSettings) }));
                               }
                             }
                           }}
                           className="px-2.5 py-1 rounded-lg bg-violet-600 text-white text-[11px] font-semibold cursor-pointer"
                         >
-                          {redeemPoints > 0 ? 'Quitar canje' : 'Canjear'}
+                          {redeemPoints > 0 ? t('Quitar canje') : t('Canjear')}
                         </button>
                       )}
                     </div>
@@ -1658,7 +1640,7 @@ export default function Sales() {
               {/* Descuento + Impuestos + Total */}
               <div className="p-3.5 rounded-2xl bg-white/80 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.08] space-y-2">
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="text-slate-500 dark:text-slate-400">Descuento ($) · F8</span>
+                  <span className="text-slate-500 dark:text-slate-400">{t('Descuento ($) · F8')}</span>
                   <input
                     ref={discountInputRef}
                     type="number"
@@ -1672,7 +1654,7 @@ export default function Sales() {
                 {needsSupervisorPinForDiscount && (
                   <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-1.5">
                     <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                      <KeyRound size={12} /> Descuento ({currentDiscountPct.toFixed(1)}%) supera tu tope ({effectiveMaxDiscountPct}%)
+                      <KeyRound size={12} />  {t('Descuento (')}{currentDiscountPct.toFixed(1)}{t('%) supera tu tope (')}{effectiveMaxDiscountPct}%)
                     </div>
                     <input
                       type="password"
@@ -1680,7 +1662,7 @@ export default function Sales() {
                       maxLength={8}
                       value={supervisorPin}
                       onChange={(e) => setSupervisorPin(e.target.value.replace(/\D/g, '').slice(0, 8))}
-                      placeholder="PIN de supervisor para autorizar"
+                      placeholder={t('PIN de supervisor para autorizar')}
                       className="input-field py-1 text-xs font-mono-num"
                     />
                   </div>
@@ -1689,15 +1671,14 @@ export default function Sales() {
                   <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                     <span>
                       {opSettings?.tax?.name || 'IVA'} ({opSettings?.tax?.default_rate ?? 19}%
-                      {pricesIncludeTax ? ' incl.' : ''})
+                      {pricesIncludeTax ? t(' incl.') : ''})
                     </span>
                     <span className="font-mono-num font-semibold">{formatMoney(taxAmount, opSettings)}</span>
                   </div>
                 )}
                 <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.07] flex items-baseline justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Total a cobrar
-                  </span>
+                     {t('Total a cobrar')} </span>
                   <span className="text-2xl font-mono-num font-bold text-slate-900 dark:text-white tracking-tight">
                     ${total.toLocaleString()}
                   </span>
@@ -1711,10 +1692,10 @@ export default function Sales() {
                   className="btn-primary w-full py-3.5 text-sm font-semibold tracking-wide"
                 >
                   {isSubmitting
-                    ? 'Procesando venta...'
+                    ? t('Procesando venta...')
                     : cart.length > 0
-                      ? `Cobrar · $${total.toLocaleString()}`
-                      : 'Cobrar'}
+                      ? t('Cobrar · ${{v0}}', { v0: total.toLocaleString() })
+                      : t('Cobrar')}
                 </button>
 
                 {hasModule('online_payments') && (
@@ -1724,7 +1705,7 @@ export default function Sales() {
                     disabled={cart.length === 0 || creatingLink}
                     className="w-full py-2.5 rounded-full border border-sky-400/35 bg-sky-500/12 text-sky-700 dark:text-sky-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 backdrop-blur-md hover:bg-sky-500/20 active:scale-[0.98] transition disabled:opacity-50 cursor-pointer"
                   >
-                    <Link2 size={15} /> {creatingLink ? 'Generando...' : 'Generar Link / QR de Pago Online'}
+                    <Link2 size={15} /> {creatingLink ? t('Generando...') : t('Generar Link / QR de Pago Online')}
                   </button>
                 )}
               </div>
@@ -1737,11 +1718,9 @@ export default function Sales() {
           <div className="flex flex-wrap justify-between items-end gap-3">
             <div>
               <h2 className="text-xl sm:text-2xl font-semibold tracking-tight flex items-center gap-2 text-slate-900 dark:text-white">
-                <Receipt size={20} className="text-sky-500" /> Registro de Ventas
-              </h2>
+                <Receipt size={20} className="text-sky-500" />  {t('Registro de Ventas')} </h2>
               <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-0.5">
-                Explora transacciones recientes, emite facturas electrónicas e imprime comprobantes.
-              </p>
+                 {t('Explora transacciones recientes, emite facturas electrónicas e imprime comprobantes.')} </p>
             </div>
             <ExcelActions data={salesHistory} filename="Historial_Ventas" />
           </div>
@@ -1753,41 +1732,41 @@ export default function Sales() {
           ) : salesHistory.length === 0 ? (
             <div className="floating-card h-64 flex flex-col items-center justify-center text-slate-400">
               <Receipt size={42} className="mb-3 opacity-25" />
-              <p className="text-sm">No se encontraron ventas</p>
+              <p className="text-sm">{t('No se encontraron ventas')}</p>
             </div>
           ) : (
             <div className="table-container overflow-hidden flex flex-col">
               
               <div className="p-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 flex flex-wrap gap-3 items-end">
                 <div className="min-w-[210px]">
-                  <label className="label-field">Filtrar por fecha</label>
+                  <label className="label-field">{t('Filtrar por fecha')}</label>
                   <SearchableSelect
                     value={historyDateFilter}
                     onChange={v => { setHistoryDateFilter(v); setHistoryPage(1); }}
                     allowClear={false}
                     searchPlaceholder="Buscar período..."
                     options={[
-                      { value: 'today', label: 'Hoy' },
-                      { value: 'yesterday', label: 'Ayer' },
-                      { value: 'this_week', label: 'Esta semana' },
-                      { value: 'last_15_days', label: 'Últimos 15 días' },
-                      { value: 'this_month', label: 'Este mes' },
-                      { value: 'this_quarter', label: 'Este trimestre' },
-                      { value: 'this_semester', label: 'Este semestre' },
-                      { value: 'this_year', label: 'Este año' },
-                      { value: 'all', label: 'Todas las ventas' },
-                      { value: 'custom', label: 'Rango personalizado...' },
+                      { value: 'today', label: t('Hoy') },
+                      { value: 'yesterday', label: t('Ayer') },
+                      { value: 'this_week', label: t('Esta semana') },
+                      { value: 'last_15_days', label: t('Últimos 15 días') },
+                      { value: 'this_month', label: t('Este mes') },
+                      { value: 'this_quarter', label: t('Este trimestre') },
+                      { value: 'this_semester', label: t('Este semestre') },
+                      { value: 'this_year', label: t('Este año') },
+                      { value: 'all', label: t('Todas las ventas') },
+                      { value: 'custom', label: t('Rango personalizado...') },
                     ]}
                   />
                 </div>
                 {historyDateFilter === 'custom' && (
                   <>
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1">Desde</label>
+                      <label className="block text-xs font-bold text-slate-500 mb-1">{t('Desde')}</label>
                       <input type="date" value={customStartDate} onChange={e => { setCustomStartDate(e.target.value); setHistoryPage(1); }} className="input-field py-2 text-sm" />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1">Hasta</label>
+                      <label className="block text-xs font-bold text-slate-500 mb-1">{t('Hasta')}</label>
                       <input type="date" value={customEndDate} onChange={e => { setCustomEndDate(e.target.value); setHistoryPage(1); }} className="input-field py-2 text-sm" />
                     </div>
                   </>
@@ -1797,19 +1776,19 @@ export default function Sales() {
               {filteredHistory.length === 0 ? (
                 <div className="h-64 flex flex-col items-center justify-center text-slate-400">
                   <Receipt size={48} className="mb-4 opacity-20" />
-                  <p>No se encontraron ventas para este filtro</p>
+                  <p>{t('No se encontraron ventas para este filtro')}</p>
                 </div>
               ) : (
                 <>
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700">
                   <tr>
-                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300">ID Venta</th>
-                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300">Fecha</th>
-                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300">Método</th>
-                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300">Productos</th>
-                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300">Total</th>
-                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300 text-right">Acciones</th>
+                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300">{t('ID Venta')}</th>
+                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300">{t('Fecha')}</th>
+                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300">{t('Método')}</th>
+                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300">{t('Productos')}</th>
+                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300">{t('Total')}</th>
+                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-300 text-right">{t('Acciones')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1831,7 +1810,7 @@ export default function Sales() {
                           {hasModule('electronic_invoicing') && (
                             <button
                               onClick={() => handleEmitFiscal(sale.id)}
-                              title="Emitir Factura Electrónica (DIAN / Factus)"
+                              title={t('Emitir Factura Electrónica (DIAN / Factus)')}
                               className="bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 p-2 rounded-lg transition"
                             >
                               <FileText size={16} />
@@ -1840,21 +1819,21 @@ export default function Sales() {
                           <button 
                             onClick={() => printReceipt(sale)} 
                             className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 p-2 rounded-lg transition"
-                            title="Imprimir Recibo"
+                            title={t('Imprimir Recibo')}
                           >
                             <Printer size={18} />
                           </button>
                           <button
                             onClick={() => shareSaleWhatsApp(sale)}
                             className="bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/60 text-emerald-600 dark:text-emerald-400 p-2 rounded-lg transition"
-                            title="Enviar comprobante por WhatsApp"
+                            title={t('Enviar comprobante por WhatsApp')}
                           >
                             <MessageCircle size={18} />
                           </button>
                           <button 
                             onClick={() => setSaleToDelete(sale)} 
                             className="bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 p-2 rounded-lg transition"
-                            title="Eliminar Venta (Hecha por error)"
+                            title={t('Eliminar Venta (Hecha por error)')}
                           >
                             <Trash2 size={18} />
                           </button>
@@ -1883,22 +1862,20 @@ export default function Sales() {
       <SideDrawer
         open={!!batchModalProduct}
         onClose={() => setBatchModalProduct(null)}
-        title="Seleccionar Lote"
+        title={t('Seleccionar Lote')}
         subtitle={batchModalProduct ? `Elige el lote de inventario para ${batchModalProduct.name}` : undefined}
         size="md"
         footer={
           <div className="flex justify-end">
             <button onClick={() => setBatchModalProduct(null)} className="btn-secondary">
-              Cancelar
-            </button>
+               {t('Cancelar')} </button>
           </div>
         }
       >
         {batchModalProduct && (
           <div className="space-y-4">
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              El producto <span className="font-semibold text-slate-800 dark:text-slate-100">{batchModalProduct.name}</span> cuenta con múltiples lotes disponibles a distintos precios. Selecciona de cuál deseas facturar:
-            </p>
+               {t('El producto')} <span className="font-semibold text-slate-800 dark:text-slate-100">{batchModalProduct.name}</span>  {t('cuenta con múltiples lotes disponibles a distintos precios. Selecciona de cuál deseas facturar:')} </p>
             <div className="space-y-2.5">
               {(batchModalProduct.batches || []).filter(b => b.current_stock > 0).map(batch => (
                 <button
@@ -1910,8 +1887,7 @@ export default function Sales() {
                     <div className="text-[11px] font-mono-num text-slate-400 mb-1">LOTE {batch.id.substring(0, 8).toUpperCase()}</div>
                     {!hideCosts && (
                       <div className="text-xs text-slate-500 dark:text-slate-400 font-mono-num">
-                        Costo: ${Number(batch.cost_price).toLocaleString()}
-                      </div>
+                        {t('Costo: ${{v0}}', { v0: Number(batch.cost_price).toLocaleString() })}</div>
                     )}
                     <div className="text-lg font-mono-num font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
                       ${Number(batch.selling_price).toLocaleString()}
@@ -1919,11 +1895,9 @@ export default function Sales() {
                   </div>
                   <div className="text-right">
                     <span className="erp-badge bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 mb-2">
-                      {batch.current_stock} UN disp.
-                    </span>
+                      {t('{{v0}} UN disp.', { v0: batch.current_stock })}</span>
                     <span className="block text-xs font-medium text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white transition">
-                      Seleccionar →
-                    </span>
+                       {t('Seleccionar →')} </span>
                   </div>
                 </button>
               ))}
@@ -1936,8 +1910,8 @@ export default function Sales() {
       <SideDrawer
         open={showConfirmSaleModal}
         onClose={() => !isSubmitting && setShowConfirmSaleModal(false)}
-        title="Confirmación de Venta"
-        subtitle="Verifica el cliente, método de pago y detalle de ítems antes de emitir"
+        title={t('Confirmación de Venta')}
+        subtitle={t('Verifica el cliente, método de pago y detalle de ítems antes de emitir')}
         size="md"
         footer={
           <div className="flex justify-end gap-2.5">
@@ -1947,15 +1921,14 @@ export default function Sales() {
               disabled={isSubmitting}
               className="btn-secondary disabled:opacity-50"
             >
-              Cancelar
-            </button>
+               {t('Cancelar')} </button>
             <button
               type="button"
               onClick={handleCheckout}
               disabled={isSubmitting}
               className="btn-primary disabled:opacity-50"
             >
-              {isSubmitting ? 'Procesando...' : <><CheckCircle2 size={16} /> Confirmar y Crear Venta</>}
+              {isSubmitting ? t('Procesando...') : <><CheckCircle2 size={16} />  {t('Confirmar y Crear Venta')}</>}
             </button>
           </div>
         }
@@ -1963,30 +1936,30 @@ export default function Sales() {
         <div className="space-y-5">
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 space-y-2.5 text-sm">
             <div className="flex justify-between items-center pb-2.5 border-b border-slate-200 dark:border-slate-800">
-              <span className="text-xs font-mono-num uppercase tracking-wider text-slate-500">Total a Cobrar</span>
+              <span className="text-xs font-mono-num uppercase tracking-wider text-slate-500">{t('Total a Cobrar')}</span>
               <span className="text-2xl font-mono-num font-bold text-emerald-600 dark:text-emerald-400">${total.toLocaleString()}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Cliente</span>
+              <span className="text-slate-500">{t('Cliente')}</span>
               <span className="font-semibold text-slate-800 dark:text-slate-100">
-                {customers.find(c => c.id === selectedCustomerId)?.name || 'Consumidor Final'}
+                {customers.find(c => c.id === selectedCustomerId)?.name || t('Consumidor Final')}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Método de Pago</span>
+              <span className="text-slate-500">{t('Método de Pago')}</span>
               <span className="erp-badge bg-slate-200/70 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
                 {paymentMethod}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Fecha de Venta</span>
+              <span className="text-slate-500">{t('Fecha de Venta')}</span>
               <span className="font-mono-num text-slate-800 dark:text-slate-100">{saleDate}</span>
             </div>
           </div>
 
           <div>
             <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500 mb-2">
-              Resumen de Productos ({cart.reduce((a, b) => a + b.cart_quantity, 0)} {cart.reduce((a, b) => a + b.cart_quantity, 0) === 1 ? 'unidad' : 'unidades'})
+               {t('Resumen de Productos (')}{cart.reduce((a, b) => a + b.cart_quantity, 0)} {cart.reduce((a, b) => a + b.cart_quantity, 0) === 1 ? t('unidad') : t('unidades')})
             </p>
             <div className="space-y-2">
               {cart.map((item) => (
@@ -2007,8 +1980,8 @@ export default function Sales() {
       <SideDrawer
         open={!!saleToDelete}
         onClose={() => !isDeletingSale && setSaleToDelete(null)}
-        title="Anular y Eliminar Venta"
-        subtitle="El stock de todos los artículos vendidos será restaurado automáticamente"
+        title={t('Anular y Eliminar Venta')}
+        subtitle={t('El stock de todos los artículos vendidos será restaurado automáticamente')}
         size="md"
         footer={
           <div className="flex justify-end gap-2.5">
@@ -2018,15 +1991,14 @@ export default function Sales() {
               disabled={isDeletingSale}
               className="btn-secondary disabled:opacity-50"
             >
-              Cancelar
-            </button>
+               {t('Cancelar')} </button>
             <button
               type="button"
               onClick={handleConfirmDeleteSale}
               disabled={isDeletingSale}
               className="px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium transition disabled:opacity-50 cursor-pointer"
             >
-              {isDeletingSale ? 'Eliminando...' : 'Sí, Eliminar Venta'}
+              {isDeletingSale ? t('Eliminando...') : t('Sí, Eliminar Venta')}
             </button>
           </div>
         }
@@ -2036,29 +2008,28 @@ export default function Sales() {
             <div className="flex items-start gap-3 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25">
               <AlertTriangle size={18} className="text-rose-500 shrink-0 mt-0.5" />
               <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                Esta venta será eliminada del historial y <span className="font-semibold text-emerald-600 dark:text-emerald-400">las unidades vendidas regresarán al inventario</span> de inmediato.
-              </p>
+                 {t('Esta venta será eliminada del historial y')} <span className="font-semibold text-emerald-600 dark:text-emerald-400">{t('las unidades vendidas regresarán al inventario')}</span>  {t('de inmediato.')} </p>
             </div>
 
             <div className="bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200/70 dark:border-slate-800 space-y-2 text-sm">
               <div className="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-800">
-                <span className="text-slate-500">Factura / Venta</span>
+                <span className="text-slate-500">{t('Factura / Venta')}</span>
                 <span className="font-mono-num font-semibold text-slate-900 dark:text-white">
                   #{saleToDelete.invoice_number || saleToDelete.id.substring(0, 8).toUpperCase()}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Fecha</span>
+                <span className="text-slate-500">{t('Fecha')}</span>
                 <span className="font-mono-num text-slate-700 dark:text-slate-300">
                   {formatSaleDate(saleToDelete.sale_date || saleToDelete.created_at)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Método de Pago</span>
+                <span className="text-slate-500">{t('Método de Pago')}</span>
                 <span className="font-semibold text-slate-700 dark:text-slate-300">{saleToDelete.payment_method}</span>
               </div>
               <div className="flex justify-between items-center pt-2 border-t border-slate-200 dark:border-slate-800">
-                <span className="text-slate-500">Total de la Venta</span>
+                <span className="text-slate-500">{t('Total de la Venta')}</span>
                 <span className="font-mono-num font-bold text-rose-500 text-lg">
                   ${Number(saleToDelete.total).toLocaleString()}
                 </span>
@@ -2068,13 +2039,12 @@ export default function Sales() {
             {saleToDelete.details && saleToDelete.details.length > 0 && (
               <div>
                 <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500 mb-2">
-                  Repuestos a restaurar ({saleToDelete.details.reduce((acc: number, d: any) => acc + (Number(d.quantity) || 0), 0)} un.)
-                </p>
+                  {t('Repuestos a restaurar ({{v0}} un.)', { v0: saleToDelete.details.reduce((acc: number, d: any) => acc + (Number(d.quantity) || 0), 0) })}</p>
                 <div className="space-y-1.5">
                   {saleToDelete.details.map((d: any, idx: number) => (
                     <div key={idx} className="flex justify-between items-center bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 px-3 py-2 rounded-lg text-xs">
                       <span className="font-medium text-slate-800 dark:text-slate-200 truncate pr-2">{d.product_name}</span>
-                      <span className="font-mono-num font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">+{d.quantity} un.</span>
+                      <span className="font-mono-num font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">{t('+{{v0}} un.', { v0: d.quantity })}</span>
                     </div>
                   ))}
                 </div>

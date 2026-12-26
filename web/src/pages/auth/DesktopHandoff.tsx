@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Monitor, AlertTriangle } from 'lucide-react';
 import apiClient, { finishLogoutSession } from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Pantalla puente usada por la App de Escritorio Windows cuando se abre desde la Web
@@ -10,6 +11,7 @@ import { useAuthStore } from '../../store/authStore';
  * Canjea el código efímero de un solo uso y restaura la sesión autenticada sin pedir clave.
  */
 export default function DesktopHandoff() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const fetchMe = useAuthStore((s) => s.fetchMe);
@@ -62,22 +64,20 @@ export default function DesktopHandoff() {
         </div>
         {error ? (
           <>
-            <h2 className="text-base font-bold">No se pudo enlazar la sesión</h2>
+            <h2 className="text-base font-bold">{t('No se pudo enlazar la sesión')}</h2>
             <p className="text-xs text-slate-400 leading-relaxed">{error}</p>
             <button
               type="button"
               onClick={() => navigate('/login', { replace: true })}
               className="btn-primary w-full py-2.5 text-xs"
             >
-              Ir al inicio de sesión
-            </button>
+               {t('Ir al inicio de sesión')} </button>
           </>
         ) : (
           <>
-            <h2 className="text-base font-bold">Sincronizando tu sesión...</h2>
+            <h2 className="text-base font-bold">{t('Sincronizando tu sesión...')}</h2>
             <p className="text-xs text-slate-400">
-              Conectando 360PARTES Escritorio con tu cuenta en la nube.
-            </p>
+               {t('Conectando 360PARTES Escritorio con tu cuenta en la nube.')} </p>
             <div className="w-5 h-5 mx-auto rounded-full border-2 border-sky-500 border-t-transparent animate-spin" />
           </>
         )}

@@ -10,8 +10,10 @@ import { toast } from 'react-toastify';
 import { ExcelActions } from '../../components/ExcelActions';
 import { SideDrawer } from '../../components/SideDrawer';
 import TablePagination from '../../components/TablePagination';
+import { useTranslation } from 'react-i18next';
 
 export default function Returns() {
+  const { t } = useTranslation();
   const currentBusiness = useBusinessStore((state) => state.currentBusiness);
   const authUser = useAuthStore((s) => s.user);
   const returnMaxDaysNoPin = Number(
@@ -63,7 +65,7 @@ export default function Returns() {
       // Sort to show recent first
       setSales(data.sort((a: any, b: any) => new Date(b.sale_date || b.created_at).getTime() - new Date(a.sale_date || a.created_at).getTime()));
     } catch (e) {
-      toast.error('Error al cargar ventas');
+      toast.error(t('Error al cargar ventas'));
     } finally {
       setLoading(false);
     }
@@ -84,7 +86,7 @@ export default function Returns() {
       }));
 
     if (items.length === 0) {
-      toast.warning('Ingresa al menos 1 cantidad a devolver');
+      toast.warning(t('Ingresa al menos 1 cantidad a devolver'));
       return;
     }
 
@@ -107,7 +109,7 @@ export default function Returns() {
     try {
       if (requiresReturnPin) {
         if (!returnPin.trim()) {
-          toast.warning(`Esta venta tiene ${saleDaysElapsed} días (límite sin PIN: ${returnMaxDaysNoPin} días). Ingresa el PIN del supervisor.`);
+          toast.warning(t('Esta venta tiene {{v0}} días (límite sin PIN: {{v1}} días). Ingresa el PIN del supervisor.', { v0: saleDaysElapsed, v1: returnMaxDaysNoPin }));
           setIsSubmitting(false);
           return;
         }
@@ -117,7 +119,7 @@ export default function Returns() {
         items: confirmItems.map(item => ({ sale_detail_id: item.id, quantity: item.quantity })),
         notes: notes
       });
-      toast.success('Devolución procesada con éxito');
+      toast.success(t('Devolución procesada con éxito'));
       setSaleToReturn(null);
       setConfirmItems([]);
       setExpandedSale(null);
@@ -168,14 +170,14 @@ export default function Returns() {
     <div className="p-6 max-w-6xl mx-auto">
       <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black text-slate-800 dark:text-white tracking-tight">Devoluciones</h1>
-          <p className="text-slate-500 mt-2">Selecciona la venta y los repuestos a devolver al inventario</p>
+          <h1 className="text-3xl font-black text-slate-800 dark:text-white tracking-tight">{t('Devoluciones')}</h1>
+          <p className="text-slate-500 mt-2">{t('Selecciona la venta y los repuestos a devolver al inventario')}</p>
         </div>
         <div className="flex gap-2 items-center">
           <ExcelActions data={sales} filename="Devoluciones" />
           <div className="bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 p-3 rounded-xl border border-orange-200 dark:border-orange-800/50 flex items-center gap-3 shadow-sm">
               <Undo2 size={24} />
-              <div className="text-sm font-medium">Reversa ventas y restaura stock</div>
+              <div className="text-sm font-medium">{t('Reversa ventas y restaura stock')}</div>
           </div>
         </div>
       </div>
@@ -186,7 +188,7 @@ export default function Returns() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
             <input 
               type="text" 
-              placeholder="Buscar por ID de venta o factura..." 
+              placeholder={t('Buscar por ID de venta o factura...')} 
               className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none text-sm transition-shadow dark:text-white"
               value={searchTerm}
               onChange={(e) => {
@@ -202,7 +204,7 @@ export default function Returns() {
               <Calendar size={15} className="text-indigo-500 mr-1 flex-shrink-0" />
               
               <div className="flex items-center gap-1">
-                <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Desde</span>
+                <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">{t('Desde')}</span>
                 <input
                   id="returns-start-date"
                   type="date"
@@ -218,7 +220,7 @@ export default function Returns() {
               <span className="text-slate-300 dark:text-slate-600 font-bold px-0.5">-</span>
 
               <div className="flex items-center gap-1">
-                <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Hasta</span>
+                <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">{t('Hasta')}</span>
                 <input
                   id="returns-end-date"
                   type="date"
@@ -236,7 +238,7 @@ export default function Returns() {
                 <button
                   id="returns-date-clear"
                   onClick={() => { setStartDate(''); setEndDate(''); }}
-                  title="Limpiar rango de fechas"
+                  title={t('Limpiar rango de fechas')}
                   className="ml-1 p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
                 >
                   <X size={14} />
@@ -250,15 +252,14 @@ export default function Returns() {
                 onClick={() => setSearchTerm('')}
                 className="px-2.5 py-1.5 text-xs text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-950/30 rounded-lg font-bold transition"
               >
-                Limpiar búsqueda
-              </button>
+                 {t('Limpiar búsqueda')} </button>
             )}
           </div>
         </div>
         {loading ? (
-          <div className="p-8 text-center text-slate-500">Cargando ventas...</div>
+          <div className="p-8 text-center text-slate-500">{t('Cargando ventas...')}</div>
         ) : filteredSales.length === 0 ? (
-          <div className="p-12 text-center text-slate-400">No hay ventas que coincidan con la búsqueda</div>
+          <div className="p-12 text-center text-slate-400">{t('No hay ventas que coincidan con la búsqueda')}</div>
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
             {paginatedSales.map((sale) => (
@@ -269,10 +270,10 @@ export default function Returns() {
                 >
                   <div>
                     <div className="font-bold text-slate-800 dark:text-slate-200 text-lg">
-                      Venta #{sale.invoice_number || sale.id.substring(0, 8).toUpperCase()}
+                       {t('Venta #')}{sale.invoice_number || sale.id.substring(0, 8).toUpperCase()}
                     </div>
                     <div className="text-sm text-slate-500 mt-1">
-                      {new Date(sale.sale_date || sale.created_at).toLocaleString()} • <span className={`font-semibold ${sale.payment_status === 'REFUNDED' ? 'text-red-500' : 'text-indigo-500'}`}>{sale.payment_status === 'REFUNDED' ? 'REEMBOLSADA' : sale.payment_method}</span>
+                      {new Date(sale.sale_date || sale.created_at).toLocaleString()} • <span className={`font-semibold ${sale.payment_status === 'REFUNDED' ? 'text-red-500' : 'text-indigo-500'}`}>{sale.payment_status === 'REFUNDED' ? t('REEMBOLSADA') : sale.payment_method}</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-4">
@@ -289,18 +290,18 @@ export default function Returns() {
 
                 {expandedSale === sale.id && (
                   <div className="mt-6 p-5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
-                    <h4 className="font-bold mb-4 text-sm text-slate-600 dark:text-slate-400 uppercase tracking-wider">Productos de la factura</h4>
+                    <h4 className="font-bold mb-4 text-sm text-slate-600 dark:text-slate-400 uppercase tracking-wider">{t('Productos de la factura')}</h4>
                     <div className="space-y-3">
                       {sale.details.map((item: any, i: number) => (
                         <div key={item.id || i} className="flex items-center justify-between bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-3 rounded-lg border border-slate-200 dark:border-slate-700">
                           <div className="flex-1">
                             <p className="font-semibold text-slate-800 dark:text-slate-200">{item.product_name}</p>
-                            <p className="text-sm text-slate-500">Comprados: {item.quantity} | Precio c/u: ${item.unit_price}</p>
+                            <p className="text-sm text-slate-500">{t('Comprados: {{v0}} | Precio c/u: ${{v1}}', { v0: item.quantity, v1: item.unit_price })}</p>
                           </div>
                           
                           {item.quantity > 0 ? (
                             <div className="flex items-center gap-3">
-                              <span className="text-sm font-medium text-slate-500">Cant. a devolver:</span>
+                              <span className="text-sm font-medium text-slate-500">{t('Cant. a devolver:')}</span>
                               <input 
                                 type="number" 
                                 min="0" 
@@ -312,7 +313,7 @@ export default function Returns() {
                               />
                             </div>
                           ) : (
-                            <span className="text-red-500 font-bold text-sm bg-red-100 dark:bg-red-900/30 px-3 py-1 rounded-full">Devuelto</span>
+                            <span className="text-red-500 font-bold text-sm bg-red-100 dark:bg-red-900/30 px-3 py-1 rounded-full">{t('Devuelto')}</span>
                           )}
                         </div>
                       ))}
@@ -320,13 +321,13 @@ export default function Returns() {
 
                     {sale.details.some((d: any) => d.quantity > 0) && (
                       <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-700">
-                        <label className="label-field">Motivo de Devolución (Opcional)</label>
+                        <label className="label-field">{t('Motivo de Devolución (Opcional)')}</label>
                         <input
                           type="text"
                           value={notes}
                           onChange={(e) => setNotes(e.target.value)}
                           className="input-field py-2.5 mb-4"
-                          placeholder="Ej: Producto dañado, cliente cambió de opinión..."
+                          placeholder={t('Ej: Producto dañado, cliente cambió de opinión...')}
                         />
                         <button
                           type="button"
@@ -334,8 +335,7 @@ export default function Returns() {
                           className="btn-warning w-full py-3"
                         >
                           <Undo2 size={18} />
-                          Procesar Devolución Seleccionada
-                        </button>
+                           {t('Procesar Devolución Seleccionada')} </button>
                       </div>
                     )}
                   </div>
@@ -361,8 +361,8 @@ export default function Returns() {
       <SideDrawer
         open={!!(saleToReturn && confirmItems.length > 0)}
         onClose={() => { if (!isSubmitting) { setSaleToReturn(null); setConfirmItems([]); } }}
-        title="Confirmar Devolución"
-        subtitle="Esta acción restaurará el stock de los artículos seleccionados"
+        title={t('Confirmar Devolución')}
+        subtitle={t('Esta acción restaurará el stock de los artículos seleccionados')}
         size="md"
         footer={
           <div className="flex justify-end gap-2.5">
@@ -372,15 +372,14 @@ export default function Returns() {
               disabled={isSubmitting}
               className="btn-secondary disabled:opacity-50"
             >
-              Cancelar
-            </button>
+               {t('Cancelar')} </button>
             <button
               type="button"
               onClick={executeReturn}
               disabled={isSubmitting}
               className="btn-warning text-sm px-5 py-2"
             >
-              {isSubmitting ? 'Procesando...' : <><CheckCircle2 size={16} /> Confirmar Devolución</>}
+              {isSubmitting ? t('Procesando...') : <><CheckCircle2 size={16} />  {t('Confirmar Devolución')}</>}
             </button>
           </div>
         }
@@ -396,14 +395,13 @@ export default function Returns() {
             {requiresReturnPin && (
               <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-2">
                 <div className="text-xs font-semibold text-rose-700 dark:text-rose-300">
-                  Aprobación requerida: han pasado {saleDaysElapsed} días desde la venta (máx. sin PIN: {returnMaxDaysNoPin} días)
-                </div>
+                  {t('Aprobación requerida: han pasado {{v0}} días desde la venta (máx. sin PIN: {{v1}} días)', { v0: saleDaysElapsed, v1: returnMaxDaysNoPin })}</div>
                 <input
                   type="password"
                   inputMode="numeric"
                   value={returnPin}
                   onChange={(e) => setReturnPin(e.target.value)}
-                  placeholder="Ingresa el PIN del supervisor / dueño"
+                  placeholder={t('Ingresa el PIN del supervisor / dueño')}
                   className="input-field font-mono-num text-xs"
                 />
               </div>
@@ -411,26 +409,25 @@ export default function Returns() {
             <div className="flex items-start gap-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25">
               <AlertTriangle size={18} className="text-amber-500 shrink-0 mt-0.5" />
               <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                Se reembolsarán los productos indicados y sus unidades reingresarán automáticamente al inventario.
-              </p>
+                 {t('Se reembolsarán los productos indicados y sus unidades reingresarán automáticamente al inventario.')} </p>
             </div>
 
             <div className="bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200/70 dark:border-slate-800 space-y-2 text-sm">
               <div className="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-800">
-                <span className="text-slate-500">Factura / Venta</span>
+                <span className="text-slate-500">{t('Factura / Venta')}</span>
                 <span className="font-mono-num font-semibold text-slate-900 dark:text-white">
                   #{saleToReturn.invoice_number || saleToReturn.id.substring(0, 8).toUpperCase()}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Total a Reembolsar</span>
+                <span className="text-slate-500">{t('Total a Reembolsar')}</span>
                 <span className="font-mono-num font-bold text-rose-500 text-lg">
                   ${confirmItems.reduce((acc, item) => acc + (item.quantity * item.unit_price), 0).toLocaleString()}
                 </span>
               </div>
               {notes && (
                 <div className="flex justify-between pt-1">
-                  <span className="text-slate-500">Motivo</span>
+                  <span className="text-slate-500">{t('Motivo')}</span>
                   <span className="font-medium text-slate-700 dark:text-slate-300 italic max-w-[220px] truncate">{notes}</span>
                 </div>
               )}
@@ -438,14 +435,13 @@ export default function Returns() {
 
             <div>
               <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500 mb-2">
-                Repuestos a devolver ({confirmItems.reduce((a, b) => a + b.quantity, 0)} unidades)
-              </p>
+                {t('Repuestos a devolver ({{v0}} unidades)', { v0: confirmItems.reduce((a, b) => a + b.quantity, 0) })}</p>
               <div className="space-y-2">
                 {confirmItems.map((item) => (
                   <div key={item.id} className="flex justify-between items-center bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 px-3 py-2.5 rounded-lg text-xs">
                     <div className="flex-1 min-w-0 pr-2">
                       <p className="font-semibold text-slate-800 dark:text-white truncate">{item.name}</p>
-                      <p className="text-slate-500 font-mono-num">{item.quantity} un. × ${Number(item.unit_price).toLocaleString()}</p>
+                      <p className="text-slate-500 font-mono-num">{t('{{v0}} un. × ${{v1}}', { v0: item.quantity, v1: Number(item.unit_price).toLocaleString() })}</p>
                     </div>
                     <span className="font-mono-num font-semibold text-rose-500">${(item.quantity * item.unit_price).toLocaleString()}</span>
                   </div>

@@ -20,6 +20,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
 import { formatMoney } from '../../utils/formatting';
 import { businessPath } from '../../utils/routes';
+import { useTranslation } from 'react-i18next';
 
 type ExportFormatId = 'standard' | 'siigo' | 'alegra' | 'world_office';
 
@@ -65,6 +66,7 @@ function toIsoDate(d: Date): string {
 }
 
 export default function AccountingBridgePage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const opSettings = user?.tenant_config?.settings;
@@ -136,7 +138,7 @@ export default function AccountingBridgePage() {
       a.download = `contabilidad_${format}_${startDate}_${endDate}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      toast.success(`Archivo CSV (${format.toUpperCase()}) descargado.`);
+      toast.success(t('Archivo CSV ({{v0}}) descargado.', { v0: format.toUpperCase() }));
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'No se pudo generar el archivo CSV.');
     } finally {
@@ -178,7 +180,7 @@ export default function AccountingBridgePage() {
       XLSX.utils.book_append_sheet(wb, summarySheet, 'Resumen Fiscal');
 
       XLSX.writeFile(wb, `contabilidad_${format}_${startDate}_${endDate}.xlsx`);
-      toast.success(`Libro Excel (${format.toUpperCase()}) descargado.`);
+      toast.success(t('Libro Excel ({{v0}}) descargado.', { v0: format.toUpperCase() }));
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'No se pudo generar el libro Excel.');
     } finally {
@@ -196,11 +198,9 @@ export default function AccountingBridgePage() {
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <BookOpenCheck className="w-5 h-5 text-sky-500" />
-            Puente Contable y Exportación para Contadores
-          </h1>
+             {t('Puente Contable y Exportación para Contadores')} </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Resumen tributario de ventas, IVA, compras y gastos listo para importar en Siigo, Alegra o World Office.
-          </p>
+             {t('Resumen tributario de ventas, IVA, compras y gastos listo para importar en Siigo, Alegra o World Office.')} </p>
         </div>
 
         <button
@@ -209,16 +209,14 @@ export default function AccountingBridgePage() {
           className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Actualizar
-        </button>
+           {t('Actualizar')} </button>
       </div>
 
       {/* Selector de Período */}
       <div className="floating-container p-4 flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mr-1">
-            <Calendar size={14} /> Período:
-          </span>
+            <Calendar size={14} />  {t('Período:')} </span>
           {(
             [
               ['this_month', 'Este mes'],
@@ -258,8 +256,7 @@ export default function AccountingBridgePage() {
             onClick={() => loadSummary(startDate, endDate)}
             className="px-4 py-2 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer"
           >
-            Consultar
-          </button>
+             {t('Consultar')} </button>
         </div>
       </div>
 
@@ -267,54 +264,49 @@ export default function AccountingBridgePage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="floating-card p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>Ventas totales ({s?.sales_count ?? 0})</span>
+            <span>{t('Ventas totales (')}{s?.sales_count ?? 0})</span>
             <TrendingUp size={15} className="text-emerald-500" />
           </div>
           <div className="text-xl font-bold text-slate-900 dark:text-white font-mono-num">
             {formatMoney(s?.sales_total ?? 0, opSettings)}
           </div>
           <div className="text-[11px] text-slate-500">
-            Base: {formatMoney(s?.sales_subtotal ?? 0, opSettings)}
-          </div>
+            {t('Base: {{v0}}', { v0: formatMoney(s?.sales_subtotal ?? 0, opSettings) })}</div>
         </div>
 
         <div className="floating-card p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>IVA Generado / Neto</span>
+            <span>{t('IVA Generado / Neto')}</span>
             <Receipt size={15} className="text-sky-500" />
           </div>
           <div className="text-xl font-bold text-sky-600 dark:text-sky-400 font-mono-num">
             {formatMoney(s?.sales_tax ?? 0, opSettings)}
           </div>
           <div className="text-[11px] text-slate-500">
-            Balance neto IVA: {formatMoney(s?.net_iva_balance ?? 0, opSettings)}
-          </div>
+            {t('Balance neto IVA: {{v0}}', { v0: formatMoney(s?.net_iva_balance ?? 0, opSettings) })}</div>
         </div>
 
         <div className="floating-card p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>Compras y Gastos</span>
+            <span>{t('Compras y Gastos')}</span>
             <Wallet size={15} className="text-amber-500" />
           </div>
           <div className="text-xl font-bold text-slate-900 dark:text-white font-mono-num">
             {formatMoney((s?.purchases_total ?? 0) + (s?.expenses_total ?? 0), opSettings)}
           </div>
           <div className="text-[11px] text-slate-500">
-            {s?.purchases_count ?? 0} compras · {s?.expenses_count ?? 0} gastos
-          </div>
+            {s?.purchases_count ?? 0}  {t('compras ·')} {s?.expenses_count ?? 0}  {t('gastos')} </div>
         </div>
 
         <div className="floating-card p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>Documentos DIAN</span>
+            <span>{t('Documentos DIAN')}</span>
             <FileText size={15} className="text-emerald-500" />
           </div>
           <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 font-mono-num">
-            {s?.dian_accepted_count ?? 0} aceptadas
-          </div>
+            {s?.dian_accepted_count ?? 0}  {t('aceptadas')} </div>
           <div className="text-[11px] text-slate-500">
-            {s?.dian_credit_notes_count ?? 0} notas crédito emitidas
-          </div>
+            {s?.dian_credit_notes_count ?? 0}  {t('notas crédito emitidas')} </div>
         </div>
       </div>
 
@@ -342,7 +334,7 @@ export default function AccountingBridgePage() {
                 className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
               >
                 <FileSpreadsheet size={14} />
-                {exportingKey === `${card.id}-xlsx` ? 'Generando...' : 'Descargar Excel (.xlsx)'}
+                {exportingKey === `${card.id}-xlsx` ? t('Generando...') : t('Descargar Excel (.xlsx)')}
               </button>
               <button
                 type="button"
@@ -351,7 +343,7 @@ export default function AccountingBridgePage() {
                 className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
               >
                 <Download size={14} />
-                {exportingKey === `${card.id}-csv` ? 'Generando...' : 'CSV'}
+                {exportingKey === `${card.id}-csv` ? t('Generando...') : 'CSV'}
               </button>
             </div>
           </div>
@@ -362,10 +354,9 @@ export default function AccountingBridgePage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-7 floating-container p-5 space-y-3">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            Ingresos por medio de pago en el período
-          </h3>
+             {t('Ingresos por medio de pago en el período')} </h3>
           {paymentEntries.length === 0 ? (
-            <p className="text-xs text-slate-500">No hay ventas registradas en el rango seleccionado.</p>
+            <p className="text-xs text-slate-500">{t('No hay ventas registradas en el rango seleccionado.')}</p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {paymentEntries.map(([method, amount]) => (
@@ -386,14 +377,11 @@ export default function AccountingBridgePage() {
         <div className="lg:col-span-5 floating-container p-5 flex flex-col justify-between gap-4 border-sky-500/30">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-[11px] font-bold">
-              <ShieldCheck size={13} /> 1 Usuario Contador Gratis incluido
-            </div>
+              <ShieldCheck size={13} />  {t('1 Usuario Contador Gratis incluido')} </div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              Dale acceso de solo lectura a tu contador
-            </h3>
+               {t('Dale acceso de solo lectura a tu contador')} </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Crea un usuario con el perfil <strong>Contador · Solo Lectura (Gratis)</strong>. No consume el límite de encargados de tu plan y solo puede consultar reportes y descargar libros contables (nunca borrar ni modificar datos).
-            </p>
+               {t('Crea un usuario con el perfil')} <strong>{t('Contador · Solo Lectura (Gratis)')}</strong>{t('. No consume el límite de encargados de tu plan y solo puede consultar reportes y descargar libros contables (nunca borrar ni modificar datos).')} </p>
           </div>
           {isOwnerOrSuper && (
             <button
@@ -402,8 +390,7 @@ export default function AccountingBridgePage() {
               className="w-full py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <UserPlus size={14} />
-              Crear usuario Contador en Configuración
-            </button>
+               {t('Crear usuario Contador en Configuración')} </button>
           )}
         </div>
       </div>

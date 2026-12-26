@@ -4,8 +4,10 @@ import { CheckCircle2, Clock, CreditCard, ExternalLink, Lock, ShieldCheck, XCirc
 import apiClient from '../../api/client';
 import QrCodeCanvas from '../../components/QrCodeCanvas';
 import { formatMoney } from '../../utils/formatting';
+import { useTranslation } from 'react-i18next';
 
 export default function PublicCheckout() {
+  const { t } = useTranslation();
   const { code } = useParams<{ code: string }>();
   const [data, setData] = useState<any | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,8 +38,7 @@ export default function PublicCheckout() {
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-200 flex items-center justify-center text-sm">
-        Cargando pasarela de pago segura...
-      </div>
+         {t('Cargando pasarela de pago segura...')} </div>
     );
   }
 
@@ -46,7 +47,7 @@ export default function PublicCheckout() {
       <div className="min-h-screen bg-slate-950 text-slate-200 flex items-center justify-center p-4">
         <div className="max-w-md w-full rounded-3xl bg-slate-900 border border-slate-800 p-8 text-center space-y-3">
           <XCircle className="w-12 h-12 text-rose-500 mx-auto" />
-          <h1 className="text-lg font-bold">Enlace no disponible</h1>
+          <h1 className="text-lg font-bold">{t('Enlace no disponible')}</h1>
           <p className="text-sm text-slate-400">{error}</p>
         </div>
       </div>
@@ -94,18 +95,17 @@ export default function PublicCheckout() {
             <div className="rounded-2xl bg-emerald-950/60 border border-emerald-700/60 p-4 flex items-center gap-3">
               <CheckCircle2 className="w-7 h-7 text-emerald-400 shrink-0" />
               <div>
-                <p className="font-bold text-emerald-300 text-sm">¡Pago aprobado y registrado!</p>
+                <p className="font-bold text-emerald-300 text-sm">{t('¡Pago aprobado y registrado!')}</p>
                 <p className="text-xs text-emerald-200/80">
-                  Tu comprobante quedó registrado automáticamente en {data.business?.name}.
-                </p>
+                  {t('Tu comprobante quedó registrado automáticamente en {{v0}}.', { v0: data.business?.name })}</p>
               </div>
             </div>
           ) : !isActive ? (
             <div className="rounded-2xl bg-amber-950/50 border border-amber-700/60 p-4 flex items-center gap-3">
               <Clock className="w-6 h-6 text-amber-400 shrink-0" />
               <div className="text-xs">
-                <p className="font-bold text-amber-300">Estado: {data.status}</p>
-                <p className="text-amber-200/80">Este enlace ya no se encuentra activo para pagos.</p>
+                <p className="font-bold text-amber-300">{t('Estado: {{v0}}', { v0: data.status })}</p>
+                <p className="text-amber-200/80">{t('Este enlace ya no se encuentra activo para pagos.')}</p>
               </div>
             </div>
           ) : null}
@@ -118,7 +118,7 @@ export default function PublicCheckout() {
                 {data.description && <p className="text-xs text-slate-400">{data.description}</p>}
               </div>
               <div className="text-right">
-                <p className="text-xs text-slate-400">Total a pagar</p>
+                <p className="text-xs text-slate-400">{t('Total a pagar')}</p>
                 <p className="text-2xl font-black text-sky-400">
                   {formatMoney(data.total, undefined, data.currency)}
                 </p>
@@ -139,7 +139,7 @@ export default function PublicCheckout() {
                 ))}
                 {Number(data.tax) > 0 && (
                   <div className="flex justify-between pt-2 border-t border-slate-800 text-slate-400">
-                    <span>Impuestos</span>
+                    <span>{t('Impuestos')}</span>
                     <span>{formatMoney(data.tax, undefined, data.currency)}</span>
                   </div>
                 )}
@@ -156,19 +156,18 @@ export default function PublicCheckout() {
                   className="w-full py-3.5 rounded-2xl text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition hover:brightness-110"
                   style={{ backgroundColor: primary }}
                 >
-                  <CreditCard className="w-4 h-4" /> Pagar ahora con {data.provider}
+                  <CreditCard className="w-4 h-4" />  {t('Pagar ahora con')} {data.provider}
                   <ExternalLink className="w-4 h-4" />
                 </a>
               ) : (
                 <div className="rounded-2xl bg-slate-950/70 border border-slate-800 p-4 text-center space-y-3">
                   <p className="text-xs text-slate-300">
                     {data.manual_instructions ||
-                      'Escanea este código QR o transfiere usando la llave Bre-B / Nequi indicada:'}
+                      t('Escanea este código QR o transfiere usando la llave Bre-B / Nequi indicada:')}
                   </p>
                   {data.bre_b_key && (
                     <div className="inline-block px-4 py-1.5 rounded-xl bg-sky-950 border border-sky-700 font-mono text-sm font-bold text-sky-300">
-                      Llave: {data.bre_b_key}
-                    </div>
+                      {t('Llave: {{v0}}', { v0: data.bre_b_key })}</div>
                   )}
                   <div className="flex justify-center">
                     <QrCodeCanvas
@@ -200,8 +199,7 @@ export default function PublicCheckout() {
 
           <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
             <span className="flex items-center gap-1">
-              <Lock className="w-3.5 h-3.5 text-emerald-500" /> Conexión cifrada TLS
-            </span>
+              <Lock className="w-3.5 h-3.5 text-emerald-500" />  {t('Conexión cifrada TLS')} </span>
             <span className="flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5 text-sky-500" /> {data.business?.tax_id || data.business?.name}
             </span>

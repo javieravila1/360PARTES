@@ -4,6 +4,7 @@ import { ShieldCheck, AlertTriangle } from 'lucide-react';
 import apiClient, { finishLogoutSession } from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { sanitizeNextUrl } from '../../utils/routes';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Pantalla puente de un solo uso para cookies aisladas por subdominio (host-only).
@@ -11,6 +12,7 @@ import { sanitizeNextUrl } from '../../utils/routes';
  * afectar otras pestañas abiertas en 360partes.cloud u otros subdominios.
  */
 export default function AuthHandoff() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const setAuthenticated = useAuthStore((s) => s.setAuthenticated);
@@ -77,22 +79,20 @@ export default function AuthHandoff() {
         </div>
         {error ? (
           <>
-            <h2 className="text-base font-bold">No se pudo completar el acceso</h2>
+            <h2 className="text-base font-bold">{t('No se pudo completar el acceso')}</h2>
             <p className="text-xs text-slate-400 leading-relaxed">{error}</p>
             <button
               type="button"
               onClick={() => navigate('/login', { replace: true })}
               className="btn-primary w-full py-2.5 text-xs"
             >
-              Ir al inicio de sesión
-            </button>
+               {t('Ir al inicio de sesión')} </button>
           </>
         ) : (
           <>
-            <h2 className="text-base font-bold">Ingresando a tu portal aislado...</h2>
+            <h2 className="text-base font-bold">{t('Ingresando a tu portal aislado...')}</h2>
             <p className="text-xs text-slate-400">
-              Estableciendo sesión segura independiente para este subdominio.
-            </p>
+               {t('Estableciendo sesión segura independiente para este subdominio.')} </p>
             <div className="w-5 h-5 mx-auto rounded-full border-2 border-sky-500 border-t-transparent animate-spin" />
           </>
         )}

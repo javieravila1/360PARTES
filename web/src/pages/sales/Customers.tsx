@@ -11,6 +11,7 @@ import TablePagination from '../../components/TablePagination';
 import ColumnVisibilityMenu, { useColumnVisibility } from '../../components/ColumnVisibilityMenu';
 import { buildWhatsAppUrl, DEFAULT_MESSAGE_TEMPLATES, renderMessageTemplate } from '../../utils/messageTemplates';
 import { DEFAULT_PRICE_LISTS } from '../../utils/pricingEngine';
+import { useTranslation } from 'react-i18next';
 
 interface Customer {
   id: string;
@@ -29,6 +30,7 @@ interface Business {
 }
 
 export default function Customers() {
+  const { t } = useTranslation();
   const currentBusiness = useBusinessStore((state) => state.currentBusiness);
   const authUser = useAuthStore((state) => state.user);
   const opSettings = authUser?.tenant_config?.settings;
@@ -40,10 +42,10 @@ export default function Customers() {
       : DEFAULT_PRICE_LISTS;
   const priceListMap = new Map(priceLists.map((pl) => [pl.id, pl.name]));
   const tableCols = [
-    { key: 'document_id', label: 'Documento' },
-    { key: 'phone', label: 'Teléfono' },
-    { key: 'email', label: 'Email' },
-    { key: 'price_list', label: 'Lista de Precios' },
+    { key: 'document_id', label: t('Documento') },
+    { key: 'phone', label: t('Teléfono') },
+    { key: 'email', label: t('Email') },
+    { key: 'price_list', label: t('Lista de Precios') },
     ...customerCustomFields.map((cf) => ({ key: `cf_${cf.key}`, label: cf.label })),
   ];
   const { isVisible, toggleColumn, resetColumns } = useColumnVisibility('customers', tableCols);
@@ -100,7 +102,7 @@ export default function Customers() {
       const { data } = await apiClient.get('/contacts/customers');
       setCustomers(data);
     } catch (error) {
-      toast.error('Error al cargar clientes');
+      toast.error(t('Error al cargar clientes'));
     } finally {
       setLoading(false);
     }
@@ -153,32 +155,32 @@ export default function Customers() {
     try {
       if (editingId) {
         await apiClient.put(`/contacts/customers/${editingId}`, formData);
-        toast.success('Cliente actualizado');
+        toast.success(t('Cliente actualizado'));
       } else {
         const additionalIds = selectedBusinessIds.filter(id => id !== currentBusiness?.id);
         await apiClient.post('/contacts/customers', {
           ...formData,
           additional_business_ids: additionalIds.length > 0 ? additionalIds : undefined,
         });
-        toast.success(`Cliente registrado en ${selectedBusinessIds.length} negocio(s)`);
+        toast.success(t('Cliente registrado en {{v0}} negocio(s)', { v0: selectedBusinessIds.length }));
       }
       setShowModal(false);
       setEditingId(null);
       setFormData({ name: '', document_id: '', phone: '', email: '', price_list_id: '', custom_attributes: {} });
       fetchCustomers();
     } catch (error) {
-      toast.error('Error al guardar cliente');
+      toast.error(t('Error al guardar cliente'));
     }
   };
 
   const handleDelete = async (id: string) => {
     try {
       await apiClient.delete(`/contacts/customers/${id}`);
-      toast.success('Cliente eliminado');
+      toast.success(t('Cliente eliminado'));
       fetchCustomers();
       setDeleteConfirmId(null);
     } catch (error) {
-      toast.error('Error al eliminar cliente');
+      toast.error(t('Error al eliminar cliente'));
     }
   };
 
@@ -186,13 +188,11 @@ export default function Customers() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center">
-          <Users className="mr-3 text-blue-600" /> Directorio de Clientes
-        </h1>
+          <Users className="mr-3 text-blue-600" />  {t('Directorio de Clientes')} </h1>
         <div className="flex gap-2">
           <ExcelActions data={customers} filename="Clientes" />
           <button onClick={openNewModal} className="btn-primary">
-            <Plus size={20} className="mr-2" /> Nuevo Cliente
-          </button>
+            <Plus size={20} className="mr-2" />  {t('Nuevo Cliente')} </button>
         </div>
       </div>
 
@@ -207,7 +207,7 @@ export default function Customers() {
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="Buscar cliente, documento o teléfono..."
+              placeholder={t('Buscar cliente, documento o teléfono...')}
               className="input-field pl-9 py-1.5 text-xs"
             />
           </div>
@@ -219,8 +219,7 @@ export default function Customers() {
               onReset={resetColumns}
             />
             <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400">
-              {filteredCustomers.length} clientes
-            </span>
+              {t('{{v0}} clientes', { v0: filteredCustomers.length })}</span>
           </div>
         </div>
 
@@ -228,24 +227,24 @@ export default function Customers() {
         <table className="w-full text-left border-collapse">
           <thead>
             <tr>
-              <th className="px-6 py-3.5">Nombre</th>
-              {isVisible('document_id') && <th className="px-6 py-3.5">Documento</th>}
-              {isVisible('phone') && <th className="px-6 py-3.5">Teléfono</th>}
-              {isVisible('email') && <th className="px-6 py-3.5">Email</th>}
-              {isVisible('price_list') && <th className="px-6 py-3.5">Tarifa</th>}
+              <th className="px-6 py-3.5">{t('Nombre')}</th>
+              {isVisible('document_id') && <th className="px-6 py-3.5">{t('Documento')}</th>}
+              {isVisible('phone') && <th className="px-6 py-3.5">{t('Teléfono')}</th>}
+              {isVisible('email') && <th className="px-6 py-3.5">{t('Email')}</th>}
+              {isVisible('price_list') && <th className="px-6 py-3.5">{t('Tarifa')}</th>}
               {customerCustomFields.map((cf) =>
                 isVisible(`cf_${cf.key}`) ? (
                   <th key={cf.key} className="px-6 py-3.5">{cf.label}</th>
                 ) : null
               )}
-              <th className="px-6 py-3.5 text-right">Acciones</th>
+              <th className="px-6 py-3.5 text-right">{t('Acciones')}</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={12} className="px-6 py-8 text-center text-sm text-slate-400">Cargando...</td></tr>
+              <tr><td colSpan={12} className="px-6 py-8 text-center text-sm text-slate-400">{t('Cargando...')}</td></tr>
             ) : filteredCustomers.length === 0 ? (
-              <tr><td colSpan={12} className="px-6 py-8 text-center text-sm text-slate-500 dark:text-slate-400">No hay clientes registrados</td></tr>
+              <tr><td colSpan={12} className="px-6 py-8 text-center text-sm text-slate-500 dark:text-slate-400">{t('No hay clientes registrados')}</td></tr>
             ) : (
               filteredCustomers.slice(indexOfFirstItem, indexOfLastItem).map(c => (
                 <tr key={c.id}>
@@ -260,7 +259,7 @@ export default function Customers() {
                           {priceListMap.get(c.price_list_id)}
                         </span>
                       ) : (
-                        <span className="text-slate-400">Default</span>
+                        <span className="text-slate-400">{t('Default')}</span>
                       )}
                     </td>
                   )}
@@ -277,7 +276,7 @@ export default function Customers() {
                         <button
                           onClick={() => openWhatsAppContact(c)}
                           className="p-2 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition cursor-pointer"
-                          title="Enviar mensaje por WhatsApp"
+                          title={t('Enviar mensaje por WhatsApp')}
                         >
                           <MessageCircle size={16} />
                         </button>
@@ -297,14 +296,14 @@ export default function Customers() {
                           setShowModal(true);
                         }}
                         className="p-2 rounded-lg text-slate-400 hover:text-sky-500 hover:bg-sky-500/10 transition cursor-pointer"
-                        title="Editar"
+                        title={t('Editar')}
                       >
                         <Edit size={16} />
                       </button>
                       <button
                         onClick={() => setDeleteConfirmId(c.id)}
                         className="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer"
-                        title="Eliminar"
+                        title={t('Eliminar')}
                       >
                         <Trash2 size={16} />
                       </button>
@@ -335,36 +334,36 @@ export default function Customers() {
         size="md"
         footer={
           <div className="flex justify-end gap-2.5">
-            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">Cancelar</button>
-            <button type="submit" form="customer-form" className="btn-primary">Guardar</button>
+            <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">{t('Cancelar')}</button>
+            <button type="submit" form="customer-form" className="btn-primary">{t('Guardar')}</button>
           </div>
         }
       >
         <form id="customer-form" onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="label-field">Nombre Completo</label>
+            <label className="label-field">{t('Nombre Completo')}</label>
             <input required value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} className="input-field" />
           </div>
           <div>
-            <label className="label-field">Documento / RUT</label>
+            <label className="label-field">{t('Documento / RUT')}</label>
             <input value={formData.document_id} onChange={e => setFormData({ ...formData, document_id: e.target.value })} className="input-field font-mono-num" />
           </div>
           <div>
-            <label className="label-field">Teléfono</label>
+            <label className="label-field">{t('Teléfono')}</label>
             <input value={formData.phone} onChange={e => setFormData({ ...formData, phone: e.target.value })} className="input-field font-mono-num" />
           </div>
           <div>
-            <label className="label-field">Correo Electrónico</label>
+            <label className="label-field">{t('Correo Electrónico')}</label>
             <input type="email" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} className="input-field" />
           </div>
           <div>
-            <label className="label-field">Lista de Precios Asignada (POS)</label>
+            <label className="label-field">{t('Lista de Precios Asignada (POS)')}</label>
             <select
               value={formData.price_list_id}
               onChange={e => setFormData({ ...formData, price_list_id: e.target.value })}
               className="input-field"
             >
-              <option value="">Tarifa por defecto del negocio</option>
+              <option value="">{t('Tarifa por defecto del negocio')}</option>
               {priceLists.map((pl) => (
                 <option key={pl.id} value={pl.id}>
                   {pl.name} {pl.discount_pct > 0 ? `(-${pl.discount_pct}%)` : ''}
@@ -376,8 +375,7 @@ export default function Customers() {
           {customerCustomFields.length > 0 && (
             <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-3">
               <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Campos personalizados de cliente
-              </div>
+                 {t('Campos personalizados de cliente')} </div>
               {customerCustomFields.map((cf) => (
                 <div key={cf.key}>
                   <label className="label-field">{cf.label}</label>
@@ -402,7 +400,7 @@ export default function Customers() {
 
           {!editingId && allBusinesses.length > 1 && (
             <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800">
-              <label className="label-field mb-2">Añadir también a estos negocios</label>
+              <label className="label-field mb-2">{t('Añadir también a estos negocios')}</label>
               <div className="border border-slate-200 dark:border-slate-800 rounded-lg divide-y divide-slate-100 dark:divide-slate-800 max-h-56 overflow-y-auto bg-slate-50 dark:bg-slate-900/60">
                 {allBusinesses.map(b => (
                   <label key={b.id} className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -416,7 +414,7 @@ export default function Customers() {
                     <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
                       {b.name}
                       {b.id === currentBusiness?.id && (
-                        <span className="ml-2 text-xs text-slate-400 font-normal">(actual)</span>
+                        <span className="ml-2 text-xs text-slate-400 font-normal">{t('(actual)')}</span>
                       )}
                     </span>
                   </label>
@@ -431,18 +429,17 @@ export default function Customers() {
       <SideDrawer
         open={!!deleteConfirmId}
         onClose={() => setDeleteConfirmId(null)}
-        title="Eliminar cliente"
-        subtitle="Confirmación de acción permanente"
+        title={t('Eliminar cliente')}
+        subtitle={t('Confirmación de acción permanente')}
         size="sm"
         footer={
           <div className="flex justify-end gap-2.5">
-            <button onClick={() => setDeleteConfirmId(null)} className="btn-secondary">Cancelar</button>
+            <button onClick={() => setDeleteConfirmId(null)} className="btn-secondary">{t('Cancelar')}</button>
             <button
               onClick={() => deleteConfirmId && handleDelete(deleteConfirmId)}
               className="px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium transition cursor-pointer"
             >
-              Eliminar
-            </button>
+               {t('Eliminar')} </button>
           </div>
         }
       >
@@ -451,8 +448,8 @@ export default function Customers() {
             <Trash2 size={20} />
           </div>
           <div>
-            <p className="text-sm font-semibold text-slate-900 dark:text-white">¿Eliminar cliente?</p>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">Esta acción es permanente y no se puede deshacer.</p>
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">{t('¿Eliminar cliente?')}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">{t('Esta acción es permanente y no se puede deshacer.')}</p>
           </div>
         </div>
       </SideDrawer>

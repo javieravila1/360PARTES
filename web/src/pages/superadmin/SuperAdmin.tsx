@@ -69,6 +69,7 @@ import {
   Landmark,
   Cpu,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface ModuleMeta {
   key: string;
@@ -152,6 +153,7 @@ const COLOR_SWATCHES = [
 ];
 
 export default function SuperAdmin() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuthStore();
@@ -553,9 +555,9 @@ export default function SuperAdmin() {
         ...prev,
         branding: { ...prev.branding, logo_url: data.url },
       }));
-      toast.success('Logo subido correctamente');
+      toast.success(t('Logo subido correctamente'));
     } catch {
-      toast.error('Error al subir el logo');
+      toast.error(t('Error al subir el logo'));
     } finally {
       setUploadingLogo(false);
     }
@@ -602,7 +604,7 @@ export default function SuperAdmin() {
           payload.new_password = ownerForm.password.trim();
         }
         await apiClient.put(`/superadmin/owners/${editingOwner.id}`, payload);
-        toast.success('Configuración del dueño actualizada');
+        toast.success(t('Configuración del dueño actualizada'));
       } else {
         const res = await apiClient.post('/superadmin/owners', {
           first_name: ownerForm.first_name.trim(),
@@ -620,7 +622,7 @@ export default function SuperAdmin() {
           max_staff: maxStf,
           ai_subscription: aiSubPayload,
         });
-        toast.success('Nuevo dueño registrado con contraseña temporal genérica');
+        toast.success(t('Nuevo dueño registrado con contraseña temporal genérica'));
         setCreatedCredentials({
           name: `${ownerForm.first_name.trim()} ${ownerForm.last_name.trim()}`.trim(),
           email: ownerForm.email.trim(),
@@ -645,7 +647,7 @@ export default function SuperAdmin() {
         name: newBizForm.name.trim(),
         currency: newBizForm.currency.trim() || 'COP',
       });
-      toast.success(`Negocio creado para ${bizTargetOwner.first_name}`);
+      toast.success(t('Negocio creado para {{v0}}', { v0: bizTargetOwner.first_name }));
       setBizTargetOwner(null);
       setNewBizForm({ name: '', currency: 'COP' });
       fetchAll();
@@ -778,12 +780,12 @@ export default function SuperAdmin() {
   }> = [
     {
       id: 'platform',
-      title: 'Plataforma SaaS',
+      title: t('Plataforma SaaS'),
       icon: Layers,
       items: [
         {
           key: 'OWNERS',
-          label: 'Dueños y Tenants',
+          label: t('Dueños y Tenants'),
           icon: Users,
           badge: owners.length,
           onClick: () => {
@@ -793,7 +795,7 @@ export default function SuperAdmin() {
         },
         {
           key: 'BUSINESSES',
-          label: 'Negocios y Sedes',
+          label: t('Negocios y Sedes'),
           icon: Building2,
           badge: allBusinesses.length,
           onClick: () => {
@@ -803,7 +805,7 @@ export default function SuperAdmin() {
         },
         {
           key: 'PLANS',
-          label: 'Planes y Licencias',
+          label: t('Planes y Licencias'),
           icon: Crown,
           badge: platformSummary?.plans_count || undefined,
           onClick: () => {
@@ -815,12 +817,12 @@ export default function SuperAdmin() {
     },
     {
       id: 'security',
-      title: 'Seguridad y Acceso',
+      title: t('Seguridad y Acceso'),
       icon: ShieldCheck,
       items: [
         {
           key: 'SESSIONS',
-          label: 'Sesiones y Dispositivos',
+          label: t('Sesiones y Dispositivos'),
           icon: MonitorSmartphone,
           onClick: () => {
             setActiveTab('SESSIONS');
@@ -829,7 +831,7 @@ export default function SuperAdmin() {
         },
         {
           key: 'AUDIT',
-          label: 'Auditoría y Trazabilidad',
+          label: t('Auditoría y Trazabilidad'),
           icon: Activity,
           badge: auditStats.total_logs > 0 ? auditStats.total_logs : undefined,
           onClick: () => {
@@ -841,12 +843,12 @@ export default function SuperAdmin() {
     },
     {
       id: 'fintech',
-      title: 'Fintech y Gobierno',
+      title: t('Fintech y Gobierno'),
       icon: Landmark,
       items: [
         {
           key: 'PAYMENTS',
-          label: 'Pagos y Pasarelas',
+          label: t('Pagos y Pasarelas'),
           icon: CreditCard,
           badge: platformSummary?.gateways_count || undefined,
           onClick: () => {
@@ -856,7 +858,7 @@ export default function SuperAdmin() {
         },
         {
           key: 'FISCAL',
-          label: 'DIAN / Factus',
+          label: t('DIAN / Factus'),
           icon: FileText,
           badge: platformSummary?.electronic_docs_count || undefined,
           onClick: () => {
@@ -868,12 +870,12 @@ export default function SuperAdmin() {
     },
     {
       id: 'system',
-      title: 'Sistema e IA',
+      title: t('Sistema e IA'),
       icon: Cpu,
       items: [
         {
           key: 'GEO',
-          label: 'Mapa Global y Países',
+          label: t('Mapa Global y Países'),
           icon: MapPin,
           badge: platformSummary ? `${platformSummary.geolocated_businesses}/${platformSummary.total_businesses}` : undefined,
           onClick: () => {
@@ -883,7 +885,7 @@ export default function SuperAdmin() {
         },
         {
           key: 'AI',
-          label: 'Copiloto IA (Groq)',
+          label: t('Copiloto IA (Groq)'),
           icon: Sparkles,
           badge: aiSettings?.configured ? 'ON' : undefined,
           onClick: () => {
@@ -893,7 +895,7 @@ export default function SuperAdmin() {
         },
         {
           key: 'SETTINGS',
-          label: 'Parametrización',
+          label: t('Parametrización'),
           icon: Sliders,
           onClick: () => {
             setActiveTab('SETTINGS');
@@ -907,7 +909,7 @@ export default function SuperAdmin() {
   const opsNavItems = [
     {
       key: 'go_businesses',
-      label: 'Dueños Contratados',
+      label: t('Dueños Contratados'),
       icon: Store,
       onClick: () => {
         setMobileMenuOpen(false);
@@ -916,7 +918,7 @@ export default function SuperAdmin() {
     },
     {
       key: 'go_availability',
-      label: 'Disponibilidad Global',
+      label: t('Disponibilidad Global'),
       icon: Search,
       onClick: () => {
         setMobileMenuOpen(false);
@@ -925,7 +927,7 @@ export default function SuperAdmin() {
     },
     {
       key: 'go_appearance',
-      label: 'Mi Plan y Apariencia',
+      label: t('Mi Plan y Apariencia'),
       icon: Sliders,
       onClick: () => {
         setMobileMenuOpen(false);
@@ -986,7 +988,7 @@ export default function SuperAdmin() {
               type="text"
               value={moduleSearch}
               onChange={(e) => setModuleSearch(e.target.value)}
-              placeholder="Buscar módulo o dueño..."
+              placeholder={t('Buscar módulo o dueño...')}
               className="w-full pl-9 pr-3 py-1.5 text-xs rounded-full bg-white/[0.06] border border-white/[0.08] text-slate-100 placeholder:text-slate-400 outline-none focus:border-white/25 transition"
             />
           </div>
@@ -1003,7 +1005,7 @@ export default function SuperAdmin() {
               setMobileMenuOpen(false);
             }}
             icon={Home}
-            label="Principal"
+            label={t('Principal')}
             active={activeTab === 'HOME'}
             expanded={expanded}
             primaryColor={primaryColor}
@@ -1040,7 +1042,7 @@ export default function SuperAdmin() {
           {/* Grupo Dueños Contratados (clientes del SaaS) — disponible también en flyout recogido */}
           {filteredSidebarOwners.length > 0 && (
             <SidebarTreeGroup
-              title="Clientes (Dueños)"
+              title={t('Clientes (Dueños)')}
               icon={Store}
               isOpen={openGroups.businesses}
               onToggle={() => setOpenGroups((g) => ({ ...g, businesses: !g.businesses }))}
@@ -1097,7 +1099,7 @@ export default function SuperAdmin() {
           {/* Grupo Más / Operación global */}
           {filteredOpsNav.length > 0 && (
             <SidebarTreeGroup
-              title="Más"
+              title={t('Más')}
               icon={MoreHorizontal}
               isOpen={openGroups.ops}
               onToggle={() => setOpenGroups((g) => ({ ...g, ops: !g.ops }))}
@@ -1163,7 +1165,7 @@ export default function SuperAdmin() {
               }}
             >
               <Shield size={13} style={{ color: `color-mix(in srgb, ${primaryColor} 55%, #38bdf8)` }} />
-              <span>Consola</span>
+              <span>{t('Consola')}</span>
             </button>
             <span className="text-slate-400">/</span>
             <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
@@ -1177,7 +1179,7 @@ export default function SuperAdmin() {
             type="button"
             onClick={fetchAll}
             className="p-2 liquid-glass-pill text-slate-600 dark:text-slate-200 cursor-pointer"
-            title="Actualizar datos de plataforma"
+            title={t('Actualizar datos de plataforma')}
           >
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
@@ -1191,8 +1193,7 @@ export default function SuperAdmin() {
             onClick={openCreateOwner}
             className="hidden sm:inline-flex btn-primary text-xs px-3 py-1.5"
           >
-            <Plus size={14} /> Nuevo Dueño
-          </button>
+            <Plus size={14} />  {t('Nuevo Dueño')} </button>
 
           <UserProfileMenu />
         </div>
@@ -1229,14 +1230,11 @@ export default function SuperAdmin() {
                   {/* Saludo superior */}
                   <div className="space-y-1">
                     <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      Inicio
-                    </div>
+                       {t('Inicio')} </div>
                     <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 dark:text-white">
-                      Hola, {userFullName}
-                    </h1>
+                      {t('Hola, {{v0}}', { v0: userFullName })}</h1>
                     <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                      {brandName} · Consola SaaS Multi-Tenant · {formattedNow}
-                    </p>
+                      {t('{{v0}} · Consola SaaS Multi-Tenant · {{v1}}', { v0: brandName, v1: formattedNow })}</p>
                   </div>
 
                   {/* Bloque 1: Administración y plataforma */}
@@ -1245,11 +1243,9 @@ export default function SuperAdmin() {
                       <Shield size={18} style={{ color: primaryColor }} className="shrink-0 mt-0.5" />
                       <div>
                         <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                          Administración y plataforma
-                        </h2>
+                           {t('Administración y plataforma')} </h2>
                         <p className="text-xs text-slate-500 dark:text-slate-400">
-                          Gestión multi-tenant, dueños, matriz de módulos, auditoría global e inteligencia artificial.
-                        </p>
+                           {t('Gestión multi-tenant, dueños, matriz de módulos, auditoría global e inteligencia artificial.')} </p>
                       </div>
                     </div>
 
@@ -1262,18 +1258,15 @@ export default function SuperAdmin() {
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-[var(--brand-primary)] transition">
-                              Dueños y Tenants
-                            </h3>
+                               {t('Dueños y Tenants')} </h3>
                             <Users size={16} style={{ color: primaryColor }} className="shrink-0" />
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                            Administra cuentas propietarias, branding corporativo, límites de sedes, módulos y permisos granulares.
-                          </p>
+                             {t('Administra cuentas propietarias, branding corporativo, límites de sedes, módulos y permisos granulares.')} </p>
                         </div>
                         <div className="pt-4 mt-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                           <span className="font-mono-num">
-                            {overview?.total_owners ?? owners.length} dueños · {overview?.active_owners ?? 0} activos
-                          </span>
+                            {overview?.total_owners ?? owners.length}  {t('dueños ·')} {overview?.active_owners ?? 0}  {t('activos')} </span>
                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                         </div>
                       </button>
@@ -1286,18 +1279,15 @@ export default function SuperAdmin() {
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-[var(--brand-primary)] transition">
-                              Negocios y Sedes
-                            </h3>
+                               {t('Negocios y Sedes')} </h3>
                             <Building2 size={16} style={{ color: primaryColor }} className="shrink-0" />
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                            Visualiza todas las sedes activas, su volumen de productos y stock, y entra a operarlas en un clic.
-                          </p>
+                             {t('Visualiza todas las sedes activas, su volumen de productos y stock, y entra a operarlas en un clic.')} </p>
                         </div>
                         <div className="pt-4 mt-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                           <span className="font-mono-num">
-                            {overview?.total_businesses ?? allBusinesses.length} negocios activos
-                          </span>
+                            {overview?.total_businesses ?? allBusinesses.length}  {t('negocios activos')} </span>
                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                         </div>
                       </button>
@@ -1310,18 +1300,15 @@ export default function SuperAdmin() {
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-[var(--brand-primary)] transition">
-                              Auditoría y Trazabilidad
-                            </h3>
+                               {t('Auditoría y Trazabilidad')} </h3>
                             <Activity size={16} style={{ color: primaryColor }} className="shrink-0" />
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                            Bitácora inmutable de accesos, creaciones, ediciones y eliminaciones con comparativo antes/después.
-                          </p>
+                             {t('Bitácora inmutable de accesos, creaciones, ediciones y eliminaciones con comparativo antes/después.')} </p>
                         </div>
                         <div className="pt-4 mt-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                           <span className="font-mono-num">
-                            {auditStats.total_logs.toLocaleString('es-CO')} eventos registrados
-                          </span>
+                            {t('{{v0}} eventos registrados', { v0: auditStats.total_logs.toLocaleString('es-CO') })}</span>
                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                         </div>
                       </button>
@@ -1334,17 +1321,15 @@ export default function SuperAdmin() {
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-[var(--brand-primary)] transition">
-                              Copiloto IA (Groq)
-                            </h3>
+                               {t('Copiloto IA (Groq)')} </h3>
                             <Sparkles size={16} className="text-amber-500 shrink-0" />
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                            Configura la llave global de Groq, selecciona el modelo LLM y controla las suscripciones IA por dueño.
-                          </p>
+                             {t('Configura la llave global de Groq, selecciona el modelo LLM y controla las suscripciones IA por dueño.')} </p>
                         </div>
                         <div className="pt-4 mt-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                           <span className="font-mono-num">
-                            {aiSettings?.configured ? `Activo · ${activeAiTenantsCount} tenants` : 'Pendiente API Key'}
+                            {aiSettings?.configured ? t('Activo · {{v0}} tenants', { v0: activeAiTenantsCount }) : t('Pendiente API Key')}
                           </span>
                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                         </div>
@@ -1358,11 +1343,9 @@ export default function SuperAdmin() {
                       <Globe size={18} className="text-teal-500 shrink-0 mt-0.5" />
                       <div>
                         <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                          Fintech, Georreferenciación, Gobierno y Parametrización
-                        </h2>
+                           {t('Fintech, Georreferenciación, Gobierno y Parametrización')} </h2>
                         <p className="text-xs text-slate-500 dark:text-slate-400">
-                          Mapa global de todas las sedes, planes SaaS, pasarelas omnicanales (Wompi/MP/Stripe/Bre-B), DIAN Directo + Factus y reglas operativas.
-                        </p>
+                           {t('Mapa global de todas las sedes, planes SaaS, pasarelas omnicanales (Wompi/MP/Stripe/Bre-B), DIAN Directo + Factus y reglas operativas.')} </p>
                       </div>
                     </div>
 
@@ -1375,17 +1358,15 @@ export default function SuperAdmin() {
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-teal-500 transition">
-                              Mapa Global de Sedes y Países
-                            </h3>
+                               {t('Mapa Global de Sedes y Países')} </h3>
                             <MapPin size={16} className="text-teal-500 shrink-0" />
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                            Visualiza y ubica todas las sedes de todos los dueños en OpenStreetMap + catálogo de países y municipios DANE.
-                          </p>
+                             {t('Visualiza y ubica todas las sedes de todos los dueños en OpenStreetMap + catálogo de países y municipios DANE.')} </p>
                         </div>
                         <div className="pt-4 mt-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                           <span className="font-mono-num">
-                            {platformSummary ? `${platformSummary.geolocated_businesses}/${platformSummary.total_businesses} sedes en mapa · ${platformSummary.countries_count} países` : `${allBusinesses.length} sedes`}
+                            {platformSummary ? t('{{v0}}/{{v1}} sedes en mapa · {{v2}} países', { v0: platformSummary.geolocated_businesses, v1: platformSummary.total_businesses, v2: platformSummary.countries_count }) : t('{{v0}} sedes', { v0: allBusinesses.length })}
                           </span>
                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                         </div>
@@ -1399,18 +1380,15 @@ export default function SuperAdmin() {
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-amber-500 transition">
-                              Planes SaaS Reutilizables
-                            </h3>
+                               {t('Planes SaaS Reutilizables')} </h3>
                             <Crown size={16} className="text-amber-500 shrink-0" />
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                            Crea planes comerciales (Starter, Pro, Enterprise) con límites de sedes/IA y asígnalos en un clic.
-                          </p>
+                             {t('Crea planes comerciales (Starter, Pro, Enterprise) con límites de sedes/IA y asígnalos en un clic.')} </p>
                         </div>
                         <div className="pt-4 mt-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                           <span className="font-mono-num">
-                            {platformSummary?.plans_count ?? 0} planes activos
-                          </span>
+                            {platformSummary?.plans_count ?? 0}  {t('planes activos')} </span>
                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                         </div>
                       </button>
@@ -1423,17 +1401,15 @@ export default function SuperAdmin() {
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-sky-500 transition">
-                              Pasarelas Omnicanales y Links
-                            </h3>
+                               {t('Pasarelas Omnicanales y Links')} </h3>
                             <CreditCard size={16} className="text-sky-500 shrink-0" />
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                            Monitor global de Wompi (PSE/Nequi/Bre-B), Mercado Pago, Stripe, links QR y ventas automáticas online.
-                          </p>
+                             {t('Monitor global de Wompi (PSE/Nequi/Bre-B), Mercado Pago, Stripe, links QR y ventas automáticas online.')} </p>
                         </div>
                         <div className="pt-4 mt-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                           <span className="font-mono-num">
-                            {platformSummary ? `${platformSummary.gateways_count} pasarelas · ${platformSummary.payment_links_count} links` : 'Monitor omnicanal'}
+                            {platformSummary ? t('{{v0}} pasarelas · {{v1}} links', { v0: platformSummary.gateways_count, v1: platformSummary.payment_links_count }) : t('Monitor omnicanal')}
                           </span>
                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                         </div>
@@ -1447,17 +1423,15 @@ export default function SuperAdmin() {
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-emerald-500 transition">
-                              Facturación Electrónica DIAN &amp; Factus
-                            </h3>
+                               {t('Facturación Electrónica DIAN &amp; Factus')} </h3>
                             <FileText size={16} className="text-emerald-500 shrink-0" />
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                            Conexión Directa DIAN (UBL 2.1 + XAdES-BES .p12) y Factus API Colombia en todas las sedes.
-                          </p>
+                             {t('Conexión Directa DIAN (UBL 2.1 + XAdES-BES .p12) y Factus API Colombia en todas las sedes.')} </p>
                         </div>
                         <div className="pt-4 mt-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                           <span className="font-mono-num">
-                            {platformSummary ? `${platformSummary.fiscal_configured_count} sedes · ${platformSummary.electronic_docs_count} docs` : 'Monitor fiscal'}
+                            {platformSummary ? t('{{v0}} sedes · {{v1}} docs', { v0: platformSummary.fiscal_configured_count, v1: platformSummary.electronic_docs_count }) : t('Monitor fiscal')}
                           </span>
                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                         </div>
@@ -1471,16 +1445,14 @@ export default function SuperAdmin() {
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-[var(--brand-primary)] transition">
-                              Parametrización Operativa del Sistema
-                            </h3>
+                               {t('Parametrización Operativa del Sistema')} </h3>
                             <Sliders size={16} style={{ color: primaryColor }} className="shrink-0" />
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                            País, moneda, IVA/impuestos, plantilla de tickets (58mm/80mm/A4), consecutivos atómicos, catálogos, reglas stock/precio, campos por industria, plantillas de roles e IA BYOK.
-                          </p>
+                             {t('País, moneda, IVA/impuestos, plantilla de tickets (58mm/80mm/A4), consecutivos atómicos, catálogos, reglas stock/precio, campos por industria, plantillas de roles e IA BYOK.')} </p>
                         </div>
                         <div className="pt-3 flex items-center justify-between text-xs font-medium" style={{ color: primaryColor }}>
-                          <span>Abrir panel completo de parametrización</span>
+                          <span>{t('Abrir panel completo de parametrización')}</span>
                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                         </div>
                       </button>
@@ -1493,11 +1465,9 @@ export default function SuperAdmin() {
                       <Store size={18} className="text-emerald-500 shrink-0 mt-0.5" />
                       <div>
                         <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                          Operación global y entorno
-                        </h2>
+                           {t('Operación global y entorno')} </h2>
                         <p className="text-xs text-slate-500 dark:text-slate-400">
-                          Accesos directos a consulta multi-sede, operación de negocios y personalización visual.
-                        </p>
+                           {t('Accesos directos a consulta multi-sede, operación de negocios y personalización visual.')} </p>
                       </div>
                     </div>
 
@@ -1510,16 +1480,14 @@ export default function SuperAdmin() {
                         <div>
                           <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                              Disponibilidad Global
-                            </h3>
+                               {t('Disponibilidad Global')} </h3>
                             <Search size={15} className="text-slate-400 shrink-0" />
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                            Consulta stock en tiempo real y precios entre todas las bodegas y sedes.
-                          </p>
+                             {t('Consulta stock en tiempo real y precios entre todas las bodegas y sedes.')} </p>
                         </div>
                         <div className="pt-3 flex items-center justify-between text-xs font-medium text-slate-500">
-                          <span>{(overview?.total_products ?? 0).toLocaleString('es-CO')} productos</span>
+                          <span>{t('{{v0}} productos', { v0: (overview?.total_products ?? 0).toLocaleString('es-CO') })}</span>
                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                         </div>
                       </button>
@@ -1532,16 +1500,14 @@ export default function SuperAdmin() {
                         <div>
                           <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                              Dueños Contratados
-                            </h3>
+                               {t('Dueños Contratados')} </h3>
                             <Store size={15} className="text-slate-400 shrink-0" />
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                            Visualiza los administradores propietarios contratados e inspecciona sus sedes.
-                          </p>
+                             {t('Visualiza los administradores propietarios contratados e inspecciona sus sedes.')} </p>
                         </div>
                         <div className="pt-3 flex items-center justify-between text-xs font-medium text-slate-500">
-                          <span>Selector operativo</span>
+                          <span>{t('Selector operativo')}</span>
                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                         </div>
                       </button>
@@ -1558,16 +1524,14 @@ export default function SuperAdmin() {
                         <div>
                           <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                              Personalización Visual
-                            </h3>
+                               {t('Personalización Visual')} </h3>
                             <Palette size={15} style={{ color: primaryColor }} className="shrink-0" />
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                            Ajusta paletas, identidad, tipografía, contraste y preferencias del portal.
-                          </p>
+                             {t('Ajusta paletas, identidad, tipografía, contraste y preferencias del portal.')} </p>
                         </div>
                         <div className="pt-3 flex items-center justify-between text-xs font-medium text-slate-500">
-                          <span>Vista completa</span>
+                          <span>{t('Vista completa')}</span>
                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                         </div>
                       </button>
@@ -1580,16 +1544,14 @@ export default function SuperAdmin() {
                         <div>
                           <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                              Registrar Nuevo Dueño
-                            </h3>
+                               {t('Registrar Nuevo Dueño')} </h3>
                             <Plus size={15} style={{ color: primaryColor }} className="shrink-0" />
                           </div>
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                            Aprovisiona un nuevo tenant con marca, industria, negocio inicial y matriz de acceso.
-                          </p>
+                             {t('Aprovisiona un nuevo tenant con marca, industria, negocio inicial y matriz de acceso.')} </p>
                         </div>
                         <div className="pt-3 flex items-center justify-between text-xs font-medium" style={{ color: primaryColor }}>
-                          <span>Crear cuenta tenant</span>
+                          <span>{t('Crear cuenta tenant')}</span>
                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                         </div>
                       </button>
@@ -1604,28 +1566,25 @@ export default function SuperAdmin() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
                         <ShieldCheck size={16} style={{ color: primaryColor }} />
-                        Mi seguridad y actividad
-                      </span>
+                         {t('Mi seguridad y actividad')} </span>
                       <button
                         type="button"
                         onClick={() => setActiveTab('AUDIT')}
                         className="text-xs font-medium hover:underline cursor-pointer"
                         style={{ color: primaryColor }}
                       >
-                        Ver todo
-                      </button>
+                         {t('Ver todo')} </button>
                     </div>
 
                     <div className="text-xs text-slate-500 dark:text-slate-400">
                       <strong className="text-slate-800 dark:text-slate-200 font-mono-num">
                         {auditStats.logins_today}
                       </strong>{' '}
-                      inicios de sesión hoy
-                    </div>
+                       {t('inicios de sesión hoy')} </div>
 
                     <div className="space-y-2.5">
                       {recentAudit.length === 0 ? (
-                        <div className="text-xs text-slate-400 py-2">Sin eventos recientes registrados.</div>
+                        <div className="text-xs text-slate-400 py-2">{t('Sin eventos recientes registrados.')}</div>
                       ) : (
                         recentAudit.map((ev) => (
                           <div
@@ -1654,8 +1613,7 @@ export default function SuperAdmin() {
                       className="text-xs font-medium hover:underline cursor-pointer"
                       style={{ color: primaryColor }}
                     >
-                      Ver historial completo
-                    </button>
+                       {t('Ver historial completo')} </button>
                   </div>
 
                   {/* Tarjeta 2: Plataforma SaaS (KPIs consolidados) */}
@@ -1663,45 +1621,43 @@ export default function SuperAdmin() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
                         <Building2 size={16} style={{ color: primaryColor }} />
-                        Plataforma SaaS
-                      </span>
+                         {t('Plataforma SaaS')} </span>
                       <button
                         type="button"
                         onClick={() => setActiveTab('OWNERS')}
                         className="text-xs font-medium hover:underline cursor-pointer"
                         style={{ color: primaryColor }}
                       >
-                        Ver dueños
-                      </button>
+                         {t('Ver dueños')} </button>
                     </div>
 
                     <dl className="space-y-2 text-xs">
                       <div className="flex items-center justify-between">
-                        <dt className="text-slate-500 dark:text-slate-400">Dueños activos</dt>
+                        <dt className="text-slate-500 dark:text-slate-400">{t('Dueños activos')}</dt>
                         <dd className="font-mono-num font-semibold text-slate-900 dark:text-white">
                           {overview?.active_owners ?? 0} / {overview?.total_owners ?? 0}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between">
-                        <dt className="text-slate-500 dark:text-slate-400">Negocios / Sedes</dt>
+                        <dt className="text-slate-500 dark:text-slate-400">{t('Negocios / Sedes')}</dt>
                         <dd className="font-mono-num font-semibold text-slate-900 dark:text-white">
                           {overview?.total_businesses ?? 0}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between">
-                        <dt className="text-slate-500 dark:text-slate-400">Encargados activos</dt>
+                        <dt className="text-slate-500 dark:text-slate-400">{t('Encargados activos')}</dt>
                         <dd className="font-mono-num font-semibold text-slate-900 dark:text-white">
                           {overview?.total_staff ?? 0}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between">
-                        <dt className="text-slate-500 dark:text-slate-400">Productos multi-inventario</dt>
+                        <dt className="text-slate-500 dark:text-slate-400">{t('Productos multi-inventario')}</dt>
                         <dd className="font-mono-num font-semibold text-slate-900 dark:text-white">
                           {(overview?.total_products ?? 0).toLocaleString('es-CO')}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
-                        <dt className="text-slate-500 dark:text-slate-400">Ventas acumuladas</dt>
+                        <dt className="text-slate-500 dark:text-slate-400">{t('Ventas acumuladas')}</dt>
                         <dd className="font-mono-num font-semibold text-emerald-600 dark:text-emerald-400">
                           ${Number(overview?.total_sales ?? 0).toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                         </dd>
@@ -1714,32 +1670,30 @@ export default function SuperAdmin() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
                         <Activity size={16} style={{ color: primaryColor }} />
-                        Auditoría de la plataforma
-                      </span>
+                         {t('Auditoría de la plataforma')} </span>
                       <button
                         type="button"
                         onClick={() => setActiveTab('AUDIT')}
                         className="text-xs font-medium hover:underline cursor-pointer"
                         style={{ color: primaryColor }}
                       >
-                        Ver registro
-                      </button>
+                         {t('Ver registro')} </button>
                     </div>
                     <dl className="space-y-2 text-xs">
                       <div className="flex items-center justify-between">
-                        <dt className="text-slate-500 dark:text-slate-400">Eventos registrados</dt>
+                        <dt className="text-slate-500 dark:text-slate-400">{t('Eventos registrados')}</dt>
                         <dd className="font-mono-num font-semibold text-slate-900 dark:text-white">
                           {auditStats.total_logs.toLocaleString('es-CO')}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between">
-                        <dt className="text-slate-500 dark:text-slate-400">Modificaciones hoy</dt>
+                        <dt className="text-slate-500 dark:text-slate-400">{t('Modificaciones hoy')}</dt>
                         <dd className="font-mono-num font-semibold text-amber-600 dark:text-amber-400">
                           {auditStats.updates_today}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between">
-                        <dt className="text-slate-500 dark:text-slate-400">Eliminaciones hoy</dt>
+                        <dt className="text-slate-500 dark:text-slate-400">{t('Eliminaciones hoy')}</dt>
                         <dd className="font-mono-num font-semibold text-rose-600 dark:text-rose-400">
                           {auditStats.deletes_today}
                         </dd>
@@ -1752,32 +1706,30 @@ export default function SuperAdmin() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
                         <Sparkles size={15} className="text-amber-500" />
-                        Copiloto IA (Groq)
-                      </span>
+                         {t('Copiloto IA (Groq)')} </span>
                       <button
                         type="button"
                         onClick={() => setActiveTab('AI')}
                         className="text-xs font-medium hover:underline cursor-pointer"
                         style={{ color: primaryColor }}
                       >
-                        Configurar
-                      </button>
+                         {t('Configurar')} </button>
                     </div>
                     <dl className="space-y-1.5 text-xs">
                       <div className="flex items-center justify-between">
-                        <dt className="text-slate-500 dark:text-slate-400">Estado API</dt>
+                        <dt className="text-slate-500 dark:text-slate-400">{t('Estado API')}</dt>
                         <dd className={`font-semibold ${aiSettings?.configured ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
-                          {aiSettings?.configured ? 'Activa' : 'Pendiente'}
+                          {aiSettings?.configured ? t('Activa') : t('Pendiente')}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <dt className="text-slate-500 dark:text-slate-400 shrink-0">Modelo</dt>
+                        <dt className="text-slate-500 dark:text-slate-400 shrink-0">{t('Modelo')}</dt>
                         <dd className="font-mono-num text-[11px] text-slate-700 dark:text-slate-200 truncate">
                           {aiSettings?.groq_model || '—'}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between">
-                        <dt className="text-slate-500 dark:text-slate-400">Tenants con IA</dt>
+                        <dt className="text-slate-500 dark:text-slate-400">{t('Tenants con IA')}</dt>
                         <dd className="font-mono-num font-semibold text-slate-900 dark:text-white">
                           {activeAiTenantsCount}
                         </dd>
@@ -1792,51 +1744,51 @@ export default function SuperAdmin() {
                 <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
                   <div className="floating-card p-4">
                     <div className="flex items-center justify-between text-slate-500 mb-1.5">
-                      <span className="text-[11px] font-mono-num uppercase tracking-wider">Dueños</span>
+                      <span className="text-[11px] font-mono-num uppercase tracking-wider">{t('Dueños')}</span>
                       <Users size={15} />
                     </div>
                     <p className="text-2xl font-semibold font-mono-num">{overview?.total_owners ?? 0}</p>
-                    <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">{overview?.active_owners ?? 0} activos</p>
+                    <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">{overview?.active_owners ?? 0}  {t('activos')}</p>
                   </div>
 
                   <div className="floating-card p-4">
                     <div className="flex items-center justify-between text-slate-500 mb-1.5">
-                      <span className="text-[11px] font-mono-num uppercase tracking-wider">Negocios</span>
+                      <span className="text-[11px] font-mono-num uppercase tracking-wider">{t('Negocios')}</span>
                       <Store size={15} />
                     </div>
                     <p className="text-2xl font-semibold font-mono-num">{overview?.total_businesses ?? 0}</p>
-                    <p className="text-[11px] text-slate-500">Activos en plataforma</p>
+                    <p className="text-[11px] text-slate-500">{t('Activos en plataforma')}</p>
                   </div>
 
                   <div className="floating-card p-4">
                     <div className="flex items-center justify-between text-slate-500 mb-1.5">
-                      <span className="text-[11px] font-mono-num uppercase tracking-wider">Encargados</span>
+                      <span className="text-[11px] font-mono-num uppercase tracking-wider">{t('Encargados')}</span>
                       <Shield size={15} />
                     </div>
                     <p className="text-2xl font-semibold font-mono-num">{overview?.total_staff ?? 0}</p>
-                    <p className="text-[11px] text-slate-500">Permisos parametrizados</p>
+                    <p className="text-[11px] text-slate-500">{t('Permisos parametrizados')}</p>
                   </div>
 
                   <div className="floating-card p-4">
                     <div className="flex items-center justify-between text-slate-500 mb-1.5">
-                      <span className="text-[11px] font-mono-num uppercase tracking-wider">Productos</span>
+                      <span className="text-[11px] font-mono-num uppercase tracking-wider">{t('Productos')}</span>
                       <Package size={15} />
                     </div>
                     <p className="text-2xl font-semibold font-mono-num">
                       {(overview?.total_products ?? 0).toLocaleString('es-CO')}
                     </p>
-                    <p className="text-[11px] text-slate-500">Multi-inventario global</p>
+                    <p className="text-[11px] text-slate-500">{t('Multi-inventario global')}</p>
                   </div>
 
                   <div className="col-span-2 lg:col-span-1 floating-card p-4">
                     <div className="flex items-center justify-between text-slate-500 mb-1.5">
-                      <span className="text-[11px] font-mono-num uppercase tracking-wider">Ventas Globales</span>
+                      <span className="text-[11px] font-mono-num uppercase tracking-wider">{t('Ventas Globales')}</span>
                       <DollarSign size={15} />
                     </div>
                     <p className="text-xl font-semibold font-mono-num text-emerald-600 dark:text-emerald-400 truncate">
                       ${Number(overview?.total_sales ?? 0).toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                     </p>
-                    <p className="text-[11px] text-slate-500">Histórico acumulado</p>
+                    <p className="text-[11px] text-slate-500">{t('Histórico acumulado')}</p>
                   </div>
                 </div>
 
@@ -1846,8 +1798,8 @@ export default function SuperAdmin() {
                     <div>
                       <h2 className="text-base font-semibold text-slate-900 dark:text-white">
                         {activeTab === 'OWNERS'
-                          ? `Dueños y Tenants (${filteredOwners.length})`
-                          : `Negocios y Sedes (${filteredBusinesses.length})`}
+                          ? t('Dueños y Tenants ({{v0}})', { v0: filteredOwners.length })
+                          : t('Negocios y Sedes ({{v0}})', { v0: filteredBusinesses.length })}
                       </h2>
                     </div>
 
@@ -1867,7 +1819,7 @@ export default function SuperAdmin() {
                           <SearchableSelect
                             value={filterOwnerId}
                             onChange={setFilterOwnerId}
-                            placeholder="Todos los dueños"
+                            placeholder={t('Todos los dueños')}
                             emptyLabel="Todos los dueños"
                             searchPlaceholder="Buscar dueño..."
                             options={owners.map((o) => ({
@@ -1880,8 +1832,7 @@ export default function SuperAdmin() {
                       )}
 
                       <button onClick={openCreateOwner} className="btn-primary text-xs sm:text-sm py-2">
-                        <Plus size={16} /> Registrar Dueño
-                      </button>
+                        <Plus size={16} />  {t('Registrar Dueño')} </button>
                     </div>
                   </div>
                 )}
@@ -1907,11 +1858,9 @@ export default function SuperAdmin() {
               <div>
                 <h2 className="text-lg font-semibold flex items-center gap-2">
                   <Sparkles size={19} className="text-amber-500" />
-                  Motor de Inteligencia Artificial — Groq
-                </h2>
+                   {t('Motor de Inteligencia Artificial — Groq')} </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Configura la API Key de Groq y el modelo para el Copiloto IA flotante (Web y Móvil).
-                </p>
+                   {t('Configura la API Key de Groq y el modelo para el Copiloto IA flotante (Web y Móvil).')} </p>
               </div>
               <span
                 className={`erp-badge ${
@@ -1920,33 +1869,32 @@ export default function SuperAdmin() {
                     : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                 }`}
               >
-                {aiSettings?.configured ? 'API KEY ACTIVA' : 'PENDIENTE API KEY'}
+                {aiSettings?.configured ? t('API KEY ACTIVA') : t('PENDIENTE API KEY')}
               </span>
             </div>
 
             {aiSettings?.masked_api_key && (
               <div className="p-3 rounded-md bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono-num">
-                Llave actual configurada: <strong>{aiSettings.masked_api_key}</strong>
+                 {t('Llave actual configurada:')} <strong>{aiSettings.masked_api_key}</strong>
               </div>
             )}
 
             <div className="space-y-4">
               <div>
-                <label className="label-field">Groq API Key (gsk_...)</label>
+                <label className="label-field">{t('Groq API Key (gsk_...)')}</label>
                 <input
                   type="password"
                   value={groqKeyInput}
                   onChange={(e) => setGroqKeyInput(e.target.value)}
-                  placeholder="Pega aquí tu nueva GROQ API Key (ej. gsk_...)"
+                  placeholder={t('Pega aquí tu nueva GROQ API Key (ej. gsk_...)')}
                   className="input-field font-mono-num"
                 />
                 <p className="text-[11px] text-slate-500 mt-1">
-                  Deja vacío si solo deseas cambiar el modelo sin sobreescribir la API Key actual.
-                </p>
+                   {t('Deja vacío si solo deseas cambiar el modelo sin sobreescribir la API Key actual.')} </p>
               </div>
 
               <div>
-                <label className="label-field">Modelo Groq</label>
+                <label className="label-field">{t('Modelo Groq')}</label>
                 <SearchableSelect
                   value={groqModelInput}
                   onChange={setGroqModelInput}
@@ -1970,7 +1918,7 @@ export default function SuperAdmin() {
                     const res = await apiClient.put('/superadmin/ai-settings', payload);
                     setAiSettings(res.data);
                     setGroqKeyInput('');
-                    toast.success('Configuración de Groq IA guardada');
+                    toast.success(t('Configuración de Groq IA guardada'));
                   } catch (e: any) {
                     toast.error(e?.response?.data?.detail || 'Error al guardar configuración IA');
                   } finally {
@@ -1979,14 +1927,13 @@ export default function SuperAdmin() {
                 }}
                 className="btn-primary"
               >
-                {savingAiSettings ? 'Guardando...' : 'Guardar configuración Groq'}
+                {savingAiSettings ? t('Guardando...') : t('Guardar configuración Groq')}
               </button>
             </div>
           </div>
         ) : loading ? (
           <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-2xl p-16 text-center text-slate-400 border border-slate-200 dark:border-slate-700">
-            Cargando información de plataforma...
-          </div>
+             {t('Cargando información de plataforma...')} </div>
         ) : activeTab === 'OWNERS' ? (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {filteredOwners.map((owner) => {
@@ -2019,19 +1966,16 @@ export default function SuperAdmin() {
                           </h3>
                           {owner.is_active ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
-                              <CheckCircle2 size={11} /> Activo
-                            </span>
+                              <CheckCircle2 size={11} />  {t('Activo')} </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400">
-                              <Ban size={11} /> Suspendido
-                            </span>
+                              <Ban size={11} />  {t('Suspendido')} </span>
                           )}
                         </div>
                         <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{owner.email}</p>
                         <div className="flex flex-wrap items-center gap-2 mt-1.5">
                           <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
-                            Marca: {branding.brand_name}
-                          </span>
+                            {t('Marca: {{v0}}', { v0: branding.brand_name })}</span>
                           <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400">
                             {branding.industry_type}
                           </span>
@@ -2041,10 +1985,10 @@ export default function SuperAdmin() {
                               onClick={() => {
                                 const url = `https://${owner.tenant_config.slug}.${ROOT_DOMAIN}`;
                                 navigator.clipboard?.writeText(url);
-                                toast.success(`Subdominio copiado: ${url}`);
+                                toast.success(t('Subdominio copiado: {{v0}}', { v0: url }));
                               }}
                               className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/50 hover:bg-sky-100 dark:hover:bg-sky-900/50 transition cursor-pointer"
-                              title="Clic para copiar el enlace del subdominio"
+                              title={t('Clic para copiar el enlace del subdominio')}
                             >
                               {owner.tenant_config.slug}.{ROOT_DOMAIN}
                             </button>
@@ -2056,7 +2000,7 @@ export default function SuperAdmin() {
                     <button
                       onClick={() => openEditOwner(owner, 'ACCOUNT')}
                       className="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-[var(--brand-primary)] hover:text-white transition cursor-pointer flex-shrink-0"
-                      title="Configurar dueño"
+                      title={t('Configurar dueño')}
                     >
                       <Settings2 size={17} />
                     </button>
@@ -2069,23 +2013,23 @@ export default function SuperAdmin() {
                         {owner.businesses_count}
                         {owner.tenant_config.max_businesses ? `/${owner.tenant_config.max_businesses}` : ''}
                       </p>
-                      <p className="text-[10px] font-semibold text-slate-400 uppercase">Negocios</p>
+                      <p className="text-[10px] font-semibold text-slate-400 uppercase">{t('Negocios')}</p>
                     </div>
                     <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50">
                       <p className="text-sm font-black text-slate-900 dark:text-white">{owner.products_count}</p>
-                      <p className="text-[10px] font-semibold text-slate-400 uppercase">Ítems</p>
+                      <p className="text-[10px] font-semibold text-slate-400 uppercase">{t('Ítems')}</p>
                     </div>
                     <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50">
                       <p className="text-sm font-black text-indigo-600 dark:text-indigo-400">
                         {activeMods}/{totalMods}
                       </p>
-                      <p className="text-[10px] font-semibold text-slate-400 uppercase">Módulos</p>
+                      <p className="text-[10px] font-semibold text-slate-400 uppercase">{t('Módulos')}</p>
                     </div>
                     <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50">
                       <p className="text-sm font-black text-emerald-600 dark:text-emerald-400">
                         {permStats.active}/{permStats.total}
                       </p>
-                      <p className="text-[10px] font-semibold text-slate-400 uppercase">Permisos</p>
+                      <p className="text-[10px] font-semibold text-slate-400 uppercase">{t('Permisos')}</p>
                     </div>
                   </div>
 
@@ -2093,8 +2037,7 @@ export default function SuperAdmin() {
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        Negocios de este dueño
-                      </span>
+                         {t('Negocios de este dueño')} </span>
                       <button
                         onClick={() => {
                           setBizTargetOwner(owner);
@@ -2102,11 +2045,10 @@ export default function SuperAdmin() {
                         }}
                         className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                       >
-                        + Agregar negocio
-                      </button>
+                         {t('+ Agregar negocio')} </button>
                     </div>
                     {owner.businesses.length === 0 ? (
-                      <p className="text-xs text-slate-400 italic">Sin negocios registrados aún</p>
+                      <p className="text-xs text-slate-400 italic">{t('Sin negocios registrados aún')}</p>
                     ) : (
                       <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
                         {owner.businesses.map((b) => (
@@ -2114,7 +2056,7 @@ export default function SuperAdmin() {
                             key={b.id}
                             onClick={() => enterBusiness(b)}
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700/70 hover:bg-[var(--brand-primary)] hover:text-white text-xs font-semibold transition cursor-pointer"
-                            title="Entrar a administrar este negocio como SuperAdmin"
+                            title={t('Entrar a administrar este negocio como SuperAdmin')}
                           >
                             <Store size={11} />
                             {b.name}
@@ -2131,20 +2073,17 @@ export default function SuperAdmin() {
                       onClick={() => openEditOwner(owner, 'BRANDING')}
                       className="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-700/60 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition cursor-pointer"
                     >
-                      <Palette size={14} className="text-pink-500" /> Visual
-                    </button>
+                      <Palette size={14} className="text-pink-500" />  {t('Visual')} </button>
                     <button
                       onClick={() => openEditOwner(owner, 'MODULES')}
                       className="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-700/60 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition cursor-pointer"
                     >
-                      <Grid3X3 size={14} className="text-indigo-500" /> Módulos
-                    </button>
+                      <Grid3X3 size={14} className="text-indigo-500" />  {t('Módulos')} </button>
                     <button
                       onClick={() => openEditOwner(owner, 'PERMISSIONS')}
                       className="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-700/60 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition cursor-pointer"
                     >
-                      <KeyRound size={14} className="text-emerald-500" /> Permisos
-                    </button>
+                      <KeyRound size={14} className="text-emerald-500" />  {t('Permisos')} </button>
                   </div>
                 </div>
               );
@@ -2157,11 +2096,11 @@ export default function SuperAdmin() {
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700">
                   <tr>
-                    <th className="px-5 py-3.5 text-xs font-bold uppercase text-slate-500 dark:text-slate-300">Negocio</th>
-                    <th className="px-5 py-3.5 text-xs font-bold uppercase text-slate-500 dark:text-slate-300">Dueño</th>
-                    <th className="px-5 py-3.5 text-xs font-bold uppercase text-slate-500 dark:text-slate-300">Productos</th>
-                    <th className="px-5 py-3.5 text-xs font-bold uppercase text-slate-500 dark:text-slate-300">Stock Total</th>
-                    <th className="px-5 py-3.5 text-xs font-bold uppercase text-slate-500 dark:text-slate-300 text-right">Acción</th>
+                    <th className="px-5 py-3.5 text-xs font-bold uppercase text-slate-500 dark:text-slate-300">{t('Negocio')}</th>
+                    <th className="px-5 py-3.5 text-xs font-bold uppercase text-slate-500 dark:text-slate-300">{t('Dueño')}</th>
+                    <th className="px-5 py-3.5 text-xs font-bold uppercase text-slate-500 dark:text-slate-300">{t('Productos')}</th>
+                    <th className="px-5 py-3.5 text-xs font-bold uppercase text-slate-500 dark:text-slate-300">{t('Stock Total')}</th>
+                    <th className="px-5 py-3.5 text-xs font-bold uppercase text-slate-500 dark:text-slate-300 text-right">{t('Acción')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2192,7 +2131,7 @@ export default function SuperAdmin() {
                           onClick={() => enterBusiness(b)}
                           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--brand-primary)] hover:brightness-110 text-white text-xs font-bold transition cursor-pointer"
                         >
-                          Administrar <ArrowUpRight size={14} />
+                           {t('Administrar')} <ArrowUpRight size={14} />
                         </button>
                       </td>
                     </tr>
@@ -2218,12 +2157,12 @@ export default function SuperAdmin() {
             ? `Configurar Dueño: ${editingOwner.first_name} ${editingOwner.last_name}`
             : 'Registrar Nuevo Dueño (Tenant)'
         }
-        subtitle="Personaliza la identidad visual, habilita/bloquea módulos y define la matriz granular de permisos"
+        subtitle={t('Personaliza la identidad visual, habilita/bloquea módulos y define la matriz granular de permisos')}
         size="2xl"
         footer={
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-slate-500 font-mono-num">
-              Módulos activos: <strong className="text-slate-800 dark:text-slate-200">{countActiveModules(ownerForm.enabled_modules)}</strong> · Permisos:{' '}
+               {t('Módulos activos:')} <strong className="text-slate-800 dark:text-slate-200">{countActiveModules(ownerForm.enabled_modules)}</strong>  {t('· Permisos:')}{' '}
               <strong className="text-slate-800 dark:text-slate-200">
                 {countActivePerms(ownerForm.permissions_matrix).active}/
                 {countActivePerms(ownerForm.permissions_matrix).total}
@@ -2235,15 +2174,14 @@ export default function SuperAdmin() {
                 onClick={() => setShowOwnerModal(false)}
                 className="btn-secondary"
               >
-                Cancelar
-              </button>
+                 {t('Cancelar')} </button>
               <button
                 type="submit"
                 form="superadmin-owner-form"
                 disabled={saving}
                 className="btn-primary disabled:opacity-50"
               >
-                {saving ? 'Guardando...' : editingOwner ? 'Guardar Configuración' : 'Registrar Dueño'}
+                {saving ? t('Guardando...') : editingOwner ? t('Guardar Configuración') : t('Registrar Dueño')}
               </button>
             </div>
           </div>
@@ -2253,10 +2191,10 @@ export default function SuperAdmin() {
           {/* Tabs del Drawer */}
           <div className="pb-3 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap gap-2">
             {[
-              { id: 'ACCOUNT', label: '1. Cuenta y Límites', icon: Users },
-              { id: 'BRANDING', label: '2. Personalización Visual', icon: Palette },
-              { id: 'MODULES', label: '3. Matriz de Módulos', icon: Grid3X3 },
-              { id: 'PERMISSIONS', label: '4. Matriz de Permisos', icon: KeyRound },
+              { id: 'ACCOUNT', label: t('1. Cuenta y Límites'), icon: Users },
+              { id: 'BRANDING', label: t('2. Personalización Visual'), icon: Palette },
+              { id: 'MODULES', label: t('3. Matriz de Módulos'), icon: Grid3X3 },
+              { id: 'PERMISSIONS', label: t('4. Matriz de Permisos'), icon: KeyRound },
             ].map((t) => {
               const Icon = t.icon;
               const active = modalTab === t.id;
@@ -2283,7 +2221,7 @@ export default function SuperAdmin() {
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Nombre *</label>
+                        <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">{t('Nombre *')}</label>
                         <input
                           required
                           value={ownerForm.first_name}
@@ -2292,7 +2230,7 @@ export default function SuperAdmin() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Apellido *</label>
+                        <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">{t('Apellido *')}</label>
                         <input
                           required
                           value={ownerForm.last_name}
@@ -2305,8 +2243,7 @@ export default function SuperAdmin() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
-                          Correo electrónico *
-                        </label>
+                           {t('Correo electrónico *')} </label>
                         <input
                           type="email"
                           required
@@ -2316,7 +2253,7 @@ export default function SuperAdmin() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Teléfono</label>
+                        <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">{t('Teléfono')}</label>
                         <input
                           value={ownerForm.phone}
                           onChange={(e) => setOwnerForm({ ...ownerForm, phone: e.target.value })}
@@ -2329,26 +2266,23 @@ export default function SuperAdmin() {
                       {!editingOwner ? (
                         <div className="sm:col-span-2 rounded-xl border border-sky-500/30 bg-sky-500/10 p-3.5 text-xs space-y-1">
                           <div className="font-bold text-sky-700 dark:text-sky-300 flex items-center gap-1.5">
-                            <KeyRound size={14} /> Contraseña temporal genérica automática
-                          </div>
+                            <KeyRound size={14} />  {t('Contraseña temporal genérica automática')} </div>
                           <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                            No necesitas crear contraseña manualmente: se asignará la clave temporal{' '}
+                             {t('No necesitas crear contraseña manualmente: se asignará la clave temporal')}{' '}
                             <code className="px-1.5 py-0.5 rounded bg-slate-900/80 text-sky-300 font-mono">
                               360Partes.2026*
                             </code>{' '}
-                            y al iniciar sesión por primera vez el sistema le exigirá cambiarla por una clave personal única (con historial anti-reutilización).
-                          </p>
+                             {t('y al iniciar sesión por primera vez el sistema le exigirá cambiarla por una clave personal única (con historial anti-reutilización).')} </p>
                         </div>
                       ) : (
                       <div className="relative">
                         <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
-                          Nueva contraseña temporal (opcional)
-                        </label>
+                           {t('Nueva contraseña temporal (opcional)')} </label>
                         <input
                           type={showPassword ? 'text' : 'password'}
                           value={ownerForm.password}
                           onChange={(e) => setOwnerForm({ ...ownerForm, password: e.target.value })}
-                          placeholder="Dejar vacío para mantener (forzará cambio al entrar)"
+                          placeholder={t('Dejar vacío para mantener (forzará cambio al entrar)')}
                           className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2.5 pr-10 text-sm outline-none focus:border-indigo-500"
                         />
                         <button
@@ -2370,7 +2304,7 @@ export default function SuperAdmin() {
                               onChange={(e) => setOwnerForm({ ...ownerForm, is_active: e.target.checked })}
                               className="w-4 h-4 rounded text-emerald-600"
                             />
-                            <span className="text-xs font-bold">Cuenta activa (permitir acceso)</span>
+                            <span className="text-xs font-bold">{t('Cuenta activa (permitir acceso)')}</span>
                           </label>
                         </div>
                       )}
@@ -2380,17 +2314,16 @@ export default function SuperAdmin() {
                       <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/50 grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div className="sm:col-span-2">
                           <label className="block text-xs font-bold text-indigo-800 dark:text-indigo-300 mb-1">
-                            Primer negocio inicial (opcional)
-                          </label>
+                             {t('Primer negocio inicial (opcional)')} </label>
                           <input
                             value={ownerForm.initial_business_name}
                             onChange={(e) => setOwnerForm({ ...ownerForm, initial_business_name: e.target.value })}
-                            placeholder="Ej. Sede Principal"
+                            placeholder={t('Ej. Sede Principal')}
                             className="w-full rounded-xl border border-indigo-200 dark:border-indigo-700 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-2.5 text-sm outline-none"
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-bold text-indigo-800 dark:text-indigo-300 mb-1">Moneda</label>
+                          <label className="block text-xs font-bold text-indigo-800 dark:text-indigo-300 mb-1">{t('Moneda')}</label>
                           <input
                             value={ownerForm.initial_business_currency}
                             onChange={(e) => setOwnerForm({ ...ownerForm, initial_business_currency: e.target.value })}
@@ -2403,27 +2336,25 @@ export default function SuperAdmin() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-700">
                       <div>
                         <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
-                          Límite máximo de negocios (vacío = ilimitado)
-                        </label>
+                           {t('Límite máximo de negocios (vacío = ilimitado)')} </label>
                         <input
                           type="number"
                           min={0}
                           value={ownerForm.max_businesses}
                           onChange={(e) => setOwnerForm({ ...ownerForm, max_businesses: e.target.value })}
-                          placeholder="Ilimitado"
+                          placeholder={t('Ilimitado')}
                           className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2.5 text-sm outline-none"
                         />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
-                          Límite máximo de encargados (vacío = ilimitado)
-                        </label>
+                           {t('Límite máximo de encargados (vacío = ilimitado)')} </label>
                         <input
                           type="number"
                           min={0}
                           value={ownerForm.max_staff}
                           onChange={(e) => setOwnerForm({ ...ownerForm, max_staff: e.target.value })}
-                          placeholder="Ilimitado"
+                          placeholder={t('Ilimitado')}
                           className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2.5 text-sm outline-none"
                         />
                       </div>
@@ -2437,8 +2368,7 @@ export default function SuperAdmin() {
                     {/* Presets de Industria */}
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
-                        <Sparkles size={14} className="text-indigo-500" /> Plantilla rápida por industria
-                      </label>
+                        <Sparkles size={14} className="text-indigo-500" />  {t('Plantilla rápida por industria')} </label>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                         {(schema?.industries || []).map((preset) => {
                           const selected = ownerForm.branding.industry_type === preset.key;
@@ -2485,20 +2415,18 @@ export default function SuperAdmin() {
                           )}
                         </div>
                         <div>
-                          <p className="font-black text-lg leading-tight">{ownerForm.branding.brand_name || 'Mi Marca'}</p>
+                          <p className="font-black text-lg leading-tight">{ownerForm.branding.brand_name || t('Mi Marca')}</p>
                           <p className="text-xs opacity-90">{ownerForm.branding.brand_subtitle}</p>
                         </div>
                       </div>
                       <span className="px-3 py-1 rounded-full bg-white/20 text-xs font-bold">
-                        Vista previa Web y Móvil
-                      </span>
+                         {t('Vista previa Web y Móvil')} </span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
-                          Nombre visible de la plataforma
-                        </label>
+                           {t('Nombre visible de la plataforma')} </label>
                         <input
                           value={ownerForm.branding.brand_name}
                           onChange={(e) =>
@@ -2508,7 +2436,7 @@ export default function SuperAdmin() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Subtítulo</label>
+                        <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">{t('Subtítulo')}</label>
                         <input
                           value={ownerForm.branding.brand_subtitle}
                           onChange={(e) =>
@@ -2526,8 +2454,7 @@ export default function SuperAdmin() {
                     <div className="rounded-xl border border-sky-200 dark:border-sky-800/60 bg-sky-50/70 dark:bg-sky-950/25 p-3.5 space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                          Subdominio propio del cliente
-                        </label>
+                           {t('Subdominio propio del cliente')} </label>
                         <button
                           type="button"
                           onClick={() => {
@@ -2540,8 +2467,7 @@ export default function SuperAdmin() {
                           }}
                           className="text-[11px] font-semibold text-sky-700 dark:text-sky-300 hover:underline cursor-pointer"
                         >
-                          Auto-generar desde marca
-                        </button>
+                           {t('Auto-generar desde marca')} </button>
                       </div>
                       <div className="flex items-center rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 overflow-hidden">
                         <span className="px-2.5 text-xs text-slate-400 select-none">https://</span>
@@ -2553,7 +2479,7 @@ export default function SuperAdmin() {
                               slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''),
                             })
                           }
-                          placeholder="automax"
+                          placeholder={t('automax')}
                           className="flex-1 bg-transparent py-2 text-sm font-semibold text-slate-900 dark:text-white outline-none"
                         />
                         <span className="px-3 py-2 text-xs font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/50 border-l border-slate-200 dark:border-slate-700 select-none">
@@ -2561,19 +2487,17 @@ export default function SuperAdmin() {
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Al entrar a{' '}
+                         {t('Al entrar a')}{' '}
                         <strong className="text-slate-700 dark:text-slate-200">
                           https://{ownerForm.slug || 'tu-cliente'}.{ROOT_DOMAIN}
                         </strong>
-                        , el sistema abrirá directamente el acceso con el logo y colores de esta empresa.
-                      </p>
+                         {t(', el sistema abrirá directamente el acceso con el logo y colores de esta empresa.')} </p>
                     </div>
 
                     {/* Logo upload o URL */}
                     <div className="space-y-2">
                       <label className="label-field mb-0">
-                        Logo de la plataforma (opcional)
-                      </label>
+                         {t('Logo de la plataforma (opcional)')} </label>
                       <div className="flex flex-wrap items-center gap-2">
                         <input
                           value={ownerForm.branding.logo_url || ''}
@@ -2584,7 +2508,7 @@ export default function SuperAdmin() {
                           className="input-field flex-1 min-w-[200px] font-mono-num text-xs"
                         />
                         <label className="btn-secondary text-xs cursor-pointer">
-                          <Upload size={14} /> {uploadingLogo ? 'Subiendo...' : 'Subir Logo'}
+                          <Upload size={14} /> {uploadingLogo ? t('Subiendo...') : t('Subir Logo')}
                           <input type="file" accept="image/*" onChange={handleUploadLogo} className="hidden" />
                         </label>
                         {ownerForm.branding.logo_url && (
@@ -2592,12 +2516,11 @@ export default function SuperAdmin() {
                             type="button"
                             onClick={() => {
                               setOwnerForm({ ...ownerForm, branding: { ...ownerForm.branding, logo_url: '' } });
-                              toast.info('Logo retirado. Guarda para aplicar cambios.');
+                              toast.info(t('Logo retirado. Guarda para aplicar cambios.'));
                             }}
                             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/25 hover:bg-rose-500/20 transition cursor-pointer"
                           >
-                            <Trash2 size={14} /> Eliminar foto
-                          </button>
+                            <Trash2 size={14} />  {t('Eliminar foto')} </button>
                         )}
                       </div>
                     </div>
@@ -2606,8 +2529,7 @@ export default function SuperAdmin() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">
-                          Color Principal
-                        </label>
+                           {t('Color Principal')} </label>
                         <div className="flex flex-wrap items-center gap-2">
                           {COLOR_SWATCHES.map((hex) => (
                             <button
@@ -2637,8 +2559,7 @@ export default function SuperAdmin() {
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">
-                          Color de Acento
-                        </label>
+                           {t('Color de Acento')} </label>
                         <div className="flex items-center gap-3">
                           <input
                             type="color"
@@ -2668,17 +2589,16 @@ export default function SuperAdmin() {
                     {/* Colores completos, contraste y tamaño de letra */}
                     <div className="pt-3 border-t border-slate-100 dark:border-slate-700 space-y-3">
                       <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                        Paleta completa del sistema, contraste y tamaño de letra
-                      </p>
+                         {t('Paleta completa del sistema, contraste y tamaño de letra')} </p>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         {[
-                          { key: 'sidebar_color', label: 'Barra lateral' },
-                          { key: 'background_color', label: 'Fondo claro' },
-                          { key: 'surface_color', label: 'Tarjetas claro' },
-                          { key: 'text_color', label: 'Texto claro' },
-                          { key: 'dark_background_color', label: 'Fondo oscuro' },
-                          { key: 'dark_surface_color', label: 'Tarjetas oscuro' },
-                          { key: 'dark_text_color', label: 'Texto oscuro' },
+                          { key: 'sidebar_color', label: t('Barra lateral') },
+                          { key: 'background_color', label: t('Fondo claro') },
+                          { key: 'surface_color', label: t('Tarjetas claro') },
+                          { key: 'text_color', label: t('Texto claro') },
+                          { key: 'dark_background_color', label: t('Fondo oscuro') },
+                          { key: 'dark_surface_color', label: t('Tarjetas oscuro') },
+                          { key: 'dark_text_color', label: t('Texto oscuro') },
                         ].map((c) => (
                           <div key={c.key} className="p-2 rounded-lg border border-slate-200 dark:border-slate-700">
                             <div className="text-[10.5px] font-semibold text-slate-500 mb-1">{c.label}</div>
@@ -2710,7 +2630,7 @@ export default function SuperAdmin() {
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div>
-                          <label className="label-field">Contraste</label>
+                          <label className="label-field">{t('Contraste')}</label>
                           <SearchableSelect
                             value={ownerForm.branding.contrast_level || 'standard'}
                             onChange={(v) =>
@@ -2722,14 +2642,14 @@ export default function SuperAdmin() {
                             allowClear={false}
                             searchPlaceholder="Buscar..."
                             options={[
-                              { value: 'soft', label: 'Suave' },
-                              { value: 'standard', label: 'Estándar' },
-                              { value: 'high', label: 'Alto contraste' },
+                              { value: 'soft', label: t('Suave') },
+                              { value: 'standard', label: t('Estándar') },
+                              { value: 'high', label: t('Alto contraste') },
                             ]}
                           />
                         </div>
                         <div>
-                          <label className="label-field">Tamaño letra</label>
+                          <label className="label-field">{t('Tamaño letra')}</label>
                           <SearchableSelect
                             value={ownerForm.branding.font_scale || 'md'}
                             onChange={(v) =>
@@ -2741,15 +2661,15 @@ export default function SuperAdmin() {
                             allowClear={false}
                             searchPlaceholder="Buscar..."
                             options={[
-                              { value: 'sm', label: 'Compacto' },
-                              { value: 'md', label: 'Normal' },
-                              { value: 'lg', label: 'Grande' },
-                              { value: 'xl', label: 'Extra grande' },
+                              { value: 'sm', label: t('Compacto') },
+                              { value: 'md', label: t('Normal') },
+                              { value: 'lg', label: t('Grande') },
+                              { value: 'xl', label: t('Extra grande') },
                             ]}
                           />
                         </div>
                         <div>
-                          <label className="label-field">Bordes</label>
+                          <label className="label-field">{t('Bordes')}</label>
                           <SearchableSelect
                             value={ownerForm.branding.border_radius || 'md'}
                             onChange={(v) =>
@@ -2761,14 +2681,14 @@ export default function SuperAdmin() {
                             allowClear={false}
                             searchPlaceholder="Buscar..."
                             options={[
-                              { value: 'sharp', label: 'Rectos' },
-                              { value: 'md', label: 'Precisión' },
-                              { value: 'rounded', label: 'Suaves' },
+                              { value: 'sharp', label: t('Rectos') },
+                              { value: 'md', label: t('Precisión') },
+                              { value: 'rounded', label: t('Suaves') },
                             ]}
                           />
                         </div>
                         <div>
-                          <label className="label-field">Modo color</label>
+                          <label className="label-field">{t('Modo color')}</label>
                           <SearchableSelect
                             value={ownerForm.branding.theme_mode || 'system'}
                             onChange={(v) =>
@@ -2780,9 +2700,9 @@ export default function SuperAdmin() {
                             allowClear={false}
                             searchPlaceholder="Buscar..."
                             options={[
-                              { value: 'system', label: 'Sistema / Manual' },
-                              { value: 'light', label: 'Claro' },
-                              { value: 'dark', label: 'Oscuro' },
+                              { value: 'system', label: t('Sistema / Manual') },
+                              { value: 'light', label: t('Claro') },
+                              { value: 'dark', label: t('Oscuro') },
                             ]}
                           />
                         </div>
@@ -2792,7 +2712,7 @@ export default function SuperAdmin() {
                     {/* Terminología personalizada */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-100 dark:border-slate-700">
                       <div>
-                        <label className="block text-[11px] font-bold text-slate-500 mb-1">Ítem (singular)</label>
+                        <label className="block text-[11px] font-bold text-slate-500 mb-1">{t('Ítem (singular)')}</label>
                         <input
                           value={ownerForm.branding.item_label_singular}
                           onChange={(e) =>
@@ -2805,7 +2725,7 @@ export default function SuperAdmin() {
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-bold text-slate-500 mb-1">Ítems (plural)</label>
+                        <label className="block text-[11px] font-bold text-slate-500 mb-1">{t('Ítems (plural)')}</label>
                         <input
                           value={ownerForm.branding.item_label_plural}
                           onChange={(e) =>
@@ -2818,7 +2738,7 @@ export default function SuperAdmin() {
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-bold text-slate-500 mb-1">Negocio (singular)</label>
+                        <label className="block text-[11px] font-bold text-slate-500 mb-1">{t('Negocio (singular)')}</label>
                         <input
                           value={ownerForm.branding.business_label_singular}
                           onChange={(e) =>
@@ -2831,7 +2751,7 @@ export default function SuperAdmin() {
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-bold text-slate-500 mb-1">Negocios (plural)</label>
+                        <label className="block text-[11px] font-bold text-slate-500 mb-1">{t('Negocios (plural)')}</label>
                         <input
                           value={ownerForm.branding.business_label_plural}
                           onChange={(e) =>
@@ -2855,21 +2775,18 @@ export default function SuperAdmin() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <div className="text-xs font-bold flex items-center gap-1.5 text-amber-700 dark:text-amber-300">
-                            <Sparkles size={14} /> Suscripción Mensual — Copiloto IA (Muñequito Flotante)
-                          </div>
+                            <Sparkles size={14} />  {t('Suscripción Mensual — Copiloto IA (Muñequito Flotante)')} </div>
                           <p className="text-[11px] text-slate-500">
-                            Para que este dueño vea al Copiloto IA debe tener el módulo <strong>Copiloto IA</strong> activo y una suscripción mensual vigente.
-                          </p>
+                             {t('Para que este dueño vea al Copiloto IA debe tener el módulo')} <strong>{t('Copiloto IA')}</strong>  {t('activo y una suscripción mensual vigente.')} </p>
                         </div>
                         {ownerForm.ai_subscription.expires_at && (
                           <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] border border-slate-200 dark:border-slate-700">
-                            Vence: {new Date(ownerForm.ai_subscription.expires_at).toLocaleDateString('es-CO')}
-                          </span>
+                            {t('Vence: {{v0}}', { v0: new Date(ownerForm.ai_subscription.expires_at).toLocaleDateString('es-CO') })}</span>
                         )}
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                          <label className="label-field">Estado suscripción</label>
+                          <label className="label-field">{t('Estado suscripción')}</label>
                           <SearchableSelect
                             value={ownerForm.ai_subscription.status}
                             onChange={(v) =>
@@ -2885,15 +2802,15 @@ export default function SuperAdmin() {
                             allowClear={false}
                             searchPlaceholder="Buscar estado..."
                             options={[
-                              { value: 'inactive', label: 'Inactiva' },
-                              { value: 'trial', label: 'Prueba (Trial)' },
-                              { value: 'active', label: 'Activa (Mensual)' },
-                              { value: 'expired', label: 'Vencida' },
+                              { value: 'inactive', label: t('Inactiva') },
+                              { value: 'trial', label: t('Prueba (Trial)') },
+                              { value: 'active', label: t('Activa (Mensual)') },
+                              { value: 'expired', label: t('Vencida') },
                             ]}
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Extender vigencia</label>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">{t('Extender vigencia')}</label>
                           <div className="flex gap-1.5">
                             {[1, 3, 12].map((m) => (
                               <button
@@ -2923,8 +2840,7 @@ export default function SuperAdmin() {
                         </div>
                         <div>
                           <label className="block text-[11px] font-bold text-slate-500 mb-1">
-                            Límite mensual ({ownerForm.ai_subscription.used_this_month} usadas)
-                          </label>
+                            {t('Límite mensual ({{v0}} usadas)', { v0: ownerForm.ai_subscription.used_this_month })}</label>
                           <input
                             type="number"
                             min={0}
@@ -2938,7 +2854,7 @@ export default function SuperAdmin() {
                                 },
                               })
                             }
-                            placeholder="500 (vacío = ilimitado)"
+                            placeholder={t('500 (vacío = ilimitado)')}
                             className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 p-2 text-xs font-mono"
                           />
                         </div>
@@ -2947,30 +2863,26 @@ export default function SuperAdmin() {
 
                     <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
                       <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                        Activa o bloquea módulos completos para este dueño (Web y Móvil):
-                      </span>
+                         {t('Activa o bloquea módulos completos para este dueño (Web y Móvil):')} </span>
                       <div className="flex flex-wrap gap-1.5">
                         <button
                           type="button"
                           onClick={() => applyModulePreset('ALL')}
                           className="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-xs font-bold cursor-pointer"
                         >
-                          Habilitar todos
-                        </button>
+                           {t('Habilitar todos')} </button>
                         <button
                           type="button"
                           onClick={() => applyModulePreset('BASIC')}
                           className="px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400 text-xs font-bold cursor-pointer"
                         >
-                          Básico (POS + Inventario)
-                        </button>
+                           {t('Básico (POS + Inventario)')} </button>
                         <button
                           type="button"
                           onClick={() => applyModulePreset('CATALOG_ONLY')}
                           className="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 text-xs font-bold cursor-pointer"
                         >
-                          Solo Catálogo / Stock
-                        </button>
+                           {t('Solo Catálogo / Stock')} </button>
                       </div>
                     </div>
 
@@ -3018,23 +2930,20 @@ export default function SuperAdmin() {
                   <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
                       <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                        Matriz Granular de Permisos (Recurso × Acción) — aplicada en API, Web y Móvil:
-                      </span>
+                         {t('Matriz Granular de Permisos (Recurso × Acción) — aplicada en API, Web y Móvil:')} </span>
                       <div className="flex gap-1.5">
                         <button
                           type="button"
                           onClick={() => applyPermissionPreset('ALL')}
                           className="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-xs font-bold cursor-pointer"
                         >
-                          Permitir todo
-                        </button>
+                           {t('Permitir todo')} </button>
                         <button
                           type="button"
                           onClick={() => applyPermissionPreset('READ_ONLY')}
                           className="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 text-xs font-bold cursor-pointer"
                         >
-                          Solo lectura
-                        </button>
+                           {t('Solo lectura')} </button>
                       </div>
                     </div>
 
@@ -3043,14 +2952,11 @@ export default function SuperAdmin() {
                         <thead className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700">
                           <tr>
                             <th className="px-4 py-3 text-xs font-bold uppercase text-slate-500 dark:text-slate-300">
-                              Recurso / Módulo
-                            </th>
+                               {t('Recurso / Módulo')} </th>
                             <th className="px-4 py-3 text-xs font-bold uppercase text-slate-500 dark:text-slate-300">
-                              Acciones Permitidas
-                            </th>
+                               {t('Acciones Permitidas')} </th>
                             <th className="px-4 py-3 text-xs font-bold uppercase text-slate-500 dark:text-slate-300 text-right">
-                              Fila
-                            </th>
+                               {t('Fila')} </th>
                           </tr>
                         </thead>
                         <tbody>
@@ -3093,7 +2999,7 @@ export default function SuperAdmin() {
                                     onClick={() => toggleResourceRow(res.resource, !allChecked)}
                                     className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                                   >
-                                    {allChecked ? 'Quitar' : 'Todos'}
+                                    {allChecked ? t('Quitar') : t('Todos')}
                                   </button>
                                 </td>
                               </tr>
@@ -3122,44 +3028,43 @@ export default function SuperAdmin() {
               onClick={() => setBizTargetOwner(null)}
               className="btn-secondary"
             >
-              Cancelar
-            </button>
+               {t('Cancelar')} </button>
             <button
               type="submit"
               form="superadmin-new-biz-form"
               disabled={saving}
               className="btn-primary disabled:opacity-50"
             >
-              {saving ? 'Creando...' : 'Crear Negocio'}
+              {saving ? t('Creando...') : t('Crear Negocio')}
             </button>
           </div>
         }
       >
         <form id="superadmin-new-biz-form" onSubmit={handleCreateBizForOwner} className="space-y-4">
           <div>
-            <label className="label-field">Nombre del negocio</label>
+            <label className="label-field">{t('Nombre del negocio')}</label>
             <input
               required
               value={newBizForm.name}
               onChange={(e) => setNewBizForm({ ...newBizForm, name: e.target.value })}
               className="input-field"
-              placeholder="Ej. Sede Norte"
+              placeholder={t('Ej. Sede Norte')}
             />
           </div>
           <div>
-            <label className="label-field">Moneda</label>
+            <label className="label-field">{t('Moneda')}</label>
             <SearchableSelect
               value={newBizForm.currency}
               onChange={(v) => setNewBizForm({ ...newBizForm, currency: v })}
               allowClear={false}
               searchPlaceholder="Buscar moneda..."
               options={[
-                { value: 'COP', label: 'COP — Pesos Colombianos' },
-                { value: 'USD', label: 'USD — Dólares' },
-                { value: 'MXN', label: 'MXN — Pesos Mexicanos' },
-                { value: 'PEN', label: 'PEN — Soles Peruanos' },
-                { value: 'CLP', label: 'CLP — Pesos Chilenos' },
-                { value: 'EUR', label: 'EUR — Euros' },
+                { value: 'COP', label: t('COP — Pesos Colombianos') },
+                { value: 'USD', label: t('USD — Dólares') },
+                { value: 'MXN', label: t('MXN — Pesos Mexicanos') },
+                { value: 'PEN', label: t('PEN — Soles Peruanos') },
+                { value: 'CLP', label: t('CLP — Pesos Chilenos') },
+                { value: 'EUR', label: t('EUR — Euros') },
               ]}
             />
           </div>
@@ -3179,24 +3084,23 @@ export default function SuperAdmin() {
                 <CheckCircle2 className="w-5 h-5 text-emerald-400" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white">Dueño creado correctamente</h3>
+                <h3 className="text-base font-bold text-white">{t('Dueño creado correctamente')}</h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Comparte estas credenciales temporales con <strong>{createdCredentials.name}</strong>. Al entrar por primera vez, el sistema le pedirá crear su propia clave personal.
-                </p>
+                   {t('Comparte estas credenciales temporales con')} <strong>{createdCredentials.name}</strong>{t('. Al entrar por primera vez, el sistema le pedirá crear su propia clave personal.')} </p>
               </div>
             </div>
 
             <div className="rounded-xl bg-slate-900/90 border border-slate-700/70 p-4 space-y-2 text-xs font-mono">
               <div className="flex justify-between gap-2">
-                <span className="text-slate-400">Acceso:</span>
+                <span className="text-slate-400">{t('Acceso:')}</span>
                 <span className="text-sky-400">{window.location.origin}/login</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-slate-400">Correo:</span>
+                <span className="text-slate-400">{t('Correo:')}</span>
                 <span className="text-white">{createdCredentials.email}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-slate-400">Clave temporal:</span>
+                <span className="text-slate-400">{t('Clave temporal:')}</span>
                 <span className="text-amber-300 font-bold">{createdCredentials.temporary_password}</span>
               </div>
             </div>
@@ -3207,19 +3111,17 @@ export default function SuperAdmin() {
                 onClick={() => {
                   const text = `Acceso 360PARTES\nURL: ${window.location.origin}/login\nCorreo: ${createdCredentials.email}\nContraseña temporal: ${createdCredentials.temporary_password}\n(El sistema te pedirá cambiarla en tu primer ingreso)`;
                   navigator.clipboard?.writeText(text);
-                  toast.success('Credenciales copiadas al portapapeles');
+                  toast.success(t('Credenciales copiadas al portapapeles'));
                 }}
                 className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer"
               >
-                Copiar credenciales
-              </button>
+                 {t('Copiar credenciales')} </button>
               <button
                 type="button"
                 onClick={() => setCreatedCredentials(null)}
                 className="px-4 py-2 rounded-xl border border-slate-700 text-xs text-slate-300 hover:bg-slate-800 cursor-pointer"
               >
-                Cerrar
-              </button>
+                 {t('Cerrar')} </button>
             </div>
           </div>
         )}

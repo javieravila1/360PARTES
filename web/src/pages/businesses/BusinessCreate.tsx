@@ -9,6 +9,7 @@ import { ArrowLeft, ArrowRight, Building2, Globe, ShieldCheck, Store } from 'luc
 import { useBusinessStore } from '../../store/businessStore';
 import { businessPath } from '../../utils/routes';
 import { useAuthStore } from '../../store/authStore';
+import { useTranslation } from 'react-i18next';
 
 const schema = z.object({
   name: z.string().min(2, 'Ingresa al menos 2 caracteres'),
@@ -30,6 +31,7 @@ const CURRENCY_OPTIONS = [
 ];
 
 export default function BusinessCreate() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const setCurrentBusiness = useBusinessStore((state) => state.setCurrentBusiness);
   const branding = useAuthStore((state) => state.user?.tenant_config?.branding);
@@ -54,7 +56,7 @@ export default function BusinessCreate() {
     setLoading(true);
     try {
       const response = await apiClient.post('/businesses/', data);
-      toast.success(`${bizSingular} creado exitosamente`);
+      toast.success(t('{{v0}} creado exitosamente', { v0: bizSingular }));
       setCurrentBusiness(response.data);
       navigate(businessPath(response.data.id, 'principal'));
     } catch (error: any) {
@@ -94,8 +96,7 @@ export default function BusinessCreate() {
                 {brandName}
               </div>
               <div className="text-[11px] font-medium text-[#52698E] mt-1">
-                Gestión Multi-Sede
-              </div>
+                 {t('Gestión Multi-Sede')} </div>
             </div>
           </div>
 
@@ -104,32 +105,28 @@ export default function BusinessCreate() {
             onClick={() => navigate('/businesses')}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-[#EAF2FF] border border-[#C4D7F2] text-xs font-semibold text-[#0B1F3A] transition cursor-pointer"
           >
-            <ArrowLeft size={13} /> Volver a mis sedes
-          </button>
+            <ArrowLeft size={13} />  {t('Volver a mis sedes')} </button>
         </div>
 
         {/* Contenido central */}
         <div className="relative z-10 max-w-xl space-y-6">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#D3E2F7] text-[12px] font-semibold text-[#1D4ED8]">
             <span className="w-2 h-2 rounded-full bg-[#1D4ED8]" />
-            Nueva sucursal o bodega
-          </div>
+             {t('Nueva sucursal o bodega')} </div>
 
           <h1 className="font-display text-4xl xl:text-[3.2rem] font-bold tracking-[-0.03em] leading-[1.06] text-[#0B1F3A]">
-            Abre una nueva sede con{' '}
-            <span className="text-[#1D4ED8]">control desde el primer día.</span>
+             {t('Abre una nueva sede con')}{' '}
+            <span className="text-[#1D4ED8]">{t('control desde el primer día.')}</span>
           </h1>
 
           <p className="text-[15.5px] text-[#455C82] leading-[1.65] max-w-md">
-            Cada sede queda conectada a tus marcas, categorías, permisos de equipo y reportes
-            consolidados en tiempo real.
-          </p>
+             {t('Cada sede queda conectada a tus marcas, categorías, permisos de equipo y reportes consolidados en tiempo real.')} </p>
 
           <div className="pt-2 grid grid-cols-3 gap-3.5">
             {[
-              { icon: Store, code: '01', title: 'Caja y Stock', sub: 'Bodega independiente' },
-              { icon: Globe, code: '02', title: 'Multi-Moneda', sub: 'Reglas fiscales listas' },
-              { icon: Building2, code: '03', title: 'Consolidado', sub: 'Reportes globales' },
+              { icon: Store, code: '01', title: t('Caja y Stock'), sub: t('Bodega independiente') },
+              { icon: Globe, code: '02', title: t('Multi-Moneda'), sub: t('Reglas fiscales listas') },
+              { icon: Building2, code: '03', title: t('Consolidado'), sub: t('Reportes globales') },
             ].map((item) => {
               const Icon = item.icon;
               return (
@@ -153,11 +150,10 @@ export default function BusinessCreate() {
 
         {/* Pie */}
         <div className="relative z-10 flex items-center justify-between text-[11.5px] font-medium text-[#52698E] border-t border-[#D3E2F7]/80 pt-5">
-          <span>{brandName} · Software Comercial</span>
+          <span>{t('{{v0}} · Software Comercial', { v0: brandName })}</span>
           <span className="flex items-center gap-2 text-[#0B1F3A] font-semibold">
             <ShieldCheck size={14} className="text-[#15803D]" />
-            Web y Android sincronizados
-          </span>
+             {t('Web y Android sincronizados')} </span>
         </div>
       </div>
 
@@ -168,36 +164,30 @@ export default function BusinessCreate() {
           onClick={() => navigate('/businesses')}
           className="lg:hidden absolute top-5 left-5 px-3.5 py-2 rounded-full bg-white border border-[#D3E2F7] text-xs font-semibold text-[#0B1F3A] inline-flex items-center gap-1.5 cursor-pointer"
         >
-          <ArrowLeft size={14} /> Volver
-        </button>
+          <ArrowLeft size={14} />  {t('Volver')} </button>
 
         <div className="relative w-full max-w-[440px] mt-10 lg:mt-0 rounded-[24px] p-7 sm:p-9 bg-white border border-[#D3E2F7] shadow-[0_20px_50px_-24px_rgba(29,78,216,0.18)] space-y-6 animate-modal-in">
           <div className="flex items-center gap-3.5">
             <img src={logoSrc} alt={brandName} className="w-12 h-12 object-contain shrink-0" />
             <div>
               <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#1D4ED8]">
-                Nueva sucursal
-              </div>
+                 {t('Nueva sucursal')} </div>
               <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#0B1F3A] leading-tight">
-                Crear {bizSingular}
-              </h2>
+                {t('Crear {{v0}}', { v0: bizSingular })}</h2>
             </div>
           </div>
 
           <p className="text-sm text-[#455C82] -mt-2">
-            Registra los datos iniciales de tu sede. Luego podrás activar ubicación en mapa, pagos en
-            línea y facturación electrónica.
-          </p>
+             {t('Registra los datos iniciales de tu sede. Luego podrás activar ubicación en mapa, pagos en línea y facturación electrónica.')} </p>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
               <label className="block text-[11.5px] font-semibold text-[#3B5278] mb-1.5">
-                Nombre del negocio *
-              </label>
+                 {t('Nombre del negocio *')} </label>
               <input
                 {...register('name')}
                 className="editorial-input"
-                placeholder="Ej. Sede Norte · Repuestos"
+                placeholder={t('Ej. Sede Norte · Repuestos')}
               />
               {errors.name && (
                 <p className="text-rose-600 text-xs mt-1">{errors.name.message}</p>
@@ -207,8 +197,7 @@ export default function BusinessCreate() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className="block text-[11.5px] font-semibold text-[#3B5278] mb-1.5">
-                  NIT / RUT (Opcional)
-                </label>
+                   {t('NIT / RUT (Opcional)')} </label>
                 <input
                   {...register('tax_id')}
                   className="editorial-input"
@@ -217,8 +206,7 @@ export default function BusinessCreate() {
               </div>
               <div>
                 <label className="block text-[11.5px] font-semibold text-[#3B5278] mb-1.5">
-                  Teléfono (Opcional)
-                </label>
+                   {t('Teléfono (Opcional)')} </label>
                 <input
                   {...register('phone')}
                   className="editorial-input"
@@ -229,19 +217,17 @@ export default function BusinessCreate() {
 
             <div>
               <label className="block text-[11.5px] font-semibold text-[#3B5278] mb-1.5">
-                Dirección física (Opcional)
-              </label>
+                 {t('Dirección física (Opcional)')} </label>
               <input
                 {...register('address')}
                 className="editorial-input"
-                placeholder="Calle 10 # 20-30, Ciudad"
+                placeholder={t('Calle 10 # 20-30, Ciudad')}
               />
             </div>
 
             <div>
               <label className="block text-[11.5px] font-semibold text-[#3B5278] mb-1.5">
-                Moneda principal
-              </label>
+                 {t('Moneda principal')} </label>
               <select {...register('currency')} className="editorial-input cursor-pointer">
                 {CURRENCY_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -256,7 +242,7 @@ export default function BusinessCreate() {
               disabled={loading}
               className="w-full mt-2 py-3.5 rounded-full bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_12px_28px_-10px_rgba(29,78,216,0.55)] active:scale-[0.99] disabled:opacity-60 transition cursor-pointer"
             >
-              {loading ? 'Creando sede...' : `Crear ${bizSingular}`}
+              {loading ? t('Creando sede...') : t('Crear {{v0}}', { v0: bizSingular })}
               {!loading && <ArrowRight size={15} />}
             </button>
           </form>

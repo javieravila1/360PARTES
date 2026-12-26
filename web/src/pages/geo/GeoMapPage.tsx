@@ -6,8 +6,10 @@ import { useAuthStore } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
 import { formatMoney } from '../../utils/formatting';
 import BranchMapPicker, { type MapMarkerItem } from '../../components/BranchMapPicker';
+import { useTranslation } from 'react-i18next';
 
 export default function GeoMapPage() {
+  const { t } = useTranslation();
   const settings = useAuthStore((s) => s.user?.tenant_config?.settings);
   const currentBusiness = useBusinessStore((s) => s.currentBusiness);
   const setCurrentBusiness = useBusinessStore((s) => s.setCurrentBusiness);
@@ -48,7 +50,7 @@ export default function GeoMapPage() {
           }
         }
       } catch {
-        if (!silent) toast.error('No se pudo obtener la ubicación.');
+        if (!silent) toast.error(t('No se pudo obtener la ubicación.'));
       } finally {
         setLocating(false);
       }
@@ -67,7 +69,7 @@ export default function GeoMapPage() {
         });
         setLocationLabel('Ubicación GPS del dispositivo');
         setLocating(false);
-        if (!silent) toast.success('Ubicación GPS real detectada.');
+        if (!silent) toast.success(t('Ubicación GPS real detectada.'));
       },
       () => {
         applyIpFallback();
@@ -89,13 +91,13 @@ export default function GeoMapPage() {
       lat: Number(b.latitude),
       lng: Number(b.longitude),
       subtitle: b.formatted_address || b.address || b.country_iso2,
-      badge: `${b.products_count ?? 0} productos · ${b.currency || 'COP'}`,
+      badge: t('{{v0}} productos · {{v1}}', { v0: b.products_count ?? 0, v1: b.currency || 'COP' }),
     }));
 
   const searchNearbyStock = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!query.trim()) {
-      toast.warning('Escribe el nombre o SKU de un producto para buscar stock cercano.');
+      toast.warning(t('Escribe el nombre o SKU de un producto para buscar stock cercano.'));
       return;
     }
     setSearching(true);
@@ -110,10 +112,10 @@ export default function GeoMapPage() {
       });
       setNearbyResults(data || []);
       if ((data || []).length === 0) {
-        toast.info('No se encontró stock geolocalizado en ese radio.');
+        toast.info(t('No se encontró stock geolocalizado en ese radio.'));
       }
     } catch {
-      toast.error('No se pudo consultar stock cercano.');
+      toast.error(t('No se pudo consultar stock cercano.'));
     } finally {
       setSearching(false);
     }
@@ -129,7 +131,7 @@ export default function GeoMapPage() {
         formatted_address: locationLabel && !locationLabel.includes('GPS') ? locationLabel : undefined,
       });
       setCurrentBusiness({ ...currentBusiness, latitude: data.latitude, longitude: data.longitude });
-      toast.success(`Ubicación guardada para la sede "${currentBusiness.name}".`);
+      toast.success(t('Ubicación guardada para la sede "{{v0}}".', { v0: currentBusiness.name }));
       await loadBranches();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'No se pudo guardar la ubicación en la sede.');
@@ -143,11 +145,9 @@ export default function GeoMapPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-teal-500" /> Mapa de Sedes y Stock por Cercanía
-          </h1>
+            <MapPin className="w-5 h-5 text-teal-500" />  {t('Mapa de Sedes y Stock por Cercanía')} </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Georreferenciación en OpenStreetMap (Leaflet) · Haz clic en el mapa o usa tu GPS real para fijar coordenadas.
-          </p>
+             {t('Georreferenciación en OpenStreetMap (Leaflet) · Haz clic en el mapa o usa tu GPS real para fijar coordenadas.')} </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -157,7 +157,7 @@ export default function GeoMapPage() {
             className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <Crosshair className={`w-4 h-4 text-teal-500 ${locating ? 'animate-spin' : ''}`} />{' '}
-            {locating ? 'Ubicando...' : 'Usar mi GPS'}
+            {locating ? t('Ubicando...') : t('Usar mi GPS')}
           </button>
           {currentBusiness && (
             <button
@@ -167,7 +167,7 @@ export default function GeoMapPage() {
               className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow"
             >
               <Save className="w-4 h-4" />{' '}
-              {savingBranch ? 'Guardando...' : `Guardar ubicación en ${currentBusiness.name}`}
+              {savingBranch ? t('Guardando...') : t('Guardar ubicación en {{v0}}', { v0: currentBusiness.name })}
             </button>
           )}
         </div>
@@ -187,22 +187,20 @@ export default function GeoMapPage() {
             }}
           />
           <p className="text-[11px] text-slate-500">
-            Mostrando <strong>{markers.length}</strong> sede(s) geolocalizadas de <strong>{branches.length}</strong> totales.
-            {locationLabel ? ` · Punto actual: ${locationLabel}` : ''}
+             {t('Mostrando')} <strong>{markers.length}</strong>  {t('sede(s) geolocalizadas de')} <strong>{branches.length}</strong>  {t('totales.')} {locationLabel ? t('· Punto actual: {{v0}}', { v0: locationLabel }) : ''}
           </p>
         </div>
 
         <div className="floating-container p-4 space-y-4 text-xs">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Navigation className="w-4 h-4 text-sky-500" /> Buscar Stock Más Cercano
-          </h3>
+            <Navigation className="w-4 h-4 text-sky-500" />  {t('Buscar Stock Más Cercano')} </h3>
           <form onSubmit={searchNearbyStock} className="space-y-2.5">
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Producto, SKU o código..."
+                placeholder={t('Producto, SKU o código...')}
                 className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
             </div>
@@ -212,7 +210,7 @@ export default function GeoMapPage() {
                 step="0.0001"
                 value={coords.lat}
                 onChange={(e) => setCoords({ ...coords, lat: Number(e.target.value) })}
-                placeholder="Lat"
+                placeholder={t('Lat')}
                 className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
               <input
@@ -220,14 +218,14 @@ export default function GeoMapPage() {
                 step="0.0001"
                 value={coords.lng}
                 onChange={(e) => setCoords({ ...coords, lng: Number(e.target.value) })}
-                placeholder="Lng"
+                placeholder={t('Lng')}
                 className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
               <input
                 type="number"
                 value={radiusKm}
                 onChange={(e) => setRadiusKm(Number(e.target.value))}
-                placeholder="Radio km"
+                placeholder={t('Radio km')}
                 className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
             </div>
@@ -236,15 +234,14 @@ export default function GeoMapPage() {
               disabled={searching}
               className="w-full py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold"
             >
-              {searching ? 'Calculando distancias...' : 'Buscar Stock Cercano'}
+              {searching ? t('Calculando distancias...') : t('Buscar Stock Cercano')}
             </button>
           </form>
 
           <div className="space-y-2 max-h-72 overflow-y-auto">
             {nearbyResults.length === 0 ? (
               <p className="text-slate-500 text-center py-6">
-                Ingresa un producto y presiona buscar para ordenar sedes por cercanía (km).
-              </p>
+                 {t('Ingresa un producto y presiona buscar para ordenar sedes por cercanía (km).')} </p>
             ) : (
               nearbyResults.map((item, idx) => (
                 <div
@@ -256,11 +253,11 @@ export default function GeoMapPage() {
                       <Package className="w-3.5 h-3.5 text-sky-500" /> {item.product_name}
                     </div>
                     <div className="text-[11px] text-slate-500">
-                      {item.business_name} · Stock: <strong>{item.current_stock}</strong>
+                      {item.business_name}  {t('· Stock:')} <strong>{item.current_stock}</strong>
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="font-bold text-teal-600">{Number(item.distance_km).toFixed(1)} km</div>
+                    <div className="font-bold text-teal-600">{t('{{v0}} km', { v0: Number(item.distance_km).toFixed(1) })}</div>
                     <div className="text-[11px] font-semibold">{formatMoney(item.selling_price, settings)}</div>
                   </div>
                 </div>

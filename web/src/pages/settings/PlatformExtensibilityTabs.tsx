@@ -18,6 +18,7 @@ import {
   type LoyaltySettings,
   type OperationalSettings,
 } from '../../utils/formatting';
+import { useTranslation } from 'react-i18next';
 
 /* ============================================================================
    1. CUPONES, COMBOS / KITS Y PROGRAMA DE PUNTOS
@@ -29,6 +30,7 @@ export function PromotionsAndLoyaltyTab({
   settings: OperationalSettings;
   setSettings: (s: OperationalSettings) => void;
 }) {
+  const { t } = useTranslation();
   const loyalty: LoyaltySettings = {
     enabled: false,
     points_per_step: 1,
@@ -97,7 +99,7 @@ export function PromotionsAndLoyaltyTab({
       setCCode('');
       setCDesc('');
       setCMaxUses('');
-      toast.success('Cupón promocional creado.');
+      toast.success(t('Cupón promocional creado.'));
       loadPromoData();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'No se pudo crear el cupón.');
@@ -123,7 +125,7 @@ export function PromotionsAndLoyaltyTab({
   const handleCreateBundle = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!bName.trim() || bItems.length === 0) {
-      toast.warning('Agrega un nombre y al menos 1 producto al combo.');
+      toast.warning(t('Agrega un nombre y al menos 1 producto al combo.'));
       return;
     }
     try {
@@ -136,7 +138,7 @@ export function PromotionsAndLoyaltyTab({
       setBName('');
       setBPrice(0);
       setBItems([]);
-      toast.success('Combo / Kit creado.');
+      toast.success(t('Combo / Kit creado.'));
       loadPromoData();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'No se pudo crear el combo.');
@@ -150,11 +152,9 @@ export function PromotionsAndLoyaltyTab({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <Gift className="w-4 h-4 text-violet-500" /> Programa de Puntos de Fidelización
-            </h3>
+              <Gift className="w-4 h-4 text-violet-500" />  {t('Programa de Puntos de Fidelización')} </h3>
             <p className="text-slate-500 mt-0.5">
-              Premia automáticamente a tus clientes registrados en cada compra POS y permíteles canjear puntos por descuento.
-            </p>
+               {t('Premia automáticamente a tus clientes registrados en cada compra POS y permíteles canjear puntos por descuento.')} </p>
           </div>
           <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
             <input
@@ -162,13 +162,12 @@ export function PromotionsAndLoyaltyTab({
               checked={loyalty.enabled}
               onChange={(e) => updateLoyalty({ enabled: e.target.checked })}
             />
-            Activar programa de puntos
-          </label>
+             {t('Activar programa de puntos')} </label>
         </div>
 
         <div className={`grid grid-cols-2 sm:grid-cols-5 gap-3 ${loyalty.enabled ? '' : 'opacity-50'}`}>
           <div>
-            <label className="block text-slate-500 mb-1">Puntos ganados</label>
+            <label className="block text-slate-500 mb-1">{t('Puntos ganados')}</label>
             <input
               type="number"
               min={1}
@@ -178,7 +177,7 @@ export function PromotionsAndLoyaltyTab({
             />
           </div>
           <div>
-            <label className="block text-slate-500 mb-1">Por cada ($)</label>
+            <label className="block text-slate-500 mb-1">{t('Por cada ($)')}</label>
             <input
               type="number"
               min={1}
@@ -188,7 +187,7 @@ export function PromotionsAndLoyaltyTab({
             />
           </div>
           <div>
-            <label className="block text-slate-500 mb-1">Valor 1 punto ($)</label>
+            <label className="block text-slate-500 mb-1">{t('Valor 1 punto ($)')}</label>
             <input
               type="number"
               min={1}
@@ -198,7 +197,7 @@ export function PromotionsAndLoyaltyTab({
             />
           </div>
           <div>
-            <label className="block text-slate-500 mb-1">Mín. puntos canje</label>
+            <label className="block text-slate-500 mb-1">{t('Mín. puntos canje')}</label>
             <input
               type="number"
               min={1}
@@ -208,7 +207,7 @@ export function PromotionsAndLoyaltyTab({
             />
           </div>
           <div>
-            <label className="block text-slate-500 mb-1">Máx. venta en pts (%)</label>
+            <label className="block text-slate-500 mb-1">{t('Máx. venta en pts (%)')}</label>
             <input
               type="number"
               min={1}
@@ -224,32 +223,31 @@ export function PromotionsAndLoyaltyTab({
       {/* Cupones Promocionales */}
       <div className="floating-container p-5 space-y-4">
         <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-          <Tag className="w-4 h-4 text-emerald-500" /> Cupones Promocionales (POS y Catálogo Público)
-        </h3>
+          <Tag className="w-4 h-4 text-emerald-500" />  {t('Cupones Promocionales (POS y Catálogo Público)')} </h3>
         <form onSubmit={handleCreateCoupon} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
           <div className="sm:col-span-2">
-            <label className="block text-slate-500 mb-1">Código *</label>
+            <label className="block text-slate-500 mb-1">{t('Código *')}</label>
             <input
               required
               value={cCode}
               onChange={(e) => setCCode(e.target.value.toUpperCase().replace(/\s/g, ''))}
-              placeholder="PROMO10"
+              placeholder={t('PROMO10')}
               className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono font-bold"
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-slate-500 mb-1">Tipo</label>
+            <label className="block text-slate-500 mb-1">{t('Tipo')}</label>
             <select
               value={cType}
               onChange={(e) => setCType(e.target.value as any)}
               className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
             >
-              <option value="PERCENT">% Porcentaje</option>
-              <option value="FIXED">$ Monto Fijo</option>
+              <option value="PERCENT">{t('% Porcentaje')}</option>
+              <option value="FIXED">{t('$ Monto Fijo')}</option>
             </select>
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-slate-500 mb-1">Valor</label>
+            <label className="block text-slate-500 mb-1">{t('Valor')}</label>
             <input
               type="number"
               min={1}
@@ -259,7 +257,7 @@ export function PromotionsAndLoyaltyTab({
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-slate-500 mb-1">Compra mín. ($)</label>
+            <label className="block text-slate-500 mb-1">{t('Compra mín. ($)')}</label>
             <input
               type="number"
               min={0}
@@ -269,20 +267,19 @@ export function PromotionsAndLoyaltyTab({
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-slate-500 mb-1">Tope usos</label>
+            <label className="block text-slate-500 mb-1">{t('Tope usos')}</label>
             <input
               type="number"
               min={1}
               value={cMaxUses}
               onChange={(e) => setCMaxUses(e.target.value)}
-              placeholder="Ilimitado"
+              placeholder={t('Ilimitado')}
               className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono-num"
             />
           </div>
           <div className="sm:col-span-2">
             <button type="submit" className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer">
-              + Crear Cupón
-            </button>
+               {t('+ Crear Cupón')} </button>
           </div>
         </form>
 
@@ -292,15 +289,15 @@ export function PromotionsAndLoyaltyTab({
               <div>
                 <div className="font-mono font-extrabold text-emerald-600 dark:text-emerald-400">{c.code}</div>
                 <div className="text-[11px] text-slate-500">
-                  {c.discount_type === 'PERCENT' ? `${c.discount_value}% OFF` : formatMoney(c.discount_value, settings)}{' '}
-                  · Usos: {c.uses_count}/{c.max_uses ?? '∞'}
+                  {c.discount_type === 'PERCENT' ? t('{{v0}}% OFF', { v0: c.discount_value }) : formatMoney(c.discount_value, settings)}{' '}
+                   {t('· Usos:')} {c.uses_count}/{c.max_uses ?? '∞'}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={async () => {
                   await apiClient.delete(`/promotions/coupons/${c.id}`);
-                  toast.success('Cupón eliminado');
+                  toast.success(t('Cupón eliminado'));
                   loadPromoData();
                 }}
                 className="p-1.5 text-rose-500 hover:bg-rose-500/10 rounded-lg cursor-pointer"
@@ -315,14 +312,13 @@ export function PromotionsAndLoyaltyTab({
       {/* Combos y Kits */}
       <div className="floating-container p-5 space-y-4">
         <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-          <Layers className="w-4 h-4 text-sky-500" /> Combos y Kits (Descuento automático de componentes)
-        </h3>
+          <Layers className="w-4 h-4 text-sky-500" />  {t('Combos y Kits (Descuento automático de componentes)')} </h3>
         <form onSubmit={handleCreateBundle} className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <input
               value={bName}
               onChange={(e) => setBName(e.target.value)}
-              placeholder="Nombre del Combo (ej. Kit Cambio de Aceite)"
+              placeholder={t('Nombre del Combo (ej. Kit Cambio de Aceite)')}
               className="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
             />
             <input
@@ -330,7 +326,7 @@ export function PromotionsAndLoyaltyTab({
               min={0}
               value={bPrice || ''}
               onChange={(e) => setBPrice(Number(e.target.value) || 0)}
-              placeholder="Precio especial del Combo ($)"
+              placeholder={t('Precio especial del Combo ($)')}
               className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono-num"
             />
           </div>
@@ -340,7 +336,7 @@ export function PromotionsAndLoyaltyTab({
               onChange={(e) => setBPickProdId(e.target.value)}
               className="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
             >
-              <option value="">Selecciona producto componente...</option>
+              <option value="">{t('Selecciona producto componente...')}</option>
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name} ({formatMoney(p.selling_price, settings)})
@@ -355,11 +351,9 @@ export function PromotionsAndLoyaltyTab({
               className="w-20 px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono-num"
             />
             <button type="button" onClick={handleAddBundleItem} className="btn-secondary text-xs py-2 px-3">
-              <Plus size={13} /> Agregar ítem
-            </button>
+              <Plus size={13} />  {t('Agregar ítem')} </button>
             <button type="submit" className="btn-primary text-xs py-2 px-4">
-              Guardar Combo
-            </button>
+               {t('Guardar Combo')} </button>
           </div>
           {bItems.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
@@ -389,7 +383,7 @@ export function PromotionsAndLoyaltyTab({
                 type="button"
                 onClick={async () => {
                   await apiClient.delete(`/promotions/bundles/${b.id}`);
-                  toast.success('Combo eliminado');
+                  toast.success(t('Combo eliminado'));
                   loadPromoData();
                 }}
                 className="p-1.5 text-rose-500 hover:bg-rose-500/10 rounded-lg cursor-pointer"
@@ -408,6 +402,7 @@ export function PromotionsAndLoyaltyTab({
    2. API KEYS Y WEBHOOKS SALIENTES (n8n, Zapier, Make, CRM)
 ============================================================================ */
 export function ApiKeysAndWebhooksTab() {
+  const { t } = useTranslation();
   const [catalog, setCatalog] = useState<{ scopes: any[]; events: any[] }>({ scopes: [], events: [] });
   const [apiKeys, setApiKeys] = useState<any[]>([]);
   const [webhooks, setWebhooks] = useState<any[]>([]);
@@ -451,7 +446,7 @@ export function ApiKeysAndWebhooksTab() {
       });
       setCreatedRawKey(data.raw_key);
       setNewKeyName('');
-      toast.success('API Key generada. Cópiala ahora (no volverá a mostrarse).');
+      toast.success(t('API Key generada. Cópiala ahora (no volverá a mostrarse).'));
       loadAll();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'Error generando API Key.');
@@ -471,7 +466,7 @@ export function ApiKeysAndWebhooksTab() {
       setCreatedWhSecret(data.signing_secret);
       setWhName('');
       setWhUrl('');
-      toast.success('Webhook registrado correctamente.');
+      toast.success(t('Webhook registrado correctamente.'));
       loadAll();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'No se pudo registrar el webhook.');
@@ -484,18 +479,15 @@ export function ApiKeysAndWebhooksTab() {
       <div className="floating-container p-5 space-y-4">
         <div>
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-            <KeyRound className="w-4 h-4 text-sky-500" /> API Keys Corporativas (n8n · Zapier · Make · Integraciones)
-          </h3>
+            <KeyRound className="w-4 h-4 text-sky-500" />  {t('API Keys Corporativas (n8n · Zapier · Make · Integraciones)')} </h3>
           <p className="text-slate-500 mt-0.5">
-            Genera llaves con permisos acotados para conectar sistemas externos sin compartir tu contraseña.
-          </p>
+             {t('Genera llaves con permisos acotados para conectar sistemas externos sin compartir tu contraseña.')} </p>
         </div>
 
         {createdRawKey && (
           <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-1.5">
             <div className="font-bold text-emerald-700 dark:text-emerald-300">
-              Guarda tu nueva API Key (solo se muestra esta vez):
-            </div>
+               {t('Guarda tu nueva API Key (solo se muestra esta vez):')} </div>
             <div className="flex items-center gap-2">
               <code className="flex-1 p-2 rounded-lg bg-white dark:bg-slate-900 font-mono text-[11px] break-all">
                 {createdRawKey}
@@ -506,12 +498,11 @@ export function ApiKeysAndWebhooksTab() {
                   navigator.clipboard?.writeText(createdRawKey);
                   setCopiedSecret(true);
                   setTimeout(() => setCopiedSecret(false), 1800);
-                  toast.success('API Key copiada.');
+                  toast.success(t('API Key copiada.'));
                 }}
                 className="btn-primary text-xs py-2 px-3"
               >
-                {copiedSecret ? <Check size={13} /> : <Copy size={13} />} Copiar
-              </button>
+                {copiedSecret ? <Check size={13} /> : <Copy size={13} />}  {t('Copiar')} </button>
             </div>
           </div>
         )}
@@ -522,12 +513,11 @@ export function ApiKeysAndWebhooksTab() {
               required
               value={newKeyName}
               onChange={(e) => setNewKeyName(e.target.value)}
-              placeholder="Ej. Conector n8n Inventario"
+              placeholder={t('Ej. Conector n8n Inventario')}
               className="flex-1 min-w-[220px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
             />
             <button type="submit" className="btn-primary text-xs py-2 px-4">
-              + Generar API Key
-            </button>
+               {t('+ Generar API Key')} </button>
           </div>
           <div className="flex flex-wrap gap-2">
             {catalog.scopes.map((s) => {
@@ -556,20 +546,18 @@ export function ApiKeysAndWebhooksTab() {
               <div>
                 <div className="font-semibold text-slate-900 dark:text-white">{k.name}</div>
                 <div className="text-[11px] font-mono text-slate-500">
-                  {k.key_prefix}•••••••• · Scopes: {(k.scopes || []).join(', ')}
-                </div>
+                  {t('{{v0}}•••••••• · Scopes: {{v1}}', { v0: k.key_prefix, v1: (k.scopes || []).join(', ') })}</div>
               </div>
               <button
                 type="button"
                 onClick={async () => {
                   await apiClient.delete(`/integrations/api-keys/${k.id}`);
-                  toast.success('API Key revocada.');
+                  toast.success(t('API Key revocada.'));
                   loadAll();
                 }}
                 className="btn-secondary text-xs text-rose-500 py-1 px-2.5"
               >
-                <Trash2 size={13} /> Revocar
-              </button>
+                <Trash2 size={13} />  {t('Revocar')} </button>
             </div>
           ))}
         </div>
@@ -579,18 +567,15 @@ export function ApiKeysAndWebhooksTab() {
       <div className="floating-container p-5 space-y-4">
         <div>
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-            <Webhook className="w-4 h-4 text-amber-500" /> Webhooks Salientes (Firmados HMAC-SHA256)
-          </h3>
+            <Webhook className="w-4 h-4 text-amber-500" />  {t('Webhooks Salientes (Firmados HMAC-SHA256)')} </h3>
           <p className="text-slate-500 mt-0.5">
-            Recibe notificaciones HTTP en tiempo real en Zapier, Make, n8n o tu propio servidor cada vez que ocurra un evento.
-          </p>
+             {t('Recibe notificaciones HTTP en tiempo real en Zapier, Make, n8n o tu propio servidor cada vez que ocurra un evento.')} </p>
         </div>
 
         {createdWhSecret && (
           <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-1">
             <div className="font-bold text-amber-700 dark:text-amber-300">
-              Secreto de firma HMAC (`X-360Partes-Signature`):
-            </div>
+               {t('Secreto de firma HMAC (`X-360Partes-Signature`):')} </div>
             <code className="block p-2 rounded-lg bg-white dark:bg-slate-900 font-mono text-[11px] break-all">
               {createdWhSecret}
             </code>
@@ -603,7 +588,7 @@ export function ApiKeysAndWebhooksTab() {
               required
               value={whName}
               onChange={(e) => setWhName(e.target.value)}
-              placeholder="Nombre (ej. Bot WhatsApp n8n)"
+              placeholder={t('Nombre (ej. Bot WhatsApp n8n)')}
               className="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
             />
             <input
@@ -615,8 +600,7 @@ export function ApiKeysAndWebhooksTab() {
               className="sm:col-span-6 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
             />
             <button type="submit" className="sm:col-span-2 btn-primary text-xs py-2">
-              + Crear
-            </button>
+               {t('+ Crear')} </button>
           </div>
           <div className="flex flex-wrap gap-2">
             {catalog.events.map((ev) => {
@@ -652,7 +636,7 @@ export function ApiKeysAndWebhooksTab() {
                   )}
                 </div>
                 <div className="text-[11px] font-mono text-slate-500 truncate">{w.url}</div>
-                <div className="text-[10.5px] text-slate-400">Eventos: {(w.events || []).join(', ')}</div>
+                <div className="text-[10.5px] text-slate-400">{t('Eventos: {{v0}}', { v0: (w.events || []).join(', ') })}</div>
               </div>
               <div className="flex items-center gap-1.5">
                 <button
@@ -668,13 +652,12 @@ export function ApiKeysAndWebhooksTab() {
                   }}
                   className="btn-secondary text-xs py-1 px-2.5"
                 >
-                  <Send size={12} /> Probar
-                </button>
+                  <Send size={12} />  {t('Probar')} </button>
                 <button
                   type="button"
                   onClick={async () => {
                     await apiClient.delete(`/integrations/webhooks/${w.id}`);
-                    toast.success('Webhook eliminado.');
+                    toast.success(t('Webhook eliminado.'));
                     loadAll();
                   }}
                   className="p-1.5 text-rose-500 hover:bg-rose-500/10 rounded-lg cursor-pointer"

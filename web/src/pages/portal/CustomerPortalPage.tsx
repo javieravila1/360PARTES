@@ -106,7 +106,7 @@ export default function CustomerPortalPage() {
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (pin.trim().length !== 6) {
-      toast.warning('Ingresa el código de 6 dígitos.');
+      toast.warning(t('Ingresa el código de 6 dígitos.'));
       return;
     }
     setLoading(true);
@@ -138,7 +138,7 @@ export default function CustomerPortalPage() {
       a.click();
       URL.revokeObjectURL(url);
     } catch {
-      toast.error('No se pudo descargar el XML DIAN.');
+      toast.error(t('No se pudo descargar el XML DIAN.'));
     }
   };
 
@@ -169,7 +169,7 @@ export default function CustomerPortalPage() {
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg p-7 text-center space-y-3">
           <ShieldCheck className="w-10 h-10 mx-auto text-amber-500" />
-          <h1 className="text-lg font-bold text-slate-900 dark:text-white">Portal B2B no habilitado</h1>
+          <h1 className="text-lg font-bold text-slate-900 dark:text-white">{t('Portal B2B no habilitado')}</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">{portalDisabledMsg}</p>
         </div>
       </div>
@@ -184,9 +184,9 @@ export default function CustomerPortalPage() {
             compact
             currentStep={step === 'identifier' ? 0 : 1}
             steps={[
-              { id: 'id', title: 'Identificación' },
-              { id: 'otp', title: 'Código OTP' },
-              { id: 'portal', title: 'Mi Cuenta' },
+              { id: 'id', title: t('Identificación') },
+              { id: 'otp', title: t('Código OTP') },
+              { id: 'portal', title: t('Mi Cuenta') },
             ]}
           />
           <div className="flex items-center justify-between">
@@ -230,7 +230,7 @@ export default function CustomerPortalPage() {
             <form onSubmit={handleRequestOtp} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  {lang === 'en' ? 'Email or Tax ID / Document' : 'Correo electrónico o Documento / NIT'}
+                  {lang === 'en' ? t('Email or Tax ID / Document') : t('Correo electrónico o Documento / NIT')}
                 </label>
                 <div className="relative">
                   <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -238,7 +238,7 @@ export default function CustomerPortalPage() {
                     required
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="cliente@empresa.com o 900123456"
+                    placeholder={t('cliente@empresa.com o 900123456')}
                     className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm outline-none focus:border-sky-500"
                   />
                 </div>
@@ -256,13 +256,12 @@ export default function CustomerPortalPage() {
             <form onSubmit={handleVerifyOtp} className="space-y-3.5">
               <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs text-sky-700 dark:text-sky-300">
                 {lang === 'en'
-                  ? `Enter the 6-digit code sent to ${maskedEmail || 'your registered email'}.`
-                  : `Ingresa el código de 6 dígitos enviado a ${maskedEmail || 'tu correo registrado'}.`}
+                  ? t('Enter the 6-digit code sent to {{v0}}.', { v0: maskedEmail || 'your registered email' })
+                  : t('Ingresa el código de 6 dígitos enviado a {{v0}}.', { v0: maskedEmail || 'tu correo registrado' })}
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  PIN (6 dígitos)
-                </label>
+                   {t('PIN (6 dígitos)')} </label>
                 <div className="relative">
                   <KeyRound size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
@@ -292,14 +291,14 @@ export default function CustomerPortalPage() {
                 }}
                 className="w-full text-xs text-slate-500 hover:underline cursor-pointer"
               >
-                {lang === 'en' ? 'Use another email / ID' : 'Usar otro correo o documento'}
+                {lang === 'en' ? t('Use another email / ID') : t('Usar otro correo o documento')}
               </button>
             </form>
           )}
 
           <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
             <ShieldCheck size={13} className="text-emerald-500" />
-            <span>Acceso verificado por código único · 360PARTES</span>
+            <span>{t('Acceso verificado por código único · 360PARTES')}</span>
           </div>
         </div>
       </div>
@@ -315,7 +314,7 @@ export default function CustomerPortalPage() {
           <div className="flex items-center gap-3 min-w-0">
             {brand?.logo_url && <img src={brand.logo_url} alt="" className="h-8 w-8 rounded-lg object-contain" />}
             <div className="min-w-0">
-              <div className="text-sm font-bold truncate">{brandName} · Portal B2B</div>
+              <div className="text-sm font-bold truncate">{t('{{v0}} · Portal B2B', { v0: brandName })}</div>
               <div className="text-[11px] text-slate-500 truncate">{account.customer.name}</div>
             </div>
           </div>
@@ -350,8 +349,8 @@ export default function CustomerPortalPage() {
               <Gift size={20} />
             </div>
             <div>
-              <div className="text-xs text-slate-500">{lang === 'en' ? 'Loyalty Points' : 'Puntos acumulados'}</div>
-              <div className="text-xl font-extrabold font-mono-num">{account.customer.loyalty_points} pts</div>
+              <div className="text-xs text-slate-500">{lang === 'en' ? t('Loyalty Points') : t('Puntos acumulados')}</div>
+              <div className="text-xl font-extrabold font-mono-num">{t('{{v0}} pts', { v0: account.customer.loyalty_points })}</div>
             </div>
           </div>
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex items-center gap-3.5">
@@ -359,7 +358,7 @@ export default function CustomerPortalPage() {
               <Receipt size={20} />
             </div>
             <div>
-              <div className="text-xs text-slate-500">{lang === 'en' ? 'Invoices' : 'Facturas registradas'}</div>
+              <div className="text-xs text-slate-500">{lang === 'en' ? t('Invoices') : t('Facturas registradas')}</div>
               <div className="text-xl font-extrabold font-mono-num">{(account.invoices || []).length}</div>
             </div>
           </div>
@@ -368,7 +367,7 @@ export default function CustomerPortalPage() {
               <Wallet size={20} />
             </div>
             <div>
-              <div className="text-xs text-slate-500">{lang === 'en' ? 'Pending Balance' : 'Saldo pendiente'}</div>
+              <div className="text-xs text-slate-500">{lang === 'en' ? t('Pending Balance') : t('Saldo pendiente')}</div>
               <div className="text-xl font-extrabold font-mono-num text-amber-600">
                 {formatMoney(totalDebt, account.settings)}
               </div>
@@ -405,16 +404,16 @@ export default function CustomerPortalPage() {
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 uppercase">
-                  <th className="px-4 py-3">Factura</th>
-                  <th className="px-4 py-3">Fecha</th>
-                  <th className="px-4 py-3">Pago</th>
-                  <th className="px-4 py-3">Total</th>
-                  <th className="px-4 py-3 text-right">DIAN / XML</th>
+                  <th className="px-4 py-3">{t('Factura')}</th>
+                  <th className="px-4 py-3">{t('Fecha')}</th>
+                  <th className="px-4 py-3">{t('Pago')}</th>
+                  <th className="px-4 py-3">{t('Total')}</th>
+                  <th className="px-4 py-3 text-right">{t('DIAN / XML')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
                 {(account.invoices || []).length === 0 ? (
-                  <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-400">Sin facturas registradas.</td></tr>
+                  <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-400">{t('Sin facturas registradas.')}</td></tr>
                 ) : (
                   account.invoices.map((inv: any) => (
                     <tr key={inv.id}>
@@ -430,8 +429,7 @@ export default function CustomerPortalPage() {
                               onClick={() => handleDownloadXml(inv.id, inv.fiscal.full_number)}
                               className="px-2.5 py-1 rounded-lg bg-sky-500/12 text-sky-600 font-semibold inline-flex items-center gap-1 cursor-pointer"
                             >
-                              <FileCode2 size={13} /> XML DIAN
-                            </button>
+                              <FileCode2 size={13} />  {t('XML DIAN')} </button>
                           )}
                           {inv.fiscal?.pdf_url && (
                             <a
@@ -459,8 +457,7 @@ export default function CustomerPortalPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {(account.orders || []).length === 0 ? (
               <div className="md:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-xs text-slate-400">
-                No tienes órdenes o cotizaciones activas.
-              </div>
+                 {t('No tienes órdenes o cotizaciones activas.')} </div>
             ) : (
               account.orders.map((o: any) => (
                 <div key={o.id} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2 text-xs">
@@ -486,20 +483,19 @@ export default function CustomerPortalPage() {
           <div className="space-y-3">
             {(account.debts || []).length === 0 ? (
               <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-xs text-emerald-600 font-semibold">
-                ¡Estás al día! No tienes saldos pendientes.
-              </div>
+                 {t('¡Estás al día! No tienes saldos pendientes.')} </div>
             ) : (
               account.debts.map((d: any) => (
                 <div key={d.id} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div>
                     <div className="font-bold text-sm">{d.concept}</div>
                     <div className="text-slate-500 mt-0.5">
-                      Vence: {d.due_date || 'Sin fecha'} · Abonado: {formatMoney(d.paid_amount, account.settings)}
+                       {t('Vence:')} {d.due_date || t('Sin fecha')}  {t('· Abonado:')} {formatMoney(d.paid_amount, account.settings)}
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="text-right">
-                      <div className="text-[10.5px] text-slate-500">Saldo pendiente</div>
+                      <div className="text-[10.5px] text-slate-500">{t('Saldo pendiente')}</div>
                       <div className="text-base font-extrabold font-mono-num text-amber-600">
                         {formatMoney(d.balance, account.settings)}
                       </div>
@@ -512,7 +508,7 @@ export default function CustomerPortalPage() {
                         style={{ backgroundColor: primary }}
                         className="px-4 py-2 rounded-xl text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
-                        <CreditCard size={14} /> {payingDebtId === d.id ? '...' : 'Pagar Online'}
+                        <CreditCard size={14} /> {payingDebtId === d.id ? '...' : t('Pagar Online')}
                       </button>
                     )}
                   </div>

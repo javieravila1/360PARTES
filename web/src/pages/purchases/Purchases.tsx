@@ -12,6 +12,7 @@ import { SideDrawer } from '../../components/SideDrawer';
 import { ProcessStepper } from '../../components/ProcessStepper';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import TablePagination from '../../components/TablePagination';
+import { useTranslation } from 'react-i18next';
 
 const EXPENSE_CATEGORY_OPTIONS = [
   { value: 'SERVICIOS', label: 'Servicios (Luz, Agua, Internet)' },
@@ -21,6 +22,7 @@ const EXPENSE_CATEGORY_OPTIONS = [
 ];
 
 export default function Purchases() {
+  const { t } = useTranslation();
   const { currentBusiness } = useBusinessStore();
   const authUser = useAuthStore((s) => s.user);
   const approvalRules = authUser?.tenant_config?.settings?.inventory_rules?.approval_rules;
@@ -103,7 +105,7 @@ export default function Purchases() {
       setDebts(debtsRes.data);
     } catch (error: any) {
       if (error?.code === 'ERR_CANCELED' || error?.response?.status === 401) return;
-      toast.error('Error al cargar datos');
+      toast.error(t('Error al cargar datos'));
     }
   };
 
@@ -116,8 +118,8 @@ export default function Purchases() {
   const onExpenseSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const amount = Number(expenseForm.amount);
-    if (!amount || amount <= 0) return toast.warning('Ingrese un monto válido');
-    if (!expenseForm.description.trim()) return toast.warning('Ingrese una descripción');
+    if (!amount || amount <= 0) return toast.warning(t('Ingrese un monto válido'));
+    if (!expenseForm.description.trim()) return toast.warning(t('Ingrese una descripción'));
     setShowConfirmExpenseModal(true);
   };
 
@@ -127,7 +129,7 @@ export default function Purchases() {
       const pinThreshold = Number(approvalRules?.expense_pin_threshold || 0);
       if (pinThreshold > 0 && amountNum >= pinThreshold) {
         if (!approvalPin.trim()) {
-          toast.warning(`Este gasto supera $${pinThreshold.toLocaleString('es-CO')}. Ingresa el PIN del supervisor.`);
+          toast.warning(t('Este gasto supera ${{v0}}. Ingresa el PIN del supervisor.', { v0: pinThreshold.toLocaleString('es-CO') }));
           return;
         }
         try {
@@ -142,13 +144,13 @@ export default function Purchases() {
         amount: amountNum
       };
       await apiClient.post('/cash/expenses', payload);
-      toast.success('Gasto registrado exitosamente');
+      toast.success(t('Gasto registrado exitosamente'));
       setExpenseForm({ ...expenseForm, description: '', amount: '' });
       setApprovalPin('');
       setShowConfirmExpenseModal(false);
       fetchData();
     } catch (error) {
-      toast.error('Error al registrar gasto');
+      toast.error(t('Error al registrar gasto'));
     }
   };
 
@@ -156,7 +158,7 @@ export default function Purchases() {
     e.preventDefault();
     if (!editingExpense) return;
     const amount = Number(editingExpense.amount);
-    if (!amount || amount <= 0) return toast.warning('Ingrese un monto válido');
+    if (!amount || amount <= 0) return toast.warning(t('Ingrese un monto válido'));
     try {
       await apiClient.put(`/cash/expenses/${editingExpense.id}`, {
         category: editingExpense.category,
@@ -166,11 +168,11 @@ export default function Purchases() {
         payment_method: editingExpense.payment_method,
         notes: editingExpense.notes
       });
-      toast.success('Gasto actualizado exitosamente');
+      toast.success(t('Gasto actualizado exitosamente'));
       setEditingExpense(null);
       fetchData();
     } catch (error) {
-      toast.error('Error al actualizar gasto');
+      toast.error(t('Error al actualizar gasto'));
     }
   };
 
@@ -178,11 +180,11 @@ export default function Purchases() {
     if (!deletingExpense) return;
     try {
       await apiClient.delete(`/cash/expenses/${deletingExpense.id}`);
-      toast.success('Gasto eliminado exitosamente');
+      toast.success(t('Gasto eliminado exitosamente'));
       setDeletingExpense(null);
       fetchData();
     } catch (error) {
-      toast.error('Error al eliminar gasto');
+      toast.error(t('Error al eliminar gasto'));
     }
   };
 
@@ -190,7 +192,7 @@ export default function Purchases() {
     e.preventDefault();
     if (!editingDebt) return;
     const amount = Number(editingDebt.total_amount);
-    if (!amount || amount <= 0) return toast.warning('Ingrese un monto válido');
+    if (!amount || amount <= 0) return toast.warning(t('Ingrese un monto válido'));
     try {
       await apiClient.put(`/debts/${editingDebt.id}`, {
         concept: editingDebt.concept,
@@ -200,7 +202,7 @@ export default function Purchases() {
         due_date: editingDebt.due_date || null,
         notes: editingDebt.notes || null
       });
-      toast.success('Crédito actualizado exitosamente');
+      toast.success(t('Crédito actualizado exitosamente'));
       setEditingDebt(null);
       fetchData();
     } catch (error: any) {
@@ -212,7 +214,7 @@ export default function Purchases() {
     if (!deletingDebt) return;
     try {
       await apiClient.delete(`/debts/${deletingDebt.id}`);
-      toast.success('Registro de crédito eliminado exitosamente');
+      toast.success(t('Registro de crédito eliminado exitosamente'));
       setDeletingDebt(null);
       fetchData();
     } catch (error: any) {
@@ -222,7 +224,7 @@ export default function Purchases() {
 
   const handleCreateDebt = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!debtForm.supplier_id) return toast.warning('Seleccione un proveedor');
+    if (!debtForm.supplier_id) return toast.warning(t('Seleccione un proveedor'));
     try {
       const supplier = suppliers.find(s => s.id === debtForm.supplier_id);
       const payload = {
@@ -234,13 +236,13 @@ export default function Purchases() {
         due_date: debtForm.due_date || null,
         notes: debtForm.notes
       };
-      if (payload.total_amount <= 0) return toast.warning('Ingrese un monto válido');
+      if (payload.total_amount <= 0) return toast.warning(t('Ingrese un monto válido'));
       await apiClient.post('/debts/', payload);
-      toast.success('Crédito registrado exitosamente');
+      toast.success(t('Crédito registrado exitosamente'));
       setDebtForm({ ...debtForm, total_amount: '', due_date: '', notes: '' });
       fetchData();
     } catch (error) {
-      toast.error('Error al registrar la deuda');
+      toast.error(t('Error al registrar la deuda'));
     }
   };
 
@@ -251,9 +253,9 @@ export default function Purchases() {
         amount: Number(paymentModal.amount),
         payment_date: paymentModal.date
       };
-      if (payload.amount <= 0) return toast.warning('Ingrese un monto válido');
+      if (payload.amount <= 0) return toast.warning(t('Ingrese un monto válido'));
       await apiClient.post(`/debts/${paymentModal.debt.id}/payments`, payload);
-      toast.success('Abono registrado');
+      toast.success(t('Abono registrado'));
       setPaymentModal({ isOpen: false, debt: null, amount: '', date: new Date().toISOString().split('T')[0] });
       fetchData();
     } catch (error: any) {
@@ -275,8 +277,7 @@ export default function Purchases() {
             }`}
             style={activeTab === 'GASTOS' ? { backgroundColor: 'var(--brand-primary)' } : undefined}
           >
-            <Receipt size={16} /> Gastos Generales
-          </button>
+            <Receipt size={16} />  {t('Gastos Generales')} </button>
           <button
             onClick={() => setActiveTab('COMPRAS')}
             className={`px-4 py-2 rounded-md text-xs sm:text-sm font-medium flex items-center gap-2 transition ${
@@ -284,8 +285,7 @@ export default function Purchases() {
             }`}
             style={activeTab === 'COMPRAS' ? { backgroundColor: 'var(--brand-primary)' } : undefined}
           >
-            <PackagePlus size={16} /> Gastos a Proveedores
-          </button>
+            <PackagePlus size={16} />  {t('Gastos a Proveedores')} </button>
         </div>
         <ExcelActions data={activeTab === 'GASTOS' ? expenses : debts} filename={activeTab === 'GASTOS' ? 'Gastos' : 'Proveedores'} />
       </div>
@@ -293,7 +293,7 @@ export default function Purchases() {
       {activeTab === 'GASTOS' && (
         <div className="flex flex-col lg:flex-row gap-5">
           <div className="lg:w-1/3 floating-card p-5 space-y-4">
-            <h2 className="text-base font-semibold">Registrar Gasto</h2>
+            <h2 className="text-base font-semibold">{t('Registrar Gasto')}</h2>
             <ProcessStepper
               compact
               currentStep={
@@ -304,30 +304,30 @@ export default function Purchases() {
                   : 2
               }
               steps={[
-                { id: 'amount', title: 'Fecha y Monto' },
-                { id: 'detail', title: 'Categoría' },
-                { id: 'confirm', title: 'Guardar' },
+                { id: 'amount', title: t('Fecha y Monto') },
+                { id: 'detail', title: t('Categoría') },
+                { id: 'confirm', title: t('Guardar') },
               ]}
             />
             <form onSubmit={onExpenseSubmit} className="space-y-3.5">
               <div>
-                <label className="label-field">Fecha</label>
+                <label className="label-field">{t('Fecha')}</label>
                 <input type="date" value={expenseForm.expense_date} onChange={e => setExpenseForm({ ...expenseForm, expense_date: e.target.value })} className="input-field font-mono-num" required />
               </div>
               <div>
-                <label className="label-field">Monto</label>
+                <label className="label-field">{t('Monto')}</label>
                 <input
                   type="number"
                   step="any"
                   value={expenseForm.amount}
                   onChange={e => setExpenseForm({ ...expenseForm, amount: e.target.value })}
                   className="input-field font-mono-num [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                  placeholder="Ej. 150000"
+                  placeholder={t('Ej. 150000')}
                   required
                 />
               </div>
               <div>
-                <label className="label-field">Categoría</label>
+                <label className="label-field">{t('Categoría')}</label>
                 <SearchableSelect
                   value={expenseForm.category}
                   onChange={v => setExpenseForm({ ...expenseForm, category: v })}
@@ -337,27 +337,27 @@ export default function Purchases() {
                 />
               </div>
               <div>
-                <label className="label-field">Descripción</label>
+                <label className="label-field">{t('Descripción')}</label>
                 <input type="text" value={expenseForm.description} onChange={e => setExpenseForm({ ...expenseForm, description: e.target.value })} className="input-field" required />
               </div>
-              <button type="submit" className="btn-primary w-full py-3 mt-4">Guardar Gasto</button>
+              <button type="submit" className="btn-primary w-full py-3 mt-4">{t('Guardar Gasto')}</button>
             </form>
           </div>
 
           <div className="flex-1 table-container overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-200/70 dark:border-white/[0.07] flex items-center justify-between bg-slate-50/50 dark:bg-white/[0.015]">
-              <h2 className="text-base font-semibold text-slate-800 dark:text-white">Historial de Gastos</h2>
-              <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400">{expenses.length} registros</span>
+              <h2 className="text-base font-semibold text-slate-800 dark:text-white">{t('Historial de Gastos')}</h2>
+              <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400">{t('{{v0}} registros', { v0: expenses.length })}</span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr>
-                    <th className="px-5 py-3.5">Fecha</th>
-                    <th className="px-5 py-3.5">Categoría</th>
-                    <th className="px-5 py-3.5">Descripción</th>
-                    <th className="px-5 py-3.5 text-right">Monto</th>
-                    <th className="px-5 py-3.5 text-center">Acciones</th>
+                    <th className="px-5 py-3.5">{t('Fecha')}</th>
+                    <th className="px-5 py-3.5">{t('Categoría')}</th>
+                    <th className="px-5 py-3.5">{t('Descripción')}</th>
+                    <th className="px-5 py-3.5 text-right">{t('Monto')}</th>
+                    <th className="px-5 py-3.5 text-center">{t('Acciones')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -377,7 +377,7 @@ export default function Purchases() {
                             type="button"
                             onClick={() => setEditingExpense({ ...exp, amount: String(exp.amount) })}
                             className="p-2 text-slate-400 hover:text-sky-500 hover:bg-sky-500/10 rounded-lg transition cursor-pointer"
-                            title="Editar gasto"
+                            title={t('Editar gasto')}
                           >
                             <Pencil size={15} />
                           </button>
@@ -385,7 +385,7 @@ export default function Purchases() {
                             type="button"
                             onClick={() => setDeletingExpense(exp)}
                             className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition cursor-pointer"
-                            title="Eliminar gasto"
+                            title={t('Eliminar gasto')}
                           >
                             <Trash2 size={15} />
                           </button>
@@ -393,7 +393,7 @@ export default function Purchases() {
                       </td>
                     </tr>
                   ))}
-                  {expenses.length === 0 && <tr><td colSpan={5} className="p-8 text-center text-slate-400 text-sm">No hay gastos registrados</td></tr>}
+                  {expenses.length === 0 && <tr><td colSpan={5} className="p-8 text-center text-slate-400 text-sm">{t('No hay gastos registrados')}</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -418,38 +418,37 @@ export default function Purchases() {
           />
           <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-6 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700">
             <h2 className="text-xl font-bold mb-6 text-slate-800 dark:text-white flex items-center">
-              <DollarSign className="mr-2 text-indigo-500" /> Registrar Gasto/Crédito con Proveedor
-            </h2>
+              <DollarSign className="mr-2 text-indigo-500" />  {t('Registrar Gasto/Crédito con Proveedor')} </h2>
             <form onSubmit={handleCreateDebt} className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
               <div>
-                <label className="label-field">Proveedor</label>
+                <label className="label-field">{t('Proveedor')}</label>
                 <SearchableSelect
                   value={debtForm.supplier_id}
                   onChange={v => setDebtForm({ ...debtForm, supplier_id: v })}
                   options={suppliers.map(s => ({ value: s.id, label: s.company_name, sublabel: s.document_id || s.phone }))}
-                  placeholder="Seleccione proveedor..."
+                  placeholder={t('Seleccione proveedor...')}
                   searchPlaceholder="Buscar proveedor..."
                   allowClear={false}
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Monto Total</label>
+                <label className="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">{t('Monto Total')}</label>
                 <input type="text" inputMode="numeric" value={!debtForm.total_amount ? '' : Number(debtForm.total_amount).toLocaleString('es-CO')} onChange={e => { const val = e.target.value.replace(/\D/g, ''); setDebtForm({ ...debtForm, total_amount: val }); }} className="w-full border dark:border-slate-600 bg-slate-50 dark:bg-slate-700 rounded-xl p-3 text-sm dark:text-white outline-none" placeholder="0" required />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Fecha de Crédito</label>
+                <label className="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">{t('Fecha de Crédito')}</label>
                 <input type="date" value={debtForm.credit_date} onChange={e => setDebtForm({ ...debtForm, credit_date: e.target.value })} className="w-full border dark:border-slate-600 bg-slate-50 dark:bg-slate-700 rounded-xl p-3 text-sm dark:text-white outline-none" required />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Fecha Límite</label>
+                <label className="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">{t('Fecha Límite')}</label>
                 <input type="date" value={debtForm.due_date} onChange={e => setDebtForm({ ...debtForm, due_date: e.target.value })} className="w-full border dark:border-slate-600 bg-slate-50 dark:bg-slate-700 rounded-xl p-3 text-sm dark:text-white outline-none" />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Concepto</label>
+                <label className="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">{t('Concepto')}</label>
                 <input type="text" value={debtForm.concept} onChange={e => setDebtForm({ ...debtForm, concept: e.target.value })} className="w-full border dark:border-slate-600 bg-slate-50 dark:bg-slate-700 rounded-xl p-3 text-sm dark:text-white outline-none" required />
               </div>
               <div className="md:col-span-5">
-                <button type="submit" className="w-full bg-[var(--brand-primary)] hover:brightness-110 text-white font-bold py-3 rounded-xl shadow-md transition">Crear Registro</button>
+                <button type="submit" className="w-full bg-[var(--brand-primary)] hover:brightness-110 text-white font-bold py-3 rounded-xl shadow-md transition">{t('Crear Registro')}</button>
               </div>
             </form>
           </div>
@@ -457,10 +456,10 @@ export default function Purchases() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Deudas Pendientes */}
             <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-6 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col h-[600px]">
-              <h3 className="text-lg font-bold mb-4 flex items-center text-amber-600"><AlertCircle className="mr-2" /> Créditos Pendientes</h3>
+              <h3 className="text-lg font-bold mb-4 flex items-center text-amber-600"><AlertCircle className="mr-2" />  {t('Créditos Pendientes')}</h3>
               <div className="flex-1 overflow-y-auto pr-2 space-y-4">
                 {pendingDebts.length === 0 ? (
-                  <div className="h-full flex items-center justify-center text-slate-400 font-medium">No hay deudas pendientes</div>
+                  <div className="h-full flex items-center justify-center text-slate-400 font-medium">{t('No hay deudas pendientes')}</div>
                 ) : pendingDebts.map(debt => {
                   const progress = Math.min(100, Math.round((debt.paid_amount / debt.total_amount) * 100));
                   const isOverdue = debt.due_date && new Date(debt.due_date) < new Date();
@@ -470,18 +469,18 @@ export default function Purchases() {
                         <div>
                           <h4 className="font-bold text-slate-800 dark:text-white">{debt.contact_name}</h4>
                           <p className="text-xs text-slate-500">{debt.concept}</p>
-                          <p className="text-xs text-slate-500 font-bold mt-1">Crédito: {new Date(debt.created_at).toLocaleDateString()}</p>
+                          <p className="text-xs text-slate-500 font-bold mt-1">{t('Crédito: {{v0}}', { v0: new Date(debt.created_at).toLocaleDateString() })}</p>
                         </div>
                         <div className="text-right">
                           <p className="text-lg font-black text-slate-800 dark:text-white">${debt.total_amount.toLocaleString()}</p>
-                          {debt.due_date && <p className={`text-xs font-bold mt-1 ${isOverdue ? 'text-rose-600' : 'text-slate-500'}`}><Calendar size={12} className="inline mr-1" /> Vence: {debt.due_date}</p>}
+                          {debt.due_date && <p className={`text-xs font-bold mt-1 ${isOverdue ? 'text-rose-600' : 'text-slate-500'}`}><Calendar size={12} className="inline mr-1" />  {t('Vence:')} {debt.due_date}</p>}
                         </div>
                       </div>
 
                       <div className="mt-4">
                         <div className="flex justify-between text-xs font-bold mb-1">
-                          <span className="text-emerald-600">Pagado: ${debt.paid_amount.toLocaleString()}</span>
-                          <span className="text-amber-600">Resta: ${debt.balance.toLocaleString()}</span>
+                          <span className="text-emerald-600">{t('Pagado: ${{v0}}', { v0: debt.paid_amount.toLocaleString() })}</span>
+                          <span className="text-amber-600">{t('Resta: ${{v0}}', { v0: debt.balance.toLocaleString() })}</span>
                         </div>
                         <div className="w-full bg-slate-200 dark:bg-slate-600 rounded-full h-2">
                           <div className="bg-emerald-500 h-2 rounded-full transition-all" style={{ width: `${progress}%` }}></div>
@@ -490,8 +489,7 @@ export default function Purchases() {
 
                       <div className="mt-4 flex flex-wrap justify-between items-center gap-2">
                         <button onClick={() => setDetailsModal({ isOpen: true, debt })} className="text-sm text-indigo-600 dark:text-indigo-400 font-bold flex items-center hover:underline">
-                          <List size={16} className="mr-1" /> Detalles
-                        </button>
+                          <List size={16} className="mr-1" />  {t('Detalles')} </button>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
@@ -505,7 +503,7 @@ export default function Purchases() {
                               notes: debt.notes || ''
                             })}
                             className="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-600 rounded-lg transition"
-                            title="Editar crédito"
+                            title={t('Editar crédito')}
                           >
                             <Pencil size={16} />
                           </button>
@@ -513,13 +511,12 @@ export default function Purchases() {
                             type="button"
                             onClick={() => setDeletingDebt(debt)}
                             className="p-1.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-600 rounded-lg transition"
-                            title="Eliminar crédito"
+                            title={t('Eliminar crédito')}
                           >
                             <Trash2 size={16} />
                           </button>
                           <button onClick={() => setPaymentModal({ isOpen: true, debt, amount: '', date: new Date().toISOString().split('T')[0] })} className="text-sm bg-slate-800 dark:bg-slate-600 text-white px-3.5 py-1.5 rounded-lg font-bold hover:bg-slate-700 transition">
-                            Abonar Dinero
-                          </button>
+                             {t('Abonar Dinero')} </button>
                         </div>
                       </div>
                     </div>
@@ -530,10 +527,10 @@ export default function Purchases() {
 
             {/* Deudas Finalizadas */}
             <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] p-6 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col h-[600px]">
-              <h3 className="text-lg font-bold mb-4 flex items-center text-emerald-600"><CheckCircle2 className="mr-2" /> Créditos Finalizados</h3>
+              <h3 className="text-lg font-bold mb-4 flex items-center text-emerald-600"><CheckCircle2 className="mr-2" />  {t('Créditos Finalizados')}</h3>
               <div className="flex-1 overflow-y-auto pr-2 space-y-3">
                 {finishedDebts.length === 0 ? (
-                  <div className="h-full flex items-center justify-center text-slate-400 font-medium">No hay créditos finalizados</div>
+                  <div className="h-full flex items-center justify-center text-slate-400 font-medium">{t('No hay créditos finalizados')}</div>
                 ) : finishedDebts.map(debt => {
                   const lastPayment = debt.payments && debt.payments.length > 0
                     ? debt.payments[debt.payments.length - 1].payment_date
@@ -544,17 +541,16 @@ export default function Purchases() {
                         <div>
                           <h4 className="font-bold text-slate-800 dark:text-white text-sm">{debt.contact_name}</h4>
                           <p className="text-xs text-slate-500 font-medium">{debt.concept}</p>
-                          <p className="text-xs font-semibold text-emerald-600 mt-2">Iniciado: {new Date(debt.created_at).toLocaleDateString()} | Finalizado: {lastPayment}</p>
+                          <p className="text-xs font-semibold text-emerald-600 mt-2">{t('Iniciado: {{v0}} | Finalizado: {{v1}}', { v0: new Date(debt.created_at).toLocaleDateString(), v1: lastPayment })}</p>
                         </div>
                         <div className="text-right">
                           <p className="text-lg font-black text-emerald-600">${debt.total_amount.toLocaleString()}</p>
-                          <span className="bg-emerald-100 text-emerald-700 text-[10px] font-black px-2 py-1 rounded mt-1 inline-block">PAGADO</span>
+                          <span className="bg-emerald-100 text-emerald-700 text-[10px] font-black px-2 py-1 rounded mt-1 inline-block">{t('PAGADO')}</span>
                         </div>
                       </div>
                       <div className="mt-3 pt-3 border-t border-emerald-200/50 dark:border-emerald-800 flex justify-between items-center">
                         <button onClick={() => setDetailsModal({ isOpen: true, debt })} className="text-xs text-emerald-700 dark:text-emerald-400 font-bold flex items-center hover:underline">
-                          <List size={14} className="mr-1" /> Ver Abonos
-                        </button>
+                          <List size={14} className="mr-1" />  {t('Ver Abonos')} </button>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
@@ -568,7 +564,7 @@ export default function Purchases() {
                               notes: debt.notes || ''
                             })}
                             className="p-1.5 text-blue-600 hover:bg-emerald-100 dark:hover:bg-slate-700 rounded-lg transition"
-                            title="Editar crédito"
+                            title={t('Editar crédito')}
                           >
                             <Pencil size={15} />
                           </button>
@@ -576,7 +572,7 @@ export default function Purchases() {
                             type="button"
                             onClick={() => setDeletingDebt(debt)}
                             className="p-1.5 text-rose-600 hover:bg-rose-100 dark:hover:bg-slate-700 rounded-lg transition"
-                            title="Eliminar crédito"
+                            title={t('Eliminar crédito')}
                           >
                             <Trash2 size={15} />
                           </button>
@@ -595,25 +591,25 @@ export default function Purchases() {
       <SideDrawer
         open={paymentModal.isOpen}
         onClose={() => setPaymentModal({ isOpen: false, debt: null, amount: '', date: '' })}
-        title="Abonar a Crédito"
+        title={t('Abonar a Crédito')}
         subtitle={paymentModal.debt?.contact_name}
         size="sm"
         footer={
           <div className="flex justify-end gap-2.5">
-            <button type="button" onClick={() => setPaymentModal({ isOpen: false, debt: null, amount: '', date: '' })} className="btn-secondary">Cancelar</button>
-            <button type="submit" form="debt-payment-form" className="px-4 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition cursor-pointer">Registrar Abono</button>
+            <button type="button" onClick={() => setPaymentModal({ isOpen: false, debt: null, amount: '', date: '' })} className="btn-secondary">{t('Cancelar')}</button>
+            <button type="submit" form="debt-payment-form" className="px-4 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition cursor-pointer">{t('Registrar Abono')}</button>
           </div>
         }
       >
         <div className="space-y-4">
           <div className="bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200/70 dark:border-slate-800 flex justify-between items-center text-sm">
-            <span className="text-slate-500">Resta por pagar</span>
+            <span className="text-slate-500">{t('Resta por pagar')}</span>
             <span className="font-mono-num font-bold text-rose-500 text-base">${paymentModal.debt?.balance.toLocaleString()}</span>
           </div>
 
           <form id="debt-payment-form" onSubmit={handleAddPayment} className="space-y-4">
             <div>
-              <label className="label-field">Fecha del Abono</label>
+              <label className="label-field">{t('Fecha del Abono')}</label>
               <input
                 type="date"
                 value={paymentModal.date}
@@ -623,7 +619,7 @@ export default function Purchases() {
               />
             </div>
             <div>
-              <label className="label-field">Cantidad a abonar ($)</label>
+              <label className="label-field">{t('Cantidad a abonar ($)')}</label>
               <input
                 type="text"
                 inputMode="numeric"
@@ -642,18 +638,18 @@ export default function Purchases() {
       <SideDrawer
         open={detailsModal.isOpen}
         onClose={() => setDetailsModal({ isOpen: false, debt: null })}
-        title="Detalle de Abonos"
+        title={t('Detalle de Abonos')}
         subtitle={detailsModal.debt ? `${detailsModal.debt.contact_name} · ${detailsModal.debt.concept}` : undefined}
         size="md"
         footer={
           <div className="flex justify-end">
-            <button onClick={() => setDetailsModal({ isOpen: false, debt: null })} className="btn-secondary">Cerrar</button>
+            <button onClick={() => setDetailsModal({ isOpen: false, debt: null })} className="btn-secondary">{t('Cerrar')}</button>
           </div>
         }
       >
         <div className="space-y-2.5">
           {!detailsModal.debt?.payments || detailsModal.debt.payments.length === 0 ? (
-            <p className="text-center text-slate-400 text-sm py-10">Aún no se han registrado abonos</p>
+            <p className="text-center text-slate-400 text-sm py-10">{t('Aún no se han registrado abonos')}</p>
           ) : (
             detailsModal.debt.payments.map((p: any, i: number) => (
               <div key={i} className="flex justify-between items-center p-3.5 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200/70 dark:border-slate-800">
@@ -662,7 +658,7 @@ export default function Purchases() {
                     <CheckCircle2 size={17} />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-slate-800 dark:text-white">Abono #{i + 1}</p>
+                    <p className="text-sm font-semibold text-slate-800 dark:text-white">{t('Abono #')}{i + 1}</p>
                     <p className="text-xs font-mono-num text-slate-500">{p.payment_date}</p>
                   </div>
                 </div>
@@ -677,36 +673,36 @@ export default function Purchases() {
       <SideDrawer
         open={showConfirmExpenseModal}
         onClose={() => setShowConfirmExpenseModal(false)}
-        title="Confirmar Registro de Gasto"
-        subtitle="Verifica los datos antes de contabilizar este egreso"
+        title={t('Confirmar Registro de Gasto')}
+        subtitle={t('Verifica los datos antes de contabilizar este egreso')}
         size="sm"
         footer={
           <div className="flex justify-end gap-2.5">
-            <button type="button" onClick={() => setShowConfirmExpenseModal(false)} className="btn-secondary">Cancelar</button>
-            <button type="button" onClick={executeCreateExpense} className="btn-primary">Confirmar y Guardar</button>
+            <button type="button" onClick={() => setShowConfirmExpenseModal(false)} className="btn-secondary">{t('Cancelar')}</button>
+            <button type="button" onClick={executeCreateExpense} className="btn-primary">{t('Confirmar y Guardar')}</button>
           </div>
         }
       >
         <div className="space-y-4">
           <div className="flex items-start gap-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25">
             <AlertTriangle size={18} className="text-amber-500 shrink-0 mt-0.5" />
-            <p className="text-xs text-slate-600 dark:text-slate-300">Este gasto impactará el balance neto y los gastos totales del negocio.</p>
+            <p className="text-xs text-slate-600 dark:text-slate-300">{t('Este gasto impactará el balance neto y los gastos totales del negocio.')}</p>
           </div>
           <div className="bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl space-y-2.5 border border-slate-200/70 dark:border-slate-800 text-sm">
             <div className="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-800">
-              <span className="text-slate-500">Monto del Gasto</span>
+              <span className="text-slate-500">{t('Monto del Gasto')}</span>
               <span className="font-mono-num font-bold text-rose-500 text-lg">${Number(expenseForm.amount).toLocaleString()}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Categoría</span>
+              <span className="text-slate-500">{t('Categoría')}</span>
               <span className="font-semibold text-slate-800 dark:text-slate-100">{expenseForm.category}</span>
             </div>
             <div className="flex justify-between gap-4">
-              <span className="text-slate-500 shrink-0">Descripción</span>
+              <span className="text-slate-500 shrink-0">{t('Descripción')}</span>
               <span className="font-medium text-slate-700 dark:text-slate-200 text-right">{expenseForm.description}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Fecha</span>
+              <span className="text-slate-500">{t('Fecha')}</span>
               <span className="font-mono-num text-slate-700 dark:text-slate-200">{expenseForm.expense_date}</span>
             </div>
           </div>
@@ -714,14 +710,13 @@ export default function Purchases() {
             Number(expenseForm.amount || 0) >= Number(approvalRules?.expense_pin_threshold || 0) && (
               <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-2">
                 <div className="text-xs font-semibold text-rose-700 dark:text-rose-300">
-                  Aprobación requerida: el monto supera ${Number(approvalRules?.expense_pin_threshold).toLocaleString('es-CO')}
-                </div>
+                  {t('Aprobación requerida: el monto supera ${{v0}}', { v0: Number(approvalRules?.expense_pin_threshold).toLocaleString('es-CO') })}</div>
                 <input
                   type="password"
                   inputMode="numeric"
                   value={approvalPin}
                   onChange={(e) => setApprovalPin(e.target.value)}
-                  placeholder="Ingresa el PIN del supervisor / dueño"
+                  placeholder={t('Ingresa el PIN del supervisor / dueño')}
                   className="input-field font-mono-num text-xs"
                 />
               </div>
@@ -733,24 +728,24 @@ export default function Purchases() {
       <SideDrawer
         open={!!editingExpense}
         onClose={() => setEditingExpense(null)}
-        title="Editar Gasto"
-        subtitle="Modifica la fecha, categoría, descripción o monto del gasto"
+        title={t('Editar Gasto')}
+        subtitle={t('Modifica la fecha, categoría, descripción o monto del gasto')}
         size="md"
         footer={
           <div className="flex justify-end gap-2.5">
-            <button type="button" onClick={() => setEditingExpense(null)} className="btn-secondary">Cancelar</button>
-            <button type="submit" form="edit-expense-form" className="btn-primary">Guardar Cambios</button>
+            <button type="button" onClick={() => setEditingExpense(null)} className="btn-secondary">{t('Cancelar')}</button>
+            <button type="submit" form="edit-expense-form" className="btn-primary">{t('Guardar Cambios')}</button>
           </div>
         }
       >
         {editingExpense && (
           <form id="edit-expense-form" onSubmit={handleUpdateExpense} className="space-y-4">
             <div>
-              <label className="label-field">Fecha</label>
+              <label className="label-field">{t('Fecha')}</label>
               <input type="date" value={editingExpense.expense_date} onChange={e => setEditingExpense({ ...editingExpense, expense_date: e.target.value })} className="input-field font-mono-num" required />
             </div>
             <div>
-              <label className="label-field">Monto</label>
+              <label className="label-field">{t('Monto')}</label>
               <input
                 type="number"
                 step="any"
@@ -761,7 +756,7 @@ export default function Purchases() {
               />
             </div>
             <div>
-              <label className="label-field">Categoría</label>
+              <label className="label-field">{t('Categoría')}</label>
               <SearchableSelect
                 value={editingExpense.category}
                 onChange={v => setEditingExpense({ ...editingExpense, category: v })}
@@ -771,7 +766,7 @@ export default function Purchases() {
               />
             </div>
             <div>
-              <label className="label-field">Descripción</label>
+              <label className="label-field">{t('Descripción')}</label>
               <input type="text" value={editingExpense.description} onChange={e => setEditingExpense({ ...editingExpense, description: e.target.value })} className="input-field" required />
             </div>
           </form>
@@ -782,13 +777,13 @@ export default function Purchases() {
       <SideDrawer
         open={!!deletingExpense}
         onClose={() => setDeletingExpense(null)}
-        title="Eliminar Gasto"
-        subtitle="Confirmación de eliminación permanente"
+        title={t('Eliminar Gasto')}
+        subtitle={t('Confirmación de eliminación permanente')}
         size="sm"
         footer={
           <div className="flex justify-end gap-2.5">
-            <button type="button" onClick={() => setDeletingExpense(null)} className="btn-secondary">Cancelar</button>
-            <button type="button" onClick={handleDeleteExpense} className="px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium transition cursor-pointer">Sí, Eliminar</button>
+            <button type="button" onClick={() => setDeletingExpense(null)} className="btn-secondary">{t('Cancelar')}</button>
+            <button type="button" onClick={handleDeleteExpense} className="px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium transition cursor-pointer">{t('Sí, Eliminar')}</button>
           </div>
         }
       >
@@ -798,7 +793,7 @@ export default function Purchases() {
               <Trash2 size={20} />
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              Se eliminará el gasto <strong className="text-slate-900 dark:text-white">{deletingExpense.description}</strong> por valor de <strong className="font-mono-num text-rose-500">${Number(deletingExpense.amount).toLocaleString()}</strong>.
+               {t('Se eliminará el gasto')} <strong className="text-slate-900 dark:text-white">{deletingExpense.description}</strong>  {t('por valor de')} <strong className="font-mono-num text-rose-500">${Number(deletingExpense.amount).toLocaleString()}</strong>.
             </p>
           </div>
         )}
@@ -808,42 +803,42 @@ export default function Purchases() {
       <SideDrawer
         open={!!editingDebt}
         onClose={() => setEditingDebt(null)}
-        title="Editar Crédito a Proveedor"
-        subtitle="Actualiza proveedor, concepto, monto o fechas de vencimiento"
+        title={t('Editar Crédito a Proveedor')}
+        subtitle={t('Actualiza proveedor, concepto, monto o fechas de vencimiento')}
         size="md"
         footer={
           <div className="flex justify-end gap-2.5">
-            <button type="button" onClick={() => setEditingDebt(null)} className="btn-secondary">Cancelar</button>
-            <button type="submit" form="edit-debt-form" className="btn-primary">Guardar Cambios</button>
+            <button type="button" onClick={() => setEditingDebt(null)} className="btn-secondary">{t('Cancelar')}</button>
+            <button type="submit" form="edit-debt-form" className="btn-primary">{t('Guardar Cambios')}</button>
           </div>
         }
       >
         {editingDebt && (
           <form id="edit-debt-form" onSubmit={handleUpdateDebt} className="space-y-4">
             <div>
-              <label className="label-field">Proveedor / Contacto</label>
+              <label className="label-field">{t('Proveedor / Contacto')}</label>
               <input type="text" value={editingDebt.contact_name} onChange={e => setEditingDebt({ ...editingDebt, contact_name: e.target.value })} className="input-field" required />
             </div>
             <div>
-              <label className="label-field">Concepto</label>
+              <label className="label-field">{t('Concepto')}</label>
               <input type="text" value={editingDebt.concept} onChange={e => setEditingDebt({ ...editingDebt, concept: e.target.value })} className="input-field" required />
             </div>
             <div>
-              <label className="label-field">Monto Total</label>
+              <label className="label-field">{t('Monto Total')}</label>
               <input type="number" step="any" value={editingDebt.total_amount} onChange={e => setEditingDebt({ ...editingDebt, total_amount: e.target.value })} className="input-field font-mono-num" required />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="label-field">Fecha de Crédito</label>
+                <label className="label-field">{t('Fecha de Crédito')}</label>
                 <input type="date" value={editingDebt.credit_date} onChange={e => setEditingDebt({ ...editingDebt, credit_date: e.target.value })} className="input-field font-mono-num" />
               </div>
               <div>
-                <label className="label-field">Fecha Límite</label>
+                <label className="label-field">{t('Fecha Límite')}</label>
                 <input type="date" value={editingDebt.due_date} onChange={e => setEditingDebt({ ...editingDebt, due_date: e.target.value })} className="input-field font-mono-num" />
               </div>
             </div>
             <div>
-              <label className="label-field">Notas (Opcional)</label>
+              <label className="label-field">{t('Notas (Opcional)')}</label>
               <textarea value={editingDebt.notes} onChange={e => setEditingDebt({ ...editingDebt, notes: e.target.value })} rows={3} className="input-field" />
             </div>
           </form>
@@ -854,13 +849,13 @@ export default function Purchases() {
       <SideDrawer
         open={!!deletingDebt}
         onClose={() => setDeletingDebt(null)}
-        title="Eliminar Crédito"
-        subtitle="Confirmación de eliminación permanente"
+        title={t('Eliminar Crédito')}
+        subtitle={t('Confirmación de eliminación permanente')}
         size="sm"
         footer={
           <div className="flex justify-end gap-2.5">
-            <button type="button" onClick={() => setDeletingDebt(null)} className="btn-secondary">Cancelar</button>
-            <button type="button" onClick={handleDeleteDebt} className="px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium transition cursor-pointer">Sí, Eliminar</button>
+            <button type="button" onClick={() => setDeletingDebt(null)} className="btn-secondary">{t('Cancelar')}</button>
+            <button type="button" onClick={handleDeleteDebt} className="px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium transition cursor-pointer">{t('Sí, Eliminar')}</button>
           </div>
         }
       >
@@ -870,8 +865,7 @@ export default function Purchases() {
               <Trash2 size={20} />
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              Se eliminará el crédito de <strong className="text-slate-900 dark:text-white">{deletingDebt.contact_name}</strong> por valor de <strong className="font-mono-num text-rose-500">${Number(deletingDebt.total_amount).toLocaleString()}</strong> y sus abonos asociados.
-            </p>
+               {t('Se eliminará el crédito de')} <strong className="text-slate-900 dark:text-white">{deletingDebt.contact_name}</strong>  {t('por valor de')} <strong className="font-mono-num text-rose-500">${Number(deletingDebt.total_amount).toLocaleString()}</strong>  {t('y sus abonos asociados.')} </p>
           </div>
         )}
       </SideDrawer>

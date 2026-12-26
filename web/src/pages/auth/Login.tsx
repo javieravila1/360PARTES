@@ -22,6 +22,7 @@ import {
   Layers,
 } from 'lucide-react';
 import PrivacyPolicyModal from '../../components/PrivacyPolicyModal';
+import { useTranslation } from 'react-i18next';
 
 const loginSchema = z.object({
   email: z.string().email('Correo inválido'),
@@ -65,6 +66,7 @@ export function resolveLoginDesign(cfg?: LoginDesignConfig | null): Required<Log
 }
 
 export default function Login() {
+  const { t } = useTranslation();
   const [showPassword, setShowPassword] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [publicBrand, setPublicBrand] = useState<Partial<TenantBranding> | null>(null);
@@ -141,7 +143,7 @@ export default function Login() {
 
       setAuthenticated(true);
       const me = await fetchMe();
-      toast.success('Sesión iniciada correctamente');
+      toast.success(t('Sesión iniciada correctamente'));
       const safeNextUrl =
         nextUrl && (!nextUrl.startsWith('/superadmin') || me?.is_superadmin)
           ? nextUrl
@@ -223,8 +225,7 @@ export default function Login() {
             style={{ color: primaryColor }}
             className="text-[10.5px] font-mono-num uppercase tracking-[0.16em] font-semibold truncate"
           >
-            {brandName} · Acceso
-          </div>
+            {t('{{v0}} · Acceso', { v0: brandName })}</div>
           <h2 className="text-2xl font-semibold tracking-[-0.03em] leading-tight truncate">
             {design.form_title}
           </h2>
@@ -238,8 +239,7 @@ export default function Login() {
           <label
             className={`block text-[11px] font-mono-num uppercase tracking-[0.12em] font-semibold mb-1.5 ${cardSubTextClass}`}
           >
-            Correo electrónico
-          </label>
+             {t('Correo electrónico')} </label>
           <input
             {...register('email')}
             type="email"
@@ -255,15 +255,13 @@ export default function Login() {
             <label
               className={`block text-[11px] font-mono-num uppercase tracking-[0.12em] font-semibold ${cardSubTextClass}`}
             >
-              Contraseña
-            </label>
+               {t('Contraseña')} </label>
             <Link
               to="/forgot-password"
               style={{ color: primaryColor }}
               className="text-xs font-semibold hover:underline"
             >
-              ¿Olvidaste tu contraseña?
-            </Link>
+               {t('¿Olvidaste tu contraseña?')} </Link>
           </div>
           <div className="relative">
             <input
@@ -296,7 +294,7 @@ export default function Login() {
           }}
           className="w-full py-3.5 rounded-full hover:brightness-110 text-white font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 transition cursor-pointer"
         >
-          {isSubmitting ? 'Verificando acceso...' : design.button_text}
+          {isSubmitting ? t('Verificando acceso...') : design.button_text}
           {!isSubmitting && <ArrowRight size={15} />}
         </button>
       </form>
@@ -314,11 +312,10 @@ export default function Login() {
             className="inline-flex items-center gap-1.5 hover:underline font-medium transition cursor-pointer w-fit"
           >
             <ShieldCheck size={13} className="text-emerald-500 shrink-0" />
-            <span>Política de Datos (Ley 1581)</span>
+            <span>{t('Política de Datos (Ley 1581)')}</span>
           </button>
           <Link to="/terminos" style={{ color: primaryColor }} className="hover:underline font-medium transition">
-            Términos de Servicio SaaS
-          </Link>
+             {t('Términos de Servicio SaaS')} </Link>
         </div>
       </div>
     </div>
@@ -385,8 +382,7 @@ export default function Login() {
                   : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
               }`}
             >
-              <ArrowLeft size={13} /> Inicio
-            </Link>
+              <ArrowLeft size={13} />  {t('Inicio')} </Link>
           )}
         </div>
 
@@ -414,8 +410,8 @@ export default function Login() {
             isDarkHero ? 'text-white/65' : 'text-slate-500'
           }`}
         >
-          <span>{brandName} · CLOUD ERP</span>
-          <span>Web · Escritorio · Android</span>
+          <span>{t('{{v0}} · CLOUD ERP', { v0: brandName })}</span>
+          <span>{t('Web · Escritorio · Android')}</span>
         </div>
 
         <PrivacyPolicyModal
@@ -506,8 +502,7 @@ export default function Login() {
                 : 'bg-white hover:bg-[#F4F8FF] border-[#C4D7F2] text-[#0B1F3A]'
             }`}
           >
-            <ArrowLeft size={13} /> Volver al inicio
-          </Link>
+            <ArrowLeft size={13} />  {t('Volver al inicio')} </Link>
         )}
       </div>
 
@@ -542,9 +537,9 @@ export default function Login() {
         {design.show_feature_cards && (
           <div className="pt-2 grid grid-cols-3 gap-3.5">
             {[
-              { icon: Layers, code: '01', title: 'Multi-Bodega', sub: 'Stock y lotes en vivo' },
-              { icon: CreditCard, code: '02', title: 'Pagos y DIAN', sub: 'Wompi, Bre-B, UBL 2.1' },
-              { icon: FileText, code: '03', title: 'Auditoría 360', sub: 'Historial antes/después' },
+              { icon: Layers, code: '01', title: t('Multi-Bodega'), sub: t('Stock y lotes en vivo') },
+              { icon: CreditCard, code: '02', title: t('Pagos y DIAN'), sub: t('Wompi, Bre-B, UBL 2.1') },
+              { icon: FileText, code: '03', title: t('Auditoría 360'), sub: t('Historial antes/después') },
             ].map((item) => {
               const Icon = item.icon;
               return (
@@ -588,11 +583,10 @@ export default function Login() {
             : 'border-[#D3E2F7] text-[#6B707C]'
         }`}
       >
-        <span>{brandName} · CLOUD ERP</span>
+        <span>{t('{{v0}} · CLOUD ERP', { v0: brandName })}</span>
         <span className="flex items-center gap-2">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-          Web, Escritorio y Android sincronizados
-        </span>
+           {t('Web, Escritorio y Android sincronizados')} </span>
       </div>
     </div>
   );
@@ -612,8 +606,7 @@ export default function Login() {
             : 'bg-white border-[#D3E2F7] text-[#0B1F3A]'
         }`}
       >
-        <ArrowLeft size={14} /> Inicio
-      </Link>
+        <ArrowLeft size={14} />  {t('Inicio')} </Link>
       {renderFormCard()}
     </div>
   );

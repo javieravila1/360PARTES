@@ -19,6 +19,7 @@ import {
   type OperationalSettings,
   type PipelineStageDef,
 } from '../../utils/formatting';
+import { useTranslation } from 'react-i18next';
 
 const PRODUCT_FIELD_LABELS: Record<string, string> = {
   sku: 'Código / SKU',
@@ -43,6 +44,7 @@ export function DeepPersonalizationTab({
   settings: OperationalSettings;
   setSettings: (s: OperationalSettings) => void;
 }) {
+  const { t } = useTranslation();
   const [formEntity, setFormEntity] = useState<'products' | 'customers' | 'sales'>('products');
   const [workflowEntity, setWorkflowEntity] = useState<'purchase_stages' | 'return_stages'>('purchase_stages');
   const [newPin, setNewPin] = useState('');
@@ -106,14 +108,14 @@ export function DeepPersonalizationTab({
 
   const handleSavePin = async () => {
     if (newPin.trim().length < 4) {
-      toast.warning('El PIN debe tener al menos 4 dígitos.');
+      toast.warning(t('El PIN debe tener al menos 4 dígitos.'));
       return;
     }
     setSavingPin(true);
     try {
       await apiClient.put('/settings/approval-pin', { pin: newPin.trim() });
       setNewPin('');
-      toast.success('PIN de aprobación guardado de forma cifrada.');
+      toast.success(t('PIN de aprobación guardado de forma cifrada.'));
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'No se pudo guardar el PIN.');
     } finally {
@@ -149,17 +151,15 @@ export function DeepPersonalizationTab({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <SlidersHorizontal className="w-4 h-4 text-sky-500" /> Personalización de Formularios Existentes
-            </h3>
+              <SlidersHorizontal className="w-4 h-4 text-sky-500" />  {t('Personalización de Formularios Existentes')} </h3>
             <p className="text-slate-500 mt-0.5">
-              Define qué campos son visibles, obligatorios y en qué orden aparecen en Productos, Clientes y POS.
-            </p>
+               {t('Define qué campos son visibles, obligatorios y en qué orden aparecen en Productos, Clientes y POS.')} </p>
           </div>
           <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 gap-1">
             {([
-              { id: 'products', label: 'Productos' },
-              { id: 'customers', label: 'Clientes' },
-              { id: 'sales', label: 'Ventas POS' },
+              { id: 'products', label: t('Productos') },
+              { id: 'customers', label: t('Clientes') },
+              { id: 'sales', label: t('Ventas POS') },
             ] as const).map((e) => (
               <button
                 key={e.id}
@@ -182,23 +182,23 @@ export function DeepPersonalizationTab({
             {[
               {
                 key: 'require_customer' as const,
-                label: 'Exigir seleccionar cliente registrado en cada venta',
-                desc: 'Bloquea cobrar a "Consumidor Final" si necesitas fidelización o facturación nominal.',
+                label: t('Exigir seleccionar cliente registrado en cada venta'),
+                desc: t('Bloquea cobrar a "Consumidor Final" si necesitas fidelización o facturación nominal.'),
               },
               {
                 key: 'require_customer_doc' as const,
-                label: 'Exigir Cédula / NIT del cliente para facturar',
-                desc: 'Valida que el cliente elegido tenga documento registrado antes de emitir la venta.',
+                label: t('Exigir Cédula / NIT del cliente para facturar'),
+                desc: t('Valida que el cliente elegido tenga documento registrado antes de emitir la venta.'),
               },
               {
                 key: 'show_discount_input' as const,
-                label: 'Mostrar campo de descuento manual en POS',
-                desc: 'Desactívalo si solo permites precios de lista o cupones automáticos.',
+                label: t('Mostrar campo de descuento manual en POS'),
+                desc: t('Desactívalo si solo permites precios de lista o cupones automáticos.'),
               },
               {
                 key: 'show_notes' as const,
-                label: 'Mostrar campo de notas/observaciones en POS',
-                desc: 'Permite anotar referencias de despacho, vehículo o garantías en la factura.',
+                label: t('Mostrar campo de notas/observaciones en POS'),
+                desc: t('Permite anotar referencias de despacho, vehículo o garantías en la factura.'),
               },
             ].map((item) => (
               <label
@@ -252,8 +252,7 @@ export function DeepPersonalizationTab({
                           updateFormRules(formEntity === 'products' ? { products: next } : { customers: next });
                         }}
                       />
-                      Visible
-                    </label>
+                       {t('Visible')} </label>
                     <label className={`inline-flex items-center gap-1.5 cursor-pointer ${!rule.visible ? 'opacity-40 pointer-events-none' : ''}`}>
                       <input
                         type="checkbox"
@@ -266,15 +265,14 @@ export function DeepPersonalizationTab({
                           updateFormRules(formEntity === 'products' ? { products: next } : { customers: next });
                         }}
                       />
-                      Obligatorio
-                    </label>
+                       {t('Obligatorio')} </label>
                     <div className="inline-flex items-center gap-1">
                       <button
                         type="button"
                         disabled={idx === 0}
                         onClick={() => moveFieldOrder(key, -1)}
                         className="p-1 rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-30 cursor-pointer"
-                        title="Subir"
+                        title={t('Subir')}
                       >
                         <ArrowUp size={13} />
                       </button>
@@ -283,7 +281,7 @@ export function DeepPersonalizationTab({
                         disabled={idx === orderedFieldKeys.length - 1}
                         onClick={() => moveFieldOrder(key, 1)}
                         className="p-1 rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-30 cursor-pointer"
-                        title="Bajar"
+                        title={t('Bajar')}
                       >
                         <ArrowDown size={13} />
                       </button>
@@ -300,18 +298,15 @@ export function DeepPersonalizationTab({
       <div className="floating-container p-5 space-y-4">
         <div>
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 text-amber-500" /> Reglas de Aprobación y Control por PIN
-          </h3>
+            <ShieldAlert className="w-4 h-4 text-amber-500" />  {t('Reglas de Aprobación y Control por PIN')} </h3>
           <p className="text-slate-500 mt-0.5">
-            Protege tu caja exigiendo PIN de supervisor cuando un gasto, descuento o devolución supere tus umbrales.
-          </p>
+             {t('Protege tu caja exigiendo PIN de supervisor cuando un gasto, descuento o devolución supere tus umbrales.')} </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
           <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1.5">
             <label className="block font-semibold text-slate-800 dark:text-slate-100">
-              Exigir PIN en gastos desde ($)
-            </label>
+               {t('Exigir PIN en gastos desde ($)')} </label>
             <input
               type="number"
               min={0}
@@ -322,13 +317,12 @@ export function DeepPersonalizationTab({
               }
               className="input-field font-mono-num"
             />
-            <p className="text-[11px] text-slate-500">0 = desactivado. Ej. 500000 exige PIN desde $500.000.</p>
+            <p className="text-[11px] text-slate-500">{t('0 = desactivado. Ej. 500000 exige PIN desde $500.000.')}</p>
           </div>
 
           <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1.5">
             <label className="block font-semibold text-slate-800 dark:text-slate-100">
-              Descuento máximo sin PIN (%)
-            </label>
+               {t('Descuento máximo sin PIN (%)')} </label>
             <input
               type="number"
               min={0}
@@ -341,13 +335,12 @@ export function DeepPersonalizationTab({
               }
               className="input-field font-mono-num"
             />
-            <p className="text-[11px] text-slate-500">100 = sin límite. Ej. 15 exige PIN si descuentan más del 15%.</p>
+            <p className="text-[11px] text-slate-500">{t('100 = sin límite. Ej. 15 exige PIN si descuentan más del 15%.')}</p>
           </div>
 
           <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1.5">
             <label className="block font-semibold text-slate-800 dark:text-slate-100">
-              Devolución sin PIN hasta (días)
-            </label>
+               {t('Devolución sin PIN hasta (días)')} </label>
             <input
               type="number"
               min={0}
@@ -360,7 +353,7 @@ export function DeepPersonalizationTab({
               }
               className="input-field font-mono-num"
             />
-            <p className="text-[11px] text-slate-500">0 = sin límite. Ej. 7 exige PIN si la venta supera 7 días.</p>
+            <p className="text-[11px] text-slate-500">{t('0 = sin límite. Ej. 7 exige PIN si la venta supera 7 días.')}</p>
           </div>
         </div>
 
@@ -368,8 +361,8 @@ export function DeepPersonalizationTab({
           <div className="flex items-center gap-2">
             <KeyRound className="w-4 h-4 text-amber-500 shrink-0" />
             <div>
-              <div className="font-semibold text-slate-800 dark:text-slate-100">PIN del Supervisor / Dueño</div>
-              <div className="text-[11px] text-slate-500">Almacenado con cifrado bcrypt. Usado para autorizar operaciones sensibles.</div>
+              <div className="font-semibold text-slate-800 dark:text-slate-100">{t('PIN del Supervisor / Dueño')}</div>
+              <div className="text-[11px] text-slate-500">{t('Almacenado con cifrado bcrypt. Usado para autorizar operaciones sensibles.')}</div>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -378,7 +371,7 @@ export function DeepPersonalizationTab({
               inputMode="numeric"
               value={newPin}
               onChange={(e) => setNewPin(e.target.value)}
-              placeholder="Nuevo PIN (4-8 dígitos)"
+              placeholder={t('Nuevo PIN (4-8 dígitos)')}
               className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono-num w-44"
             />
             <button
@@ -387,7 +380,7 @@ export function DeepPersonalizationTab({
               onClick={handleSavePin}
               className="btn-primary text-xs py-1.5 px-3"
             >
-              <CheckCircle2 size={14} /> {savingPin ? 'Guardando...' : 'Guardar PIN'}
+              <CheckCircle2 size={14} /> {savingPin ? t('Guardando...') : t('Guardar PIN')}
             </button>
           </div>
         </div>
@@ -398,11 +391,9 @@ export function DeepPersonalizationTab({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <GitBranch className="w-4 h-4 text-emerald-500" /> Etapas Configurables por Proceso
-            </h3>
+              <GitBranch className="w-4 h-4 text-emerald-500" />  {t('Etapas Configurables por Proceso')} </h3>
             <p className="text-slate-500 mt-0.5">
-              Personaliza los pasos de seguimiento visual que ven tus usuarios en Compras a Proveedores y Devoluciones.
-            </p>
+               {t('Personaliza los pasos de seguimiento visual que ven tus usuarios en Compras a Proveedores y Devoluciones.')} </p>
           </div>
           <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 gap-1">
             <button
@@ -412,8 +403,7 @@ export function DeepPersonalizationTab({
                 workflowEntity === 'purchase_stages' ? 'bg-emerald-600 text-white' : 'text-slate-600 dark:text-slate-300'
               }`}
             >
-              Compras a Proveedores
-            </button>
+               {t('Compras a Proveedores')} </button>
             <button
               type="button"
               onClick={() => setWorkflowEntity('return_stages')}
@@ -421,8 +411,7 @@ export function DeepPersonalizationTab({
                 workflowEntity === 'return_stages' ? 'bg-emerald-600 text-white' : 'text-slate-600 dark:text-slate-300'
               }`}
             >
-              Devoluciones / Garantías
-            </button>
+               {t('Devoluciones / Garantías')} </button>
           </div>
         </div>
 
@@ -474,15 +463,14 @@ export function DeepPersonalizationTab({
                 ...activeStages,
                 {
                   key: `STEP_${activeStages.length + 1}`,
-                  label: 'Nueva Etapa',
+                  label: t('Nueva Etapa'),
                   color: '#0EA5E9',
                 },
               ])
             }
             className="btn-secondary text-xs w-full"
           >
-            <Plus size={14} /> Añadir etapa a este proceso
-          </button>
+            <Plus size={14} />  {t('Añadir etapa a este proceso')} </button>
         </div>
       </div>
     </div>

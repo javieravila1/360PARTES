@@ -18,6 +18,7 @@ import {
 import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
 import { buildWhatsAppUrl, renderMessageTemplate } from '../../utils/messageTemplates';
+import { useTranslation } from 'react-i18next';
 
 interface CatalogProduct {
   id: string;
@@ -73,6 +74,7 @@ interface CartEntry {
 }
 
 export default function PublicCatalogPage() {
+  const { t } = useTranslation();
   const { slug: routeSlug } = useParams<{ slug?: string }>();
   const [data, setData] = useState<PublicCatalogData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -177,7 +179,7 @@ export default function PublicCatalogPage() {
         subtotal: cartTotal,
       });
       setAppliedCoupon({ code: res.data.code, discount: Number(res.data.discount_amount || 0) });
-      toast.success(`Cupón ${res.data.code} aplicado (-${fmt(res.data.discount_amount)}).`);
+      toast.success(t('Cupón {{v0}} aplicado (-{{v1}}).', { v0: res.data.code, v1: fmt(res.data.discount_amount) }));
     } catch (err: any) {
       setAppliedCoupon(null);
       toast.error(err?.response?.data?.detail || 'Cupón no válido.');
@@ -210,7 +212,7 @@ export default function PublicCatalogPage() {
   const handleOnlineCheckout = async () => {
     if (!data || cart.length === 0) return;
     if (payerName.trim().length < 2) {
-      toast.warning('Ingresa tu nombre para generar el enlace de pago.');
+      toast.warning(t('Ingresa tu nombre para generar el enlace de pago.'));
       return;
     }
     setCreatingCheckout(true);
@@ -237,7 +239,7 @@ export default function PublicCatalogPage() {
       <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-500">
         <div className="flex items-center gap-2.5 text-sm">
           <Loader2 className="w-5 h-5 animate-spin text-sky-600" />
-          <span>Cargando catálogo en línea...</span>
+          <span>{t('Cargando catálogo en línea...')}</span>
         </div>
       </div>
     );
@@ -248,7 +250,7 @@ export default function PublicCatalogPage() {
       <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-6">
         <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center space-y-3 shadow-sm">
           <Store className="w-10 h-10 mx-auto text-slate-400" />
-          <h1 className="text-lg font-bold text-slate-900 dark:text-white">Catálogo no disponible</h1>
+          <h1 className="text-lg font-bold text-slate-900 dark:text-white">{t('Catálogo no disponible')}</h1>
           <p className="text-sm text-slate-500">{errorMsg}</p>
         </div>
       </div>
@@ -290,7 +292,7 @@ export default function PublicCatalogPage() {
             className="px-4 py-2 rounded-full text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow cursor-pointer"
           >
             <ShoppingBag size={16} />
-            <span>Pedido ({cartCount})</span>
+            <span>{t('Pedido ({{v0}})', { v0: cartCount })}</span>
             {data.catalog_config.show_prices && cartTotal > 0 && (
               <span className="hidden sm:inline font-mono-num">· {fmt(cartTotal)}</span>
             )}
@@ -335,7 +337,7 @@ export default function PublicCatalogPage() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar producto, referencia o marca..."
+              placeholder={t('Buscar producto, referencia o marca...')}
               className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm outline-none focus:ring-2 focus:ring-sky-500/30"
             />
           </div>
@@ -351,8 +353,7 @@ export default function PublicCatalogPage() {
               }`}
               style={!selectedCat ? { backgroundColor: primary } : undefined}
             >
-              Todos ({data.products.length})
-            </button>
+              {t('Todos ({{v0}})', { v0: data.products.length })}</button>
             {data.categories.map((c) => (
               <button
                 key={c.id}
@@ -374,7 +375,7 @@ export default function PublicCatalogPage() {
         {filteredProducts.length === 0 ? (
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 text-center text-slate-500 space-y-2">
             <Package className="w-10 h-10 mx-auto opacity-30" />
-            <p className="text-sm">No se encontraron productos con ese criterio.</p>
+            <p className="text-sm">{t('No se encontraron productos con ese criterio.')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -417,11 +418,11 @@ export default function PublicCatalogPage() {
                             {fmt(p.selling_price)}
                           </span>
                         ) : (
-                          <span className="text-xs font-semibold text-slate-500">Consultar precio</span>
+                          <span className="text-xs font-semibold text-slate-500">{t('Consultar precio')}</span>
                         )}
                         {data.catalog_config.show_stock && p.current_stock != null && (
                           <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
-                            {p.current_stock > 0 ? `${p.current_stock} disp.` : 'Agotado'}
+                            {p.current_stock > 0 ? t('{{v0}} disp.', { v0: p.current_stock }) : t('Agotado')}
                           </span>
                         )}
                       </div>
@@ -435,7 +436,7 @@ export default function PublicCatalogPage() {
                           >
                             <Minus size={14} />
                           </button>
-                          <span className="text-xs font-bold font-mono-num">{inCart.qty} en pedido</span>
+                          <span className="text-xs font-bold font-mono-num">{t('{{v0}} en pedido', { v0: inCart.qty })}</span>
                           <button
                             type="button"
                             onClick={() => updateQty(p.id, 1)}
@@ -452,7 +453,7 @@ export default function PublicCatalogPage() {
                           style={p.in_stock ? { backgroundColor: primary } : undefined}
                           className="w-full py-2 rounded-xl text-xs font-semibold text-white flex items-center justify-center gap-1.5 disabled:bg-slate-300 dark:disabled:bg-slate-700 cursor-pointer transition"
                         >
-                          <Plus size={14} /> {p.in_stock ? 'Agregar al pedido' : 'Sin stock'}
+                          <Plus size={14} /> {p.in_stock ? t('Agregar al pedido') : t('Sin stock')}
                         </button>
                       )}
                     </div>
@@ -465,8 +466,7 @@ export default function PublicCatalogPage() {
       </main>
 
       <footer className="py-6 text-center text-xs text-slate-400 border-t border-slate-200/70 dark:border-slate-800/70 mt-10">
-        Impulsado por <strong>360PARTES</strong> · Catálogo en tiempo real
-      </footer>
+         {t('Impulsado por')} <strong>360PARTES</strong>  {t('· Catálogo en tiempo real')} </footer>
 
       {/* Drawer de Carrito / Pedido */}
       {drawerOpen && (
@@ -475,7 +475,7 @@ export default function PublicCatalogPage() {
             <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2 font-bold">
                 <ShoppingBag size={18} style={{ color: primary }} />
-                <span>Tu Pedido ({cartCount})</span>
+                <span>{t('Tu Pedido ({{v0}})', { v0: cartCount })}</span>
               </div>
               <button
                 type="button"
@@ -489,8 +489,7 @@ export default function PublicCatalogPage() {
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {cart.length === 0 ? (
                 <p className="text-sm text-slate-500 text-center py-12">
-                  Tu pedido está vacío. Agrega productos del catálogo.
-                </p>
+                   {t('Tu pedido está vacío. Agrega productos del catálogo.')} </p>
               ) : (
                 cart.map((c) => (
                   <div
@@ -540,13 +539,13 @@ export default function PublicCatalogPage() {
                   <input
                     value={payerName}
                     onChange={(e) => setPayerName(e.target.value)}
-                    placeholder="Tu nombre *"
+                    placeholder={t('Tu nombre *')}
                     className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
                   />
                   <input
                     value={payerPhone}
                     onChange={(e) => setPayerPhone(e.target.value)}
-                    placeholder="Tu WhatsApp / Teléfono"
+                    placeholder={t('Tu WhatsApp / Teléfono')}
                     className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
                   />
                 </div>
@@ -557,7 +556,7 @@ export default function PublicCatalogPage() {
                       <input
                         value={couponInput}
                         onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                        placeholder="¿Tienes cupón de descuento?"
+                        placeholder={t('¿Tienes cupón de descuento?')}
                         className="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono"
                       />
                       <button
@@ -565,17 +564,16 @@ export default function PublicCatalogPage() {
                         onClick={handleApplyCatalogCoupon}
                         className="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
                       >
-                        Aplicar
-                      </button>
+                         {t('Aplicar')} </button>
                     </div>
                     {appliedCoupon && (
                       <div className="flex items-center justify-between text-xs text-emerald-600 font-semibold">
-                        <span>Cupón {appliedCoupon.code}</span>
+                        <span>{t('Cupón {{v0}}', { v0: appliedCoupon.code })}</span>
                         <span>-{fmt(appliedCoupon.discount)}</span>
                       </div>
                     )}
                     <div className="flex items-center justify-between text-sm font-extrabold">
-                      <span>Total estimado</span>
+                      <span>{t('Total estimado')}</span>
                       <span className="font-mono-num text-lg" style={{ color: primary }}>
                         {fmt(effectiveCatalogTotal)}
                       </span>
@@ -589,7 +587,7 @@ export default function PublicCatalogPage() {
                   className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <MessageCircle size={16} />
-                  {data.catalog_config.primary_cta_label || 'Pedir por WhatsApp'}
+                  {data.catalog_config.primary_cta_label || t('Pedir por WhatsApp')}
                 </button>
 
                 {data.catalog_config.can_online_checkout && (
@@ -601,7 +599,7 @@ export default function PublicCatalogPage() {
                     className="w-full py-2.5 rounded-xl text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                   >
                     <CreditCard size={16} />
-                    {creatingCheckout ? 'Generando pago...' : 'Pagar en Línea Ahora (Wompi / PSE / Nequi)'}
+                    {creatingCheckout ? t('Generando pago...') : t('Pagar en Línea Ahora (Wompi / PSE / Nequi)')}
                   </button>
                 )}
               </div>

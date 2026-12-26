@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { useBusinessStore } from '../../store/businessStore';
+import { localizeVocabulary, useI18nStore } from '../../i18n/translations';
 import { businessPath } from '../../utils/routes';
 import {
   Store,
@@ -29,6 +30,7 @@ import { SearchableSelect } from '../../components/SearchableSelect';
 import ThemeCustomizerPopover from '../../components/ThemeCustomizerPopover';
 import UserProfileMenu from '../../components/UserProfileMenu';
 import DesktopAppButton from '../../components/DesktopAppButton';
+import { useTranslation } from 'react-i18next';
 
 interface Business {
   id: string;
@@ -69,6 +71,7 @@ interface ContractedOwnerRecord {
 }
 
 export default function BusinessSelect() {
+  const { t } = useTranslation();
   const [businesses, setBusinesses] = useState<BusinessResponse[]>([]);
   const [owners, setOwners] = useState<ContractedOwnerRecord[]>([]);
   const [selectedOwnerForBranches, setSelectedOwnerForBranches] = useState<ContractedOwnerRecord | null>(null);
@@ -80,10 +83,11 @@ export default function BusinessSelect() {
   const { user, hasModule, hasPermission } = useAuthStore();
 
   const isSuperAdmin = Boolean(user?.is_superadmin);
+  const lang = useI18nStore((s) => s.lang);
   const branding = user?.tenant_config?.branding;
   const primaryColor = branding?.primary_color || '#0F4C81';
-  const bizPlural = branding?.business_label_plural || 'Negocios';
-  const bizSingular = branding?.business_label_singular || 'Negocio';
+  const bizPlural = localizeVocabulary(branding?.business_label_plural || 'Negocios', lang);
+  const bizSingular = localizeVocabulary(branding?.business_label_singular || 'Negocio', lang);
 
   const [editingBusiness, setEditingBusiness] = useState<Business | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -102,7 +106,7 @@ export default function BusinessSelect() {
         setBusinesses(response.data || []);
       }
     } catch {
-      toast.error(isSuperAdmin ? 'Error al cargar dueños contratados' : 'Error al cargar negocios');
+      toast.error(isSuperAdmin ? t('Error al cargar dueños contratados') : t('Error al cargar negocios'));
     } finally {
       setLoading(false);
     }
@@ -133,12 +137,12 @@ export default function BusinessSelect() {
     if (!deletingBusiness) return;
     try {
       await apiClient.delete(`/businesses/${deletingBusiness.id}`);
-      toast.success('Negocio eliminado');
+      toast.success(t('Negocio eliminado'));
       setShowDeleteModal(false);
       setDeletingBusiness(null);
       fetchData();
     } catch {
-      toast.error('Error al eliminar negocio (solo el dueño puede)');
+      toast.error(t('Error al eliminar negocio (solo el dueño puede)'));
     }
   };
 
@@ -147,12 +151,12 @@ export default function BusinessSelect() {
     if (!editingBusiness) return;
     try {
       await apiClient.put(`/businesses/${editingBusiness.id}`, editingBusiness);
-      toast.success('Negocio actualizado');
+      toast.success(t('Negocio actualizado'));
       setShowEditModal(false);
       setEditingBusiness(null);
       fetchData();
     } catch {
-      toast.error('Error al actualizar negocio (solo el dueño puede)');
+      toast.error(t('Error al actualizar negocio (solo el dueño puede)'));
     }
   };
 
@@ -164,7 +168,7 @@ export default function BusinessSelect() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
-        {isSuperAdmin ? 'Cargando clientes y administradores contratados...' : 'Cargando sedes y permisos...'}
+        {isSuperAdmin ? t('Cargando clientes y administradores contratados...') : t('Cargando sedes y permisos...')}
       </div>
     );
   }
@@ -190,12 +194,12 @@ export default function BusinessSelect() {
                   : `${businesses.length} ${bizPlural.toUpperCase()}`}
               </div>
               <h1 className="text-2xl font-semibold tracking-tight truncate">
-                {isSuperAdmin ? 'Dueños y Clientes Contratados' : `Mis ${bizPlural}`}
+                {isSuperAdmin ? t('Dueños y Clientes Contratados') : t('Mis {{v0}}', { v0: bizPlural })}
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {isSuperAdmin
-                  ? 'Administradores propietarios que tienen contratada la plataforma. Abre cualquiera para inspeccionar sus sedes o configurar su plan.'
-                  : `Selecciona el ${bizSingular.toLowerCase()} que deseas operar o gestiona tu entorno global.`}
+                  ? t('Administradores propietarios que tienen contratada la plataforma. Abre cualquiera para inspeccionar sus sedes o configurar su plan.')
+                  : t('Selecciona el {{v0}} que deseas operar o gestiona tu entorno global.', { v0: bizSingular.toLowerCase() })}
               </p>
             </div>
           </div>
@@ -203,29 +207,24 @@ export default function BusinessSelect() {
           <div className="flex flex-wrap items-center gap-2">
             {isSuperAdmin && (
               <button onClick={() => navigate('/superadmin')} className="btn-primary text-xs px-3.5 py-2">
-                <Shield size={15} /> Consola SuperAdmin
-              </button>
+                <Shield size={15} />  {t('Consola SuperAdmin')} </button>
             )}
             <button onClick={() => navigate('/my-system')} className="btn-secondary text-xs px-3.5 py-2">
-              <Sliders size={15} /> Mi Plan y Apariencia
-            </button>
+              <Sliders size={15} />  {t('Mi Plan y Apariencia')} </button>
             {hasModule('availability') && (
               <button onClick={() => navigate('/availability')} className="btn-secondary text-xs px-3.5 py-2">
-                <Search size={15} /> Disponibilidad Global
-              </button>
+                <Search size={15} />  {t('Disponibilidad Global')} </button>
             )}
             {!user?.is_employee && !isSuperAdmin && hasModule('staff') && hasPermission('staff', 'view') && (
               <button onClick={() => setShowStaffModal(true)} className="btn-secondary text-xs px-3.5 py-2">
-                <Users size={15} /> Encargados
-              </button>
+                <Users size={15} />  {t('Encargados')} </button>
             )}
             {!user?.is_employee &&
               !isSuperAdmin &&
               hasModule('consolidated_report') &&
               hasPermission('reports', 'view_consolidated') && (
                 <button onClick={() => setShowReportModal(true)} className="btn-secondary text-xs px-3.5 py-2">
-                  <BarChart3 size={15} /> Informe General
-                </button>
+                  <BarChart3 size={15} />  {t('Informe General')} </button>
               )}
             <DesktopAppButton />
             <ThemeCustomizerPopover />
@@ -244,7 +243,7 @@ export default function BusinessSelect() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Buscar dueño, marca, industria o correo..."
+                  placeholder={t('Buscar dueño, marca, industria o correo...')}
                   className="input-field pl-9 pr-8 py-2"
                 />
                 {searchQuery && (
@@ -252,7 +251,7 @@ export default function BusinessSelect() {
                     type="button"
                     onClick={() => setSearchQuery('')}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                    title="Limpiar"
+                    title={t('Limpiar')}
                   >
                     <X size={14} />
                   </button>
@@ -260,15 +259,14 @@ export default function BusinessSelect() {
               </div>
               <div className="flex items-center gap-2.5">
                 <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400">
-                  {filteredOwners.length} {filteredOwners.length === 1 ? 'cliente' : 'clientes'}
+                  {filteredOwners.length} {filteredOwners.length === 1 ? t('cliente') : t('clientes')}
                 </span>
                 <button
                   type="button"
                   onClick={() => navigate('/superadmin', { state: { openTab: 'OWNERS' } })}
                   className="btn-primary text-xs px-3.5 py-2"
                 >
-                  <Plus size={14} /> Gestionar Dueños
-                </button>
+                  <Plus size={14} />  {t('Gestionar Dueños')} </button>
               </div>
             </div>
 
@@ -276,11 +274,9 @@ export default function BusinessSelect() {
               <div className="floating-card p-12 text-center space-y-2">
                 <Building2 size={28} className="mx-auto text-slate-400" />
                 <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                  No se encontraron dueños contratados
-                </p>
+                   {t('No se encontraron dueños contratados')} </p>
                 <p className="text-xs text-slate-500">
-                  Registra nuevos clientes administradores desde la Consola SuperAdmin.
-                </p>
+                   {t('Registra nuevos clientes administradores desde la Consola SuperAdmin.')} </p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -319,12 +315,10 @@ export default function BusinessSelect() {
                               </h2>
                               {owner.is_active ? (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
-                                  <CheckCircle2 size={10} /> Activo
-                                </span>
+                                  <CheckCircle2 size={10} />  {t('Activo')} </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-700 dark:text-rose-400">
-                                  <Ban size={10} /> Suspendido
-                                </span>
+                                  <Ban size={10} />  {t('Suspendido')} </span>
                               )}
                             </div>
                             <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
@@ -332,7 +326,7 @@ export default function BusinessSelect() {
                             </p>
                             <div className="flex flex-wrap items-center gap-1.5 mt-2">
                               <span className="erp-badge bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 text-[10px]">
-                                {ownerBrand?.brand_name || 'Sin marca'}
+                                {ownerBrand?.brand_name || t('Sin marca')}
                               </span>
                               {ownerBrand?.industry_type && (
                                 <span
@@ -356,7 +350,7 @@ export default function BusinessSelect() {
                             navigate('/superadmin');
                           }}
                           className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition shrink-0 cursor-pointer"
-                          title="Configurar cliente en Consola SuperAdmin"
+                          title={t('Configurar cliente en Consola SuperAdmin')}
                         >
                           <Settings2 size={15} />
                         </button>
@@ -369,32 +363,31 @@ export default function BusinessSelect() {
                             {owner.businesses_count}
                             {owner.tenant_config?.max_businesses ? `/${owner.tenant_config.max_businesses}` : ''}
                           </div>
-                          <div className="text-[9.5px] uppercase tracking-wider text-slate-500">Sedes</div>
+                          <div className="text-[9.5px] uppercase tracking-wider text-slate-500">{t('Sedes')}</div>
                         </div>
                         <div className="p-2 rounded-xl bg-slate-100/70 dark:bg-white/[0.04]">
                           <div className="text-sm font-bold font-mono-num text-slate-900 dark:text-white">
                             {owner.staff_count}
                           </div>
-                          <div className="text-[9.5px] uppercase tracking-wider text-slate-500">Staff</div>
+                          <div className="text-[9.5px] uppercase tracking-wider text-slate-500">{t('Staff')}</div>
                         </div>
                         <div className="p-2 rounded-xl bg-slate-100/70 dark:bg-white/[0.04]">
                           <div className="text-sm font-bold font-mono-num text-slate-900 dark:text-white">
                             {owner.products_count}
                           </div>
-                          <div className="text-[9.5px] uppercase tracking-wider text-slate-500">Ítems</div>
+                          <div className="text-[9.5px] uppercase tracking-wider text-slate-500">{t('Ítems')}</div>
                         </div>
                         <div className="p-2 rounded-xl bg-slate-100/70 dark:bg-white/[0.04]">
                           <div className="text-sm font-bold font-mono-num text-slate-900 dark:text-white">
                             {activeMods}
                           </div>
-                          <div className="text-[9.5px] uppercase tracking-wider text-slate-500">Módulos</div>
+                          <div className="text-[9.5px] uppercase tracking-wider text-slate-500">{t('Módulos')}</div>
                         </div>
                       </div>
 
                       <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.08] flex items-center justify-between text-xs font-medium">
                         <span className="text-slate-600 dark:text-slate-300 group-hover:text-[var(--brand-primary)] transition">
-                          Ver sedes del cliente ({owner.businesses.length})
-                        </span>
+                          {t('Ver sedes del cliente ({{v0}})', { v0: owner.businesses.length })}</span>
                         <ArrowUpRight
                           size={15}
                           className="text-slate-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
@@ -431,7 +424,7 @@ export default function BusinessSelect() {
                           setShowEditModal(true);
                         }}
                         className="p-1.5 rounded text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition"
-                        title="Editar"
+                        title={t('Editar')}
                       >
                         <Edit2 size={14} />
                       </button>
@@ -444,7 +437,7 @@ export default function BusinessSelect() {
                           setShowDeleteModal(true);
                         }}
                         className="p-1.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
-                        title="Eliminar"
+                        title={t('Eliminar')}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -476,7 +469,7 @@ export default function BusinessSelect() {
                 className="min-h-[146px] border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-5 hover:border-slate-500 transition flex flex-col items-center justify-center gap-2 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
               >
                 <Plus size={26} />
-                <span className="text-sm font-medium">Crear Nuevo {bizSingular}</span>
+                <span className="text-sm font-medium">{t('Crear Nuevo {{v0}}', { v0: bizSingular })}</span>
               </button>
             )}
           </div>
@@ -505,8 +498,7 @@ export default function BusinessSelect() {
               onClick={() => setSelectedOwnerForBranches(null)}
               className="btn-secondary text-xs"
             >
-              Cerrar
-            </button>
+               {t('Cerrar')} </button>
             <button
               type="button"
               onClick={() => {
@@ -515,8 +507,7 @@ export default function BusinessSelect() {
               }}
               className="btn-primary text-xs"
             >
-              <Settings2 size={14} /> Configurar en Consola SuperAdmin
-            </button>
+              <Settings2 size={14} />  {t('Configurar en Consola SuperAdmin')} </button>
           </div>
         }
       >
@@ -524,8 +515,7 @@ export default function BusinessSelect() {
           <div className="space-y-3">
             {selectedOwnerForBranches.businesses.length === 0 ? (
               <div className="p-8 text-center text-xs text-slate-500">
-                Este dueño aún no tiene sedes registradas.
-              </div>
+                 {t('Este dueño aún no tiene sedes registradas.')} </div>
             ) : (
               selectedOwnerForBranches.businesses.map((b) => (
                 <div
@@ -551,7 +541,7 @@ export default function BusinessSelect() {
                     </div>
                   </div>
                   <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 group-hover:text-[var(--brand-primary)] transition shrink-0">
-                    Entrar <ArrowUpRight size={14} />
+                     {t('Entrar')} <ArrowUpRight size={14} />
                   </span>
                 </div>
               ))
@@ -563,24 +553,22 @@ export default function BusinessSelect() {
       <SideDrawer
         open={showEditModal && !!editingBusiness}
         onClose={() => setShowEditModal(false)}
-        title={`Editar ${bizSingular}`}
-        subtitle="Actualiza el nombre y la moneda operativa de la sede"
+        title={t('Editar {{v0}}', { v0: bizSingular })}
+        subtitle={t('Actualiza el nombre y la moneda operativa de la sede')}
         size="sm"
         footer={
           <div className="flex justify-end gap-2.5">
             <button type="button" onClick={() => setShowEditModal(false)} className="btn-secondary">
-              Cancelar
-            </button>
+               {t('Cancelar')} </button>
             <button type="submit" form="edit-business-form" className="btn-primary">
-              Guardar
-            </button>
+               {t('Guardar')} </button>
           </div>
         }
       >
         {editingBusiness && (
           <form id="edit-business-form" onSubmit={handleEdit} className="space-y-4">
             <div>
-              <label className="label-field">Nombre</label>
+              <label className="label-field">{t('Nombre')}</label>
               <input
                 required
                 value={editingBusiness.name}
@@ -589,19 +577,19 @@ export default function BusinessSelect() {
               />
             </div>
             <div>
-              <label className="label-field">Moneda</label>
+              <label className="label-field">{t('Moneda')}</label>
               <SearchableSelect
                 value={editingBusiness.currency}
                 onChange={(v) => setEditingBusiness({ ...editingBusiness, currency: v })}
                 allowClear={false}
                 searchPlaceholder="Buscar moneda..."
                 options={[
-                  { value: 'COP', label: 'COP — Pesos Colombianos' },
-                  { value: 'USD', label: 'USD — Dólares Estadounidenses' },
-                  { value: 'MXN', label: 'MXN — Pesos Mexicanos' },
-                  { value: 'PEN', label: 'PEN — Soles Peruanos' },
-                  { value: 'CLP', label: 'CLP — Pesos Chilenos' },
-                  { value: 'EUR', label: 'EUR — Euros' },
+                  { value: 'COP', label: t('COP — Pesos Colombianos') },
+                  { value: 'USD', label: t('USD — Dólares Estadounidenses') },
+                  { value: 'MXN', label: t('MXN — Pesos Mexicanos') },
+                  { value: 'PEN', label: t('PEN — Soles Peruanos') },
+                  { value: 'CLP', label: t('CLP — Pesos Chilenos') },
+                  { value: 'EUR', label: t('EUR — Euros') },
                 ]}
               />
             </div>
@@ -612,21 +600,19 @@ export default function BusinessSelect() {
       <SideDrawer
         open={showDeleteModal && !!deletingBusiness}
         onClose={() => setShowDeleteModal(false)}
-        title={`Eliminar ${bizSingular}`}
-        subtitle="Confirmación de eliminación permanente"
+        title={t('Eliminar {{v0}}', { v0: bizSingular })}
+        subtitle={t('Confirmación de eliminación permanente')}
         size="sm"
         footer={
           <div className="flex justify-end gap-2.5">
             <button type="button" onClick={() => setShowDeleteModal(false)} className="btn-secondary">
-              Cancelar
-            </button>
+               {t('Cancelar')} </button>
             <button
               type="button"
               onClick={handleDelete}
               className="px-4 py-2 rounded-md bg-rose-600 text-white text-sm font-medium hover:bg-rose-700 cursor-pointer"
             >
-              Eliminar
-            </button>
+               {t('Eliminar')} </button>
           </div>
         }
       >
@@ -636,8 +622,7 @@ export default function BusinessSelect() {
               <Trash2 size={20} />
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              ¿Estás seguro de eliminar <strong className="text-slate-900 dark:text-white">{deletingBusiness.name}</strong>? Esta acción es irreversible y eliminará todos sus registros asociados.
-            </p>
+               {t('¿Estás seguro de eliminar')} <strong className="text-slate-900 dark:text-white">{deletingBusiness.name}</strong>{t('? Esta acción es irreversible y eliminará todos sus registros asociados.')} </p>
           </div>
         )}
       </SideDrawer>
@@ -654,8 +639,8 @@ export default function BusinessSelect() {
       <SideDrawer
         open={showStaffModal}
         onClose={() => setShowStaffModal(false)}
-        title="Gestión de Encargados"
-        subtitle="Crea, edita y parametriza los módulos y permisos de tus ayudantes"
+        title={t('Gestión de Encargados')}
+        subtitle={t('Crea, edita y parametriza los módulos y permisos de tus ayudantes')}
         size="xl"
       >
         <StaffManagementSection onClose={() => setShowStaffModal(false)} />

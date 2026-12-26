@@ -133,10 +133,10 @@ export default function BiReportBuilderPage() {
         date_range: dateRange,
       });
       setSaveName('');
-      toast.success('Reporte BI guardado en tu biblioteca.');
+      toast.success(t('Reporte BI guardado en tu biblioteca.'));
       loadSaved();
     } catch {
-      toast.error('No se pudo guardar el reporte.');
+      toast.error(t('No se pudo guardar el reporte.'));
     } finally {
       setSaving(false);
     }
@@ -164,16 +164,16 @@ export default function BiReportBuilderPage() {
       {/* Panel de configuración del reporte */}
       <div className="floating-card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end text-xs">
         <div>
-          <label className="label-field">Fuente de datos</label>
+          <label className="label-field">{t('Fuente de datos')}</label>
           <select value={dataSource} onChange={(e) => handleSourceChange(e.target.value as any)} className="input-field py-2">
-            <option value="sales">Ventas</option>
-            <option value="products">Inventario / Productos</option>
-            <option value="expenses">Gastos</option>
-            <option value="customers">Clientes y Puntos</option>
+            <option value="sales">{t('Ventas')}</option>
+            <option value="products">{t('Inventario / Productos')}</option>
+            <option value="expenses">{t('Gastos')}</option>
+            <option value="customers">{t('Clientes y Puntos')}</option>
           </select>
         </div>
         <div>
-          <label className="label-field">Agrupar por (Dimensión)</label>
+          <label className="label-field">{t('Agrupar por (Dimensión)')}</label>
           <select value={groupBy} onChange={(e) => setGroupBy(e.target.value)} className="input-field py-2">
             {(DIMENSIONS_BY_SOURCE[dataSource] || []).map((d) => (
               <option key={d.value} value={d.value}>{d.label}</option>
@@ -181,36 +181,36 @@ export default function BiReportBuilderPage() {
           </select>
         </div>
         <div>
-          <label className="label-field">Métrica</label>
+          <label className="label-field">{t('Métrica')}</label>
           <select value={metric} onChange={(e) => setMetric(e.target.value)} className="input-field py-2">
-            <option value="sum_total">Suma Total ($ / Valor)</option>
-            <option value="count">Cantidad de Registros</option>
-            <option value="avg_ticket">Promedio</option>
-            {dataSource === 'sales' && <option value="sum_discount">Total Descuentos</option>}
-            {dataSource === 'products' && <option value="stock_units">Unidades en Stock</option>}
+            <option value="sum_total">{t('Suma Total ($ / Valor)')}</option>
+            <option value="count">{t('Cantidad de Registros')}</option>
+            <option value="avg_ticket">{t('Promedio')}</option>
+            {dataSource === 'sales' && <option value="sum_discount">{t('Total Descuentos')}</option>}
+            {dataSource === 'products' && <option value="stock_units">{t('Unidades en Stock')}</option>}
           </select>
         </div>
         <div>
-          <label className="label-field">Visualización</label>
+          <label className="label-field">{t('Visualización')}</label>
           <select value={chartType} onChange={(e) => setChartType(e.target.value as any)} className="input-field py-2">
-            <option value="bar">Gráfica de Barras</option>
-            <option value="line">Gráfica de Línea</option>
-            <option value="pie">Gráfica Circular (Pie)</option>
-            <option value="table">Solo Tabla Cruzada</option>
+            <option value="bar">{t('Gráfica de Barras')}</option>
+            <option value="line">{t('Gráfica de Línea')}</option>
+            <option value="pie">{t('Gráfica Circular (Pie)')}</option>
+            <option value="table">{t('Solo Tabla Cruzada')}</option>
           </select>
         </div>
         <div>
-          <label className="label-field">Período</label>
+          <label className="label-field">{t('Período')}</label>
           <select value={dateRange} onChange={(e) => setDateRange(e.target.value)} className="input-field py-2">
-            <option value="7d">Últimos 7 días</option>
-            <option value="30d">Últimos 30 días</option>
-            <option value="90d">Últimos 90 días</option>
-            <option value="year">Último año</option>
-            <option value="all">Todo el histórico</option>
+            <option value="7d">{t('Últimos 7 días')}</option>
+            <option value="30d">{t('Últimos 30 días')}</option>
+            <option value="90d">{t('Últimos 90 días')}</option>
+            <option value="year">{t('Último año')}</option>
+            <option value="all">{t('Todo el histórico')}</option>
           </select>
         </div>
         <button type="button" disabled={running} onClick={() => runReport()} className="btn-primary py-2 text-xs justify-center">
-          <Play size={14} /> {running ? 'Calculando...' : t('bi.run', 'Ejecutar Reporte')}
+          <Play size={14} /> {running ? t('Calculando...') : t('bi.run', 'Ejecutar Reporte')}
         </button>
       </div>
 
@@ -222,9 +222,8 @@ export default function BiReportBuilderPage() {
               <div className="flex items-center justify-between mb-4">
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                   <BarChart3 size={14} className="text-sky-500" />
-                  Total: <span className="text-slate-900 dark:text-white font-mono-num">{fmtVal(result.total_value)}</span>
-                  · {result.total_count} registros
-                </div>
+                   {t('Total:')} <span className="text-slate-900 dark:text-white font-mono-num">{fmtVal(result.total_value)}</span>
+                  · {result.total_count}  {t('registros')} </div>
               </div>
               <div className="h-72 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -264,15 +263,15 @@ export default function BiReportBuilderPage() {
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr>
-                  <th className="px-4 py-3">Dimensión</th>
-                  <th className="px-4 py-3 text-right">Registros</th>
-                  <th className="px-4 py-3 text-right">Valor</th>
-                  <th className="px-4 py-3 text-right">% Participación</th>
+                  <th className="px-4 py-3">{t('Dimensión')}</th>
+                  <th className="px-4 py-3 text-right">{t('Registros')}</th>
+                  <th className="px-4 py-3 text-right">{t('Valor')}</th>
+                  <th className="px-4 py-3 text-right">{t('% Participación')}</th>
                 </tr>
               </thead>
               <tbody>
                 {!result || result.rows.length === 0 ? (
-                  <tr><td colSpan={4} className="px-4 py-8 text-center text-slate-400">Sin datos para este criterio.</td></tr>
+                  <tr><td colSpan={4} className="px-4 py-8 text-center text-slate-400">{t('Sin datos para este criterio.')}</td></tr>
                 ) : (
                   result.rows.map((r, idx) => (
                     <tr key={idx}>
@@ -291,15 +290,14 @@ export default function BiReportBuilderPage() {
         {/* Biblioteca de Reportes Guardados */}
         <aside className="lg:col-span-3 floating-card p-4 space-y-4 text-xs">
           <div className="font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-            <Bookmark size={14} className="text-amber-500" /> Mis Reportes Guardados
-          </div>
+            <Bookmark size={14} className="text-amber-500" />  {t('Mis Reportes Guardados')} </div>
 
           <form onSubmit={handleSaveReport} className="space-y-2">
             <input
               required
               value={saveName}
               onChange={(e) => setSaveName(e.target.value)}
-              placeholder="Ej. Ventas por Categoría (Mes)"
+              placeholder={t('Ej. Ventas por Categoría (Mes)')}
               className="input-field py-1.5 text-xs"
             />
             <button type="submit" disabled={saving} className="btn-secondary w-full text-xs py-1.5 justify-center">
@@ -309,7 +307,7 @@ export default function BiReportBuilderPage() {
 
           <div className="space-y-2">
             {savedReports.length === 0 ? (
-              <p className="text-[11px] text-slate-400">Guarda combinaciones frecuentes para abrirlas en 1 clic.</p>
+              <p className="text-[11px] text-slate-400">{t('Guarda combinaciones frecuentes para abrirlas en 1 clic.')}</p>
             ) : (
               savedReports.map((rep) => (
                 <div key={rep.id} className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
@@ -334,7 +332,7 @@ export default function BiReportBuilderPage() {
                     type="button"
                     onClick={async () => {
                       await apiClient.delete(`/reports-bi/${rep.id}`);
-                      toast.success('Reporte eliminado');
+                      toast.success(t('Reporte eliminado'));
                       loadSaved();
                     }}
                     className="p-1 text-rose-500 hover:bg-rose-500/10 rounded cursor-pointer"

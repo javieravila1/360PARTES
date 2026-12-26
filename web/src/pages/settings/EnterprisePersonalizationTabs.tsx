@@ -29,6 +29,7 @@ import {
 } from '../../utils/formatting';
 import { DEFAULT_PRICE_LISTS, resolveUnitPrice, type PriceListDef } from '../../utils/pricingEngine';
 import { buildWhatsAppUrl } from '../../utils/messageTemplates';
+import { useTranslation } from 'react-i18next';
 
 /* ============================================================================
    1. LISTAS DE PRECIOS Y REGLAS POR VOLUMEN
@@ -40,6 +41,7 @@ export function PriceListsTab({
   settings: OperationalSettings;
   setSettings: (s: OperationalSettings) => void;
 }) {
+  const { t } = useTranslation();
   const lists: PriceListDef[] =
     settings.price_lists && settings.price_lists.length > 0
       ? settings.price_lists
@@ -60,11 +62,9 @@ export function PriceListsTab({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <BadgePercent className="w-4 h-4 text-sky-500" /> Listas de Precios y Tarifas por Volumen
-            </h3>
+              <BadgePercent className="w-4 h-4 text-sky-500" />  {t('Listas de Precios y Tarifas por Volumen')} </h3>
             <p className="text-slate-500 mt-0.5">
-              Define tarifas por tipo de cliente (Público, Taller, Mayorista, VIP) y descuentos automáticos por cantidad.
-            </p>
+               {t('Define tarifas por tipo de cliente (Público, Taller, Mayorista, VIP) y descuentos automáticos por cantidad.')} </p>
           </div>
           <button
             type="button"
@@ -86,8 +86,7 @@ export function PriceListsTab({
             }}
             className="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-semibold flex items-center gap-1 cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" /> Nueva Lista
-          </button>
+            <Plus className="w-3.5 h-3.5" />  {t('Nueva Lista')} </button>
         </div>
 
         <div className="space-y-2.5">
@@ -97,7 +96,7 @@ export function PriceListsTab({
               className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end"
             >
               <div className="md:col-span-3">
-                <label className="text-[11px] text-slate-500">Nombre tarifa</label>
+                <label className="text-[11px] text-slate-500">{t('Nombre tarifa')}</label>
                 <input
                   value={pl.name}
                   onChange={(e) => {
@@ -109,7 +108,7 @@ export function PriceListsTab({
                 />
               </div>
               <div className="md:col-span-3">
-                <label className="text-[11px] text-slate-500">Descripción</label>
+                <label className="text-[11px] text-slate-500">{t('Descripción')}</label>
                 <input
                   value={pl.description || ''}
                   onChange={(e) => {
@@ -117,12 +116,12 @@ export function PriceListsTab({
                     next[idx] = { ...pl, description: e.target.value };
                     updateLists(next);
                   }}
-                  placeholder="Ej. Clientes frecuentes"
+                  placeholder={t('Ej. Clientes frecuentes')}
                   className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="text-[11px] text-slate-500">Descuento (%)</label>
+                <label className="text-[11px] text-slate-500">{t('Descuento (%)')}</label>
                 <input
                   type="number"
                   min={0}
@@ -138,7 +137,7 @@ export function PriceListsTab({
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="text-[11px] text-slate-500">Auto desde (UN)</label>
+                <label className="text-[11px] text-slate-500">{t('Auto desde (UN)')}</label>
                 <input
                   type="number"
                   min={1}
@@ -164,7 +163,7 @@ export function PriceListsTab({
                       : 'border-slate-200 dark:border-slate-700 text-slate-500'
                   }`}
                 >
-                  {pl.is_default ? '✓ Default' : 'Predet.'}
+                  {pl.is_default ? t('✓ Default') : t('Predet.')}
                 </button>
                 {lists.length > 1 && (
                   <button
@@ -185,7 +184,7 @@ export function PriceListsTab({
       <div className="floating-container p-4 flex flex-wrap items-end justify-between gap-4 bg-sky-500/[0.04] border border-sky-500/20">
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <label className="block text-[11px] text-slate-500 mb-1">Precio base ejemplo</label>
+            <label className="block text-[11px] text-slate-500 mb-1">{t('Precio base ejemplo')}</label>
             <input
               type="number"
               value={simBasePrice}
@@ -194,7 +193,7 @@ export function PriceListsTab({
             />
           </div>
           <div>
-            <label className="block text-[11px] text-slate-500 mb-1">Tarifa cliente</label>
+            <label className="block text-[11px] text-slate-500 mb-1">{t('Tarifa cliente')}</label>
             <select
               value={simListId}
               onChange={(e) => setSimListId(e.target.value)}
@@ -206,7 +205,7 @@ export function PriceListsTab({
             </select>
           </div>
           <div>
-            <label className="block text-[11px] text-slate-500 mb-1">Cantidad en carrito</label>
+            <label className="block text-[11px] text-slate-500 mb-1">{t('Cantidad en carrito')}</label>
             <input
               type="number"
               min={1}
@@ -218,16 +217,14 @@ export function PriceListsTab({
         </div>
         <div className="text-right">
           <div className="text-[11px] text-slate-500">
-            Tarifa aplicada: <strong>{simResult.appliedListName}</strong>
+             {t('Tarifa aplicada:')} <strong>{simResult.appliedListName}</strong>
             {simResult.isVolumeTier && (
               <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-semibold text-[10px]">
-                Escala volumen automática
-              </span>
+                 {t('Escala volumen automática')} </span>
             )}
           </div>
           <div className="text-lg font-extrabold font-mono-num text-sky-600 dark:text-sky-400">
-            {formatMoney(simResult.unitPrice, settings)} / UN
-          </div>
+            {t('{{v0}} / UN', { v0: formatMoney(simResult.unitPrice, settings) })}</div>
         </div>
       </div>
     </div>
@@ -246,6 +243,7 @@ export function BranchOverridesTab({
   settings: OperationalSettings;
   onSaved: () => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [overrideReceipt, setOverrideReceipt] = useState(false);
@@ -333,7 +331,7 @@ export function BranchOverridesTab({
         opening_hours: branchHours,
       });
       await onSaved();
-      toast.success(`Reglas independientes guardadas para ${activeBusiness.name}.`);
+      toast.success(t('Reglas independientes guardadas para {{v0}}.', { v0: activeBusiness.name }));
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'No se pudieron guardar los overrides de sede.');
     } finally {
@@ -344,8 +342,7 @@ export function BranchOverridesTab({
   if (!activeBusiness) {
     return (
       <div className="floating-container p-6 text-xs text-slate-500">
-        Selecciona una sede activa para configurar sobrescrituras independientes.
-      </div>
+         {t('Selecciona una sede activa para configurar sobrescrituras independientes.')} </div>
     );
   }
 
@@ -356,11 +353,10 @@ export function BranchOverridesTab({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-            <Building2 className="w-4 h-4 text-sky-500" /> Personalización Exclusiva de Sede: {activeBusiness.name}
+            <Building2 className="w-4 h-4 text-sky-500" />  {t('Personalización Exclusiva de Sede:')} {activeBusiness.name}
           </h3>
           <p className="text-slate-500 mt-0.5">
-            Lo que desactives aquí se hereda automáticamente de tu configuración general de Dueño.
-          </p>
+             {t('Lo que desactives aquí se hereda automáticamente de tu configuración general de Dueño.')} </p>
         </div>
         <button
           type="button"
@@ -368,14 +364,14 @@ export function BranchOverridesTab({
           onClick={handleSave}
           className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center gap-1.5 cursor-pointer"
         >
-          <Save className="w-4 h-4" /> {saving ? 'Guardando...' : 'Guardar Sede'}
+          <Save className="w-4 h-4" /> {saving ? t('Guardando...') : t('Guardar Sede')}
         </button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
           <label className="flex items-center justify-between font-semibold cursor-pointer">
-            <span>Sobrescribir textos y color de recibo en esta sede</span>
+            <span>{t('Sobrescribir textos y color de recibo en esta sede')}</span>
             <input
               type="checkbox"
               checked={overrideReceipt}
@@ -384,16 +380,16 @@ export function BranchOverridesTab({
           </label>
           <div className={`space-y-2.5 ${overrideReceipt ? '' : 'opacity-45 pointer-events-none'}`}>
             <div>
-              <label className="block text-slate-500 mb-1">Cabecera propia de sede</label>
+              <label className="block text-slate-500 mb-1">{t('Cabecera propia de sede')}</label>
               <input
                 value={branchReceipt.header_text}
                 onChange={(e) => setBranchReceipt({ ...branchReceipt, header_text: e.target.value })}
-                placeholder="Ej. Sucursal Norte · Régimen Común"
+                placeholder={t('Ej. Sucursal Norte · Régimen Común')}
                 className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
             </div>
             <div>
-              <label className="block text-slate-500 mb-1">Garantía propia de sede</label>
+              <label className="block text-slate-500 mb-1">{t('Garantía propia de sede')}</label>
               <input
                 value={branchReceipt.warranty_text}
                 onChange={(e) => setBranchReceipt({ ...branchReceipt, warranty_text: e.target.value })}
@@ -402,7 +398,7 @@ export function BranchOverridesTab({
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-slate-500 mb-1">Pie de página</label>
+                <label className="block text-slate-500 mb-1">{t('Pie de página')}</label>
                 <input
                   value={branchReceipt.footer_text}
                   onChange={(e) => setBranchReceipt({ ...branchReceipt, footer_text: e.target.value })}
@@ -410,7 +406,7 @@ export function BranchOverridesTab({
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Color acento PDF</label>
+                <label className="block text-slate-500 mb-1">{t('Color acento PDF')}</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
@@ -427,7 +423,7 @@ export function BranchOverridesTab({
               </div>
             </div>
             <div>
-              <label className="block text-slate-500 mb-1">Estilo de plantilla de recibo/PDF en esta sede</label>
+              <label className="block text-slate-500 mb-1">{t('Estilo de plantilla de recibo/PDF en esta sede')}</label>
               <select
                 value={branchReceipt.template_style || 'classic'}
                 onChange={(e) => setBranchReceipt({ ...branchReceipt, template_style: e.target.value })}
@@ -441,17 +437,16 @@ export function BranchOverridesTab({
           </div>
 
           <div className="pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2.5">
-            <div className="font-semibold">Logo propio, WhatsApp y Horarios de esta sede</div>
+            <div className="font-semibold">{t('Logo propio, WhatsApp y Horarios de esta sede')}</div>
             <div className="flex items-center gap-3">
               {branchLogo ? (
                 <img src={branchLogo} alt="Logo sede" className="w-11 h-11 rounded-xl object-contain border border-slate-200 dark:border-slate-700 bg-white p-1" />
               ) : (
                 <div className="w-11 h-11 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center text-[10px] text-slate-400">
-                  Heredado
-                </div>
+                   {t('Heredado')} </div>
               )}
               <label className="btn-secondary text-xs py-1.5 px-3 cursor-pointer">
-                {uploadingLogo ? 'Subiendo...' : 'Subir logo de sede'}
+                {uploadingLogo ? t('Subiendo...') : t('Subir logo de sede')}
                 <input
                   type="file"
                   accept="image/*"
@@ -467,9 +462,9 @@ export function BranchOverridesTab({
                         headers: { 'Content-Type': 'multipart/form-data' },
                       });
                       setBranchLogo(data.url || '');
-                      toast.success('Logo de sede cargado. Pulsa Guardar Sede.');
+                      toast.success(t('Logo de sede cargado. Pulsa Guardar Sede.'));
                     } catch {
-                      toast.error('No se pudo subir el logo.');
+                      toast.error(t('No se pudo subir el logo.'));
                     } finally {
                       setUploadingLogo(false);
                     }
@@ -478,30 +473,29 @@ export function BranchOverridesTab({
               </label>
               {branchLogo && (
                 <button type="button" onClick={() => setBranchLogo('')} className="text-rose-500 text-[11px] hover:underline cursor-pointer">
-                  Usar logo global
-                </button>
+                   {t('Usar logo global')} </button>
               )}
             </div>
             <div>
-              <label className="block text-slate-500 mb-1">WhatsApp exclusivo de esta sede (opcional)</label>
+              <label className="block text-slate-500 mb-1">{t('WhatsApp exclusivo de esta sede (opcional)')}</label>
               <input
                 value={branchWhatsapp}
                 onChange={(e) => setBranchWhatsapp(e.target.value)}
-                placeholder="Ej. 573001234567"
+                placeholder={t('Ej. 573001234567')}
                 className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono-num"
               />
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="block text-slate-500 mb-1">Lun - Vie</label>
+                <label className="block text-slate-500 mb-1">{t('Lun - Vie')}</label>
                 <input value={branchHours.weekdays} onChange={(e) => setBranchHours({ ...branchHours, weekdays: e.target.value })} className="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Sábado</label>
+                <label className="block text-slate-500 mb-1">{t('Sábado')}</label>
                 <input value={branchHours.saturday} onChange={(e) => setBranchHours({ ...branchHours, saturday: e.target.value })} className="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Domingo</label>
+                <label className="block text-slate-500 mb-1">{t('Domingo')}</label>
                 <input value={branchHours.sunday} onChange={(e) => setBranchHours({ ...branchHours, sunday: e.target.value })} className="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
               </div>
             </div>
@@ -511,7 +505,7 @@ export function BranchOverridesTab({
         <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-4">
           <div className="space-y-2.5">
             <label className="flex items-center justify-between font-semibold cursor-pointer">
-              <span>Sobrescribir impuesto para esta sede</span>
+              <span>{t('Sobrescribir impuesto para esta sede')}</span>
               <input
                 type="checkbox"
                 checked={overrideTax}
@@ -525,10 +519,9 @@ export function BranchOverridesTab({
                   checked={branchTax.enabled}
                   onChange={(e) => setBranchTax({ ...branchTax, enabled: e.target.checked })}
                 />
-                Cobrar impuesto
-              </label>
+                 {t('Cobrar impuesto')} </label>
               <div>
-                <label className="block text-slate-500 mb-1">Nombre</label>
+                <label className="block text-slate-500 mb-1">{t('Nombre')}</label>
                 <input
                   value={branchTax.name}
                   onChange={(e) => setBranchTax({ ...branchTax, name: e.target.value })}
@@ -536,7 +529,7 @@ export function BranchOverridesTab({
                 />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Tarifa (%)</label>
+                <label className="block text-slate-500 mb-1">{t('Tarifa (%)')}</label>
                 <input
                   type="number"
                   step={0.5}
@@ -549,17 +542,16 @@ export function BranchOverridesTab({
           </div>
 
           <div className="pt-3 border-t border-slate-200 dark:border-slate-700">
-            <label className="block font-semibold mb-1">Lista de precios predeterminada en POS para esta sede</label>
+            <label className="block font-semibold mb-1">{t('Lista de precios predeterminada en POS para esta sede')}</label>
             <select
               value={defaultPriceListId}
               onChange={(e) => setDefaultPriceListId(e.target.value)}
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
             >
-              <option value="">Heredar tarifa default del Dueño</option>
+              <option value="">{t('Heredar tarifa default del Dueño')}</option>
               {priceLists.map((pl) => (
                 <option key={pl.id} value={pl.id}>
-                  {pl.name} ({pl.discount_pct}% desc.)
-                </option>
+                  {t('{{v0}} ({{v1}}% desc.)', { v0: pl.name, v1: pl.discount_pct })}</option>
               ))}
             </select>
           </div>
@@ -583,11 +575,12 @@ export function PublicCatalogTab({
   slug: string;
   businesses: Array<{ id: string; name: string }>;
 }) {
+  const { t } = useTranslation();
   const hasModule = useAuthStore((s) => s.hasModule);
   const cat: PublicCatalogSettings = {
     enabled: false,
     title: '',
-    subtitle: 'Explora nuestro catálogo actualizado y haz tu pedido directo.',
+    subtitle: t('Explora nuestro catálogo actualizado y haz tu pedido directo.'),
     hero_banner_url: '',
     show_prices: true,
     show_stock: true,
@@ -614,11 +607,9 @@ export function PublicCatalogTab({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-            <ShoppingBag className="w-4 h-4 text-emerald-500" /> Catálogo Público y Mini-Tienda Online
-          </h3>
+            <ShoppingBag className="w-4 h-4 text-emerald-500" />  {t('Catálogo Público y Mini-Tienda Online')} </h3>
           <p className="text-slate-500 mt-0.5">
-            Comparte tu inventario en vivo con tus clientes para recibir pedidos por WhatsApp o pago online directo.
-          </p>
+             {t('Comparte tu inventario en vivo con tus clientes para recibir pedidos por WhatsApp o pago online directo.')} </p>
         </div>
         <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold cursor-pointer">
           <input
@@ -626,14 +617,14 @@ export function PublicCatalogTab({
             checked={cat.enabled}
             onChange={(e) => updateCat({ enabled: e.target.checked })}
           />
-          {cat.enabled ? 'Catálogo Público Activo' : 'Activar Catálogo Público'}
+          {cat.enabled ? t('Catálogo Público Activo') : t('Activar Catálogo Público')}
         </label>
       </div>
 
       {slug ? (
         <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="text-[10.5px] uppercase tracking-wider text-slate-500">Enlace de tu tienda pública</div>
+            <div className="text-[10.5px] uppercase tracking-wider text-slate-500">{t('Enlace de tu tienda pública')}</div>
             <div className="font-mono font-bold text-sky-600 dark:text-sky-400 truncate">{catalogUrl}</div>
           </div>
           <div className="flex items-center gap-2">
@@ -643,11 +634,11 @@ export function PublicCatalogTab({
                 navigator.clipboard?.writeText(catalogUrl);
                 setCopied(true);
                 setTimeout(() => setCopied(false), 1800);
-                toast.success('Enlace copiado.');
+                toast.success(t('Enlace copiado.'));
               }}
               className="btn-secondary text-xs py-1.5 px-2.5"
             >
-              {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? 'Copiado' : 'Copiar'}
+              {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? t('Copiado') : t('Copiar')}
             </button>
             <a
               href={`/catalogo/${slug}`}
@@ -655,13 +646,12 @@ export function PublicCatalogTab({
               rel="noreferrer"
               className="btn-primary text-xs py-1.5 px-3"
             >
-              <ExternalLink size={13} /> Ver Tienda
-            </a>
+              <ExternalLink size={13} />  {t('Ver Tienda')} </a>
           </div>
         </div>
       ) : (
         <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300">
-          Configura primero tu <strong>Slug White-Label</strong> en la pestaña <em>País e Impuestos</em> para tener tu enlace <code>tuslug.360partes.cloud/catalogo</code>.
+           {t('Configura primero tu')} <strong>{t('Slug White-Label')}</strong>  {t('en la pestaña')} <em>{t('País e Impuestos')}</em>  {t('para tener tu enlace')} <code>tuslug.360partes.cloud/catalogo</code>.
         </div>
       )}
 
@@ -670,8 +660,7 @@ export function PublicCatalogTab({
         <div className="p-3 rounded-xl bg-sky-500/[0.06] border border-sky-500/25 flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="text-[10.5px] uppercase tracking-wider text-sky-600 dark:text-sky-400 font-semibold">
-              Portal de Clientes B2B (Facturas, XML DIAN, Puntos, Órdenes y Pagos)
-            </div>
+               {t('Portal de Clientes B2B (Facturas, XML DIAN, Puntos, Órdenes y Pagos)')} </div>
             <div className="font-mono font-bold text-slate-800 dark:text-slate-100 truncate">
               https://{slug}.360partes.cloud/mi-cuenta
             </div>
@@ -681,26 +670,24 @@ export function PublicCatalogTab({
               type="button"
               onClick={() => {
                 navigator.clipboard?.writeText(`https://${slug}.360partes.cloud/mi-cuenta`);
-                toast.success('Enlace del Portal B2B copiado.');
+                toast.success(t('Enlace del Portal B2B copiado.'));
               }}
               className="btn-secondary text-xs py-1.5 px-2.5"
             >
-              <Copy size={13} /> Copiar
-            </button>
+              <Copy size={13} />  {t('Copiar')} </button>
             <a
               href={`/mi-cuenta/${slug}`}
               target="_blank"
               rel="noreferrer"
               className="btn-secondary text-xs py-1.5 px-3"
             >
-              <ExternalLink size={13} /> Abrir Portal
-            </a>
+              <ExternalLink size={13} />  {t('Abrir Portal')} </a>
           </div>
         </div>
       )}
 
       <div className="space-y-2">
-        <div className="font-semibold text-slate-800 dark:text-slate-100">Plantilla visual del Catálogo Público</div>
+        <div className="font-semibold text-slate-800 dark:text-slate-100">{t('Plantilla visual del Catálogo Público')}</div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           {DOCUMENT_TEMPLATE_STYLES.map((tpl) => {
             const active = (cat.catalog_theme || 'modern') === tpl.id;
@@ -725,16 +712,16 @@ export function PublicCatalogTab({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         <div>
-          <label className="block text-slate-500 mb-1">Título del catálogo</label>
+          <label className="block text-slate-500 mb-1">{t('Título del catálogo')}</label>
           <input
             value={cat.title || ''}
             onChange={(e) => updateCat({ title: e.target.value })}
-            placeholder="Usa tu nombre comercial por defecto"
+            placeholder={t('Usa tu nombre comercial por defecto')}
             className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
           />
         </div>
         <div>
-          <label className="block text-slate-500 mb-1">WhatsApp para recibir pedidos</label>
+          <label className="block text-slate-500 mb-1">{t('WhatsApp para recibir pedidos')}</label>
           <input
             value={cat.whatsapp_number || ''}
             onChange={(e) => updateCat({ whatsapp_number: e.target.value })}
@@ -743,7 +730,7 @@ export function PublicCatalogTab({
           />
         </div>
         <div className="md:col-span-2">
-          <label className="block text-slate-500 mb-1">Subtítulo / descripción de portada</label>
+          <label className="block text-slate-500 mb-1">{t('Subtítulo / descripción de portada')}</label>
           <input
             value={cat.subtitle || ''}
             onChange={(e) => updateCat({ subtitle: e.target.value })}
@@ -751,20 +738,20 @@ export function PublicCatalogTab({
           />
         </div>
         <div>
-          <label className="block text-slate-500 mb-1">Sede del inventario a mostrar</label>
+          <label className="block text-slate-500 mb-1">{t('Sede del inventario a mostrar')}</label>
           <select
             value={cat.branch_id || ''}
             onChange={(e) => updateCat({ branch_id: e.target.value || null })}
             className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
           >
-            <option value="">Primera sede del dueño (automático)</option>
+            <option value="">{t('Primera sede del dueño (automático)')}</option>
             {businesses.map((b) => (
               <option key={b.id} value={b.id}>{b.name}</option>
             ))}
           </select>
         </div>
         <div>
-          <label className="block text-slate-500 mb-1">Texto del botón principal</label>
+          <label className="block text-slate-500 mb-1">{t('Texto del botón principal')}</label>
           <input
             value={cat.primary_cta_label || ''}
             onChange={(e) => updateCat({ primary_cta_label: e.target.value })}
@@ -816,6 +803,7 @@ export function AutomationsAndSmtpTab({
   setClearSmtpPassword: (v: boolean) => void;
   userEmail?: string;
 }) {
+  const { t } = useTranslation();
   const auto: AutomationsSettings = {
     daily_closing_enabled: false,
     daily_closing_hour: '20:00',
@@ -875,7 +863,7 @@ export function AutomationsAndSmtpTab({
       const { data } = await apiClient.post('/automations/send-daily-summary', {
         to_email: auto.daily_closing_email || userEmail || undefined,
       });
-      toast.success(`Cierre diario enviado a ${data.sent_to}.`);
+      toast.success(t('Cierre diario enviado a {{v0}}.', { v0: data.sent_to }));
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'No se pudo enviar el cierre diario.');
     } finally {
@@ -887,7 +875,7 @@ export function AutomationsAndSmtpTab({
     setRunningChecks(true);
     try {
       const { data } = await apiClient.post('/automations/run-checks');
-      toast.success(`Reglas evaluadas: ${data.notifications_created} alerta(s) generada(s).`);
+      toast.success(t('Reglas evaluadas: {{v0}} alerta(s) generada(s).', { v0: data.notifications_created }));
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'No se pudieron evaluar las reglas.');
     } finally {
@@ -916,20 +904,19 @@ export function AutomationsAndSmtpTab({
         <div className="floating-container p-5 space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <Zap className="w-4 h-4 text-amber-500" /> Reglas Automáticas Operativas
-            </h3>
+              <Zap className="w-4 h-4 text-amber-500" />  {t('Reglas Automáticas Operativas')} </h3>
             <button
               type="button"
               disabled={runningChecks}
               onClick={handleRunChecks}
               className="btn-secondary text-[11px] py-1 px-2.5"
             >
-              <Play size={12} /> {runningChecks ? 'Evaluando...' : 'Ejecutar reglas ahora'}
+              <Play size={12} /> {runningChecks ? t('Evaluando...') : t('Ejecutar reglas ahora')}
             </button>
           </div>
 
           <label className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
-            <span>Alertar al dueño cada vez que se anule o elimine una venta</span>
+            <span>{t('Alertar al dueño cada vez que se anule o elimine una venta')}</span>
             <input
               type="checkbox"
               checked={auto.sale_void_alert_enabled}
@@ -939,7 +926,7 @@ export function AutomationsAndSmtpTab({
 
           <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
             <label className="flex items-center justify-between gap-2 cursor-pointer">
-              <span>Alertar cuando un descuento en POS supere el umbral</span>
+              <span>{t('Alertar cuando un descuento en POS supere el umbral')}</span>
               <input
                 type="checkbox"
                 checked={auto.high_discount_alert_enabled}
@@ -948,7 +935,7 @@ export function AutomationsAndSmtpTab({
             </label>
             {auto.high_discount_alert_enabled && (
               <div className="flex items-center gap-2">
-                <span className="text-slate-500">Umbral (%):</span>
+                <span className="text-slate-500">{t('Umbral (%):')}</span>
                 <input
                   type="number"
                   min={1}
@@ -965,7 +952,7 @@ export function AutomationsAndSmtpTab({
 
           <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
             <label className="flex items-center justify-between gap-2 cursor-pointer">
-              <span>Cierre diario programado por correo</span>
+              <span>{t('Cierre diario programado por correo')}</span>
               <input
                 type="checkbox"
                 checked={auto.daily_closing_enabled}
@@ -974,7 +961,7 @@ export function AutomationsAndSmtpTab({
             </label>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-[11px] text-slate-500">Hora de cierre</label>
+                <label className="text-[11px] text-slate-500">{t('Hora de cierre')}</label>
                 <input
                   type="time"
                   value={auto.daily_closing_hour}
@@ -983,7 +970,7 @@ export function AutomationsAndSmtpTab({
                 />
               </div>
               <div>
-                <label className="text-[11px] text-slate-500">Correo destino</label>
+                <label className="text-[11px] text-slate-500">{t('Correo destino')}</label>
                 <input
                   type="email"
                   value={auto.daily_closing_email || ''}
@@ -1000,13 +987,13 @@ export function AutomationsAndSmtpTab({
         <div className="floating-container p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Cierre Diario en Vivo ({dailySummary?.business_name || 'Sede'})
+               {t('Cierre Diario en Vivo (')}{dailySummary?.business_name || t('Sede')})
             </h3>
             <button
               type="button"
               onClick={loadDailySummary}
               className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-              title="Recalcular"
+              title={t('Recalcular')}
             >
               <RefreshCw size={13} className={loadingDaily ? 'animate-spin' : ''} />
             </button>
@@ -1016,23 +1003,23 @@ export function AutomationsAndSmtpTab({
             <>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800">
-                  <div className="text-[10.5px] text-slate-500">Ventas hoy</div>
+                  <div className="text-[10.5px] text-slate-500">{t('Ventas hoy')}</div>
                   <div className="font-bold text-sm font-mono-num">{dailySummary.sales_count}</div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-                  <div className="text-[10.5px] text-emerald-700 dark:text-emerald-300">Total vendido</div>
+                  <div className="text-[10.5px] text-emerald-700 dark:text-emerald-300">{t('Total vendido')}</div>
                   <div className="font-bold text-sm font-mono-num text-emerald-700 dark:text-emerald-300">
                     {formatMoney(dailySummary.total_sales, settings)}
                   </div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
-                  <div className="text-[10.5px] text-amber-700 dark:text-amber-300">Gastos hoy</div>
+                  <div className="text-[10.5px] text-amber-700 dark:text-amber-300">{t('Gastos hoy')}</div>
                   <div className="font-bold text-sm font-mono-num text-amber-700 dark:text-amber-300">
                     {formatMoney(dailySummary.total_expenses, settings)}
                   </div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/20">
-                  <div className="text-[10.5px] text-sky-700 dark:text-sky-300">Balance neto</div>
+                  <div className="text-[10.5px] text-sky-700 dark:text-sky-300">{t('Balance neto')}</div>
                   <div className="font-bold text-sm font-mono-num text-sky-700 dark:text-sky-300">
                     {formatMoney(dailySummary.net_balance, settings)}
                   </div>
@@ -1046,7 +1033,7 @@ export function AutomationsAndSmtpTab({
                   onClick={handleSendDailyEmail}
                   className="btn-primary text-xs py-1.5 px-3"
                 >
-                  <Send size={13} /> {sendingDaily ? 'Enviando...' : 'Enviar Cierre por Correo'}
+                  <Send size={13} /> {sendingDaily ? t('Enviando...') : t('Enviar Cierre por Correo')}
                 </button>
                 <button
                   type="button"
@@ -1055,12 +1042,11 @@ export function AutomationsAndSmtpTab({
                   }
                   className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <MessageCircle size={13} /> Compartir por WhatsApp
-                </button>
+                  <MessageCircle size={13} />  {t('Compartir por WhatsApp')} </button>
               </div>
             </>
           ) : (
-            <p className="text-slate-500">Selecciona una sede activa para ver el cierre diario en vivo.</p>
+            <p className="text-slate-500">{t('Selecciona una sede activa para ver el cierre diario en vivo.')}</p>
           )}
         </div>
       </div>
@@ -1070,11 +1056,9 @@ export function AutomationsAndSmtpTab({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <Mail className="w-4 h-4 text-sky-500" /> Correo Remitente Propio (SMTP Corporativo Opcional)
-            </h3>
+              <Mail className="w-4 h-4 text-sky-500" />  {t('Correo Remitente Propio (SMTP Corporativo Opcional)')} </h3>
             <p className="text-slate-500 mt-0.5">
-              Conecta tu propio servidor SMTP para enviar recuperaciones, cierres diarios y alertas desde tu dominio corporativo (contraseña cifrada con Fernet).
-            </p>
+               {t('Conecta tu propio servidor SMTP para enviar recuperaciones, cierres diarios y alertas desde tu dominio corporativo (contraseña cifrada con Fernet).')} </p>
           </div>
           <div className="flex items-center gap-2">
             <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
@@ -1083,31 +1067,30 @@ export function AutomationsAndSmtpTab({
                 checked={smtp.enabled}
                 onChange={(e) => updateSmtp({ enabled: e.target.checked })}
               />
-              Usar mi SMTP propio
-            </label>
+               {t('Usar mi SMTP propio')} </label>
             <button
               type="button"
               disabled={testingSmtp}
               onClick={handleTestSmtp}
               className="btn-secondary text-xs py-1.5 px-3"
             >
-              <Send size={13} /> {testingSmtp ? 'Probando...' : 'Probar conexión SMTP'}
+              <Send size={13} /> {testingSmtp ? t('Probando...') : t('Probar conexión SMTP')}
             </button>
           </div>
         </div>
 
         <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 ${smtp.enabled ? '' : 'opacity-50'}`}>
           <div>
-            <label className="block text-slate-500 mb-1">Servidor Host SMTP</label>
+            <label className="block text-slate-500 mb-1">{t('Servidor Host SMTP')}</label>
             <input
               value={smtp.host}
               onChange={(e) => updateSmtp({ host: e.target.value })}
-              placeholder="smtp.gmail.com / smtp.zoho.com"
+              placeholder={t('smtp.gmail.com / smtp.zoho.com')}
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
             />
           </div>
           <div>
-            <label className="block text-slate-500 mb-1">Puerto (465 SSL / 587 TLS)</label>
+            <label className="block text-slate-500 mb-1">{t('Puerto (465 SSL / 587 TLS)')}</label>
             <input
               type="number"
               value={smtp.port}
@@ -1116,7 +1099,7 @@ export function AutomationsAndSmtpTab({
             />
           </div>
           <div>
-            <label className="block text-slate-500 mb-1">Usuario SMTP</label>
+            <label className="block text-slate-500 mb-1">{t('Usuario SMTP')}</label>
             <input
               value={smtp.username}
               onChange={(e) => updateSmtp({ username: e.target.value })}
@@ -1126,9 +1109,9 @@ export function AutomationsAndSmtpTab({
           </div>
           <div>
             <label className="flex items-center justify-between text-slate-500 mb-1">
-              <span>Contraseña / App Password</span>
+              <span>{t('Contraseña / App Password')}</span>
               {smtp.has_password && !clearSmtpPassword && (
-                <span className="text-[10px] text-emerald-600 font-semibold">✓ Guardada cifrada</span>
+                <span className="text-[10px] text-emerald-600 font-semibold">{t('✓ Guardada cifrada')}</span>
               )}
             </label>
             <div className="flex gap-1.5">
@@ -1150,7 +1133,7 @@ export function AutomationsAndSmtpTab({
                     setSmtpPassword('');
                   }}
                   className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-rose-500 cursor-pointer"
-                  title="Eliminar contraseña guardada"
+                  title={t('Eliminar contraseña guardada')}
                 >
                   <Trash2 size={14} />
                 </button>
@@ -1158,7 +1141,7 @@ export function AutomationsAndSmtpTab({
             </div>
           </div>
           <div>
-            <label className="block text-slate-500 mb-1">Correo remitente (From)</label>
+            <label className="block text-slate-500 mb-1">{t('Correo remitente (From)')}</label>
             <input
               type="email"
               value={smtp.from_email}
@@ -1168,11 +1151,11 @@ export function AutomationsAndSmtpTab({
             />
           </div>
           <div>
-            <label className="block text-slate-500 mb-1">Nombre remitente</label>
+            <label className="block text-slate-500 mb-1">{t('Nombre remitente')}</label>
             <input
               value={smtp.from_name}
               onChange={(e) => updateSmtp({ from_name: e.target.value })}
-              placeholder="Ej. AutoMax Facturación"
+              placeholder={t('Ej. AutoMax Facturación')}
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
             />
           </div>

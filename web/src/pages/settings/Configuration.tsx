@@ -17,8 +17,10 @@ import StaffManagementSection from '../../components/StaffManagementSection';
 import OwnerSystemHub from './OwnerSystemHub';
 import OperationalSettingsPanel from './OperationalSettingsPanel';
 import { useAuthStore } from '../../store/authStore';
+import { useTranslation } from 'react-i18next';
 
 export default function Configuration() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const hasModule = useAuthStore((s) => s.hasModule);
   const hasPermission = useAuthStore((s) => s.hasPermission);
@@ -47,7 +49,7 @@ export default function Configuration() {
 
   const handleBackup = async () => {
     try {
-      toast.info('Iniciando copia de seguridad...', { autoClose: 2000 });
+      toast.info(t('Iniciando copia de seguridad...'), { autoClose: 2000 });
       const res = await apiClient.post('/system/backup', {}, { responseType: 'blob' });
       const url = window.URL.createObjectURL(new Blob([res.data]));
       const link = document.createElement('a');
@@ -61,7 +63,7 @@ export default function Configuration() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-      toast.success('Backup descargado correctamente');
+      toast.success(t('Backup descargado correctamente'));
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'Error al generar el backup');
     }
@@ -83,7 +85,7 @@ export default function Configuration() {
         current_password: passwords.current,
         new_password: passwords.new,
       });
-      toast.success('Contraseña actualizada correctamente');
+      toast.success(t('Contraseña actualizada correctamente'));
       setPasswords({ current: '', new: '' });
     } catch (e: any) {
       toast.error(e.response?.data?.detail || 'Error al cambiar contraseña');
@@ -96,7 +98,7 @@ export default function Configuration() {
         current_password: emailData.currentPassword,
         new_email: emailData.newEmail,
       });
-      toast.success('Correo actualizado correctamente');
+      toast.success(t('Correo actualizado correctamente'));
       setEmailData({ currentPassword: '', newEmail: '' });
     } catch (e: any) {
       toast.error(e.response?.data?.detail || 'Error al cambiar correo');
@@ -109,21 +111,19 @@ export default function Configuration() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
             <Settings2 size={22} />
-            Configuración y Entorno
-          </h1>
+             {t('Configuración y Entorno')} </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Administra tu plan, permisos, apariencia, equipo de encargados y seguridad.
-          </p>
+             {t('Administra tu plan, permisos, apariencia, equipo de encargados y seguridad.')} </p>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
           {[
-            { k: 'system', label: 'Mi Plan y Apariencia', icon: Sliders },
-            { k: 'operational', label: 'Parametrización Operativa', icon: Settings2 },
+            { k: 'system', label: t('Mi Plan y Apariencia'), icon: Sliders },
+            { k: 'operational', label: t('Parametrización Operativa'), icon: Settings2 },
             ...(!user?.is_employee && hasModule('staff') && hasPermission('staff', 'view')
-              ? [{ k: 'staff', label: 'Encargados y Permisos', icon: Users }]
+              ? [{ k: 'staff', label: t('Encargados y Permisos'), icon: Users }]
               : []),
-            { k: 'account', label: 'Cuenta y Servidor', icon: Server },
+            { k: 'account', label: t('Cuenta y Servidor'), icon: Server },
           ].map((t) => {
             const Icon = t.icon;
             const active = section === t.k;
@@ -162,25 +162,24 @@ export default function Configuration() {
                 <Server size={19} />
               </div>
               <div>
-                <h2 className="text-base font-semibold">Estado del Servidor</h2>
-                <p className="text-xs text-slate-500">Conectividad API y almacenamiento NVMe</p>
+                <h2 className="text-base font-semibold">{t('Estado del Servidor')}</h2>
+                <p className="text-xs text-slate-500">{t('Conectividad API y almacenamiento NVMe')}</p>
               </div>
             </div>
 
             <div className="flex items-center justify-between p-3.5 rounded-md border border-slate-200 dark:border-slate-700">
-              <span className="text-sm font-medium">API Backend</span>
-              {backendStatus === 'checking' && <span className="text-xs font-mono-num text-slate-500">COMPROBANDO...</span>}
+              <span className="text-sm font-medium">{t('API Backend')}</span>
+              {backendStatus === 'checking' && <span className="text-xs font-mono-num text-slate-500">{t('COMPROBANDO...')}</span>}
               {backendStatus === 'online' && (
-                <span className="erp-badge bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">EN LÍNEA</span>
+                <span className="erp-badge bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">{t('EN LÍNEA')}</span>
               )}
               {backendStatus === 'offline' && (
-                <span className="erp-badge bg-rose-500/15 text-rose-700 dark:text-rose-300">FUERA DE LÍNEA</span>
+                <span className="erp-badge bg-rose-500/15 text-rose-700 dark:text-rose-300">{t('FUERA DE LÍNEA')}</span>
               )}
             </div>
 
             <button onClick={checkStatus} className="btn-secondary w-full">
-              <Activity size={16} /> Revisar Estado
-            </button>
+              <Activity size={16} />  {t('Revisar Estado')} </button>
           </div>
 
           {/* Backup BD */}
@@ -191,16 +190,14 @@ export default function Configuration() {
                   <Database size={19} />
                 </div>
                 <div>
-                  <h2 className="text-base font-semibold">Respaldo de Base de Datos</h2>
-                  <p className="text-xs text-slate-500">Exportación manual PostgreSQL (.dump)</p>
+                  <h2 className="text-base font-semibold">{t('Respaldo de Base de Datos')}</h2>
+                  <p className="text-xs text-slate-500">{t('Exportación manual PostgreSQL (.dump)')}</p>
                 </div>
               </div>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Descarga una copia de seguridad íntegra en formato comprimido para resguardo local.
-              </p>
+                 {t('Descarga una copia de seguridad íntegra en formato comprimido para resguardo local.')} </p>
               <button onClick={handleBackup} className="btn-primary w-full">
-                <HardDriveDownload size={16} /> Generar Backup (.dump)
-              </button>
+                <HardDriveDownload size={16} />  {t('Generar Backup (.dump)')} </button>
             </div>
           )}
 
@@ -211,18 +208,17 @@ export default function Configuration() {
                 <Key size={19} />
               </div>
               <div>
-                <h2 className="text-base font-semibold">Seguridad de la Cuenta</h2>
-                <p className="text-xs text-slate-500">Actualiza tus credenciales de acceso</p>
+                <h2 className="text-base font-semibold">{t('Seguridad de la Cuenta')}</h2>
+                <p className="text-xs text-slate-500">{t('Actualiza tus credenciales de acceso')}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-3">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800 pb-2">
-                  Cambiar Correo
-                </h3>
+                   {t('Cambiar Correo')} </h3>
                 <div>
-                  <label className="label-field">Nuevo correo</label>
+                  <label className="label-field">{t('Nuevo correo')}</label>
                   <input
                     type="email"
                     value={emailData.newEmail}
@@ -231,7 +227,7 @@ export default function Configuration() {
                   />
                 </div>
                 <div className="relative">
-                  <label className="label-field">Contraseña actual</label>
+                  <label className="label-field">{t('Contraseña actual')}</label>
                   <input
                     type={showPasswords ? 'text' : 'password'}
                     value={emailData.currentPassword}
@@ -251,16 +247,14 @@ export default function Configuration() {
                   disabled={!emailData.currentPassword || !emailData.newEmail}
                   className="btn-primary w-full"
                 >
-                  Actualizar Correo
-                </button>
+                   {t('Actualizar Correo')} </button>
               </div>
 
               <div className="space-y-3">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800 pb-2">
-                  Cambiar Contraseña
-                </h3>
+                   {t('Cambiar Contraseña')} </h3>
                 <div>
-                  <label className="label-field">Contraseña actual</label>
+                  <label className="label-field">{t('Contraseña actual')}</label>
                   <input
                     type={showPasswords ? 'text' : 'password'}
                     value={passwords.current}
@@ -269,7 +263,7 @@ export default function Configuration() {
                   />
                 </div>
                 <div>
-                  <label className="label-field">Nueva contraseña</label>
+                  <label className="label-field">{t('Nueva contraseña')}</label>
                   <input
                     type={showPasswords ? 'text' : 'password'}
                     value={passwords.new}
@@ -282,8 +276,7 @@ export default function Configuration() {
                   disabled={!passwords.current || !passwords.new}
                   className="btn-secondary w-full"
                 >
-                  Actualizar Contraseña
-                </button>
+                   {t('Actualizar Contraseña')} </button>
               </div>
             </div>
           </div>
@@ -291,11 +284,11 @@ export default function Configuration() {
           {!user?.is_employee && (
             <div className="floating-card p-5 md:col-span-2 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="text-base font-semibold">Modo Mantenimiento Local</h2>
-                <p className="text-xs text-slate-500">Bloquea temporalmente esta terminal web</p>
+                <h2 className="text-base font-semibold">{t('Modo Mantenimiento Local')}</h2>
+                <p className="text-xs text-slate-500">{t('Bloquea temporalmente esta terminal web')}</p>
               </div>
               <button onClick={toggleMaintenance} className="btn-secondary">
-                {isMaintenance ? 'Desactivar Mantenimiento' : 'Activar Mantenimiento'}
+                {isMaintenance ? t('Desactivar Mantenimiento') : t('Activar Mantenimiento')}
               </button>
             </div>
           )}

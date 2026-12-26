@@ -32,6 +32,7 @@ import {
   AreaChart,
 } from 'recharts';
 import SearchableSelect from '../../components/SearchableSelect';
+import { useTranslation } from 'react-i18next';
 
 const PERIOD_OPTIONS = [
   { value: 'today', label: 'Hoy' },
@@ -43,6 +44,7 @@ const PERIOD_OPTIONS = [
 ];
 
 export default function Dashboard() {
+  const { t } = useTranslation();
   const currentBusiness = useBusinessStore((state) => state.currentBusiness);
   const setCurrentBusiness = useBusinessStore((state) => state.setCurrentBusiness);
   const [metrics, setMetrics] = useState<any>({
@@ -81,7 +83,7 @@ export default function Dashboard() {
         const { data } = await apiClient.get(`/dashboard/?${params}`);
         setMetrics(data);
       } catch {
-        toast.error('Error al cargar métricas del dashboard');
+        toast.error(t('Error al cargar métricas del dashboard'));
       } finally {
         setLoading(false);
       }
@@ -121,7 +123,7 @@ export default function Dashboard() {
       currency: '$',
     });
     window.dispatchEvent(new Event('db_updated'));
-    toast.info(`Negocio activo: ${biz.business_name}`);
+    toast.info(t('Negocio activo: {{v0}}', { v0: biz.business_name }));
   };
 
   const profitAfterExpenses =
@@ -146,25 +148,22 @@ export default function Dashboard() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="erp-badge bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
-              <Activity size={11} /> EN LÍNEA
-            </span>
+              <Activity size={11} />  {t('EN LÍNEA')} </span>
             <span className="text-[11px] font-mono-num uppercase tracking-wider text-slate-400">
-              TABLERO OPERATIVO
-            </span>
+               {t('TABLERO OPERATIVO')} </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            {currentBusiness?.name || 'Tu Negocio'}
+            {currentBusiness?.name || t('Tu Negocio')}
           </h1>
           <p className="erp-page-subtitle">
-            Indicadores financieros, valoración de stock y control multi-sede en tiempo real
-          </p>
+             {t('Indicadores financieros, valoración de stock y control multi-sede en tiempo real')} </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Rango de fechas */}
           <div className="flex items-center gap-1.5 floating-card px-3 py-1.5">
             <Calendar size={14} className="text-slate-400 mr-0.5 shrink-0" />
-            <span className="text-[10px] font-mono-num uppercase tracking-wider text-slate-400">Desde</span>
+            <span className="text-[10px] font-mono-num uppercase tracking-wider text-slate-400">{t('Desde')}</span>
             <input
               id="dashboard-start-date"
               type="date"
@@ -173,7 +172,7 @@ export default function Dashboard() {
               className="bg-transparent border-none outline-none text-xs font-mono-num font-medium text-slate-700 dark:text-slate-200 cursor-pointer p-1 dark:[color-scheme:dark]"
             />
             <span className="text-slate-300 dark:text-slate-600">—</span>
-            <span className="text-[10px] font-mono-num uppercase tracking-wider text-slate-400">Hasta</span>
+            <span className="text-[10px] font-mono-num uppercase tracking-wider text-slate-400">{t('Hasta')}</span>
             <input
               id="dashboard-end-date"
               type="date"
@@ -189,7 +188,7 @@ export default function Dashboard() {
                   setStartDate('');
                   setEndDate('');
                 }}
-                title="Limpiar rango"
+                title={t('Limpiar rango')}
                 className="ml-0.5 p-1 rounded text-slate-400 hover:text-rose-500 transition"
               >
                 <X size={13} />
@@ -217,8 +216,7 @@ export default function Dashboard() {
             className="animate-spin rounded-full h-5 w-5 border-2 border-t-transparent"
             style={{ borderColor: 'var(--brand-primary)', borderTopColor: 'transparent' }}
           />
-          Sincronizando indicadores...
-        </div>
+           {t('Sincronizando indicadores...')} </div>
       ) : (
         <div className="space-y-5">
           {/* NIVEL 1: KPIs FINANCIEROS PRINCIPALES (4 columnas jerarquizadas, cero brillos neón) */}
@@ -229,31 +227,27 @@ export default function Dashboard() {
             >
               <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-3">
                 <span className="text-[11px] font-mono-num uppercase tracking-wider font-semibold">
-                  Ventas Totales
-                </span>
+                   {t('Ventas Totales')} </span>
                 <TrendingUp size={16} style={{ color: 'var(--brand-primary)' }} />
               </div>
               <p className="text-2xl sm:text-[1.7rem] font-semibold font-mono-num tracking-tight">
                 ${Number(metrics.total_sales || 0).toLocaleString('es-CO')}
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
-                Facturación bruta del periodo
-              </p>
+                 {t('Facturación bruta del periodo')} </p>
             </div>
 
             <div className="floating-card p-5" style={{ borderTopWidth: '3px', borderTopColor: '#D97706' }}>
               <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-3">
                 <span className="text-[11px] font-mono-num uppercase tracking-wider font-semibold">
-                  Gastos Totales
-                </span>
+                   {t('Gastos Totales')} </span>
                 <DollarSign size={16} className="text-amber-500" />
               </div>
               <p className="text-2xl sm:text-[1.7rem] font-semibold font-mono-num tracking-tight">
                 ${Number(metrics.total_expenses || 0).toLocaleString('es-CO')}
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
-                Egresos operativos registrados
-              </p>
+                 {t('Egresos operativos registrados')} </p>
             </div>
 
             <div
@@ -265,8 +259,7 @@ export default function Dashboard() {
             >
               <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-3">
                 <span className="text-[11px] font-mono-num uppercase tracking-wider font-semibold">
-                  Balance Neto
-                </span>
+                   {t('Balance Neto')} </span>
                 <Activity
                   size={16}
                   className={profitAfterExpenses >= 0 ? 'text-emerald-500' : 'text-rose-500'}
@@ -282,23 +275,20 @@ export default function Dashboard() {
                 {formattedProfitAfterExpenses}
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
-                Ventas Totales − Gastos Totales
-              </p>
+                 {t('Ventas Totales − Gastos Totales')} </p>
             </div>
 
             <div className="floating-card p-5" style={{ borderTopWidth: '3px', borderTopColor: '#059669' }}>
               <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-3">
                 <span className="text-[11px] font-mono-num uppercase tracking-wider font-semibold">
-                  Utilidad sobre Ventas
-                </span>
+                   {t('Utilidad sobre Ventas')} </span>
                 <Coins size={16} className="text-emerald-500" />
               </div>
               <p className="text-2xl sm:text-[1.7rem] font-semibold font-mono-num tracking-tight">
                 ${Number(metrics.total_profit || 0).toLocaleString('es-CO')}
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
-                Margen real sobre costo de lote
-              </p>
+                 {t('Margen real sobre costo de lote')} </p>
             </div>
           </div>
 
@@ -310,12 +300,11 @@ export default function Dashboard() {
               className="p-4 text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition"
             >
               <div className="flex items-center gap-1.5 text-[10.5px] font-mono-num uppercase tracking-wider text-slate-500">
-                <Boxes size={13} /> Costo Inventario
-              </div>
+                <Boxes size={13} />  {t('Costo Inventario')} </div>
               <div className="text-lg font-semibold font-mono-num mt-1">
                 ${Number(metrics.inventory_cost ?? 0).toLocaleString('es-CO')}
               </div>
-              <div className="text-[11px] text-slate-400 mt-0.5">Capital invertido</div>
+              <div className="text-[11px] text-slate-400 mt-0.5">{t('Capital invertido')}</div>
             </button>
 
             <button
@@ -324,8 +313,7 @@ export default function Dashboard() {
               className="p-4 text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition"
             >
               <div className="flex items-center gap-1.5 text-[10.5px] font-mono-num uppercase tracking-wider text-slate-500">
-                <Coins size={13} /> Valor Comercial
-              </div>
+                <Coins size={13} />  {t('Valor Comercial')} </div>
               <div className="text-lg font-semibold font-mono-num mt-1">
                 ${Number(metrics.inventory_value || 0).toLocaleString('es-CO')}
               </div>
@@ -336,34 +324,30 @@ export default function Dashboard() {
 
             <div className="p-4">
               <div className="flex items-center gap-1.5 text-[10.5px] font-mono-num uppercase tracking-wider text-slate-500">
-                <CreditCard size={13} /> Cuentas por Pagar
-              </div>
+                <CreditCard size={13} />  {t('Cuentas por Pagar')} </div>
               <div className="text-lg font-semibold font-mono-num mt-1 text-rose-600 dark:text-rose-400">
                 ${Number(metrics.total_payables || 0).toLocaleString('es-CO')}
               </div>
-              <div className="text-[11px] text-slate-400 mt-0.5">Saldo pendiente</div>
+              <div className="text-[11px] text-slate-400 mt-0.5">{t('Saldo pendiente')}</div>
             </div>
 
             <div className="p-4">
               <div className="flex items-center gap-1.5 text-[10.5px] font-mono-num uppercase tracking-wider text-slate-500">
-                <Package size={13} /> Referencias
-              </div>
+                <Package size={13} />  {t('Referencias')} </div>
               <div className="text-lg font-semibold font-mono-num mt-1">
                 {Number(metrics.total_products || 0).toLocaleString('es-CO')}
               </div>
               <div className="text-[11px] text-slate-400 mt-0.5">
-                {metrics.low_stock?.length || 0} en stock crítico
-              </div>
+                {metrics.low_stock?.length || 0}  {t('en stock crítico')} </div>
             </div>
 
             <div className="p-4 col-span-2 md:col-span-1">
               <div className="flex items-center gap-1.5 text-[10.5px] font-mono-num uppercase tracking-wider text-slate-500">
-                <Truck size={13} /> Proveedores
-              </div>
+                <Truck size={13} />  {t('Proveedores')} </div>
               <div className="text-lg font-semibold font-mono-num mt-1">
                 {Number(metrics.total_suppliers || 0).toLocaleString('es-CO')}
               </div>
-              <div className="text-[11px] text-slate-400 mt-0.5">Registrados en sede</div>
+              <div className="text-[11px] text-slate-400 mt-0.5">{t('Registrados en sede')}</div>
             </div>
           </div>
 
@@ -372,22 +356,18 @@ export default function Dashboard() {
             <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3 border-b border-slate-200/70 dark:border-slate-800">
               <div>
                 <h3 className="text-base font-semibold tracking-tight">
-                  Evolución de Ventas y Ganancias
-                </h3>
+                   {t('Evolución de Ventas y Ganancias')} </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Comparativa diaria de facturación frente a utilidad bruta
-                </p>
+                   {t('Comparativa diaria de facturación frente a utilidad bruta')} </p>
               </div>
               <div className="flex items-center gap-4">
                 <div className="hidden sm:flex items-center gap-3 text-xs font-mono-num text-slate-500">
                   <span className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: 'var(--brand-primary)' }} />
-                    Ventas
-                  </span>
+                     {t('Ventas')} </span>
                   <span className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-xs bg-emerald-500" />
-                    Ganancias
-                  </span>
+                     {t('Ganancias')} </span>
                 </div>
                 <div className="w-40">
                   <SearchableSelect
@@ -482,15 +462,14 @@ export default function Dashboard() {
             <div className="floating-card p-4 flex flex-col">
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-200/70 dark:border-slate-800">
                 <h3 className="text-xs font-mono-num font-semibold uppercase tracking-wider flex items-center gap-2">
-                  <AlertTriangle size={14} className="text-rose-500" /> Stock Crítico
-                </h3>
+                  <AlertTriangle size={14} className="text-rose-500" />  {t('Stock Crítico')} </h3>
                 <span className="erp-badge bg-rose-500/12 text-rose-600 dark:text-rose-400">
                   {metrics.low_stock?.length || 0}
                 </span>
               </div>
               <div className="space-y-2 overflow-y-auto max-h-60">
                 {metrics.low_stock.length === 0 ? (
-                  <p className="text-slate-500 text-xs py-4">Inventario sin alertas críticas.</p>
+                  <p className="text-slate-500 text-xs py-4">{t('Inventario sin alertas críticas.')}</p>
                 ) : (
                   metrics.low_stock.map((p: any, i: number) => (
                     <div
@@ -505,7 +484,7 @@ export default function Dashboard() {
                             : 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
                         }`}
                       >
-                        {p.stock === 0 ? 'Agotado' : `${p.stock} un`}
+                        {p.stock === 0 ? t('Agotado') : t('{{v0}} un', { v0: p.stock })}
                       </span>
                     </div>
                   ))
@@ -516,15 +495,14 @@ export default function Dashboard() {
             <div className="floating-card p-4 flex flex-col">
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-200/70 dark:border-slate-800">
                 <h3 className="text-xs font-mono-num font-semibold uppercase tracking-wider flex items-center gap-2">
-                  <Clock size={14} className="text-amber-500" /> Créditos por Vencer
-                </h3>
+                  <Clock size={14} className="text-amber-500" />  {t('Créditos por Vencer')} </h3>
                 <span className="erp-badge bg-amber-500/12 text-amber-700 dark:text-amber-300">
                   {metrics.payable_alerts?.length || 0}
                 </span>
               </div>
               <div className="space-y-2 overflow-y-auto max-h-60">
                 {!metrics.payable_alerts || metrics.payable_alerts.length === 0 ? (
-                  <p className="text-slate-500 text-xs py-4">Sin créditos próximos a vencer.</p>
+                  <p className="text-slate-500 text-xs py-4">{t('Sin créditos próximos a vencer.')}</p>
                 ) : (
                   metrics.payable_alerts.map((p: any, i: number) => (
                     <div
@@ -534,7 +512,7 @@ export default function Dashboard() {
                       <div className="min-w-0">
                         <div className="text-xs font-medium truncate">{p.supplier_name}</div>
                         <div className={`text-[10px] font-mono-num uppercase ${p.is_overdue ? 'text-rose-500' : 'text-amber-500'}`}>
-                          {p.is_overdue ? 'VENCIDO' : `Vence ${p.due_date}`}
+                          {p.is_overdue ? t('VENCIDO') : t('Vence {{v0}}', { v0: p.due_date })}
                         </div>
                       </div>
                       <span className="text-xs font-mono-num font-semibold shrink-0">
@@ -549,12 +527,11 @@ export default function Dashboard() {
             <div className="floating-card p-4 flex flex-col">
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-200/70 dark:border-slate-800">
                 <h3 className="text-xs font-mono-num font-semibold uppercase tracking-wider flex items-center gap-2">
-                  <ArrowUpRight size={14} className="text-emerald-500" /> Top Ventas
-                </h3>
+                  <ArrowUpRight size={14} className="text-emerald-500" />  {t('Top Ventas')} </h3>
               </div>
               <div className="space-y-2 overflow-y-auto max-h-60">
                 {metrics.top_sold.length === 0 ? (
-                  <p className="text-slate-500 text-xs py-4">Sin ventas registradas en el periodo.</p>
+                  <p className="text-slate-500 text-xs py-4">{t('Sin ventas registradas en el periodo.')}</p>
                 ) : (
                   metrics.top_sold.map((p: any, i: number) => (
                     <div
@@ -563,8 +540,7 @@ export default function Dashboard() {
                     >
                       <span className="text-xs font-medium truncate">{p.name}</span>
                       <span className="erp-badge bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 shrink-0">
-                        {p.quantity} un
-                      </span>
+                        {t('{{v0}} un', { v0: p.quantity })}</span>
                     </div>
                   ))
                 )}
@@ -574,12 +550,11 @@ export default function Dashboard() {
             <div className="floating-card p-4 flex flex-col">
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-200/70 dark:border-slate-800">
                 <h3 className="text-xs font-mono-num font-semibold uppercase tracking-wider flex items-center gap-2">
-                  <ShoppingBag size={14} className="text-slate-400" /> Actividad Reciente
-                </h3>
+                  <ShoppingBag size={14} className="text-slate-400" />  {t('Actividad Reciente')} </h3>
               </div>
               <div className="space-y-2 overflow-y-auto max-h-60">
                 {metrics.recent_activity.length === 0 ? (
-                  <p className="text-slate-500 text-xs py-4">Sin movimientos recientes.</p>
+                  <p className="text-slate-500 text-xs py-4">{t('Sin movimientos recientes.')}</p>
                 ) : (
                   metrics.recent_activity.map((act: any, i: number) => (
                     <div
@@ -612,28 +587,26 @@ export default function Dashboard() {
                 </div>
                 <div>
                   <h3 className="text-base font-semibold tracking-tight">
-                    Valoración de Inventario por Sede
-                  </h3>
+                     {t('Valoración de Inventario por Sede')} </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Capital invertido a costo frente a valor comercial disponible en cada negocio
-                  </p>
+                     {t('Capital invertido a costo frente a valor comercial disponible en cada negocio')} </p>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-4 px-3.5 py-2 rounded-md border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900/40 text-xs font-mono-num">
                   <div>
-                    <span className="block text-[10px] uppercase text-slate-400">Costo Global</span>
+                    <span className="block text-[10px] uppercase text-slate-400">{t('Costo Global')}</span>
                     <span className="font-semibold">${totalAllBusinessesCost.toLocaleString('es-CO')}</span>
                   </div>
                   <div className="h-6 w-px bg-slate-200 dark:bg-slate-700" />
                   <div>
-                    <span className="block text-[10px] uppercase text-slate-400">Venta Global</span>
+                    <span className="block text-[10px] uppercase text-slate-400">{t('Venta Global')}</span>
                     <span className="font-semibold">${totalAllBusinessesRetail.toLocaleString('es-CO')}</span>
                   </div>
                   <div className="h-6 w-px bg-slate-200 dark:bg-slate-700" />
                   <div>
-                    <span className="block text-[10px] uppercase text-slate-400">Margen Est.</span>
+                    <span className="block text-[10px] uppercase text-slate-400">{t('Margen Est.')}</span>
                     <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                       +${totalAllProjectedProfit.toLocaleString('es-CO')}
                     </span>
@@ -646,7 +619,7 @@ export default function Dashboard() {
                     type="text"
                     value={branchSearch}
                     onChange={(e) => setBranchSearch(e.target.value)}
-                    placeholder="Buscar sede..."
+                    placeholder={t('Buscar sede...')}
                     className="input-field pl-8 py-1.5 text-xs"
                   />
                 </div>
@@ -659,7 +632,7 @@ export default function Dashboard() {
                       branchView === 'table' ? 'text-white' : 'text-slate-500'
                     }`}
                     style={branchView === 'table' ? { backgroundColor: 'var(--brand-primary)' } : undefined}
-                    title="Vista tabla"
+                    title={t('Vista tabla')}
                   >
                     <Table2 size={15} />
                   </button>
@@ -670,7 +643,7 @@ export default function Dashboard() {
                       branchView === 'cards' ? 'text-white' : 'text-slate-500'
                     }`}
                     style={branchView === 'cards' ? { backgroundColor: 'var(--brand-primary)' } : undefined}
-                    title="Vista tarjetas"
+                    title={t('Vista tarjetas')}
                   >
                     <LayoutGrid size={15} />
                   </button>
@@ -683,13 +656,13 @@ export default function Dashboard() {
                 <table className="w-full text-left border-collapse min-w-[760px]">
                   <thead className="bg-slate-50/90 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
                     <tr className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500">
-                      <th className="px-5 py-3 font-semibold">Sede</th>
-                      <th className="px-4 py-3 font-semibold text-right">Referencias / Und.</th>
-                      <th className="px-4 py-3 font-semibold text-right">Costo Stock</th>
-                      <th className="px-4 py-3 font-semibold text-right">Valor Comercial</th>
-                      <th className="px-4 py-3 font-semibold text-right">Margen Proyectado</th>
-                      <th className="px-4 py-3 font-semibold w-36">Participación</th>
-                      <th className="px-5 py-3 font-semibold text-right">Acción</th>
+                      <th className="px-5 py-3 font-semibold">{t('Sede')}</th>
+                      <th className="px-4 py-3 font-semibold text-right">{t('Referencias / Und.')}</th>
+                      <th className="px-4 py-3 font-semibold text-right">{t('Costo Stock')}</th>
+                      <th className="px-4 py-3 font-semibold text-right">{t('Valor Comercial')}</th>
+                      <th className="px-4 py-3 font-semibold text-right">{t('Margen Proyectado')}</th>
+                      <th className="px-4 py-3 font-semibold w-36">{t('Participación')}</th>
+                      <th className="px-5 py-3 font-semibold text-right">{t('Acción')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800">
@@ -722,14 +695,12 @@ export default function Dashboard() {
                                   className="erp-badge text-white"
                                   style={{ backgroundColor: 'var(--brand-primary)' }}
                                 >
-                                  ACTUAL
-                                </span>
+                                   {t('ACTUAL')} </span>
                               )}
                             </div>
                           </td>
                           <td className="px-4 py-3 text-right font-mono-num text-xs text-slate-500">
-                            {biz.total_products || 0} ref · {biz.total_stock ?? 0} un
-                          </td>
+                            {biz.total_products || 0}  {t('ref ·')} {biz.total_stock ?? 0}  {t('un')} </td>
                           <td className="px-4 py-3 text-right font-mono-num text-sm font-medium">
                             ${Number(biz.inventory_cost || 0).toLocaleString('es-CO')}
                           </td>
@@ -759,7 +730,7 @@ export default function Dashboard() {
                                 onClick={() => handleSwitchBusiness(biz)}
                                 className="btn-secondary text-xs px-2.5 py-1 inline-flex"
                               >
-                                Abrir <ArrowUpRight size={13} />
+                                 {t('Abrir')} <ArrowUpRight size={13} />
                               </button>
                             )}
                           </td>
@@ -795,27 +766,26 @@ export default function Dashboard() {
                             className="erp-badge text-white"
                             style={{ backgroundColor: 'var(--brand-primary)' }}
                           >
-                            ACTUAL
-                          </span>
+                             {t('ACTUAL')} </span>
                         ) : (
                           <button
                             onClick={() => handleSwitchBusiness(biz)}
                             className="btn-secondary text-xs px-2.5 py-1"
                           >
-                            Abrir <ArrowUpRight size={12} />
+                             {t('Abrir')} <ArrowUpRight size={12} />
                           </button>
                         )}
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5">
                         <div className="p-2.5 rounded-md border border-slate-200/70 dark:border-slate-800">
-                          <div className="text-[10px] font-mono-num uppercase text-slate-400">Costo</div>
+                          <div className="text-[10px] font-mono-num uppercase text-slate-400">{t('Costo')}</div>
                           <div className="text-sm font-semibold font-mono-num mt-0.5">
                             ${Number(biz.inventory_cost || 0).toLocaleString('es-CO')}
                           </div>
                         </div>
                         <div className="p-2.5 rounded-md border border-slate-200/70 dark:border-slate-800">
-                          <div className="text-[10px] font-mono-num uppercase text-slate-400">Venta</div>
+                          <div className="text-[10px] font-mono-num uppercase text-slate-400">{t('Venta')}</div>
                           <div className="text-sm font-semibold font-mono-num mt-0.5">
                             ${Number(biz.inventory_value || 0).toLocaleString('es-CO')}
                           </div>
@@ -823,7 +793,7 @@ export default function Dashboard() {
                       </div>
 
                       <div className="flex items-center justify-between text-xs font-mono-num text-emerald-600 dark:text-emerald-400">
-                        <span>Margen proyectado</span>
+                        <span>{t('Margen proyectado')}</span>
                         <span className="font-semibold">
                           +${Number(biz.potential_profit || 0).toLocaleString('es-CO')} ({marginPct}%)
                         </span>
@@ -832,8 +802,7 @@ export default function Dashboard() {
                       <div className="space-y-1 pt-2 border-t border-slate-200/60 dark:border-slate-800">
                         <div className="flex items-center justify-between text-[11px] font-mono-num text-slate-500">
                           <span>
-                            {biz.total_products || 0} ref · {biz.total_stock ?? 0} un
-                          </span>
+                            {biz.total_products || 0}  {t('ref ·')} {biz.total_stock ?? 0}  {t('un')} </span>
                           <span>{pct}%</span>
                         </div>
                         <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">

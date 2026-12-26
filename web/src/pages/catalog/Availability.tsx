@@ -30,6 +30,7 @@ import {
   MapPin,
   Hash,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface PublicBatch {
   id: string;
@@ -116,6 +117,7 @@ const formatStock = (value: number) => {
 };
 
 export default function Availability({ embedded = false }: { embedded?: boolean } = {}) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuthStore();
@@ -390,7 +392,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (passwordForm.next.length < 6) {
-      toast.warning('La nueva contraseña debe tener al menos 6 caracteres');
+      toast.warning(t('La nueva contraseña debe tener al menos 6 caracteres'));
       return;
     }
     setSavingPassword(true);
@@ -399,7 +401,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
         current_password: passwordForm.current,
         new_password: passwordForm.next,
       });
-      toast.success('Contraseña actualizada correctamente');
+      toast.success(t('Contraseña actualizada correctamente'));
       setPasswordForm({ current: '', next: '' });
       setShowPasswordModal(false);
     } catch (err: any) {
@@ -430,7 +432,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
               <button
                 onClick={handleSmartBack}
                 className="btn-secondary p-2"
-                title="Volver"
+                title={t('Volver')}
               >
                 <ArrowLeft size={16} />
               </button>
@@ -448,25 +450,22 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="font-semibold text-base tracking-tight leading-tight">
-                  Consulta de Disponibilidad
-                </h1>
+                   {t('Consulta de Disponibilidad')} </h1>
                 <span className="hidden sm:inline-flex erp-badge bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                  {isStaffOnly ? 'Encargado · Solo lectura' : 'Vista Global'}
+                  {isStaffOnly ? t('Encargado · Solo lectura') : t('Vista Global')}
                 </span>
               </div>
               <div className="flex items-center gap-2 text-xs text-slate-500">
                 <span>
-                  {user ? `${user.first_name} ${user.last_name}`.trim() || user.email : 'Usuario'}
+                  {user ? `${user.first_name} ${user.last_name}`.trim() || user.email : t('Usuario')}
                 </span>
                 <span>·</span>
                 {wsConnected ? (
                   <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
-                    <Wifi size={11} /> Tiempo real
-                  </span>
+                    <Wifi size={11} />  {t('Tiempo real')} </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 text-slate-400">
-                    <WifiOff size={11} /> Reconectando...
-                  </span>
+                    <WifiOff size={11} />  {t('Reconectando...')} </span>
                 )}
               </div>
             </div>
@@ -477,10 +476,10 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
               onClick={() => fetchAvailability(true)}
               disabled={refreshing}
               className="btn-secondary text-xs px-3 py-2"
-              title="Actualizar stock ahora"
+              title={t('Actualizar stock ahora')}
             >
               <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
-              <span className="hidden sm:inline">Actualizar</span>
+              <span className="hidden sm:inline">{t('Actualizar')}</span>
             </button>
 
             <ThemeCustomizerPopover />
@@ -500,11 +499,10 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
             </div>
             <div>
               <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500">
-                Negocios consultados
-              </p>
+                 {t('Negocios consultados')} </p>
               <p className="text-xl font-semibold font-mono-num">
                 {selectedBusinessId === 'ALL'
-                  ? `${filteredStats.businessesCount} negocios`
+                  ? t('{{v0}} negocios', { v0: filteredStats.businessesCount })
                   : data?.businesses.find((b) => b.id === selectedBusinessId)?.name || '1 negocio'}
               </p>
             </div>
@@ -516,8 +514,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
             </div>
             <div>
               <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500">
-                Productos disponibles
-              </p>
+                 {t('Productos disponibles')} </p>
               <p className="text-xl font-semibold font-mono-num text-emerald-600 dark:text-emerald-400">
                 {filteredStats.inStockCount.toLocaleString('es-CO')}
                 {!onlyInStock && (
@@ -535,8 +532,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
             </div>
             <div>
               <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500">
-                Unidades en stock
-              </p>
+                 {t('Unidades en stock')} </p>
               <p className="text-xl font-semibold font-mono-num">
                 {formatStock(filteredStats.totalUnits)}
               </p>
@@ -549,10 +545,9 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
           <div className="floating-card p-4">
             <div className="flex items-center justify-between mb-3">
               <span className="text-[11px] font-mono-num font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <Store size={13} /> Filtrar por negocio
-              </span>
+                <Store size={13} />  {t('Filtrar por negocio')} </span>
               <span className="text-[11px] font-mono-num text-slate-400">
-                {data.businesses.length} negocio{data.businesses.length === 1 ? '' : 's'}
+                {data.businesses.length}  {t('negocio')}{data.businesses.length === 1 ? '' : 's'}
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -565,7 +560,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
                 }`}
                 style={selectedBusinessId === 'ALL' ? { backgroundColor: brandPrimary } : undefined}
               >
-                <span>Todos los negocios</span>
+                <span>{t('Todos los negocios')}</span>
                 <span className="font-mono-num text-[10.5px] opacity-80">
                   {data.summary.in_stock_products}
                 </span>
@@ -607,7 +602,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Buscar por nombre del repuesto, SKU, código, referencia o modelo..."
+                placeholder={t('Buscar por nombre del repuesto, SKU, código, referencia o modelo...')}
                 className="input-field pl-10 pr-9"
               />
               {searchTerm && (
@@ -625,7 +620,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
                 value={selectedCategory}
                 onChange={setSelectedCategory}
                 options={availableCategories.map((cat) => ({ value: cat, label: cat }))}
-                placeholder={`Todas las categorías (${availableCategories.length})`}
+                placeholder={t('Todas las categorías ({{v0}})', { v0: availableCategories.length })}
                 emptyLabel={`Todas las categorías (${availableCategories.length})`}
                 searchPlaceholder="Buscar categoría..."
                 icon={<FolderTree size={14} />}
@@ -637,7 +632,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
                 value={selectedBrand}
                 onChange={setSelectedBrand}
                 options={availableBrands.map((brand) => ({ value: brand, label: brand }))}
-                placeholder={`Todas las marcas (${availableBrands.length})`}
+                placeholder={t('Todas las marcas ({{v0}})', { v0: availableBrands.length })}
                 emptyLabel={`Todas las marcas (${availableBrands.length})`}
                 searchPlaceholder="Buscar marca..."
                 icon={<Tag size={14} />}
@@ -655,8 +650,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
                   className="w-4 h-4 rounded border-slate-300 dark:border-slate-600"
                 />
                 <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
-                  Mostrar solo productos con stock disponible
-                </span>
+                   {t('Mostrar solo productos con stock disponible')} </span>
               </label>
 
               {hasActiveFilters && (
@@ -664,8 +658,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
                   onClick={clearFilters}
                   className="btn-secondary text-xs px-2.5 py-1 text-rose-600 dark:text-rose-400"
                 >
-                  <X size={13} /> Limpiar filtros
-                </button>
+                  <X size={13} />  {t('Limpiar filtros')} </button>
               )}
             </div>
 
@@ -679,8 +672,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
                 }`}
                 style={viewMode === 'LIST' ? { backgroundColor: brandPrimary } : undefined}
               >
-                <List size={13} /> Lista detallada
-              </button>
+                <List size={13} />  {t('Lista detallada')} </button>
               <button
                 onClick={() => setViewMode('GROUPED')}
                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium transition cursor-pointer ${
@@ -690,8 +682,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
                 }`}
                 style={viewMode === 'GROUPED' ? { backgroundColor: brandPrimary } : undefined}
               >
-                <LayoutGrid size={13} /> Comparar por producto
-              </button>
+                <LayoutGrid size={13} />  {t('Comparar por producto')} </button>
             </div>
           </div>
         </div>
@@ -700,7 +691,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
         {loading ? (
           <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-2xl border border-slate-200 dark:border-slate-700 p-16 flex flex-col items-center justify-center gap-3 text-slate-500">
             <RefreshCw size={28} className="animate-spin text-indigo-500" />
-            <p className="text-sm font-medium">Cargando disponibilidad de inventario...</p>
+            <p className="text-sm font-medium">{t('Cargando disponibilidad de inventario...')}</p>
           </div>
         ) : totalRecords === 0 ? (
           <div className="bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-2xl border border-slate-200 dark:border-slate-700 p-16 text-center space-y-3">
@@ -708,18 +699,15 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
               <Package size={28} />
             </div>
             <h3 className="text-base font-bold text-slate-700 dark:text-slate-200">
-              No se encontraron productos disponibles
-            </h3>
+               {t('No se encontraron productos disponibles')} </h3>
             <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-              Intenta cambiar la búsqueda, el negocio, la categoría, la marca o desactivar el filtro de solo stock disponible.
-            </p>
+               {t('Intenta cambiar la búsqueda, el negocio, la categoría, la marca o desactivar el filtro de solo stock disponible.')} </p>
             {hasActiveFilters && (
               <button
                 onClick={clearFilters}
                 className="px-4 py-2 rounded-xl bg-[var(--brand-primary)] text-white text-xs font-bold hover:bg-indigo-700 transition"
               >
-                Restablecer filtros
-              </button>
+                 {t('Restablecer filtros')} </button>
             )}
           </div>
         ) : viewMode === 'LIST' ? (
@@ -730,23 +718,17 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
                 <thead className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700">
                   <tr>
                     <th className="px-5 py-3.5 text-xs font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider">
-                      Producto
-                    </th>
+                       {t('Producto')} </th>
                     <th className="px-5 py-3.5 text-xs font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider">
-                      Negocio
-                    </th>
+                       {t('Negocio')} </th>
                     <th className="px-5 py-3.5 text-xs font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider">
-                      Marca
-                    </th>
+                       {t('Marca')} </th>
                     <th className="px-5 py-3.5 text-xs font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider">
-                      Categoría
-                    </th>
+                       {t('Categoría')} </th>
                     <th className="px-5 py-3.5 text-xs font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider">
-                      Precio de Venta
-                    </th>
+                       {t('Precio de Venta')} </th>
                     <th className="px-5 py-3.5 text-xs font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider text-right">
-                      Disponible
-                    </th>
+                       {t('Disponible')} </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -779,7 +761,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
                                 {item.name}
                               </p>
                               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                                {item.sku && <span className="font-mono">SKU: {item.sku}</span>}
+                                {item.sku && <span className="font-mono">{t('SKU: {{v0}}', { v0: item.sku })}</span>}
                                 {item.location && (
                                   <span className="inline-flex items-center gap-0.5">
                                     <MapPin size={11} /> {item.location}
@@ -819,8 +801,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
                           </p>
                           {distinctPrices.length > 1 && (
                             <p className="text-[11px] font-mono-num text-slate-500">
-                              Lotes: {distinctPrices.map((p) => formatMoney(p, item.business_currency)).join(' / ')}
-                            </p>
+                              {t('Lotes: {{v0}}', { v0: distinctPrices.map((p) => formatMoney(p, item.business_currency)).join(' / ') })}</p>
                           )}
                         </td>
                         <td className="px-5 py-3.5 text-right">
@@ -843,17 +824,15 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
             {totalPages > 1 && (
               <div className="flex flex-wrap justify-between items-center gap-3 px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-100 dark:border-slate-700">
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  Mostrando {(currentPage - 1) * itemsPerPage + 1} a{' '}
-                  {Math.min(currentPage * itemsPerPage, totalRecords)} de {totalRecords} registros
-                </span>
+                   {t('Mostrando')} {(currentPage - 1) * itemsPerPage + 1} a{' '}
+                  {Math.min(currentPage * itemsPerPage, totalRecords)}  {t('de')} {totalRecords}  {t('registros')} </span>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                     disabled={currentPage === 1}
                     className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-xs font-bold disabled:opacity-40 cursor-pointer"
                   >
-                    Anterior
-                  </button>
+                     {t('Anterior')} </button>
                   <span className="text-xs font-bold px-2">
                     {currentPage} / {totalPages}
                   </span>
@@ -862,8 +841,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
                     disabled={currentPage === totalPages}
                     className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] text-xs font-bold disabled:opacity-40 cursor-pointer"
                   >
-                    Siguiente
-                  </button>
+                     {t('Siguiente')} </button>
                 </div>
               </div>
             )}
@@ -910,8 +888,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
                     </div>
                     <div className="text-right flex-shrink-0">
                       <span className={`px-2.5 py-1 rounded-full text-xs font-black ${getStockBadge(group.total_stock)}`}>
-                        Total: {formatStock(group.total_stock)}
-                      </span>
+                        {t('Total: {{v0}}', { v0: formatStock(group.total_stock) })}</span>
                     </div>
                   </div>
 
@@ -951,17 +928,15 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
             {totalPages > 1 && (
               <div className="flex flex-wrap justify-between items-center gap-3 px-5 py-3.5 bg-[var(--erp-surface)] dark:bg-[var(--erp-surface-dark)] rounded-2xl border border-slate-200 dark:border-slate-700">
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  Mostrando {(currentPage - 1) * itemsPerPage + 1} a{' '}
-                  {Math.min(currentPage * itemsPerPage, totalRecords)} de {totalRecords} productos agrupados
-                </span>
+                   {t('Mostrando')} {(currentPage - 1) * itemsPerPage + 1} a{' '}
+                  {Math.min(currentPage * itemsPerPage, totalRecords)}  {t('de')} {totalRecords}  {t('productos agrupados')} </span>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                     disabled={currentPage === 1}
                     className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold disabled:opacity-40 cursor-pointer"
                   >
-                    Anterior
-                  </button>
+                     {t('Anterior')} </button>
                   <span className="text-xs font-bold px-2">
                     {currentPage} / {totalPages}
                   </span>
@@ -970,8 +945,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
                     disabled={currentPage === totalPages}
                     className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold disabled:opacity-40 cursor-pointer"
                   >
-                    Siguiente
-                  </button>
+                     {t('Siguiente')} </button>
                 </div>
               </div>
             )}
@@ -989,8 +963,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
         footer={
           <div className="flex justify-end">
             <button onClick={() => setDetailItem(null)} className="btn-secondary">
-              Cerrar
-            </button>
+               {t('Cerrar')} </button>
           </div>
         }
       >
@@ -1023,26 +996,25 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
                   {detailItem.name}
                 </p>
                 {detailItem.sku && (
-                  <p className="text-xs font-mono-num text-slate-400 mt-1">SKU: {detailItem.sku}</p>
+                  <p className="text-xs font-mono-num text-slate-400 mt-1">{t('SKU: {{v0}}', { v0: detailItem.sku })}</p>
                 )}
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800">
-                <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500">Precio de Venta</p>
+                <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500">{t('Precio de Venta')}</p>
                 <p className="text-2xl font-mono-num font-bold text-slate-900 dark:text-white mt-1">
                   {formatMoney(detailItem.selling_price, detailItem.business_currency)}
                 </p>
                 {detailItem.wholesale_price ? (
                   <p className="text-xs font-mono-num text-slate-500 mt-1">
-                    Mayorista: {formatMoney(detailItem.wholesale_price, detailItem.business_currency)}
-                  </p>
+                    {t('Mayorista: {{v0}}', { v0: formatMoney(detailItem.wholesale_price, detailItem.business_currency) })}</p>
                 ) : null}
               </div>
 
               <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800">
-                <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500">Stock Disponible</p>
+                <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500">{t('Stock Disponible')}</p>
                 <p
                   className={`text-2xl font-mono-num font-bold mt-1 ${
                     detailItem.current_stock <= 0
@@ -1060,42 +1032,40 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
 
             <div className="grid grid-cols-2 gap-2.5 text-xs">
               <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800">
-                <span className="text-slate-400 block mb-0.5">Categoría</span>
+                <span className="text-slate-400 block mb-0.5">{t('Categoría')}</span>
                 <span className="font-semibold text-slate-800 dark:text-slate-100">
-                  {detailItem.category_name || 'Sin categoría'}
+                  {detailItem.category_name || t('Sin categoría')}
                 </span>
               </div>
               <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800">
-                <span className="text-slate-400 block mb-0.5">Marca</span>
+                <span className="text-slate-400 block mb-0.5">{t('Marca')}</span>
                 <span className="font-semibold text-slate-800 dark:text-slate-100">
-                  {detailItem.brand_name || 'Sin marca'}
+                  {detailItem.brand_name || t('Sin marca')}
                 </span>
               </div>
               {detailItem.sku && (
                 <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800">
                   <span className="text-slate-400 flex items-center gap-1 mb-0.5">
-                    <Hash size={11} /> SKU / Código
-                  </span>
+                    <Hash size={11} />  {t('SKU / Código')} </span>
                   <span className="font-semibold font-mono-num text-slate-800 dark:text-slate-100">{detailItem.sku}</span>
                 </div>
               )}
               {detailItem.location && (
                 <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800">
                   <span className="text-slate-400 flex items-center gap-1 mb-0.5">
-                    <MapPin size={11} /> Ubicación
-                  </span>
+                    <MapPin size={11} />  {t('Ubicación')} </span>
                   <span className="font-semibold text-slate-800 dark:text-slate-100">{detailItem.location}</span>
                 </div>
               )}
               {detailItem.part_model && (
                 <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800">
-                  <span className="text-slate-400 block mb-0.5">Modelo compatible</span>
+                  <span className="text-slate-400 block mb-0.5">{t('Modelo compatible')}</span>
                   <span className="font-semibold text-slate-800 dark:text-slate-100">{detailItem.part_model}</span>
                 </div>
               )}
               {detailItem.manufacturer_ref && (
                 <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800">
-                  <span className="text-slate-400 block mb-0.5">Referencia</span>
+                  <span className="text-slate-400 block mb-0.5">{t('Referencia')}</span>
                   <span className="font-semibold text-slate-800 dark:text-slate-100">{detailItem.manufacturer_ref}</span>
                 </div>
               )}
@@ -1104,22 +1074,20 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
             {detailItem.batches.length > 1 && (
               <div>
                 <h4 className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500 mb-2">
-                  Disponibilidad por lotes ({detailItem.batches.length})
-                </h4>
+                  {t('Disponibilidad por lotes ({{v0}})', { v0: detailItem.batches.length })}</h4>
                 <div className="space-y-1.5">
                   {detailItem.batches.map((b, idx) => (
                     <div
                       key={b.id}
                       className="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 text-xs"
                     >
-                      <span className="font-medium text-slate-600 dark:text-slate-300">Lote #{idx + 1}</span>
+                      <span className="font-medium text-slate-600 dark:text-slate-300">{t('Lote #')}{idx + 1}</span>
                       <div className="flex items-center gap-3">
                         <span className="font-mono-num font-bold text-slate-900 dark:text-white">
                           {formatMoney(b.selling_price, detailItem.business_currency)}
                         </span>
                         <span className="erp-badge bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
-                          {formatStock(b.current_stock)} disp.
-                        </span>
+                          {t('{{v0}} disp.', { v0: formatStock(b.current_stock) })}</span>
                       </div>
                     </div>
                   ))}
@@ -1130,8 +1098,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
             {sameProductInOtherBusinesses.length > 0 && (
               <div>
                 <h4 className="text-[11px] font-mono-num uppercase tracking-wider text-slate-500 mb-2">
-                  Este repuesto en otros negocios ({sameProductInOtherBusinesses.length})
-                </h4>
+                  {t('Este repuesto en otros negocios ({{v0}})', { v0: sameProductInOtherBusinesses.length })}</h4>
                 <div className="space-y-1.5">
                   {sameProductInOtherBusinesses.map((other) => (
                     <div
@@ -1159,7 +1126,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
 
             {detailItem.notes && (
               <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800 text-xs">
-                <span className="text-slate-400 block mb-1">Notas</span>
+                <span className="text-slate-400 block mb-1">{t('Notas')}</span>
                 <p className="text-slate-700 dark:text-slate-200">{detailItem.notes}</p>
               </div>
             )}
@@ -1171,23 +1138,22 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
       <SideDrawer
         open={showPasswordModal}
         onClose={() => setShowPasswordModal(false)}
-        title="Cambiar Contraseña"
-        subtitle="Actualiza tus credenciales de acceso de forma segura"
+        title={t('Cambiar Contraseña')}
+        subtitle={t('Actualiza tus credenciales de acceso de forma segura')}
         size="sm"
         footer={
           <div className="flex justify-end gap-2.5">
             <button type="button" onClick={() => setShowPasswordModal(false)} className="btn-secondary">
-              Cancelar
-            </button>
+               {t('Cancelar')} </button>
             <button type="submit" form="availability-password-form" disabled={savingPassword} className="btn-primary disabled:opacity-50">
-              {savingPassword ? 'Guardando...' : 'Actualizar'}
+              {savingPassword ? t('Guardando...') : t('Actualizar')}
             </button>
           </div>
         }
       >
         <form id="availability-password-form" onSubmit={handleChangePassword} className="space-y-4">
           <div className="relative">
-            <label className="label-field">Contraseña actual</label>
+            <label className="label-field">{t('Contraseña actual')}</label>
             <input
               type={showPasswords ? 'text' : 'password'}
               required
@@ -1205,7 +1171,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
           </div>
 
           <div>
-            <label className="label-field">Nueva contraseña</label>
+            <label className="label-field">{t('Nueva contraseña')}</label>
             <input
               type={showPasswords ? 'text' : 'password'}
               required

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Settings2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 export default function Maintenance({ isServerDown = false }: { isServerDown?: boolean }) {
+  const { t } = useTranslation();
   const [clicks, setClicks] = useState(0);
 
   const handleSecretClick = () => {
@@ -23,12 +25,12 @@ export default function Maintenance({ isServerDown = false }: { isServerDown?: b
           <Settings2 size={48} className="animate-spin-slow" style={{ animationDuration: '3s' }} />
         </div>
         <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100 mb-4">
-          {isServerDown ? 'Conexión Perdida' : 'Estamos en Mantenimiento'}
+          {isServerDown ? t('Conexión Perdida') : t('Estamos en Mantenimiento')}
         </h1>
         <p className="text-slate-600 dark:text-slate-400 mb-8 leading-relaxed">
           {isServerDown
-            ? 'El servidor principal se encuentra fuera de línea o inaccesible. Estamos intentando reconectar automáticamente.'
-            : 'Estamos realizando algunas mejoras para ofrecerte una mejor experiencia. Estaremos de vuelta muy pronto. ¡Gracias por tu paciencia!'}
+            ? t('El servidor principal se encuentra fuera de línea o inaccesible. Estamos intentando reconectar automáticamente.')
+            : t('Estamos realizando algunas mejoras para ofrecerte una mejor experiencia. Estaremos de vuelta muy pronto. ¡Gracias por tu paciencia!')}
         </p>
         <div className="h-1.5 w-32 bg-slate-100 dark:bg-slate-700 mx-auto rounded-full overflow-hidden">
           <div className="h-full bg-blue-500 rounded-full animate-progress"></div>
