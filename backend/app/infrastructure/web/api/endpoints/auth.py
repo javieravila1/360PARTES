@@ -62,6 +62,7 @@ class SelfBrandingUpdate(BaseModel):
     font_scale: Optional[str] = None  # sm | md | lg | xl
     font_family: Optional[str] = None  # albert | inter | jakarta | dm | ibm | outfit | space | lora
     sidebar_icon_style: Optional[str] = None  # minimal | filled | badges | stickers
+    sidebar_icon_size: Optional[str] = None  # sm | md | lg | xl
     ui_density: Optional[str] = None  # compact | standard | comfortable
     border_radius: Optional[str] = None  # sharp | md | rounded
     theme_mode: Optional[str] = None  # system | light | dark
@@ -635,6 +636,7 @@ async def update_my_branding(
     from app.core.permissions import (
         VALID_FONT_FAMILIES,
         VALID_SIDEBAR_ICON_STYLES,
+        VALID_SIDEBAR_ICON_SIZES,
         VALID_UI_DENSITIES,
         merge_dashboard_widgets,
         merge_login_config,
@@ -668,6 +670,8 @@ async def update_my_branding(
         if field_name == "font_family" and val not in VALID_FONT_FAMILIES:
             continue
         if field_name == "sidebar_icon_style" and val not in VALID_SIDEBAR_ICON_STYLES:
+            continue
+        if field_name == "sidebar_icon_size" and val not in VALID_SIDEBAR_ICON_SIZES:
             continue
         if field_name == "ui_density" and val not in VALID_UI_DENSITIES:
             continue

@@ -33,6 +33,7 @@ class TenantConfig(BaseModel):
     font_scale: Mapped[str] = mapped_column(String, default="md")  # sm | md | lg | xl
     font_family: Mapped[str] = mapped_column(String, default="albert")  # albert | inter | jakarta | dm | ibm | outfit | space | lora
     sidebar_icon_style: Mapped[str] = mapped_column(String, default="filled")  # minimal | filled | badges | stickers
+    sidebar_icon_size: Mapped[str] = mapped_column(String, default="md")  # sm | md | lg | xl
     ui_density: Mapped[str] = mapped_column(String, default="standard")  # compact | standard | comfortable
     border_radius: Mapped[str] = mapped_column(String, default="md")  # sharp | md | rounded
     theme_mode: Mapped[str] = mapped_column(String, default="system")  # system | light | dark
