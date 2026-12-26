@@ -15,6 +15,39 @@ export function getInitialLanguage(): AppLanguage {
   return 'es';
 }
 
+/**
+ * Modo pseudo-traducción (⟪...⟫) para QA visual instantáneo:
+ * Actívalo agregando `?pseudo=1` a la URL (o `localStorage.setItem('erp_i18n_pseudo', '1')`)
+ * y desactívalo con `?pseudo=0`. Todo texto sin `⟪...⟫` está hardcodeado o viene del backend.
+ */
+export function isPseudoI18nEnabled(): boolean {
+  try {
+    if (typeof window !== 'undefined' && window.location?.search) {
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get('pseudo');
+      if (q === '1' || q === 'true') {
+        localStorage.setItem('erp_i18n_pseudo', '1');
+        return true;
+      }
+      if (q === '0' || q === 'false') {
+        localStorage.removeItem('erp_i18n_pseudo');
+        return false;
+      }
+    }
+    return localStorage.getItem('erp_i18n_pseudo') === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function wrapPseudoMap(source: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(source)) {
+    out[k] = `⟪${v}⟫`;
+  }
+  return out;
+}
+
 const VOCABULARY_ES_TO_EN: Record<string, string> = {
   negocio: 'Branch',
   negocios: 'Branches',
@@ -75,13 +108,17 @@ export function localizeVocabulary(raw: string | undefined | null, lang: AppLang
 
 if (!i18n.isInitialized) {
   const initialLang = getInitialLanguage();
+  const pseudo = isPseudoI18nEnabled();
+  const isDev = Boolean(import.meta.env?.DEV);
+
   if (typeof document !== 'undefined' && document.documentElement) {
     document.documentElement.lang = initialLang;
   }
+
   void i18n.use(initReactI18next).init({
     resources: {
-      es: { translation: esTranslations },
-      en: { translation: enTranslations },
+      es: { translation: pseudo ? wrapPseudoMap(esTranslations) : esTranslations },
+      en: { translation: pseudo ? wrapPseudoMap(enTranslations) : enTranslations },
     },
     lng: initialLang,
     fallbackLng: 'es',
@@ -91,6 +128,16 @@ if (!i18n.isInitialized) {
       escapeValue: false,
     },
     returnEmptyString: false,
+    saveMissing: isDev,
+    missingKeyHandler: isDev
+      ? (lngs, _ns, key) => {
+          console.error(
+            `%c[i18n MISSING KEY]%c (${lngs.join(',')}) "${key}"`,
+            'background:#dc2626;color:#fff;font-weight:700;padding:2px 6px;border-radius:4px;',
+            'color:#f87171;font-weight:600;'
+          );
+        }
+      : undefined,
   });
 }
 

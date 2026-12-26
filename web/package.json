@@ -9,6 +9,8 @@
     "test": "vitest run",
     "i18n:sync": "node scripts/i18n-sync.mjs",
     "i18n:check": "node scripts/i18n-sync.mjs --check",
+    "i18n:audit": "node scripts/i18n-audit.mjs",
+    "i18n:pseudo": "node scripts/i18n-audit.mjs --pseudo",
     "lint": "oxlint",
     "preview": "vite preview"
   },
