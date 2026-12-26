@@ -1,0 +1,4238 @@
+{
+  "@@locale": "es",
+  "lecturaAcciones": " · Lectura + Acciones",
+  "soloConsulta": " · Solo consulta",
+  "vol": " · Vol.",
+  "incl": " incl.",
+  "clienteLibreNuevo": "-- Cliente libre / nuevo --",
+  "montoLibreSinProductoEspecifico": "-- Monto libre / Sin producto específico --",
+  "varAuto": "-{v0}% auto",
+  "@varAuto": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "elSistemaAbriraDirectamenteElAcceso": ", el sistema abrirá directamente el acceso con el logo y colores de esta empresa.",
+  "msg360partesInstaladaComoAppDeEscritorio": "¡360PARTES instalada como App de Escritorio! Ya aparece en tu Escritorio y Menú Inicio.",
+  "contrasenaPersonalConfiguradaYaPuedesOperar": "¡Contraseña personal configurada! Ya puedes operar el sistema.",
+  "estasAlDiaNoTienesSaldos": "¡Estás al día! No tienes saldos pendientes.",
+  "graciasPorSuCompra": "¡Gracias por su compra!",
+  "pagoAprobadoYRegistrado": "¡Pago aprobado y registrado!",
+  "estaAccionEsIrreversibleYEliminara": "? Esta acción es irreversible y eliminará todos sus registros asociados.",
+  "perderaAccesoInmediatoALaPlataforma": "? Perderá acceso inmediato a la plataforma.",
+  "aQuienDeseasPersonalizarLosPermisos": "¿A quién deseas personalizar los permisos?",
+  "eliminarCategoria": "¿Eliminar categoría?",
+  "eliminarCliente": "¿Eliminar cliente?",
+  "eliminarEsteProductoDelInventario": "¿Eliminar este producto del inventario?",
+  "eliminarMarca": "¿Eliminar marca?",
+  "eliminarProveedor": "¿Eliminar proveedor?",
+  "estasSeguroDeEliminar": "¿Estás seguro de eliminar",
+  "olvidasteTuContrasena": "¿Olvidaste tu contraseña?",
+  "prefieresInstaladorClasicoExe": "¿Prefieres instalador clásico (.exe)?",
+  "queFaltantesPuedoCubrirTrasladandoStock": "¿Qué faltantes puedo cubrir trasladando stock desde otra sede?",
+  "seguroQueDeseasEliminarA": "¿Seguro que deseas eliminar a",
+  "tienesCuponDeDescuento": "¿Tienes cupón de descuento?",
+  "adicionalmenteElPuntoDeVentaCuenta": ". Adicionalmente, el Punto de Venta cuenta con modo",
+  "alEntrarPorPrimeraVezEl": ". Al entrar por primera vez, el sistema le pedirá crear su propia clave personal.",
+  "seValidaCriptograficamenteYSeAlmacena": ". Se valida criptográficamente y se almacena cifrado en reposo con Fernet.",
+  "tusPermisosComoDuenoPermanecenIntactos": ". Tus permisos como Dueño permanecen intactos y ningún empleado podrá exceder lo que tu plan habilita.",
+  "p12Pfx": ".p12 / .pfx",
+  "varEncargados": "· {v0} encargados",
+  "@varEncargados": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "abonado": "· Abonado:",
+  "autoXvar": "· auto x{v0}+",
+  "@autoXvar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogoEnTiempoReal": "· Catálogo en tiempo real",
+  "permisos": "· Permisos:",
+  "prefijo": "· Prefijo",
+  "puntoActualVar": "· Punto actual: {v0}",
+  "@puntoActualVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "stock": "· Stock:",
+  "usos": "· Usos:",
+  "verDiff": "· Ver diff",
+  "actual": "(actual)",
+  "factusVar": "(Factus #{v0})",
+  "@factusVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "opcional": "(Opcional)",
+  "varVarStockVar": "{v0} · {v1} (Stock: {v2})",
+  "@varVarStockVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      },
+      "v2": {
+        "type": "String"
+      }
+    }
+  },
+  "varAcceso": "{v0} · Acceso",
+  "@varAcceso": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varCloudErp": "{v0} · CLOUD ERP",
+  "@varCloudErp": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varConsolaSaasMultiTenantVar": "{v0} · Consola SaaS Multi-Tenant · {v1}",
+  "@varConsolaSaasMultiTenantVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varPortalB2b": "{v0} · Portal B2B",
+  "@varPortalB2b": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varSoftwareComercial": "{v0} · Software Comercial",
+  "@varSoftwareComercial": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varVarDesc": "{v0} ({v1}% desc.)",
+  "@varVarDesc": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varVarConElServidor": "{v0} {v1} con el servidor.",
+  "@varVarConElServidor": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varVarPorSubirAlServidor": "{v0} {v1} por subir al servidor.",
+  "@varVarPorSubirAlServidor": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varVarSincronizadas": "{v0} {v1} sincronizadas",
+  "@varVarSincronizadas": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varVarConsultas": "{v0} / {v1} consultas",
+  "@varVarConsultas": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varVarConsultasEsteMes": "{v0} / {v1} consultas este mes",
+  "@varVarConsultasEsteMes": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varUn": "{v0} / UN",
+  "@varUn": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varAsociadosVar": "{v0} asociados ({v1})",
+  "@varAsociadosVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varClientes": "{v0} clientes",
+  "@varClientes": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varConsultasIlimitado": "{v0} consultas (ilimitado)",
+  "@varConsultasIlimitado": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varConsultasEsteMes": "{v0} consultas este mes",
+  "@varConsultasEsteMes": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varConvertidaEnVentaPosE": "{v0} convertida en venta POS e inventario descontado.",
+  "@varConvertidaEnVentaPosE": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varCreadaCorrectamente": "{v0} creada correctamente.",
+  "@varCreadaCorrectamente": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varCreadoExitosamente": "{v0} creado exitosamente",
+  "@varCreadoExitosamente": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varDisp": "{v0} disp.",
+  "@varDisp": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varEnCola": "{v0} en cola",
+  "@varEnCola": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varEnPedido": "{v0} en pedido",
+  "@varEnPedido": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varEsteMes": "{v0} este mes",
+  "@varEsteMes": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varEtiquetas": "{v0} etiquetas",
+  "@varEtiquetas": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varEventosRegistrados": "{v0} eventos registrados",
+  "@varEventosRegistrados": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varItemS": "{v0} ítem(s)",
+  "@varItemS": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varKbListoParaVerificar": "{v0} KB · Listo para verificar",
+  "@varKbListoParaVerificar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varKm": "{v0} km",
+  "@varKm": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varModulos": "{v0} módulos",
+  "@varModulos": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varMovidaAVar": "{v0} movida a «{v1}».",
+  "@varMovidaAVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varMovimientovarRegistrados": "{v0} movimiento{v1} registrados",
+  "@varMovimientovarRegistrados": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varNegocioS": "{v0} negocio(s)",
+  "@varNegocioS": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varNegocios": "{v0} negocios",
+  "@varNegocios": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varNegociosRegistrados": "{v0} Negocios Registrados",
+  "@varNegociosRegistrados": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varPasarelasVarLinks": "{v0} pasarelas · {v1} links",
+  "@varPasarelasVarLinks": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varProductos": "{v0} productos",
+  "@varProductos": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varProductosVar": "{v0} productos · {v1}",
+  "@varProductosVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varProductosDetectados": "{v0} productos detectados",
+  "@varProductosDetectados": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varProductosListosParaPrevisualizarE": "{v0} productos listos para previsualizar e importar.",
+  "@varProductosListosParaPrevisualizarE": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varProveedores": "{v0} proveedores",
+  "@varProveedores": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varProveedoresEnSede": "{v0} proveedores en sede",
+  "@varProveedoresEnSede": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varPts": "{v0} pts",
+  "@varPts": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varPtsDisponiblesVar": "{v0} pts disponibles ({v1})",
+  "@varPtsDisponiblesVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varReferenciasVarEnStockCritico": "{v0} referencias · {v1} en stock crítico",
+  "@varReferenciasVarEnStockCritico": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varRefs": "{v0} refs",
+  "@varRefs": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varRegistros": "{v0} registros",
+  "@varRegistros": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varSedes": "{v0} sedes",
+  "@varSedes": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varSedesVarDocs": "{v0} sedes · {v1} docs",
+  "@varSedesVarDocs": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varSeleccionados": "{v0} seleccionados",
+  "@varSeleccionados": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varSinLeer": "{v0} sin leer",
+  "@varSinLeer": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varUn2": "{v0} un",
+  "@varUn2": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varUnDisp": "{v0} UN disp.",
+  "@varUnDisp": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varUnVar": "{v0} un. × ${v1}",
+  "@varUnVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varUndVarLineas": "{v0} und. · {v1} líneas",
+  "@varUndVarLineas": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varUnids": "{v0} unids.",
+  "@varUnids": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varVentavarPosEsperandoSubidaAutomatica": "{v0} venta{v1} POS esperando subida automática",
+  "@varVentavarPosEsperandoSubidaAutomatica": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varVentas": "{v0} ventas",
+  "@varVentas": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varVentasEnTotal": "{v0} ventas en total",
+  "@varVentasEnTotal": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varVentasPendientesRequierenRevision": "{v0} ventas pendientes requieren revisión.",
+  "@varVentasPendientesRequierenRevision": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "var360partesCloud": "{v0}.360partes.cloud",
+  "@var360partesCloud": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varVarSedesEnMapaVar": "{v0}/{v1} sedes en mapa · {v2} países",
+  "@varVarSedesEnMapaVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      },
+      "v2": {
+        "type": "String"
+      }
+    }
+  },
+  "varLoginOrgVar": "{v0}/login?org={v1}",
+  "@varLoginOrgVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "varCompletado": "{v0}% completado",
+  "@varCompletado": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varOff": "{v0}% OFF",
+  "@varOff": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varScopesVar": "{v0}•••••••• · Scopes: {v1}",
+  "@varScopesVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "minegocioO3001234567": "@minegocio o 3001234567",
+  "gananciasDespuesDeGastosVentasTotales": "* Ganancias después de gastos = Ventas Totales − Gastos Totales",
+  "participacion": "% Participación",
+  "porcentaje": "% Porcentaje",
+  "superaTuTope": "%) supera tu tope (",
+  "dejarVacioParaMantener": "•••••••• (dejar vacío para mantener)",
+  "volverAlInicioDeSesion": "← Volver al inicio de sesión",
+  "agregar": "+ Agregar",
+  "agregarNegocio": "+ Agregar negocio",
+  "crear": "+ Crear",
+  "crearCupon": "+ Crear Cupón",
+  "generarApiKey": "+ Generar API Key",
+  "stock2": "+ Stock",
+  "varUn3": "+{v0} un.",
+  "@varUn3": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "varEnOrden": "×{v0} en orden",
+  "@varEnOrden": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "certificadoActivo": "✓ Certificado activo:",
+  "configurada": "✓ Configurada",
+  "defaultLabel": "✓ Default",
+  "guardadaCifrada": "✓ Guardada cifrada",
+  "montoFijo": "$ Monto Fijo",
+  "msg0Ej45000": "0 (ej. $45.000)",
+  "msg0DesactivadoEj500000ExigePin": "0 = desactivado. Ej. 500000 exige PIN desde $500.000.",
+  "msg0SinLimiteEj7Exige": "0 = sin límite. Ej. 7 exige PIN si la venta supera 7 días.",
+  "msg1UsuarioContadorGratisIncluido": "1 Usuario Contador Gratis incluido",
+  "msg1CuentaYLimites": "1. Cuenta y Límites",
+  "msg1DescargarPlantillaExcel": "1. Descargar Plantilla Excel",
+  "msg1ModalidadesDeLicenciamientoYFacturacion": "1. Modalidades de Licenciamiento y Facturación",
+  "msg1TratamientoYCustodiaDeDatos": "1. Tratamiento y Custodia de Datos Personales y Comerciales",
+  "msg100SinLimiteEj15Exige": "100 = sin límite. Ej. 15 exige PIN si descuentan más del 15%.",
+  "msg100AlClientePropietario": "100% al cliente propietario",
+  "msg100Offline": "100% Offline",
+  "msg2Ej4500000": "2 (ej. $45.000,00)",
+  "msg2DisponibilidadSla995Y": "2. Disponibilidad (SLA 99.5%) y Respaldos Automáticos",
+  "msg2FinalidadDelTratamiento": "2. Finalidad del Tratamiento",
+  "msg2PersonalizacionVisual": "2. Personalización Visual",
+  "msg2SeleccionarArchivoExcel": "2. Seleccionar Archivo Excel",
+  "msg3DerechosDelTitularHabeasData": "3. Derechos del Titular (Habeas Data)",
+  "msg3MatrizDeModulos": "3. Matriz de Módulos",
+  "msg3PropiedadDeLosDatosY": "3. Propiedad de los Datos y Portabilidad",
+  "msg360partesSeguridad": "360PARTES · SEGURIDAD",
+  "msg360partesEscritorioPwaOffline": "360PARTES Escritorio (PWA Offline)",
+  "msg360partesOfreceDosModalidadesComercialesClaramente": "360PARTES ofrece dos modalidades comerciales claramente diferenciadas y visibles en el panel",
+  "msg360partesCloud": "360partes.cloud",
+  "msg4FacturacionElectronicaDianFactusY": "4. Facturación Electrónica DIAN / Factus y Pasarelas de Pago",
+  "msg4MatrizDePermisos": "4. Matriz de Permisos",
+  "msg4SeguridadHistorialDeAccesosY": "4. Seguridad, Historial de Accesos y Responsable de Datos",
+  "msg5SeguridadAuditoriaYProteccionDe": "5. Seguridad, Auditoría y Protección de Datos (Ley 1581 de 2012)",
+  "msg5025MmEstandar": "50 × 25 mm (Estándar)",
+  "msg500VacioIlimitado": "500 (vacío = ilimitado)",
+  "abonarACredito": "Abonar a Crédito",
+  "abonarDinero": "Abonar Dinero",
+  "abono": "Abono #",
+  "abonoRegistrado": "Abono registrado",
+  "abonosACreditosPayment": "Abonos a créditos (PAYMENT)",
+  "abreSinWiFiYSincroniza": "Abre sin Wi-Fi y sincroniza ventas POS al volver.",
+  "abreUnaNuevaSedeCon": "Abre una nueva sede con",
+  "abrir": "Abrir",
+  "abrirPanelCompletoDeParametrizacion": "Abrir panel completo de parametrización",
+  "abrirPortal": "Abrir Portal",
+  "abrirVistaPreviaDelLogin": "Abrir vista previa del Login",
+  "accesibilidadContrasteYTipografia": "Accesibilidad, Contraste y Tipografía",
+  "accesoATodosMisNegociosActuales": "Acceso a todos mis negocios actuales y futuros",
+  "accesoVerificadoPorCodigoUnico360partes": "Acceso verificado por código único · 360PARTES",
+  "acceso": "Acceso:",
+  "accesosDirectosAConsultaMultiSede": "Accesos directos a consulta multi-sede, operación de negocios y personalización visual.",
+  "accesosPrincipalesParaVenderAnalizarEl": "Accesos principales para vender, analizar el rendimiento BI, controlar stock e inspeccionar tus {v0}.",
+  "@accesosPrincipalesParaVenderAnalizarEl": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "accesosRapidos": "Accesos Rápidos",
+  "accion": "Acción",
+  "acciones": "Acciones",
+  "accionesGranularesPorRecursoVerCrear": "Acciones granulares por recurso (Ver, Crear, Editar, Eliminar, Exportar)",
+  "accionesHabilitadasRestringidas": "Acciones habilitadas / restringidas",
+  "accionesPermitidas": "Acciones Permitidas",
+  "aceptaXlsxXlsOCsvMax": "Acepta .xlsx, .xls o .csv (máx. 2.000 filas)",
+  "aceptadas": "aceptadas",
+  "activa": "Activa",
+  "activaEsteEquipo": "Activa · Este equipo",
+  "activaMensual": "Activa (Mensual)",
+  "activaOBloqueaModulosCompletosPara": "Activa o bloquea módulos completos para este dueño (Web y Móvil):",
+  "activaODesactivaLosModulosDel": "Activa o desactiva los módulos del menú que podrá ver este perfil de empleado.",
+  "activaYLista": "Activa y lista",
+  "activandoOffline": "Activando offline...",
+  "activarCalculoDeImpuestosEnVentas": "Activar cálculo de impuestos en ventas y links de pago",
+  "activarCatalogoPublico": "Activar Catálogo Público",
+  "activarComoTopeMaximoObligatorioPara": "Activar como tope máximo obligatorio para todos mis empleados",
+  "activarMantenimiento": "Activar Mantenimiento",
+  "activarProgramaDePuntos": "Activar programa de puntos",
+  "activasVar": "Activas ({v0})",
+  "@activasVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "actividadReciente": "Actividad reciente",
+  "actividadReciente2": "Actividad Reciente",
+  "activo": "Activo",
+  "activo2": "ACTIVO",
+  "activoVarTenants": "Activo · {v0} tenants",
+  "@activoVarTenants": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "activoEnEstaSede": "Activo en esta sede",
+  "activoYUnaSuscripcionMensualVigente": "activo y una suscripción mensual vigente.",
+  "activos": "activos",
+  "activosEnPlataforma": "Activos en plataforma",
+  "actual2": "Actual",
+  "actual3": "ACTUAL",
+  "actualizaElNombreODescripcionDe": "Actualiza el nombre o descripción de la categoría",
+  "actualizaElNombreODescripcionDe2": "Actualiza el nombre o descripción de la marca",
+  "actualizaElNombreYLaMoneda": "Actualiza el nombre y la moneda operativa de la sede",
+  "actualizaEspecificacionesPreciosCategoriaOFotografia": "Actualiza especificaciones, precios, categoría o fotografía",
+  "actualizaLaInformacionDelProveedor": "Actualiza la información del proveedor",
+  "actualizaLosDatosDeContactoDel": "Actualiza los datos de contacto del cliente",
+  "actualizaProveedorConceptoMontoOFechas": "Actualiza proveedor, concepto, monto o fechas de vencimiento",
+  "actualizaTusCredencialesDeAcceso": "Actualiza tus credenciales de acceso",
+  "actualizaTusCredencialesDeAccesoDe": "Actualiza tus credenciales de acceso de forma segura",
+  "actualizandoClave": "Actualizando clave...",
+  "actualizar": "Actualizar",
+  "actualizarContrasena": "Actualizar Contraseña",
+  "actualizarCorreo": "Actualizar Correo",
+  "actualizarDatosDePlataforma": "Actualizar datos de plataforma",
+  "actualizarSiElSkuYaExiste": "Actualizar si el SKU ya existe",
+  "actualizarStockAhora": "Actualizar stock ahora",
+  "adaptaElFlujoDeEstadosA": "Adapta el flujo de estados a tu negocio (ej. Taller, Distribuidora, Ferretería)",
+  "administraCuentasPropietariasBrandingCorporativoLimites": "Administra cuentas propietarias, branding corporativo, límites de sedes, módulos y permisos granulares.",
+  "administraTuPlanPermisosAparienciaEquipo": "Administra tu plan, permisos, apariencia, equipo de encargados y seguridad.",
+  "administracionYPlataforma": "Administración y plataforma",
+  "administracionCanalesYConfiguracion": "Administración, canales y configuración",
+  "administrar": "Administrar",
+  "agotado": "Agotado",
+  "agotados": "Agotados",
+  "agregaAlMenosUnProductoO": "Agrega al menos un producto o servicio al documento.",
+  "agregaAlMenosUnProductoO2": "Agrega al menos un producto o servicio para continuar.",
+  "agregaDatosClaveDeTuOperacion": "Agrega datos clave de tu operación (ej. Placa, Kilometraje, Técnico, Chasis, Talla) sin tocar código.",
+  "agregaProductosAlCarritoParaGenerar": "Agrega productos al carrito para generar un link de pago.",
+  "agregaUnNombreYAlMenos": "Agrega un nombre y al menos 1 producto al combo.",
+  "agregaUnaReferenciaAlCatalogoPaso": "Agrega una referencia al catálogo paso a paso",
+  "agregar2": "Agregar",
+  "agregarAlPedido": "Agregar al pedido",
+  "agregarItem": "Agregar ítem",
+  "agruparPorDimension": "Agrupar por (Dimensión)",
+  "ajustaCadaColorDelModoClaro": "Ajusta cada color del modo claro y oscuro. Los cambios se aplican y guardan automáticamente.",
+  "ajustaPaletasIdentidadTipografiaContrasteY": "Ajusta paletas, identidad, tipografía, contraste y preferencias del portal.",
+  "ajustesDeStockStock": "Ajustes de stock (+ Stock)",
+  "alEntrarA": "Al entrar a",
+  "alMenosUnCaracterEspecial": "Al menos un carácter especial (@#$!*...)",
+  "alMenosUnNumero09": "Al menos un número (0-9)",
+  "alMenosUnaMayusculaAZ": "Al menos una mayúscula (A-Z)",
+  "alMenosUnaMinusculaAZ": "Al menos una minúscula (a-z)",
+  "alertarAlDuenoCadaVezQue": "Alertar al dueño cada vez que se anule o elimine una venta",
+  "alertarAutomaticamenteCuandoUnProductoLlegue": "Alertar automáticamente cuando un producto llegue a stock crítico",
+  "alertarCuandoUnDescuentoEnPos": "Alertar cuando un descuento en POS supere el umbral",
+  "alertarVentasDestacadasMayoresAOpcional": "Alertar ventas destacadas mayores a (opcional)",
+  "alertasDeStockCritico": "Alertas de Stock Crítico",
+  "alineacionDeCabeceraYLogo": "Alineación de cabecera y logo",
+  "alistamientoDeProduccionVarVar": "Alistamiento de Producción ({v0} · {v1})",
+  "@alistamientoDeProduccionVarVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "almacenadaDirectamenteEnElServidorPuedes": "Almacenada directamente en el servidor. Puedes reemplazarla o eliminarla cuando lo necesites.",
+  "almacenadoConCifradoBcryptUsadoPara": "Almacenado con cifrado bcrypt. Usado para autorizar operaciones sensibles.",
+  "altoContraste": "Alto contraste",
+  "ambiente": "Ambiente",
+  "amplia": "Amplia",
+  "analisisMultiSede": "Análisis Multi-Sede",
+  "analiticaBiYFinanzas": "Analítica BI y Finanzas",
+  "analizaSedesPideTrasladosOEjecuta": "Analiza sedes, pide traslados o ejecuta un cambio...",
+  "analizandoSedesYEjecutandoHerramientas": "Analizando sedes y ejecutando herramientas...",
+  "anterior": "Anterior",
+  "antesDespues": "Antes / Después",
+  "anularYEliminarVenta": "Anular y Eliminar Venta",
+  "anadirANegocios": "Añadir a negocios",
+  "anadirCampo": "Añadir Campo",
+  "anadirEtapa": "Añadir etapa",
+  "anadirEtapaAEsteProceso": "Añadir etapa a este proceso",
+  "anadirTambienAEstosNegocios": "Añadir también a estos negocios",
+  "anoActual": "Año actual",
+  "aparienciaBaseRestaurada": "Apariencia base restaurada",
+  "apellido": "Apellido *",
+  "apiBackend": "API Backend",
+  "apiKeyActiva": "API KEY ACTIVA",
+  "apiKeyCopiada": "API Key copiada.",
+  "apiKeyDeGroqPendiente": "API Key de Groq pendiente",
+  "apiKeyGeneradaCopialaAhoraNo": "API Key generada. Cópiala ahora (no volverá a mostrarse).",
+  "apiKeyPropiaDeGroqByok": "API Key propia de Groq (BYOK opcional · cifrada con Fernet)",
+  "apiKeyRevocada": "API Key revocada.",
+  "apiKeysCorporativasN8nZapierMake": "API Keys Corporativas (n8n · Zapier · Make · Integraciones)",
+  "apiKeysYWebhooks": "API Keys y Webhooks",
+  "aplicacionYNegociosGuardadosParaTrabajar": "Aplicación y negocios guardados para trabajar sin internet.",
+  "aplicando": "Aplicando...",
+  "aplicar": "Aplicar",
+  "appDeEscritorioActivaHazClic": "App de Escritorio activa · Haz clic para gestionar caché Offline",
+  "appDeEscritorioActivaEnEste": "App de Escritorio activa en este equipo",
+  "appMovil": "App Móvil",
+  "appOffline": "App Offline",
+  "appPc": "App PC",
+  "aprobacionRequeridaElMontoSuperaVar": "Aprobación requerida: el monto supera ${v0}",
+  "@aprobacionRequeridaElMontoSuperaVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "aprobacionRequeridaHanPasadoVarDias": "Aprobación requerida: han pasado {v0} días desde la venta (máx. sin PIN: {v1} días)",
+  "@aprobacionRequeridaHanPasadoVarDias": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "aprobada": "Aprobada",
+  "aprobar": "Aprobar",
+  "aprovisionaUnNuevoTenantConMarca": "Aprovisiona un nuevo tenant con marca, industria, negocio inicial y matriz de acceso.",
+  "archivoCsvVarDescargado": "Archivo CSV ({v0}) descargado.",
+  "@archivoCsvVarDescargado": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "archivoExportadoCorrectamente": "Archivo exportado correctamente",
+  "arriendo": "Arriendo",
+  "articulo": "ARTÍCULO",
+  "articulos": "Artículos",
+  "articulosMasVendidosEnAnaliticaBi": "Artículos más vendidos en Analítica BI",
+  "asignaNegociosSeleccionaUnPerfilRapido": "Asigna negocios, selecciona un perfil rápido o personaliza cada módulo y acción",
+  "atributosPersonalizadosDeIndustria": "Atributos Personalizados de Industria",
+  "auditoria360": "Auditoría 360",
+  "auditoriaDeLaPlataforma": "Auditoría de la plataforma",
+  "auditoriaYTrazabilidad": "Auditoría y Trazabilidad",
+  "aunNoHasCreadoNingunEncargado": "Aún no has creado ningún encargado",
+  "aunNoHasGeneradoLinksDe": "Aún no has generado links de pago en esta sede. Haz clic en",
+  "aunNoHayDuenosContratadosRegistrados": "Aún no hay dueños contratados registrados.",
+  "aunNoHayReglasGuardadasDile": "Aún no hay reglas guardadas. Dile al copiloto algo como:",
+  "aunNoHayResolucionesORangos": "Aún no hay resoluciones o rangos sincronizados para esta sede.",
+  "aunNoHayTransaccionesOmnicanalesRegistradas": "Aún no hay transacciones omnicanales registradas.",
+  "aunNoSeHanEmitidoDocumentos": "Aún no se han emitido documentos electrónicos en esta sede.",
+  "aunNoSeHanRegistradoAbonos": "Aún no se han registrado abonos",
+  "aunNoTienesNegociosCreados": "Aún no tienes negocios creados.",
+  "aunSinConexionAInternetLas": "Aún sin conexión a internet. Las ventas siguen seguras en cola.",
+  "auto": "Auto",
+  "autoDesdeUn": "Auto desde (UN)",
+  "autoGenerarDesdeMarca": "Auto-generar desde marca",
+  "automatico": "Automático",
+  "automaticoManual": "Automático / Manual",
+  "automaticoDelProducto": "Automático del producto",
+  "automatizacionesYSmtp": "Automatizaciones y SMTP",
+  "automax": "automax",
+  "avisarPorWhatsapp": "Avisar por WhatsApp",
+  "ayer": "Ayer",
+  "backupDescargadoCorrectamente": "Backup descargado correctamente",
+  "backupsDeBd": "Backups de BD",
+  "bajar": "Bajar",
+  "balanceNeto": "Balance neto",
+  "balanceNeto2": "Balance Neto",
+  "balanceNetoIvaVar": "Balance neto IVA: {v0}",
+  "@balanceNetoIvaVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "barraLateral": "Barra lateral",
+  "barraLateral2": "Barra Lateral",
+  "base": "Base",
+  "baseSinVencimiento": "BASE SIN VENCIMIENTO",
+  "baseVar": "Base: {v0}",
+  "@baseVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "basicoPosInventario": "Básico (POS + Inventario)",
+  "biRun": "Ejecutar Reporte",
+  "biSave": "Guardar Reporte",
+  "biSubtitle": "Crea gráficas y tablas cruzadas personalizadas, guárdalas y expórtalas a Excel.",
+  "biTitle": "Constructor Visual de Reportes BI",
+  "bitacoraInmutableDeAccesosCreacionesEdiciones": "Bitácora inmutable de accesos, creaciones, ediciones y eliminaciones con comparativo antes/después.",
+  "bloqueaAutomaticamenteElIngresoYSesiones": "Bloquea automáticamente el ingreso y sesiones de empleados fuera de los días y horas autorizadas.",
+  "bloqueaCobrarAConsumidorFinalSi": "Bloquea cobrar a \"Consumidor Final\" si necesitas fidelización o facturación nominal.",
+  "bloqueaTemporalmenteEstaTerminalWeb": "Bloquea temporalmente esta terminal web",
+  "bloqueado": "Bloqueado",
+  "bloquearVentasPorDebajoDelPrecio": "Bloquear ventas por debajo del precio de costo",
+  "bodegaIndependiente": "Bodega independiente",
+  "bordes": "Bordes",
+  "borradorCotizacion": "Borrador / Cotización",
+  "botoneraRapidaDeFavoritos": "Botonera Rápida de Favoritos (",
+  "buscando": "Buscando...",
+  "buscarVar": "Buscar {v0}...",
+  "@buscarVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "buscarAccion": "Buscar acción...",
+  "buscarCategoria": "Buscar categoría...",
+  "buscarClienteDocumentoOTelefono": "Buscar cliente, documento o teléfono...",
+  "buscarCliente": "Buscar cliente...",
+  "buscarDireccionOCiudadEnOpenstreetmap": "Buscar dirección o ciudad en OpenStreetMap...",
+  "buscarDuenoOMarca": "Buscar dueño o marca...",
+  "buscarDuenoMarcaIndustriaOCorreo": "Buscar dueño, marca, industria o correo...",
+  "buscarDueno": "Buscar dueño...",
+  "buscarEntidad": "Buscar entidad...",
+  "buscarEstado": "Buscar estado...",
+  "buscarEstilo": "Buscar estilo...",
+  "buscarFolioClienteONotas": "Buscar folio, cliente o notas...",
+  "buscarMarca": "Buscar marca...",
+  "buscarModelo": "Buscar modelo...",
+  "buscarModo": "Buscar modo...",
+  "buscarModuloODueno": "Buscar módulo o dueño...",
+  "buscarMoneda": "Buscar moneda...",
+  "buscarNegocioODueno": "Buscar negocio o dueño...",
+  "buscarNegocio": "Buscar negocio...",
+  "buscarOpcion": "Buscar opción...",
+  "buscarPeriodo": "Buscar período...",
+  "buscarPorIdDeVentaO": "Buscar por ID de venta o factura...",
+  "buscarPorNombreDelRepuestoSku": "Buscar por nombre del repuesto, SKU, código, referencia o modelo...",
+  "buscarPorNombreOSku": "Buscar por nombre o SKU...",
+  "buscarPorNombreSkuOEscanear": "Buscar por nombre, SKU o escanear código de barras... (F2)",
+  "buscarPorUsuarioCorreoIpCiudad": "Buscar por usuario, correo, IP, ciudad o departamento...",
+  "buscarProductoReferenciaOMarca": "Buscar producto, referencia o marca...",
+  "buscarProveedorNitOContacto": "Buscar proveedor, NIT o contacto...",
+  "buscarProveedor": "Buscar proveedor...",
+  "buscarSede": "Buscar sede...",
+  "buscarStockCercano": "Buscar Stock Cercano",
+  "buscarStockMasCercano": "Buscar Stock Más Cercano",
+  "buscarTextoEnAccionProductoFactura": "Buscar texto en acción, producto, factura, IP o cambios (presiona Enter)...",
+  "cabeceraPropiaDeSede": "Cabecera propia de sede",
+  "cadaCambioSeAplicaYGuarda": "Cada cambio se aplica y guarda en tiempo real sin necesidad de confirmar.",
+  "cadaSedeQuedaConectadaATus": "Cada sede queda conectada a tus marcas, categorías, permisos de equipo y reportes consolidados en tiempo real.",
+  "cajaYStock": "Caja y Stock",
+  "calculandoDistancias": "Calculando distancias...",
+  "calculandoMetricasConsolidadas": "Calculando métricas consolidadas...",
+  "calculando": "Calculando...",
+  "calle102030Ciudad": "Calle 10 # 20-30, Ciudad",
+  "cambiaTuContrasenaInicial": "Cambia tu Contraseña Inicial",
+  "cambiarVar": "Cambiar {v0}",
+  "@cambiarVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "cambiarAEspanol": "Cambiar a Español",
+  "cambiarContrasena": "Cambiar contraseña",
+  "cambiarContrasena2": "Cambiar Contraseña",
+  "cambiarCorreo": "Cambiar Correo",
+  "cambiarFoto": "Cambiar foto",
+  "cambio": "cambio",
+  "cambioDeContrasena": "Cambio de contraseña",
+  "cambiosHoy": "Cambios hoy",
+  "cambiosInstantaneos": "Cambios instantáneos",
+  "campo": "Campo",
+  "camposEImpresionEtiquetas": "Campos e Impresión Etiquetas",
+  "camposModificadosAntesVsDespues": "Campos modificados (Antes vs Después)",
+  "camposPersonalizadosDeCliente": "Campos personalizados de cliente",
+  "camposPersonalizadosPorIndustriaProductosClientes": "Campos Personalizados por Industria (Productos, Clientes y Ventas)",
+  "canalesConectados": "Canales conectados",
+  "cancelar": "Cancelar",
+  "cancelarLink": "Cancelar link",
+  "canjeandoVarPuntosVar": "Canjeando {v0} puntos (-{v1}).",
+  "@canjeandoVarPuntosVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "canjear": "Canjear",
+  "cant": "Cant.",
+  "cantADevolver": "Cant. a devolver:",
+  "cantidadAAbonar": "Cantidad a abonar ($)",
+  "cantidadAIngresar": "Cantidad a Ingresar",
+  "cantidadDeCopias": "Cantidad de copias",
+  "cantidadDeRegistros": "Cantidad de Registros",
+  "cantidadEnCarrito": "Cantidad en carrito",
+  "capitalInvertido": "Capital invertido",
+  "capitalInvertidoACostoFrenteA": "Capital invertido a costo frente a valor comercial disponible en cada negocio",
+  "cargandoCatalogoEnLinea": "Cargando catálogo en línea...",
+  "cargandoClientesYAdministradoresContratados": "Cargando clientes y administradores contratados...",
+  "cargandoContextoDeLaSede": "Cargando contexto de la sede...",
+  "cargandoDisponibilidadDeInventario": "Cargando disponibilidad de inventario...",
+  "cargandoDocumentos": "Cargando documentos...",
+  "cargandoEncargados": "Cargando encargados...",
+  "cargandoEnlaces": "Cargando enlaces...",
+  "cargandoGestorDePermisosDeEmpleados": "Cargando gestor de permisos de empleados...",
+  "cargandoHistorialDeSesiones": "Cargando historial de sesiones...",
+  "cargandoInformacionDePlataforma": "Cargando información de plataforma...",
+  "cargandoInventario": "Cargando inventario...",
+  "cargandoParametrizacionOperativa": "Cargando parametrización operativa...",
+  "cargandoPasarelaDePagoSegura": "Cargando pasarela de pago segura...",
+  "cargandoPerfilDelSistema": "Cargando perfil del sistema...",
+  "cargandoRegistrosDeAuditoria": "Cargando registros de auditoría...",
+  "cargandoSedesYPermisos": "Cargando sedes y permisos...",
+  "cargandoVentas": "Cargando ventas...",
+  "cargando": "Cargando...",
+  "catalogoNoDisponible": "Catálogo no disponible",
+  "catalogoPublicoActivo": "Catálogo Público Activo",
+  "catalogoPublicoYMiniTiendaOnline": "Catálogo Público y Mini-Tienda Online",
+  "catalogoPublicoYPortalB2b": "Catálogo Público y Portal B2B",
+  "catalogosPagosGastos": "Catálogos (Pagos / Gastos)",
+  "categoria": "Categoría",
+  "categoriaMarca": "Categoría / Marca",
+  "categoriaActualizadaExitosamente": "Categoría actualizada exitosamente",
+  "categoriaCreadaExitosamente": "Categoría creada exitosamente",
+  "categoriaDeGasto": "Categoría de Gasto",
+  "categoriaDeProducto": "Categoría de Producto",
+  "categoriaEliminada": "Categoría eliminada",
+  "categorias": "Categorías",
+  "categoriasDeGastos": "Categorías de Gastos",
+  "cedulaNit": "Cédula / NIT",
+  "centrado": "Centrado",
+  "centradoMinimalista": "Centrado Minimalista",
+  "centroDeAlertas": "Centro de Alertas",
+  "cerradaVar": "Cerrada · {v0}",
+  "@cerradaVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "cerradaVar2": "Cerrada {v0}",
+  "@cerradaVar2": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "cerrando": "Cerrando...",
+  "cerrar": "Cerrar",
+  "cerrarEsc": "Cerrar (Esc)",
+  "cerrarLasDemasSesionesVar": "Cerrar las demás sesiones ({v0})",
+  "@cerrarLasDemasSesionesVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "cerrarSesion": "Cerrar sesión",
+  "certificadoVarAplicadoYCifradoEn": "Certificado {v0} aplicado y cifrado en {v1} sedes.",
+  "@certificadoVarAplicadoYCifradoEn": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "certificadoVarVerificadoYCifradoCorrectamente": "Certificado {v0} verificado y cifrado correctamente.",
+  "@certificadoVarVerificadoYCifradoCorrectamente": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "certificadoDigitalP12Pfx": "Certificado Digital (.p12 / .pfx)",
+  "cierreDiarioEnVivo": "Cierre Diario en Vivo (",
+  "cierreDiarioEnviadoAVar": "Cierre diario enviado a {v0}.",
+  "@cierreDiarioEnviadoAVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "cierreDiarioProgramadoPorCorreo": "Cierre diario programado por correo",
+  "ciudad": "Ciudad",
+  "ciudadMunicipioDane": "Ciudad / Municipio DANE",
+  "claro": "Claro",
+  "clasico": "Clásico",
+  "clasificacion": "Clasificación",
+  "claveTecnicaDianParaCufeDirecto": "Clave Técnica DIAN (para CUFE Directo)",
+  "claveTemporal": "Clave temporal:",
+  "clicParaAbrirArrastraACualquier": "Clic para abrir · Arrastra a cualquier esquina",
+  "clicParaCopiarElEnlaceDel": "Clic para copiar el enlace del subdominio",
+  "clientId": "Client ID",
+  "clientIdOauth2Factus": "Client ID OAuth2 Factus",
+  "clientSecret": "Client Secret",
+  "clientSecretFactus": "Client Secret Factus",
+  "cliente": "cliente",
+  "cliente2": "Cliente",
+  "clientePago": "Cliente / Pago",
+  "clienteActualizado": "Cliente actualizado",
+  "clienteEliminado": "Cliente eliminado",
+  "clienteGeneral": "Cliente General",
+  "clienteRegistradoOpcional": "Cliente registrado (opcional)",
+  "clienteRegistradoEnVarNegocioS": "Cliente registrado en {v0} negocio(s)",
+  "@clienteRegistradoEnVarNegocioS": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "clienteEmpresaComO900123456": "cliente@empresa.com o 900123456",
+  "clientes": "clientes",
+  "clientes2": "Clientes",
+  "clientesDuenos": "Clientes (Dueños)",
+  "clientesYProveedores": "Clientes y Proveedores",
+  "clientesYPuntos": "Clientes y Puntos",
+  "clpPesosChilenos": "CLP — Pesos Chilenos",
+  "cobraPorWompiPseNequiBre": "Cobra por Wompi (PSE, Nequi, Bre-B), Mercado Pago o Stripe con registro automático de ventas.",
+  "cobrar": "Cobrar",
+  "cobrarVar": "Cobrar · ${v0}",
+  "@cobrarVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "cobrarImpuesto": "Cobrar impuesto",
+  "cobroCartera": "Cobro Cartera",
+  "cobroDeCarteraDeuda": "Cobro de cartera / deuda",
+  "codigo": "Código *",
+  "codigoConcepto": "Código / Concepto",
+  "codigoSku": "Código / SKU",
+  "codigoEnviadoATuCorreo": "Código enviado a tu correo.",
+  "codigoInvalidoOExpirado": "Código inválido o expirado.",
+  "codigoMonedaIso": "Código Moneda (ISO)",
+  "codigoOem": "Código OEM",
+  "codigoOtp": "Código OTP",
+  "codigoPin6Digitos": "Código PIN (6 dígitos)",
+  "codigoSkuPorItem": "Código SKU por ítem",
+  "colombiaCo": "Colombia (CO)",
+  "color": "Color",
+  "colorAcento": "Color Acento",
+  "colorAcentoPdf": "Color acento PDF",
+  "colorDeAcento": "Color de Acento",
+  "colorDeCabeceraAcentoPdf": "Color de cabecera / acento PDF",
+  "colorPrimario": "Color Primario",
+  "colorPrincipal": "Color Principal",
+  "colores": "Colores",
+  "coloresCompletosDelSistemaModoClaro": "Colores completos del sistema (Modo Claro y Modo Oscuro)",
+  "coloresDeVar": "Colores de {v0}",
+  "@coloresDeVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "columnasVarVar": "Columnas ({v0}/{v1})",
+  "@columnasVarVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "columnasDeFacturasDeVentaFacturas": "Columnas de facturas de venta, facturas de proveedor, IVA, estado y medio de pago.",
+  "columnasVisibles": "Columnas visibles",
+  "comboVarAgregadoAlCarrito": "Combo «{v0}» agregado al carrito.",
+  "@comboVarAgregadoAlCarrito": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "comboKitCreado": "Combo / Kit creado.",
+  "comboEliminado": "Combo eliminado",
+  "combosYKitsDescuentoAutomaticoDe": "Combos y Kits (Descuento automático de componentes)",
+  "combos": "Combos:",
+  "commonCancel": "Cancelar",
+  "commonDelete": "Eliminar",
+  "commonLoading": "Cargando...",
+  "commonSave": "Guardar",
+  "comoQuedoElRegistroDespues": "Cómo quedó el registro DESPUÉS",
+  "comoSeVeiaElRegistroAntes": "Cómo se veía el registro ANTES",
+  "compacta": "Compacta",
+  "compacto": "Compacto",
+  "comparaElRendimientoDeTodosMis": "Compara el rendimiento de todos mis negocios este mes",
+  "compararPorProducto": "Comparar por producto",
+  "comparativaDiariaDeFacturacionFrenteA": "Comparativa diaria de facturación frente a utilidad bruta",
+  "comparteEstasCredencialesTemporalesCon": "Comparte estas credenciales temporales con",
+  "comparteTuInventarioEnVivoCon": "Comparte tu inventario en vivo con tus clientes para recibir pedidos por WhatsApp o pago online directo.",
+  "compartirPorWhatsapp": "Compartir por WhatsApp",
+  "compatibleAlegra": "Compatible Alegra",
+  "compatibleSiigoNube": "Compatible Siigo Nube",
+  "compatibleWorldOffice": "Compatible World Office",
+  "compraDeMercancia": "Compra de mercancía",
+  "compraMin": "Compra mín. ($)",
+  "compraProveedor": "Compra Proveedor",
+  "compradosVarPrecioCUVar": "Comprados: {v0} | Precio c/u: ${v1}",
+  "@compradosVarPrecioCUVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "compras": "compras ·",
+  "comprasAProveedores": "Compras a Proveedores",
+  "comprasYGastos": "Compras y Gastos",
+  "comprasCajaYGastos": "Compras, Caja y Gastos",
+  "comprobando": "COMPROBANDO...",
+  "comprobanteDeVenta": "Comprobante de venta",
+  "conPrecioVenta0": "con precio venta $0",
+  "concepto": "Concepto",
+  "conceptoTitulo": "Concepto / Título",
+  "condiciones": "Condiciones",
+  "conectadoNuevamenteA360partesCloud": "Conectado nuevamente a 360PARTES Cloud.",
+  "conectando360partesEscritorioConTuCuenta": "Conectando 360PARTES Escritorio con tu cuenta en la nube.",
+  "conectarPasarelaOmnicanal": "Conectar Pasarela Omnicanal",
+  "conectividadApiYAlmacenamientoNvme": "Conectividad API y almacenamiento NVMe",
+  "conexionActivaViaVarVarEmisor": "Conexión activa vía {v0} ({v1}) · Emisor NIT {v2}{v3}. Ya puedes emitir facturas con un clic.",
+  "@conexionActivaViaVarVarEmisor": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      },
+      "v2": {
+        "type": "String"
+      },
+      "v3": {
+        "type": "String"
+      }
+    }
+  },
+  "conexionCifradaTls": "Conexión cifrada TLS",
+  "conexionDirectaDian": "Conexión Directa DIAN",
+  "conexionDirectaDianUbl21": "Conexión Directa DIAN (UBL 2.1 + .p12)",
+  "conexionDirectaDianUbl212": "Conexión Directa DIAN (UBL 2.1 + XAdES-BES .p12) y Factus API Colombia en todas las sedes.",
+  "conexionFiscalVerificadaConExito": "Conexión fiscal verificada con éxito.",
+  "conexionPerdida": "Conexión Perdida",
+  "conexionRestablecidaVarVentavarOfflineSincronizadavar": "Conexión restablecida: {v0} venta{v1} offline sincronizada{v2} con la nube.",
+  "@conexionRestablecidaVarVentavarOfflineSincronizadavar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      },
+      "v2": {
+        "type": "String"
+      }
+    }
+  },
+  "configuraDianDirectoOFactusPrimero": "Configura DIAN Directo o Factus primero en Facturación Electrónica.",
+  "configuraElFormatoPorDefectoPara": "Configura el formato por defecto para imprimir etiquetas Code128 directamente desde tu Inventario.",
+  "configuraLaApiKeyDeGroq": "Configura la API Key de Groq y el modelo para el Copiloto IA flotante (Web y Móvil).",
+  "configuraLaLlaveGlobalDeGroq": "Configura la llave global de Groq, selecciona el modelo LLM y controla las suscripciones IA por dueño.",
+  "configuraPrimeroTu": "Configura primero tu",
+  "configuracion": "Configuración",
+  "configuracionDeGroqIaGuardada": "Configuración de Groq IA guardada",
+  "configuracionDelDuenoActualizada": "Configuración del dueño actualizada",
+  "configuracionDianFactusVar": "Configuración DIAN / Factus · {v0}",
+  "@configuracionDianFactusVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "configuracionFiscalAplicadaAVarSedes": "Configuración fiscal aplicada a {v0} sedes con cifrado Fernet.",
+  "@configuracionFiscalAplicadaAVarSedes": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "configuracionFiscalGuardadaConCifradoFernet": "Configuración fiscal guardada con cifrado Fernet.",
+  "configuracionMasivaDianFactusVarSedes": "Configuración Masiva DIAN / Factus ({v0} sedes)",
+  "@configuracionMasivaDianFactusVarSedes": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "configuracionYEntorno": "Configuración y Entorno",
+  "configuracionYParametrizacion": "Configuración y Parametrización",
+  "configuracionYSeguridad": "Configuración y Seguridad",
+  "configuracionYSistema": "Configuración y Sistema",
+  "configurado": "Configurado",
+  "configurar": "Configurar",
+  "configurarClienteEnConsolaSuperadmin": "Configurar cliente en Consola SuperAdmin",
+  "configurarDueno": "Configurar dueño",
+  "configurarEnConsolaSuperadmin": "Configurar en Consola SuperAdmin",
+  "confirmacionDeAccionPermanente": "Confirmación de acción permanente",
+  "confirmacionDeEliminacionPermanente": "Confirmación de eliminación permanente",
+  "confirmacionDeRevocacionDeAcceso": "Confirmación de revocación de acceso",
+  "confirmacionDeVenta": "Confirmación de Venta",
+  "confirmarDevolucion": "Confirmar Devolución",
+  "confirmarNuevaContrasena": "Confirmar nueva contraseña",
+  "confirmarPagoRecibidoRegistraVentaCompra": "Confirmar pago recibido (registra Venta/Compra automáticamente)",
+  "confirmarRegistroDeGasto": "Confirmar Registro de Gasto",
+  "confirmarYCrearVenta": "Confirmar y Crear Venta",
+  "confirmarYGuardar": "Confirmar y Guardar",
+  "consecutivoVarActualizadoVar": "Consecutivo {v0} actualizado ({v1}).",
+  "@consecutivoVarActualizadoVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "consecutivos": "Consecutivos",
+  "consecutivosSecuencialesPorSede": "Consecutivos Secuenciales por Sede (",
+  "consola": "Consola",
+  "consolaSuperadmin": "Consola SuperAdmin",
+  "consolidado": "Consolidado",
+  "consolidadoMultinegocioVarSedesVar": "Consolidado multinegocio · {v0} sedes · {v1}",
+  "@consolidadoMultinegocioVarSedesVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "constructorVisualDeReportesBi": "Constructor Visual de Reportes BI",
+  "consultaDeDisponibilidad": "Consulta de Disponibilidad",
+  "consultaLosModulosContratadosPaletaDe": "Consulta los módulos contratados, paleta de colores, tipografía y accesibilidad de tu cuenta.",
+  "consultaStockEnTiempoRealY": "Consulta stock en tiempo real y precios entre todas las bodegas y sedes.",
+  "consultaStockYPreciosEnTiempo": "Consulta stock y precios en tiempo real entre todas tus {v0} activas en un solo buscador.",
+  "@consultaStockYPreciosEnTiempo": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "consultaTuPlanActivoModulosPermisos": "Consulta tu plan activo, módulos, permisos asignados y personaliza el entorno visual de tu empresa.",
+  "consultar": "Consultar",
+  "consultarPrecio": "Consultar precio",
+  "consultasEstrategicas": "Consultas estratégicas",
+  "consumidorFinal": "Consumidor Final",
+  "contacto": "Contacto",
+  "contadorSoloLecturaGratis": "Contador · Solo Lectura (Gratis)",
+  "contraerVenta": "Contraer venta",
+  "contrasena": "Contraseña",
+  "contrasena2": "Contraseña *",
+  "contrasenaAppPassword": "Contraseña / App Password",
+  "contrasenaActual": "Contraseña actual",
+  "contrasenaActualizadaCorrectamente": "Contraseña actualizada correctamente",
+  "contrasenaDelCertificadoP12": "Contraseña del certificado .p12",
+  "contrasenaFactus": "Contraseña Factus",
+  "contrasenaRestablecidaCorrectamente": "Contraseña restablecida correctamente",
+  "contrasenaTemporalActual": "Contraseña temporal actual",
+  "contrasenaTemporalGenericaAutomatica": "Contraseña temporal genérica automática",
+  "contraste": "Contraste",
+  "contrasteLetra": "Contraste / Letra",
+  "contrasteDeLaAplicacion": "Contraste de la aplicación",
+  "contratoDeServiciosSaasYAcuerdo": "Contrato de Servicios SaaS y Acuerdo de Nivel de Servicio (SLA)",
+  "controlDeRetornos": "Control de retornos",
+  "controlDesdeElPrimerDia": "control desde el primer día.",
+  "controlExclusivoParaTusEmpleadosEncargados": "Control exclusivo para tus empleados / encargados",
+  "convierteLasCapasCristalinasEnSuperficies": "Convierte las capas cristalinas en superficies sólidas de máxima opacidad.",
+  "convierteLasCapasCristalinasEnSuperficies2": "Convierte las capas cristalinas en superficies sólidas opacas.",
+  "convierteLasCapasLiquidGlassEn": "Convierte las capas Liquid Glass en superficies sólidas opacas.",
+  "copPesosColombianos": "COP — Pesos Colombianos",
+  "copiado": "Copiado",
+  "copiar": "Copiar",
+  "copiarAOtrosDeMisNegocios": "Copiar a otros de mis negocios (Opcional)",
+  "copiarCredenciales": "Copiar credenciales",
+  "copiarEnlace": "Copiar enlace",
+  "copilotoIa": "Copiloto IA",
+  "copilotoIaGroq": "Copiloto IA (Groq)",
+  "copilotoIaPromptPropioByok": "Copiloto IA (Prompt Propio + BYOK)",
+  "copilotoOperativo": "Copiloto Operativo",
+  "correo": "Correo",
+  "correoActualizadoCorrectamente": "Correo actualizado correctamente",
+  "correoDestino": "Correo destino",
+  "correoElectronico": "Correo electrónico",
+  "correoElectronico2": "Correo Electrónico",
+  "correoElectronico3": "Correo electrónico *",
+  "correoElectronicoODocumentoNit": "Correo electrónico o Documento / NIT",
+  "correoFiscal": "Correo Fiscal",
+  "correoRemitenteFrom": "Correo remitente (From)",
+  "correoRemitentePropioSmtpCorporativoOpcional": "Correo Remitente Propio (SMTP Corporativo Opcional)",
+  "correo2": "Correo:",
+  "costo": "Costo",
+  "costo2": "Costo ($)",
+  "costoDeCompra": "Costo de Compra ($)",
+  "costoGlobal": "Costo Global",
+  "costoInv": "Costo Inv.",
+  "costoInventario": "Costo Inventario",
+  "costoInvertido": "Costo invertido",
+  "costoStock": "Costo Stock",
+  "costoVentaYTarifas": "Costo, venta y tarifas",
+  "costoVar": "Costo: ${v0}",
+  "@costoVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "cotizacion": "Cotización",
+  "cotizacionOrdenDeServicioRemisionO": "Cotización, Orden de Servicio, Remisión o Certificado de Garantía",
+  "cotizaciones": "Cotizaciones",
+  "cotizacionesOrdenesYRemisiones": "Cotizaciones, Órdenes y Remisiones",
+  "cotizacionesOrdenesRemisionesYGarantias": "Cotizaciones, Órdenes, Remisiones y Garantías",
+  "creaPlanesComercialesStarterProEnterprise": "Crea planes comerciales (Starter, Pro, Enterprise) con límites de sedes/IA y asígnalos en un clic.",
+  "creaUnUsuarioConElPerfil": "Crea un usuario con el perfil",
+  "creaUnaContrasenaSegura": "Crea una contraseña segura",
+  "creaEditaYParametrizaLosModulos": "Crea, edita y parametriza los módulos y permisos de tus ayudantes",
+  "creacionesCreate": "Creaciones (CREATE)",
+  "creandoSede": "Creando sede...",
+  "creando": "Creando...",
+  "crear2": "Crear",
+  "crearVar": "Crear {v0}",
+  "@crearVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "crearCuentaTenant": "Crear cuenta tenant",
+  "crearDocumento": "Crear Documento",
+  "crearEncargado": "Crear encargado",
+  "crearLinkQrDePago": "Crear Link / QR de Pago",
+  "crearNegocio": "Crear Negocio",
+  "crearNuevoVar": "Crear Nuevo {v0}",
+  "@crearNuevoVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "crearPlantilla": "Crear Plantilla",
+  "crearRegistro": "Crear Registro",
+  "crearUsuarioContadorEnConfiguracion": "Crear usuario Contador en Configuración",
+  "credencialesConexionDirectaDianAnexoTecnico": "Credenciales Conexión Directa DIAN (Anexo Técnico 1.9)",
+  "credencialesCopiadasAlPortapapeles": "Credenciales copiadas al portapapeles",
+  "credencialesFactusApiColombiaOauth2": "Credenciales Factus API Colombia (OAuth2)",
+  "creditoActualizadoExitosamente": "Crédito actualizado exitosamente",
+  "creditoRegistradoExitosamente": "Crédito registrado exitosamente",
+  "creditoVar": "Crédito: {v0}",
+  "@creditoVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "creditosDeudas": "Créditos / Deudas",
+  "creditosFinalizados": "Créditos Finalizados",
+  "creditosPendientes": "Créditos Pendientes",
+  "creditosPorVencer": "Créditos por Vencer",
+  "cualquierRestriccionOPermisoQueConfigures": "Cualquier restricción o permiso que configures aquí aplica",
+  "cuentaActiva": "Cuenta activa",
+  "cuentaActivaPermitirAcceso": "Cuenta activa (permitir acceso)",
+  "cuentaConMultiplesLotesDisponiblesA": "cuenta con múltiples lotes disponibles a distintos precios. Selecciona de cuál deseas facturar:",
+  "cuentaCorporativa": "cuenta corporativa.",
+  "cuentaYServidor": "Cuenta y Servidor",
+  "cuentasPorPagar": "Cuentas por pagar",
+  "cuentasPorPagar2": "Cuentas por Pagar",
+  "cufeCude": "CUFE / CUDE",
+  "cumpleTodosLosRequisitosDeSeguridad": "Cumple todos los requisitos de seguridad antes de continuar.",
+  "cuponVar": "Cupón {v0}",
+  "@cuponVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "cuponVarAplicadoVar": "Cupón {v0} aplicado (-{v1}).",
+  "@cuponVarAplicadoVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "cuponEliminado": "Cupón eliminado",
+  "cuponInvalido": "Cupón inválido.",
+  "cuponNoValido": "Cupón no válido.",
+  "cuponPromoEjPromo10": "Cupón promo (ej. PROMO10)",
+  "cuponPromocionalCreado": "Cupón promocional creado.",
+  "cuponesPromocionalesPosYCatalogoPublico": "Cupones Promocionales (POS y Catálogo Público)",
+  "cuponesCombosYPuntos": "Cupones, Combos y Puntos",
+  "daleAccesoDeSoloLecturaA": "Dale acceso de solo lectura a tu contador",
+  "datosAdicionalesDeLaVenta": "Datos adicionales de la venta",
+  "datosDeLaCuenta": "Datos de la cuenta",
+  "datosImportadosCorrectamente": "Datos importados correctamente",
+  "datosYNegocios": "Datos y Negocios",
+  "de": "de",
+  "deCadaPropietario": "de cada propietario:",
+  "deInmediato": "de inmediato.",
+  "decimales": "Decimales",
+  "defaultLabel2": "Default",
+  "defineElPrecioSugeridoDeVenta": "Define el precio sugerido de venta para continuar.",
+  "defineExactamenteQueModulosAccionesY": "Define exactamente qué módulos, acciones y negocios puede usar cada colaborador.",
+  "defineQueCamposSonVisiblesObligatorios": "Define qué campos son visibles, obligatorios y en qué orden aparecen en Productos, Clientes y POS.",
+  "defineTarifasPorTipoDeCliente": "Define tarifas por tipo de cliente (Público, Taller, Mayorista, VIP) y descuentos automáticos por cantidad.",
+  "dejaVacioSiSoloDeseasCambiar": "Deja vacío si solo deseas cambiar el modelo sin sobreescribir la API Key actual.",
+  "dejarVacioParaMantener2": "Dejar vacío para mantener",
+  "dejarVacioParaMantenerForzaraCambio": "Dejar vacío para mantener (forzará cambio al entrar)",
+  "densidadDeTablasYTarjetas": "Densidad de tablas y tarjetas",
+  "desactivaAnimacionesYTransicionesEnTodo": "Desactiva animaciones y transiciones en todo el portal.",
+  "desactivaAnimacionesYTransicionesEnTodo2": "Desactiva animaciones y transiciones en todo el sistema.",
+  "desactivado": "Desactivado",
+  "desactivaloSiSoloPermitesPreciosDe": "Desactívalo si solo permites precios de lista o cupones automáticos.",
+  "desactivarMantenimiento": "Desactivar Mantenimiento",
+  "descargaUnaCopiaDeSeguridadIntegra": "Descarga una copia de seguridad íntegra en formato comprimido para resguardo local.",
+  "descargandoCatalogoYDatosParaModo": "Descargando catálogo y datos para modo Offline...",
+  "descargarEnFormatoExcelXlsx": "Descargar en formato Excel (.xlsx)",
+  "descargarEnFormatoPdfPdf": "Descargar en formato PDF (.pdf)",
+  "descargarExcelXlsx": "Descargar Excel (.xlsx)",
+  "descargarQrPng": "Descargar QR PNG",
+  "descripcion": "Descripción",
+  "descripcionOpcional": "Descripción (opcional)",
+  "descripcionBreve": "Descripción breve",
+  "descripcionDePortada": "Descripción de portada",
+  "descripcionOpcional2": "Descripción opcional",
+  "descuento": "Descuento (",
+  "descuento2": "Descuento (%)",
+  "descuentoF8": "Descuento ($) · F8",
+  "descuentoMaximoSinPin": "Descuento máximo sin PIN (%)",
+  "descuentosMargenesYCredito": "Descuentos, Márgenes y Crédito",
+  "desde": "Desde",
+  "desgloseDetalladoPorNegocio": "Desglose Detallado por Negocio",
+  "desgloseImpuesto": "Desglose impuesto",
+  "detalleCambios": "Detalle / Cambios",
+  "detalleDeAbonos": "Detalle de Abonos",
+  "detalleDelProducto": "Detalle del producto",
+  "detalles": "Detalles",
+  "detectaInventarioEstancadoSinVentasEn": "Detecta inventario estancado sin ventas en 30 días",
+  "devolucionProcesadaConExito": "Devolución procesada con éxito",
+  "devolucionSinPinHastaDias": "Devolución sin PIN hasta (días)",
+  "devoluciones": "Devoluciones",
+  "devolucionesReturn": "Devoluciones (RETURN)",
+  "devolucionesGarantias": "Devoluciones / Garantías",
+  "devuelto": "Devuelto",
+  "dia": "Día",
+  "dianFactus": "DIAN / Factus",
+  "dianXml": "DIAN / XML",
+  "diasDeCreditoEstandar": "Días de crédito estándar",
+  "diasDeGarantia": "Días de garantía",
+  "diasPermitidos": "Días permitidos",
+  "digitoVerificacionDv": "Dígito Verificación (DV)",
+  "digitos": "Dígitos",
+  "dimension": "Dimensión",
+  "direccionFisicaOpcional": "Dirección física (Opcional)",
+  "direccionFormateada": "Dirección formateada",
+  "directorioComercialConDatosFiscalesDian": "Directorio comercial con datos fiscales DIAN, cupos de crédito e historial de contacto.",
+  "directorioDeClientes": "Directorio de Clientes",
+  "directorioDeProveedores": "Directorio de Proveedores",
+  "disenadorDeEtiquetasDeCodigoDe": "Diseñador de Etiquetas de Código de Barras (Impresora Térmica)",
+  "disenoDeLaPantallaDeInicio": "Diseño de la Pantalla de Inicio de Sesión (Login)",
+  "disponibilidadGlobal": "Disponibilidad Global",
+  "disponibilidadGlobalMultiSede": "Disponibilidad Global Multi-Sede",
+  "disponibilidadPorLotesVar": "Disponibilidad por lotes ({v0})",
+  "@disponibilidadPorLotesVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "disponible": "Disponible",
+  "disponibles": "Disponibles",
+  "dispositivo": "Dispositivo",
+  "dispositivoIdentificado": "Dispositivo identificado",
+  "distribucion": "Distribución",
+  "divididoConFotoDifuminada": "Dividido con foto difuminada",
+  "documento": "Documento",
+  "documentoVarEmitidoVar": "Documento {v0} emitido ({v1}).",
+  "@documentoVarEmitidoVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "documentoRut": "Documento / RUT",
+  "documentoDelCliente": "Documento del cliente",
+  "documentoSoporte": "Documento Soporte",
+  "documentoYDestinatario": "Documento y destinatario",
+  "documentosDian": "Documentos DIAN",
+  "domingo": "Domingo",
+  "dueno": "Dueño",
+  "duenoCreadoCorrectamente": "Dueño creado correctamente",
+  "duenos": "Dueños",
+  "duenos2": "dueños ·",
+  "duenosAdminsContratadosVar": "Dueños / Admins contratados ({v0})",
+  "@duenosAdminsContratadosVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "duenosPermisos": "Dueños / Permisos",
+  "duenosActivos": "Dueños activos",
+  "duenosContratados": "Dueños contratados",
+  "duenosContratados2": "Dueños Contratados",
+  "duenosYClientesContratados": "Dueños y Clientes Contratados",
+  "duenosYTenants": "Dueños y Tenants",
+  "duenosYTenantsVar": "Dueños y Tenants ({v0})",
+  "@duenosYTenantsVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "editandoPermisosIndividualesDe": "Editando permisos individuales de",
+  "editar": "Editar",
+  "editarVar": "Editar {v0}",
+  "@editarVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "editarCategoria": "Editar Categoría",
+  "editarCliente": "Editar Cliente",
+  "editarCredito": "Editar crédito",
+  "editarCreditoAProveedor": "Editar Crédito a Proveedor",
+  "editarDatosYPermisos": "Editar datos y permisos",
+  "editarGasto": "Editar gasto",
+  "editarGasto2": "Editar Gasto",
+  "editarMarca": "Editar Marca",
+  "editarProducto": "Editar Producto",
+  "editarProveedor": "Editar Proveedor",
+  "editorialClaro": "Editorial Claro",
+  "efectivo": "Efectivo",
+  "egresosEnTodasLasSedes": "Egresos en todas las sedes",
+  "egresosOperativosRegistrados": "Egresos operativos registrados",
+  "ejProductoDanadoClienteCambioDe": "Ej: Producto dañado, cliente cambió de opinión...",
+  "ej1000000": "Ej. 1000000",
+  "ej150000": "Ej. 150000",
+  "ej573001234567": "Ej. 573001234567",
+  "ej8": "Ej. 8",
+  "ejAtentamenteElEquipoDeMi": "Ej. Atentamente, el equipo de Mi Empresa · +57 300 000 0000",
+  "ejAutomaxFacturacion": "Ej. AutoMax Facturación",
+  "ejCajeroNocturnoBodegueroContador": "Ej. Cajero Nocturno, Bodeguero, Contador...",
+  "ejCajeroTurnoTarde": "Ej. Cajero Turno Tarde",
+  "ejClientesFrecuentes": "Ej. Clientes frecuentes",
+  "ejConectorN8nInventario": "Ej. Conector n8n Inventario",
+  "ejHondaAktYamaha": "Ej. HONDA, AKT, YAMAHA",
+  "ejKitArrastreAkt125": "Ej. KIT ARRASTRE AKT 125",
+  "ejPedido450": "Ej. Pedido #450",
+  "ejPistonesFrenosValvulas": "Ej. PISTONES, FRENOS, VÁLVULAS",
+  "ejPriorizaAlertasDeAltaRotacion": "Ej. Prioriza alertas de alta rotación, sugiere compras cuando queden menos de 5 días de stock...",
+  "ejPvp": "Ej. PVP",
+  "ejRegimenComunFacturaPos": "Ej. Régimen Común · Factura POS",
+  "ejSedeNorte": "Ej. Sede Norte",
+  "ejSedeNorteRepuestos": "Ej. Sede Norte · Repuestos",
+  "ejSedePrincipal": "Ej. Sede Principal",
+  "ejSucursalNorteRegimenComun": "Ej. Sucursal Norte · Régimen Común",
+  "ejVentasPorCategoriaMes": "Ej. Ventas por Categoría (Mes)",
+  "ejecutarReglasAhora": "Ejecutar reglas ahora",
+  "ejecutivoOscuro": "Ejecutivo Oscuro",
+  "elArchivoNoContieneDatosValidos": "El archivo no contiene datos válidos",
+  "elCarritoDeComprasEstaVacio": "El carrito de compras está vacío",
+  "elCodigoSkuEsObligatorioSegun": "El Código / SKU es obligatorio según tu configuración",
+  "elCostoDeCompraEsObligatorio": "El costo de compra es obligatorio según tu configuración",
+  "elDescuentoVarSuperaTuLimite": "El descuento ({v0}%) supera tu límite sin PIN ({v1}%). Ingresa el PIN del supervisor en la confirmación.",
+  "@elDescuentoVarSuperaTuLimite": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "elIncidenteYaFueReportadoAutomaticamente": "El incidente ya fue reportado automáticamente al equipo técnico. Tus datos y ventas están seguros.",
+  "elPeriodoDeVigenciaYLos": "El período de vigencia y los días de gracia finalizaron.",
+  "elPinDebeTenerAlMenos": "El PIN debe tener al menos 4 dígitos.",
+  "elProducto": "El producto",
+  "elSistemaGuardaUnHistorialCifrado": "El sistema guarda un historial cifrado de contraseñas: no podrás reutilizar claves usadas anteriormente.",
+  "elStockDeTodosLosArticulos": "El stock de todos los artículos vendidos será restaurado automáticamente",
+  "eligeQueBloquesOperativosAparecenEn": "Elige qué bloques operativos aparecen en tu pantalla de inicio. Tu PWA instalada en",
+  "eligeTuMetodoPreferidoParaRenovar": "Elige tu método preferido para renovar tu servicio al instante.",
+  "eliminacionesDelete": "Eliminaciones (DELETE)",
+  "eliminacionesHoy": "Eliminaciones hoy",
+  "eliminando": "Eliminando...",
+  "eliminar": "Eliminar",
+  "eliminarVar": "Eliminar {v0}",
+  "@eliminarVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "eliminarCategoria2": "Eliminar categoría",
+  "eliminarCliente2": "Eliminar cliente",
+  "eliminarContrasenaGuardada": "Eliminar contraseña guardada",
+  "eliminarCredito": "Eliminar crédito",
+  "eliminarCredito2": "Eliminar Crédito",
+  "eliminarDefinitivamente": "Eliminar definitivamente",
+  "eliminarEncargado": "Eliminar encargado",
+  "eliminarFoto": "Eliminar foto",
+  "eliminarGasto": "Eliminar gasto",
+  "eliminarGasto2": "Eliminar Gasto",
+  "eliminarMarca2": "Eliminar marca",
+  "eliminarPlantilla": "Eliminar plantilla",
+  "eliminarProducto": "Eliminar producto",
+  "eliminarProveedor2": "Eliminar proveedor",
+  "eliminarVentaHechaPorError": "Eliminar Venta (Hecha por error)",
+  "email": "Email",
+  "emailOrTaxIdDocument": "Email or Tax ID / Document",
+  "emisionElectronicaUbl21Directa": "Emisión electrónica UBL 2.1 directa (.p12) o vía Factus API con CUFE, XML y notas crédito.",
+  "emisionFiscal": "Emisión fiscal",
+  "emisionRapidaDesdeVentasRecientes": "Emisión Rápida desde Ventas Recientes",
+  "emitirAutomaticamenteAlVender": "Emitir automáticamente al vender",
+  "emitirFacturaElectronicaDianFactus": "Emitir Factura Electrónica (DIAN / Factus)",
+  "emitirFe": "Emitir FE",
+  "empleado": "empleado",
+  "empresa": "Empresa",
+  "enAlistamientoProceso": "En Alistamiento / Proceso",
+  "enCatalogo": "en catálogo",
+  "enLaBarraDeDireccionesArriba": "en la barra de direcciones arriba a la derecha (o en",
+  "enLaPestana": "en la pestaña",
+  "enLinea": "EN LÍNEA",
+  "enRevision": "En Revisión",
+  "enStock": "En stock",
+  "enStockCritico": "en stock crítico",
+  "enTransito": "En Tránsito",
+  "enWompiParaActivacionAutomaticaAl": "en Wompi para activación automática al instante.",
+  "encargado": "Encargado",
+  "encargadoVar": "Encargado · {v0}",
+  "@encargadoVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "encargadoSoloLectura": "Encargado · Solo lectura",
+  "encargadoCreadoConPermisosPersonalizados": "Encargado creado con permisos personalizados",
+  "encargadoEliminado": "Encargado eliminado",
+  "encargadoYPermisosActualizados": "Encargado y permisos actualizados",
+  "encargados": "Encargados",
+  "encargadosActivos": "Encargados activos",
+  "encargadosYParametrizacionDePermisos": "Encargados y Parametrización de Permisos",
+  "encargadosYPermisos": "Encargados y Permisos",
+  "enfocadoSoloEnElAcceso": "Enfocado solo en el acceso",
+  "enlaceCopiado": "Enlace copiado.",
+  "enlaceDePagoCopiadoAlPortapapeles": "Enlace de pago copiado al portapapeles.",
+  "enlaceDeTuTiendaPublica": "Enlace de tu tienda pública",
+  "enlaceDelPortalB2bCopiado": "Enlace del Portal B2B copiado.",
+  "enlaceNoDisponible": "Enlace no disponible",
+  "entendidoYAceptado": "Entendido y Aceptado",
+  "enterThe6DigitCodeSent": "Enter the 6-digit code sent to {v0}.",
+  "@enterThe6DigitCodeSent": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "entrar": "Entrar",
+  "entrarAAdministrarEsteNegocio": "Entrar a administrar este negocio",
+  "entrarAAdministrarEsteNegocioComo": "Entrar a administrar este negocio como SuperAdmin",
+  "entregada": "Entregada",
+  "enviandoPin": "Enviando PIN...",
+  "enviando": "Enviando...",
+  "enviar": "Enviar",
+  "enviarCierrePorCorreo": "Enviar Cierre por Correo",
+  "enviarCodigoPin": "Enviar código PIN",
+  "enviarComprobanteRenovarPorWhatsapp": "Enviar comprobante / Renovar por WhatsApp",
+  "enviarComprobantePorWhatsapp": "Enviar comprobante por WhatsApp",
+  "enviarMensajePorWhatsapp": "Enviar mensaje por WhatsApp",
+  "enviarPorWhatsapp": "Enviar por WhatsApp",
+  "error": "Error",
+  "errorAlActualizarContrasena": "Error al actualizar contraseña",
+  "errorAlActualizarElCredito": "Error al actualizar el crédito",
+  "errorAlActualizarGasto": "Error al actualizar gasto",
+  "errorAlActualizarNegocioSoloEl": "Error al actualizar negocio (solo el dueño puede)",
+  "errorAlActualizarStock": "Error al actualizar stock",
+  "errorAlCambiarContrasena": "Error al cambiar contraseña",
+  "errorAlCambiarCorreo": "Error al cambiar correo",
+  "errorAlCargarAuditoria": "Error al cargar auditoría",
+  "errorAlCargarCategorias": "Error al cargar categorías",
+  "errorAlCargarClientes": "Error al cargar clientes",
+  "errorAlCargarDatos": "Error al cargar datos",
+  "errorAlCargarDisponibilidadDeProductos": "Error al cargar disponibilidad de productos",
+  "errorAlCargarDocumentosComerciales": "Error al cargar documentos comerciales.",
+  "errorAlCargarDuenosContratados": "Error al cargar dueños contratados",
+  "errorAlCargarEncargados": "Error al cargar encargados",
+  "errorAlCargarHistorial": "Error al cargar historial",
+  "errorAlCargarHistorialDeVentas": "Error al cargar historial de ventas",
+  "errorAlCargarInformeConsolidado": "Error al cargar informe consolidado",
+  "errorAlCargarMarcas": "Error al cargar marcas",
+  "errorAlCargarMetricasDelDashboard": "Error al cargar métricas del dashboard",
+  "errorAlCargarNegocios": "Error al cargar negocios",
+  "errorAlCargarPanelSuperadmin": "Error al cargar panel SuperAdmin",
+  "errorAlCargarProveedores": "Error al cargar proveedores",
+  "errorAlCargarVentas": "Error al cargar ventas",
+  "errorAlCrearElNegocio": "Error al crear el negocio",
+  "errorAlCrearNegocio": "Error al crear negocio",
+  "errorAlEliminarCategoria": "Error al eliminar categoría",
+  "errorAlEliminarCliente": "Error al eliminar cliente",
+  "errorAlEliminarElCredito": "Error al eliminar el crédito",
+  "errorAlEliminarElLogo": "Error al eliminar el logo",
+  "errorAlEliminarEncargado": "Error al eliminar encargado",
+  "errorAlEliminarGasto": "Error al eliminar gasto",
+  "errorAlEliminarLaFoto": "Error al eliminar la foto",
+  "errorAlEliminarLaVenta": "Error al eliminar la venta",
+  "errorAlEliminarMarca": "Error al eliminar marca",
+  "errorAlEliminarNegocioSoloEl": "Error al eliminar negocio (solo el dueño puede)",
+  "errorAlEliminarProducto": "Error al eliminar producto",
+  "errorAlEliminarProveedor": "Error al eliminar proveedor",
+  "errorAlEnviarElCodigoPin": "Error al enviar el código PIN",
+  "errorAlGenerarElArchivoExcel": "Error al generar el archivo Excel",
+  "errorAlGenerarElArchivoPdf": "Error al generar el archivo PDF",
+  "errorAlGenerarElBackup": "Error al generar el backup",
+  "errorAlGuardar": "Error al guardar",
+  "errorAlGuardarCategoria": "Error al guardar categoría",
+  "errorAlGuardarCliente": "Error al guardar cliente",
+  "errorAlGuardarConfiguracionIa": "Error al guardar configuración IA",
+  "errorAlGuardarConfiguracion": "Error al guardar configuración.",
+  "errorAlGuardarDueno": "Error al guardar dueño",
+  "errorAlGuardarEncargado": "Error al guardar encargado",
+  "errorAlGuardarMarca": "Error al guardar marca",
+  "errorAlGuardarProducto": "Error al guardar producto",
+  "errorAlGuardarProveedor": "Error al guardar proveedor",
+  "errorAlImportarElArchivoExcel": "Error al importar el archivo Excel",
+  "errorAlIniciarSesion": "Error al iniciar sesión",
+  "errorAlProcesarDevolucion": "Error al procesar devolución",
+  "errorAlProcesarLaVenta": "Error al procesar la venta",
+  "errorAlRegistrarElAbono": "Error al registrar el abono",
+  "errorAlRegistrarGasto": "Error al registrar gasto",
+  "errorAlRegistrarLaDeuda": "Error al registrar la deuda",
+  "errorAlRestablecerLaContrasena": "Error al restablecer la contraseña",
+  "errorAlSubirElLogo": "Error al subir el logo",
+  "errorAlSubirImagen": "Error al subir imagen",
+  "errorAlSubirLaImagenDe": "Error al subir la imagen de fondo",
+  "errorCerrandoLasDemasSesiones": "Error cerrando las demás sesiones.",
+  "errorConfirmandoPago": "Error confirmando pago.",
+  "errorCreandoPlantillaDeRol": "Error creando plantilla de rol.",
+  "errorCreandoResolucion": "Error creando resolución.",
+  "errorDuranteLaImportacionMasiva": "Error durante la importación masiva.",
+  "errorEmitiendoNotaCredito": "Error emitiendo Nota Crédito.",
+  "errorEnviandoPrueba": "Error enviando prueba.",
+  "errorGenerandoApiKey": "Error generando API Key.",
+  "errorGuardandoConfiguracionFiscal": "Error guardando configuración fiscal.",
+  "errorGuardandoConsecutivo": "Error guardando consecutivo.",
+  "errorGuardandoPasarela": "Error guardando pasarela.",
+  "errorProbandoConexionConLaPasarela": "Error probando conexión con la pasarela.",
+  "errorReintentandoEnvio": "Error reintentando envío.",
+  "errorValidandoCertificadoP12": "Error validando certificado .p12.",
+  "escalaVolumenAutomatica": "Escala volumen automática",
+  "escaladoTipografico": "Escalado Tipográfico",
+  "escaneaCodigoDeBarrasOSku": "Escanea código de barras o SKU y presiona Enter para agregar al instante...",
+  "escaneaElQrOTransfiereA": "Escanea el QR o transfiere a la llave Bre-B y envía el comprobante.",
+  "escaneaEsteCodigoQrOTransfiere": "Escanea este código QR o transfiere usando la llave Bre-B / Nequi indicada:",
+  "escaner": "Escáner",
+  "escribeElNombreOSkuDe": "Escribe el nombre o SKU de un producto para buscar stock cercano.",
+  "escribeUnNombreParaLaPlantilla": "Escribe un nombre para la plantilla de rol",
+  "esquemaDeColor": "Esquema de color",
+  "esquemaDeColorAmbiental": "Esquema de Color Ambiental",
+  "estaAccionEsPermanenteYEliminara": "Esta acción es permanente y eliminará la referencia junto con sus lotes asociados.",
+  "estaAccionEsPermanenteYNo": "Esta acción es permanente y no se puede deshacer.",
+  "estaAccionRestauraraElStockDe": "Esta acción restaurará el stock de los artículos seleccionados",
+  "estaFuncionalidadNoEstaHabilitadaPara": "Esta funcionalidad no está habilitada para tu cuenta. Contacta al administrador si deseas activarla.",
+  "estaSemana": "Esta semana",
+  "estaVentaSeraEliminadaDelHistorial": "Esta venta será eliminada del historial y",
+  "estaVentaTieneVarDiasLimite": "Esta venta tiene {v0} días (límite sin PIN: {v1} días). Ingresa el PIN del supervisor.",
+  "@estaVentaTieneVarDiasLimite": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "estableceTu": "Establece tu",
+  "establecerMiContrasena": "Establecer mi Contraseña",
+  "estableciendoSesionSeguraIndependienteParaEste": "Estableciendo sesión segura independiente para este subdominio.",
+  "estado": "Estado",
+  "estadoApi": "Estado API",
+  "estadoDePago": "Estado de Pago",
+  "estadoDePuntos": "Estado de Puntos",
+  "estadoDeStock": "Estado de Stock",
+  "estadoDelServidor": "Estado del Servidor",
+  "estadoSuscripcion": "Estado suscripción",
+  "estadoVar": "Estado: {v0}",
+  "@estadoVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "estamosEnMantenimiento": "Estamos en Mantenimiento",
+  "estandar": "Estándar",
+  "estanteUbicacion": "Estante / Ubicación",
+  "estasUsando360partesEnModoAplicacion": "Estás usando 360PARTES en modo aplicación de escritorio con aceleración nativa. Tienes",
+  "esteAno": "Este año",
+  "esteDuenoAunNoTieneSedes": "Este dueño aún no tiene sedes registradas.",
+  "esteEnlaceYaNoSeEncuentra": "Este enlace ya no se encuentra activo para pagos.",
+  "esteGastoImpactaraElBalanceNeto": "Este gasto impactará el balance neto y los gastos totales del negocio.",
+  "esteGastoSuperaVarIngresaEl": "Este gasto supera ${v0}. Ingresa el PIN del supervisor.",
+  "@esteGastoSuperaVarIngresaEl": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "esteMes": "Este mes",
+  "esteRepuestoEnOtrosNegociosVar": "Este repuesto en otros negocios ({v0})",
+  "@esteRepuestoEnOtrosNegociosVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "esteSemestre": "Este semestre",
+  "esteTrimestre": "Este trimestre",
+  "estiloDePlantillaDeReciboPdf": "Estilo de plantilla de recibo/PDF en esta sede",
+  "estiloVisual": "Estilo visual",
+  "estiloVisualDePlantilla4Disenos": "Estilo visual de plantilla (4 diseños)",
+  "estiloVisualDelCodigoQr": "Estilo visual del código QR",
+  "estrategiaDeDescuentoDeLotes": "Estrategia de descuento de lotes",
+  "estructuraListaParaImportarComprobantesFv": "Estructura lista para importar comprobantes FV (ventas), FC (compras) y CE (egresos).",
+  "etapasConfigurablesPorProceso": "Etapas Configurables por Proceso",
+  "etapasDelPipelineGuardadas": "Etapas del pipeline guardadas.",
+  "etiqueta": "etiqueta",
+  "etiquetaBajoLaFirma": "Etiqueta bajo la firma",
+  "etiquetaDeMenuActualizada": "Etiqueta de menú actualizada",
+  "etiquetaSuperior": "Etiqueta superior",
+  "etiquetaVisible": "Etiqueta visible",
+  "eurEuros": "EUR — Euros",
+  "evaluando": "Evaluando...",
+  "eventosFiltrados": "Eventos filtrados",
+  "eventosRegistrados": "Eventos registrados",
+  "eventosVar": "Eventos: {v0}",
+  "@eventosVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "eventos": "eventos)",
+  "evolucionDeVentasYGanancias": "Evolución de Ventas y Ganancias",
+  "excel": "Excel",
+  "exigirCedulaNitDelClientePara": "Exigir Cédula / NIT del cliente para facturar",
+  "exigirPinDeSupervisorParaAnulaciones": "Exigir PIN de supervisor para anulaciones o devoluciones críticas",
+  "exigirPinEnGastosDesde": "Exigir PIN en gastos desde ($)",
+  "exigirSeleccionarClienteRegistradoEnCada": "Exigir seleccionar cliente registrado en cada venta",
+  "exploraNuestroCatalogoActualizadoYHaz": "Explora nuestro catálogo actualizado y haz tu pedido directo.",
+  "exploraTransaccionesRecientesEmiteFacturasElectronicas": "Explora transacciones recientes, emite facturas electrónicas e imprime comprobantes.",
+  "exportacionManualPostgresqlDump": "Exportación manual PostgreSQL (.dump)",
+  "exportar": "Exportar",
+  "exportarAExcel": "Exportar a Excel",
+  "extenderVigencia": "Extender vigencia",
+  "extra": "Extra",
+  "extraGrande": "Extra grande",
+  "f12Cobrar": "F12 Cobrar",
+  "f2Buscar": "F2 Buscar",
+  "f8Desc": "F8 Desc.",
+  "factura": "Factura",
+  "facturaVenta": "Factura / Venta",
+  "facturaElectronica": "Factura Electrónica",
+  "facturaElectronicaVarEmitidaVar": "Factura electrónica {v0} emitida ({v1}).",
+  "@facturaElectronicaVarEmitidaVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "facturacionBrutaDelPeriodo": "Facturación bruta del periodo",
+  "facturacionDianFactus": "Facturación DIAN / Factus",
+  "facturacionElectronicaDianFactus": "Facturación Electrónica (DIAN / Factus)",
+  "facturacionElectronicaDianDirectoFactus": "Facturación Electrónica (DIAN Directo & Factus)",
+  "facturada": "Facturada",
+  "facturadaPos": "Facturada (POS)",
+  "facturar": "Facturar",
+  "facturasRegistradas": "Facturas registradas",
+  "factusApiColombiaOauth2": "Factus API Colombia (OAuth2)",
+  "falloLaPruebaSmtpRecuerdaGuardar": "Falló la prueba SMTP. Recuerda guardar primero.",
+  "favoritos": "Favoritos",
+  "fecha": "Fecha",
+  "fechaDeCredito": "Fecha de Crédito",
+  "fechaDeVenta": "Fecha de Venta",
+  "fechaDelAbono": "Fecha del Abono",
+  "fechaLimite": "Fecha Límite",
+  "fechaVencimiento": "Fecha vencimiento",
+  "fechaYHora": "Fecha y Hora",
+  "fechaYMonto": "Fecha y Monto",
+  "fefoPrimeroEnVencerPrimeroEn": "FEFO (Primero en vencer, primero en salir)",
+  "fifoPrimeroEnEntrarPrimeroEn": "FIFO (Primero en entrar, primero en salir)",
+  "fijarEnFavoritosPos": "Fijar en favoritos POS",
+  "fila": "Fila",
+  "filtrarPorDispositivoIpCiudadO": "Filtrar por dispositivo, IP, ciudad o departamento...",
+  "filtrarPorFecha": "Filtrar por fecha",
+  "filtrarPorNegocio": "Filtrar por negocio",
+  "fintechYGobierno": "Fintech y Gobierno",
+  "fintechGeorreferenciacionGobiernoYParametrizacion": "Fintech, Georreferenciación, Gobierno y Parametrización",
+  "firmaAutorizadaGerencia": "Firma Autorizada / Gerencia",
+  "fluidez60120Fps": "Fluidez 60/120 fps",
+  "fluidezNativa60120FpsVentana": "Fluidez nativa 60/120 fps · Ventana propia en Windows · Funciona sin internet",
+  "fluidezNativaDeTuNavegador": "fluidez nativa de tu navegador",
+  "flujo": "Flujo",
+  "folio": "Folio",
+  "fondoClaro": "Fondo (Claro)",
+  "fondoOscuro": "Fondo (Oscuro)",
+  "fondoClaro2": "Fondo claro",
+  "fondoOscuro2": "Fondo oscuro",
+  "fondoOscuroGradienteDeMarca": "Fondo oscuro + gradiente de marca",
+  "formatoDePapel": "Formato de papel",
+  "formatoListoConEjemplosYColumnas": "Formato listo con ejemplos y columnas estándar",
+  "formatoTabularFvFcEgCon": "Formato tabular FV / FC / EG con NIT/CC de terceros, base, IVA y notas.",
+  "formulariosPinYProcesos": "Formularios, PIN y Procesos",
+  "foto": "Foto",
+  "fotoEliminadaCorrectamente": "Foto eliminada correctamente",
+  "fotoRetirada": "Foto retirada",
+  "fotoNombreYSku": "Foto, nombre y SKU",
+  "fotografiaDelProducto": "Fotografía del Producto",
+  "fuenteDeDatos": "Fuente de datos",
+  "fueraDeLinea": "FUERA DE LÍNEA",
+  "ganancia": "Ganancia",
+  "gananciaBruta": "Ganancia Bruta",
+  "gananciaBrutaMargen": "Ganancia Bruta (Margen)",
+  "gananciaDGastos": "Ganancia d. Gastos",
+  "ganancias": "Ganancias",
+  "gananciasDGastos": "Ganancias d. Gastos",
+  "gananciasDespuesDeGastos": "Ganancias Después de Gastos",
+  "garantia": "Garantía",
+  "garantiaMeses": "Garantía (meses)",
+  "garantiaDe30DiasPresentandoEste": "Garantía de 30 días presentando este comprobante...",
+  "garantiaPropiaDeSede": "Garantía propia de sede",
+  "garantias": "Garantías",
+  "gastoActualizadoExitosamente": "Gasto actualizado exitosamente",
+  "gastoEliminadoExitosamente": "Gasto eliminado exitosamente",
+  "gastoRegistradoExitosamente": "Gasto registrado exitosamente",
+  "gastos": "gastos",
+  "gastos2": "Gastos",
+  "gastosAProveedores": "Gastos a Proveedores",
+  "gastosDelMes": "Gastos del mes",
+  "gastosGenerales": "Gastos Generales",
+  "gastosHoy": "Gastos hoy",
+  "gastosMesVar": "Gastos mes: {v0}",
+  "@gastosMesVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "gastosTotales": "Gastos Totales",
+  "generaLlavesConPermisosAcotadosPara": "Genera llaves con permisos acotados para conectar sistemas externos sin compartir tu contraseña.",
+  "generandoPago": "Generando pago...",
+  "generando": "Generando...",
+  "generarBackupDump": "Generar Backup (.dump)",
+  "generarLinkQrDePagoOnline": "Generar Link / QR de Pago Online",
+  "generarLinkYQr": "Generar Link y QR",
+  "geometriaDeBordes": "Geometría de bordes",
+  "geometriaDeBordes2": "Geometría de Bordes",
+  "georreferenciacion": "Georreferenciación",
+  "georreferenciacionDeLaSede": "Georreferenciación de la Sede:",
+  "georreferenciacionEnOpenstreetmapLeafletHazClic": "Georreferenciación en OpenStreetMap (Leaflet) · Haz clic en el mapa o usa tu GPS real para fijar coordenadas.",
+  "gestionDeEncargados": "Gestión de Encargados",
+  "gestionMultiSede": "Gestión Multi-Sede",
+  "gestionMultiTenantDuenosMatrizDe": "Gestión multi-tenant, dueños, matriz de módulos, auditoría global e inteligencia artificial.",
+  "gestionaCatalogoLotesFifoFefoPrecios": "Gestiona catálogo, lotes FIFO/FEFO, precios de costo/venta, atributos de industria y entradas de stock.",
+  "gestionar": "Gestionar",
+  "gestionarDuenos": "Gestionar Dueños",
+  "global": "Global",
+  "globalSinNegocio": "Global / Sin negocio",
+  "gradiente": "Gradiente",
+  "graficaCircularPie": "Gráfica Circular (Pie)",
+  "graficaDeBarras": "Gráfica de Barras",
+  "graficaDeLinea": "Gráfica de Línea",
+  "graficasDeVentas": "Gráficas de Ventas",
+  "grande": "Grande",
+  "groqApiKeyGsk": "Groq API Key (gsk_...)",
+  "gskDejarVacioParaUsarLa": "gsk_... (dejar vacío para usar la global)",
+  "guardaCombinacionesFrecuentesParaAbrirlasEn": "Guarda combinaciones frecuentes para abrirlas en 1 clic.",
+  "guardaTuNuevaApiKeySolo": "Guarda tu nueva API Key (solo se muestra esta vez):",
+  "guardadoAutomaticamente": "Guardado automáticamente",
+  "guardando": "Guardando",
+  "guardando2": "Guardando...",
+  "guardar": "Guardar",
+  "guardarCambios": "Guardar cambios",
+  "guardarCambios2": "Guardar Cambios",
+  "guardarCombo": "Guardar Combo",
+  "guardarConfiguracion": "Guardar Configuración",
+  "guardarConfiguracionFiscal": "Guardar Configuración Fiscal",
+  "guardarConfiguracionFiscalEnVarSedes": "Guardar Configuración Fiscal en {v0} sedes",
+  "@guardarConfiguracionFiscalEnVarSedes": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "guardarConfiguracionGroq": "Guardar configuración Groq",
+  "guardarEntrada": "Guardar entrada",
+  "guardarEtapas": "Guardar Etapas",
+  "guardarGasto": "Guardar Gasto",
+  "guardarMatrizActualComoPlantilla": "Guardar matriz actual como plantilla",
+  "guardarPasarelaCifradoFernet": "Guardar Pasarela (Cifrado Fernet)",
+  "guardarPermisosDeVar": "Guardar permisos de {v0}",
+  "@guardarPermisosDeVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "guardarPin": "Guardar PIN",
+  "guardarPoliticaBaseDeEmpleados": "Guardar política base de empleados",
+  "guardarProducto": "Guardar Producto",
+  "guardarResolucion": "Guardar Resolución",
+  "guardarSede": "Guardar Sede",
+  "guardarUbicacion": "Guardar Ubicación",
+  "guardarUbicacionEnVar": "Guardar ubicación en {v0}",
+  "@guardarUbicacionEnVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "guardarYAplicarATodosLos": "Guardar y aplicar a todos los empleados ({v0})",
+  "@guardarYAplicarATodosLos": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "guiaDeLecturaDeRegistros": "Guía de lectura de registros",
+  "guiaDeLecturaDeRegistros2": "Guía de Lectura de Registros",
+  "habilitacionSandbox": "Habilitación / Sandbox",
+  "habilitarTodos": "Habilitar todos",
+  "hasta": "Hasta",
+  "hazClicAquiOArrastraEl": "Haz clic aquí o arrastra el archivo (máx. 2 MB)",
+  "hazClicEnCadaPermisoPara": "Haz clic en cada permiso para habilitarlo o restringirlo a tus empleados.",
+  "hazClicEnCualquierArticuloDel": "Haz clic en cualquier artículo del catálogo o escanea su código para empezar a cobrar.",
+  "hazClicEnElIconoDe": "Haz clic en el ícono de Instalar (pantalla con flecha) en la barra de direcciones arriba a la derecha.",
+  "hazClicEnElMapaOpenstreetmap": "Haz clic en el mapa OpenStreetMap para fijar las coordenadas exactas de la sede.",
+  "hazClicParaInsertarVariableDinamica": "Haz clic para insertar variable dinámica:",
+  "hazClicParaSubirOReemplazar": "Haz clic para subir o reemplazar la foto",
+  "heredado": "Heredado",
+  "heredarTarifaDefaultDelDueno": "Heredar tarifa default del Dueño",
+  "historial": "Historial",
+  "historialAntesDespues": "Historial antes/después",
+  "historialDeGastos": "Historial de Gastos",
+  "historialDeStock": "Historial de Stock",
+  "historialDeVentas": "Historial de Ventas",
+  "historialProtegidoContraReutilizacion": "Historial protegido contra reutilización",
+  "historicoAcumulado": "Histórico acumulado",
+  "holaVar": "Hola, {v0}",
+  "@holaVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "horaDeCierre": "Hora de cierre",
+  "horaDeInicio": "Hora de inicio",
+  "hoy": "Hoy",
+  "ibmPlex": "IBM Plex",
+  "idRangoFactusOpcional": "ID Rango Factus (opcional)",
+  "idVenta": "ID Venta",
+  "identidad": "Identidad",
+  "identidadDeMarca": "Identidad de Marca",
+  "identidadYLogo": "Identidad y Logo",
+  "identificacion": "Identificación",
+  "ilimitado": "Ilimitado",
+  "imagen": "Imagen",
+  "imagenCargadaRecuerdaGuardarLosCambios": "Imagen cargada. Recuerda guardar los cambios.",
+  "imagenDeFondoDelLogin": "Imagen de fondo del Login",
+  "imagenDeFondoDelLoginActualizada": "Imagen de fondo del Login actualizada",
+  "imagenDelProducto": "Imagen del Producto",
+  "imagenSubidaCorrectamente": "Imagen subida correctamente",
+  "img": "Img",
+  "importacionListaVarCreadosVarActualizadosvar": "Importación lista: {v0} creados, {v1} actualizados{v2}.",
+  "@importacionListaVarCreadosVarActualizadosvar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      },
+      "v2": {
+        "type": "String"
+      }
+    }
+  },
+  "importacionMasivaDeProductosOnboardingExpress": "Importación Masiva de Productos (Onboarding Express)",
+  "importando": "Importando...",
+  "importar": "Importar",
+  "importarCatalogoMasivoDesdeExcel": "Importar catálogo masivo desde Excel",
+  "importarExcel": "Importar Excel",
+  "imprimir": "Imprimir",
+  "imprimirEtiquetaCodigoDeBarras": "Imprimir etiqueta código de barras",
+  "imprimirEtiquetaTermica": "Imprimir Etiqueta Térmica",
+  "imprimirPdf": "Imprimir PDF",
+  "imprimirRecibo": "Imprimir Recibo",
+  "impuestos": "Impuestos",
+  "impuestosIvaIgvItbis": "Impuestos (IVA / IGV / ITBIS)",
+  "impuestosTicketsConsecutivosEncargadosPermisosMarca": "Impuestos, tickets, consecutivos, encargados, permisos, marca visual y reglas del negocio.",
+  "impulsadoPor": "Impulsado por",
+  "inactiva": "inactiva",
+  "inactiva2": "Inactiva",
+  "inactivasVar": "Inactivas ({v0})",
+  "@inactivasVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "inactivo": "Inactivo",
+  "incluirFirmaAutorizadaYOSello": "Incluir firma autorizada y/o sello comercial",
+  "incrementarStock": "Incrementar Stock",
+  "indicaElNombreDelClientePara": "Indica el nombre del cliente para continuar.",
+  "indicadoresFinancierosValoracionDeStockY": "Indicadores financieros, valoración de stock y control multi-sede en tiempo real",
+  "industria": "Industria",
+  "informeExcelDescargadoCorrectamente": "Informe Excel descargado correctamente",
+  "informeGeneral": "Informe General",
+  "informeGeneralDeNegocios": "Informe General de Negocios",
+  "informePdfDescargadoCorrectamente": "Informe PDF descargado correctamente",
+  "ingresaAlMenos1CantidadA": "Ingresa al menos 1 cantidad a devolver",
+  "ingresaElCodigoDe6Digitos": "Ingresa el código de 6 dígitos enviado a {v0}.",
+  "@ingresaElCodigoDe6Digitos": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "ingresaElCodigoDe6Digitos2": "Ingresa el código de 6 dígitos.",
+  "ingresaElNombreDelProductoPara": "Ingresa el nombre del producto para continuar.",
+  "ingresaElPinDelSupervisorDueno": "Ingresa el PIN del supervisor / dueño",
+  "ingresaLaContrasenaTemporal": "Ingresa la contraseña temporal",
+  "ingresaTuCorreoElectronicoYTe": "Ingresa tu correo electrónico y te enviaremos un PIN de verificación.",
+  "ingresaTuNombreParaGenerarEl": "Ingresa tu nombre para generar el enlace de pago.",
+  "ingresaUnProductoYPresionaBuscar": "Ingresa un producto y presiona buscar para ordenar sedes por cercanía (km).",
+  "ingresandoATuPortalAislado": "Ingresando a tu portal aislado...",
+  "ingreseUnMontoValido": "Ingrese un monto válido",
+  "ingreseUnaCantidadValida": "Ingrese una cantidad válida",
+  "ingreseUnaDescripcion": "Ingrese una descripción",
+  "ingresosPorMedioDePagoEn": "Ingresos por medio de pago en el período",
+  "iniciadoVarFinalizadoVar": "Iniciado: {v0} | Finalizado: {v1}",
+  "@iniciadoVarFinalizadoVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "iniciandoCopiaDeSeguridad": "Iniciando copia de seguridad...",
+  "iniciarSesion": "Iniciar Sesión",
+  "inicio": "Inicio",
+  "inicioUltimaActividad": "Inicio · Última actividad",
+  "iniciosDeSesionLogin": "Inicios de sesión (LOGIN)",
+  "iniciosDeSesionHoy": "inicios de sesión hoy",
+  "inspectorDeAuditoria": "Inspector de Auditoría",
+  "instalando": "Instalando...",
+  "instalar360partes": "Instalar 360PARTES",
+  "instalar360partesComoAppDeEscritorio": "Instalar 360PARTES como App de Escritorio Windows (60/120fps · Modo Offline)",
+  "instalarAppDeEscritorioAhora": "Instalar App de Escritorio ahora",
+  "instalarEnWindowsEn2Segundos": "Instalar en Windows en 2 segundos (Recomendado)",
+  "instruccionesDeNegocioParaElCopiloto": "Instrucciones de negocio para el Copiloto IA",
+  "instruccionesParaElCliente": "Instrucciones para el cliente",
+  "integracionFiscalAdministradaPor360partes": "Integración Fiscal Administrada por 360PARTES",
+  "integritySecretWompi": "Integrity Secret (Wompi)",
+  "inventarioProductos": "Inventario / Productos",
+  "inventarioDeProductos": "Inventario de Productos",
+  "inventarioSinAlertasCriticas": "Inventario sin alertas críticas.",
+  "inventarioYVar": "Inventario y {v0}",
+  "@inventarioYVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "inventarioYCatalogo": "Inventario y Catálogo",
+  "inventarioYLotes": "Inventario y Lotes",
+  "inversionEnInventario": "Inversión en Inventario",
+  "invertido": "Invertido",
+  "invoices": "Invoices",
+  "ipYUbicacion": "IP y Ubicación",
+  "irAlInicioDeSesion": "Ir al inicio de sesión",
+  "irAlInicioDeSesion2": "Ir al inicio de sesión →",
+  "item": "ítem",
+  "itemPlural": "Ítem (plural)",
+  "itemSingular": "Ítem (singular)",
+  "items": "Ítems",
+  "itemsPlural": "Ítems (plural)",
+  "itemsDelDocumento": "Ítems del documento",
+  "itemsYPrecios": "Ítems y Precios",
+  "ivaGeneradoNeto": "IVA Generado / Neto",
+  "jpgPngOWebpOptimizado": "JPG, PNG o WebP optimizado",
+  "kanban": "Kanban",
+  "kilometraje": "Kilometraje",
+  "laContrasenaDebeTenerAlMenos": "La contraseña debe tener al menos 6 caracteres",
+  "laFotografiaDelProductoEsObligatoria": "La fotografía del producto es obligatoria según tu configuración",
+  "laNuevaContrasenaDebeTenerAl": "La nueva contraseña debe tener al menos 6 caracteres",
+  "lasContrasenasNoCoinciden": "Las contraseñas no coinciden.",
+  "lasContrasenasNuevasNoCoinciden": "Las contraseñas nuevas no coinciden.",
+  "lasCredencialesSensiblesTokensFactusLlaves": "Las credenciales sensibles (tokens Factus, llaves de pasarelas, certificados digitales",
+  "lasUnidadesVendidasRegresaranAlInventario": "las unidades vendidas regresarán al inventario",
+  "lat": "Lat",
+  "leyEstatutaria1581De2012Decreto": "Ley Estatutaria 1581 de 2012 · Decreto 1377 de 2013 · 360PARTES Cloud ERP",
+  "libroCompletoDeVentasComprasGastos": "Libro completo de ventas, compras, gastos, IVA y CUFE en 3 hojas Excel o CSV.",
+  "libroContableEstandar": "Libro Contable Estándar",
+  "libroExcelVarDescargado": "Libro Excel ({v0}) descargado.",
+  "@libroExcelVarDescargado": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "licenciaBasePerpetuaClienteFundador": "Licencia Base Perpetua (Cliente Fundador)",
+  "licenciaBasePerpetuaModulosAddOn": "Licencia Base Perpetua + Módulos Add-on (Clientes Fundadores):",
+  "limiteMaximoDeEncargadosVacioIlimitado": "Límite máximo de encargados (vacío = ilimitado)",
+  "limiteMaximoDeNegociosVacioIlimitado": "Límite máximo de negocios (vacío = ilimitado)",
+  "limiteMensualVarUsadas": "Límite mensual ({v0} usadas)",
+  "@limiteMensualVarUsadas": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "limpiar": "Limpiar",
+  "limpiarBusqueda": "Limpiar búsqueda",
+  "limpiarChat": "Limpiar chat",
+  "limpiarFechas": "Limpiar fechas",
+  "limpiarFiltros": "Limpiar filtros",
+  "limpiarRango": "Limpiar rango",
+  "limpiarRangoDeFechas": "Limpiar rango de fechas",
+  "limpiarSeleccion": "Limpiar selección",
+  "lineaGuiaHorizontalQueSigueEl": "Línea guía horizontal que sigue el cursor para revisar tablas e inventarios.",
+  "lineaGuiaHorizontalQueSigueEl2": "Línea guía horizontal que sigue el cursor para revisar tablas.",
+  "linkCanceladoYReservasLiberadas": "Link cancelado y reservas liberadas.",
+  "linkDePago": "Link de pago",
+  "linkDePagoVarCreadoY": "Link de pago {v0} creado y copiado: {v1}",
+  "@linkDePagoVarCreadoY": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "linkDePagoVarCreado": "Link de pago {v0} creado.",
+  "@linkDePagoVarCreado": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "lista": "Lista",
+  "listaDePrecios": "Lista de Precios",
+  "listaDePreciosAsignadaPos": "Lista de Precios Asignada (POS)",
+  "listaDePreciosPredeterminadaEnPos": "Lista de precios predeterminada en POS para esta sede",
+  "listaDesplegable": "Lista desplegable",
+  "listaDetallada": "Lista detallada",
+  "listaParaEntrega": "Lista para Entrega",
+  "listasDePrecios": "Listas de Precios",
+  "listasDePreciosYTarifasPor": "Listas de Precios y Tarifas por Volumen",
+  "listoParaEmitir": "Listo para emitir",
+  "llaveActualConfigurada": "Llave actual configurada:",
+  "llaveBreBNequiCuenta": "Llave Bre-B / Nequi / Cuenta",
+  "llaveBreBNequiTransferencia": "Llave Bre-B / Nequi / Transferencia",
+  "llaveVar": "Llave: {v0}",
+  "@llaveVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "lng": "Lng",
+  "loQueDesactivesAquiSeHereda": "Lo que desactives aquí se hereda automáticamente de tu configuración general de Dueño.",
+  "localizacionMonedaYPortalWhiteLabel": "Localización, Moneda y Portal White-Label",
+  "loginsHoy": "Logins hoy",
+  "logoActualizado": "Logo actualizado",
+  "logoAplicado": "Logo aplicado",
+  "logoDeLaPlataformaOpcional": "Logo de la plataforma (opcional)",
+  "logoDeSedeCargadoPulsaGuardar": "Logo de sede cargado. Pulsa Guardar Sede.",
+  "logoEliminado": "Logo eliminado",
+  "logoEliminadoCorrectamente": "Logo eliminado correctamente",
+  "logoEnElQrEstiloMarca": "Logo en el QR (estilo marca)",
+  "logoPropioWhatsappYHorariosDe": "Logo propio, WhatsApp y Horarios de esta sede",
+  "logoRetiradoGuardaParaAplicarCambios": "Logo retirado. Guarda para aplicar cambios.",
+  "logoSubidoCorrectamente": "Logo subido correctamente",
+  "losPreciosDeLosProductosYa": "Los precios de los productos ya incluyen impuesto (IVA incluido)",
+  "losProductosDeEsteComboNo": "Los productos de este combo no tienen stock disponible.",
+  "lote": "Lote #",
+  "loteVar": "Lote #{v0}",
+  "@loteVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "lotesVar": "Lotes: {v0}",
+  "@lotesVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "loyaltyPoints": "Loyalty Points",
+  "lunVie": "Lun - Vie",
+  "manual": "Manual",
+  "mapaDeSedes": "Mapa de Sedes",
+  "mapaDeSedesYStockCercano": "Mapa de Sedes y Stock Cercano",
+  "mapaDeSedesYStockPor": "Mapa de Sedes y Stock por Cercanía",
+  "mapaGlobalDeSedesYPaises": "Mapa Global de Sedes y Países",
+  "mapaGlobalYPaises": "Mapa Global y Países",
+  "marca": "Marca",
+  "marcaActualizadaExitosamente": "Marca actualizada exitosamente",
+  "marcaConfigurada": "Marca configurada",
+  "marcaCreadaExitosamente": "Marca creada exitosamente",
+  "marcaDeAguaDeFondo": "Marca de agua de fondo",
+  "marcaEliminada": "Marca eliminada",
+  "marcaCategoriaYSedes": "Marca, categoría y sedes",
+  "marcaVar": "Marca: {v0}",
+  "@marcaVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "marcarComoLeida": "Marcar como leída",
+  "marcarTodo": "Marcar todo",
+  "marcarTodos": "Marcar todos",
+  "marcas": "Marcas",
+  "margenEst": "Margen Est.",
+  "margenPotencialInventario": "Margen Potencial Inventario",
+  "margenProyectado": "Margen proyectado",
+  "margenProyectado2": "Margen Proyectado",
+  "margenRealSobreCostoDeLote": "Margen real sobre costo de lote",
+  "margenSugerido": "Margen sugerido (%)",
+  "mas": "más",
+  "mas2": "Más",
+  "matrizDePermisos": "Matriz de Permisos",
+  "matrizGranularDePermisosRecursoAccion": "Matriz Granular de Permisos (Recurso × Acción) — aplicada en API, Web y Móvil:",
+  "maxVentaEnPts": "Máx. venta en pts (%)",
+  "mayoristaVar": "Mayorista: {v0}",
+  "@mayoristaVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "memoriaAprendidaVar": "Memoria aprendida ({v0})",
+  "@memoriaAprendidaVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "memoriaAprendidaDeTusNegocios": "Memoria aprendida de tus negocios",
+  "menuGuardarYCompartirInstalar": "Menú ☰ → Guardar y compartir → Instalar",
+  "menuLateralSidebarYVocabularioDel": "Menú Lateral (Sidebar) y Vocabulario del Negocio",
+  "menuLateralRestablecidoANombresPor": "Menú lateral restablecido a nombres por defecto.",
+  "mercadoPagoLatam": "Mercado Pago (LATAM)",
+  "mes": "Mes",
+  "mesAnterior": "Mes anterior",
+  "metodo": "Método",
+  "metodoDePago": "Método de pago",
+  "metodoDePago2": "Método de Pago",
+  "metodosDePagoPos": "Métodos de Pago POS",
+  "metrica": "Métrica",
+  "miCuenta": "Mi Cuenta",
+  "miGps": "Mi GPS",
+  "miMarca": "Mi Marca",
+  "miPlanYApariencia": "Mi Plan y Apariencia",
+  "miPlanYPermisos": "Mi Plan y Permisos",
+  "miPlanPermisosYApariencia": "Mi Plan, Permisos y Apariencia",
+  "miSeguridadYActividad": "Mi seguridad y actividad",
+  "miSistemaPermisosYApariencia": "Mi Sistema, Permisos y Apariencia",
+  "minPuntosCanje": "Mín. puntos canje",
+  "minimizar": "Minimizar",
+  "minimo6Caracteres": "Mínimo 6 caracteres",
+  "minimo8Caracteres": "Mínimo 8 caracteres",
+  "misVar": "Mis {v0}",
+  "@misVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "misPermisosDelPlanDueno": "Mis Permisos del Plan (Dueño)",
+  "misReportesGuardados": "Mis Reportes Guardados",
+  "modelo": "Modelo",
+  "modeloCompatible": "Modelo compatible",
+  "modeloGroq": "Modelo Groq",
+  "modificaLaFechaCategoriaDescripcionO": "Modifica la fecha, categoría, descripción o monto del gasto",
+  "modificacionesUpdate": "Modificaciones (UPDATE)",
+  "modificacionesHoy": "Modificaciones hoy",
+  "modo": "Modo",
+  "modoAltoContraste": "Modo Alto Contraste",
+  "modoColor": "Modo color",
+  "modoDeColor": "Modo de color",
+  "modoDeConexion": "Modo de Conexión",
+  "modoMantenimientoLocal": "Modo Mantenimiento Local",
+  "modoMasivoActivoLosCambiosSe": "Modo masivo activo · Los cambios se aplicarán a {v0} sedes a la vez",
+  "@modoMasivoActivoLosCambiosSe": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "modoOfflineActivo": "Modo Offline Activo",
+  "modoPosOfflineActivo": "Modo POS Offline activo",
+  "moduloNoHabilitado": "Módulo no habilitado",
+  "modulos": "Módulos",
+  "modulosVarVar": "Módulos ({v0}/{v1})",
+  "@modulosVarVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "modulosActivos": "Módulos activos:",
+  "modulosHabilitados": "Módulos habilitados",
+  "modulosPermitidosParaEmpleados": "Módulos permitidos para empleados (",
+  "moneda": "Moneda",
+  "monedaPrincipal": "Moneda principal",
+  "monitorDeDocumentosVar": "Monitor de Documentos ({v0})",
+  "@monitorDeDocumentosVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "monitorFiscal": "Monitor fiscal",
+  "monitorGlobalDeWompiPseNequi": "Monitor global de Wompi (PSE/Nequi/Bre-B), Mercado Pago, Stripe, links QR y ventas automáticas online.",
+  "monitorOmnicanal": "Monitor omnicanal",
+  "monto": "Monto",
+  "montoSiEsLibre": "Monto (si es libre)",
+  "montoDelGasto": "Monto del Gasto",
+  "montoTotal": "Monto Total",
+  "mostrando": "Mostrando",
+  "mostrandoLasPrimeras25DeVar": "Mostrando las primeras 25 de {v0} filas...",
+  "@mostrandoLasPrimeras25DeVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "mostrarCampoDeDescuentoManualEn": "Mostrar campo de descuento manual en POS",
+  "mostrarCampoDeNotasObservacionesEn": "Mostrar campo de notas/observaciones en POS",
+  "mostrarCodigoSku": "Mostrar código / SKU",
+  "mostrarCopilotoIa": "Mostrar Copiloto IA",
+  "mostrarDireccion": "Mostrar dirección",
+  "mostrarLogo": "Mostrar logo",
+  "mostrarLogoEnMiniatura": "Mostrar logo en miniatura",
+  "mostrarMenos": "Mostrar menos",
+  "mostrarNitRuc": "Mostrar NIT/RUC",
+  "mostrarNombreMarca": "Mostrar nombre marca",
+  "mostrarNombreProducto": "Mostrar nombre producto",
+  "mostrarPrecioVenta": "Mostrar precio venta",
+  "mostrarPreciosDeVenta": "Mostrar precios de venta",
+  "mostrarProductosAgotados": "Mostrar productos agotados",
+  "mostrarQr": "Mostrar QR",
+  "mostrarSoloProductosConStockDisponible": "Mostrar solo productos con stock disponible",
+  "mostrarSolo": "Mostrar solo:",
+  "mostrarTarjetasInformativasEnLaPortada": "Mostrar tarjetas informativas en la portada",
+  "mostrarTelefono": "Mostrar teléfono",
+  "mostrarUOcultarEnMenuLateral": "Mostrar u ocultar en menú lateral",
+  "mostrarUnidadesDisponibles": "Mostrar unidades disponibles",
+  "motivo": "Motivo",
+  "motivoDeDevolucionOpcional": "Motivo de Devolución (Opcional)",
+  "motorDeFacturacionElectronica": "Motor de Facturación Electrónica",
+  "motorDeInteligenciaArtificialGroq": "Motor de Inteligencia Artificial — Groq",
+  "motorNativoSinCapaPesadaNi": "Motor nativo sin capa pesada ni lag.",
+  "movil": "Móvil",
+  "movil2": "MÓVIL",
+  "movimiento": "Movimiento",
+  "movimientoReducido": "Movimiento reducido",
+  "movimientoReducido2": "Movimiento Reducido",
+  "muestraLos3BloquesDeBeneficios": "Muestra los 3 bloques de beneficios (Multi-Bodega, Pagos/DIAN, Auditoría).",
+  "multiBodega": "Multi-Bodega",
+  "multiInventarioGlobal": "Multi-inventario global",
+  "multiMoneda": "Multi-Moneda",
+  "municipioDane": "Municipio DANE",
+  "mxnPesosMexicanos": "MXN — Pesos Mexicanos",
+  "nResolucionDian": "N° Resolución DIAN",
+  "navAccounting": "Puente Contable",
+  "navAnalytics": "Analítica BI",
+  "navAvailability": "Disponibilidad Global",
+  "navBiBuilder": "Constructor BI",
+  "navBrands": "Marcas",
+  "navCategories": "Categorías",
+  "navConfig": "Configuración",
+  "navCustomers": "Clientes",
+  "navFiscal": "Facturación DIAN/Factus",
+  "navGeoMap": "Mapa de Sedes",
+  "navHome": "Principal",
+  "navInventoryGroup": "Inventario",
+  "navManagementGroup": "Administración",
+  "navMore": "Más",
+  "navMyPlan": "Mi Plan y Apariencia",
+  "navPayments": "Pagos Online y QR",
+  "navPos": "Punto de Venta",
+  "navPurchases": "Compras y Gastos",
+  "navQuotes": "Cotizaciones y Órdenes",
+  "navReturns": "Devoluciones",
+  "navSessions": "Sesiones y Dispositivos",
+  "navSettings": "Configuración",
+  "navShowLess": "Mostrar menos",
+  "navSuppliers": "Proveedores",
+  "necesitasConexionAInternetParaDescargar": "Necesitas conexión a internet para descargar la copia offline inicial.",
+  "negocio": "negocio",
+  "negocio2": "Negocio",
+  "negocioPlural": "Negocio (plural)",
+  "negocioSingular": "Negocio (singular)",
+  "negocioActivoVar": "Negocio activo: {v0}",
+  "@negocioActivoVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "negocioActualizado": "Negocio actualizado",
+  "negocioCreadoParaVar": "Negocio creado para {v0}",
+  "@negocioCreadoParaVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "negocioEliminado": "Negocio eliminado",
+  "negocios": "Negocios",
+  "negociosPlural": "Negocios (plural)",
+  "negociosSedes": "Negocios / Sedes",
+  "negociosActivos": "negocios activos",
+  "negociosActivos2": "Negocios activos",
+  "negociosConsultados": "Negocios consultados",
+  "negociosDeEsteDueno": "Negocios de este dueño",
+  "negociosYSedes": "Negocios y Sedes",
+  "negociosYSedesVar": "Negocios y Sedes ({v0})",
+  "@negociosYSedesVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "nitDocumento": "NIT / Documento",
+  "nitRut": "NIT / RUT",
+  "nitRutOpcional": "NIT / RUT (Opcional)",
+  "nitEmisorSinDv": "NIT Emisor (sin DV)",
+  "noHayCamposPersonalizadosConfiguradosPara": "No hay campos personalizados configurados para esta entidad. Usa «Añadir Campo» o un preset rápido.",
+  "noHayCategoriasRegistradas": "No hay categorías registradas",
+  "noHayClientesRegistrados": "No hay clientes registrados",
+  "noHayCreditosFinalizados": "No hay créditos finalizados",
+  "noHayDatosParaExportar": "No hay datos para exportar",
+  "noHayDeudasPendientes": "No hay deudas pendientes",
+  "noHayGastosRegistrados": "No hay gastos registrados",
+  "noHayMarcasRegistradas": "No hay marcas registradas",
+  "noHayMasStockDisponible": "No hay más stock disponible",
+  "noHayMovimientosRegistrados": "No hay movimientos registrados.",
+  "noHayNotificacionesRegistradasAun": "No hay notificaciones registradas aún.",
+  "noHayPasarelasConfiguradasPuedesCrear": "No hay pasarelas configuradas. Puedes crear links en modo QR Directo o conectar Wompi/Mercado Pago/Stripe.",
+  "noHayProveedoresRegistrados": "No hay proveedores registrados",
+  "noHayVentasQueCoincidanCon": "No hay ventas que coincidan con la búsqueda",
+  "noHayVentasRegistradasEnEl": "No hay ventas registradas en el rango seleccionado.",
+  "noNecesitasCrearContrasenaManualmenteSe": "No necesitas crear contraseña manualmente: se asignará la clave temporal",
+  "noSeEncontraronArticulosConEstos": "No se encontraron artículos con estos filtros.",
+  "noSeEncontraronDuenosContratados": "No se encontraron dueños contratados",
+  "noSeEncontraronEventosDeAuditoria": "No se encontraron eventos de auditoría con los filtros aplicados.",
+  "noSeEncontraronFilasValidasVerifica": "No se encontraron filas válidas (verifica que exista la columna \"Nombre\").",
+  "noSeEncontraronNegociosActivos": "No se encontraron negocios activos",
+  "noSeEncontraronProductosConEse": "No se encontraron productos con ese criterio.",
+  "noSeEncontraronProductosConLos": "No se encontraron productos con los filtros aplicados",
+  "noSeEncontraronProductosDisponibles": "No se encontraron productos disponibles",
+  "noSeEncontraronRegistrosDeSesiones": "No se encontraron registros de sesiones con estos filtros.",
+  "noSeEncontraronVentas": "No se encontraron ventas",
+  "noSeEncontraronVentasParaEste": "No se encontraron ventas para este filtro",
+  "noSeEncontroStockGeolocalizadoEn": "No se encontró stock geolocalizado en ese radio.",
+  "noSePudieronCargarLasSesiones": "No se pudieron cargar las sesiones.",
+  "noSePudieronCargarLosPermisos": "No se pudieron cargar los permisos de empleados",
+  "noSePudieronEvaluarLasReglas": "No se pudieron evaluar las reglas.",
+  "noSePudieronGuardarLasEtapas": "No se pudieron guardar las etapas.",
+  "noSePudieronGuardarLosOverrides": "No se pudieron guardar los overrides de sede.",
+  "noSePudieronGuardarLosPermisos": "No se pudieron guardar los permisos",
+  "noSePudieronSincronizarLosRangos": "No se pudieron sincronizar los rangos de Factus.",
+  "noSePudoActualizarElEstado": "No se pudo actualizar el estado.",
+  "noSePudoActualizarLaContrasena": "No se pudo actualizar la contraseña.",
+  "noSePudoActualizarVisibilidad": "No se pudo actualizar visibilidad.",
+  "noSePudoCancelar": "No se pudo cancelar.",
+  "noSePudoCargarElResumen": "No se pudo cargar el resumen contable.",
+  "noSePudoCargarLaConfiguracion": "No se pudo cargar la configuración operativa.",
+  "noSePudoCargarLaInformacion": "No se pudo cargar la información del sistema",
+  "noSePudoCerrarEsaSesion": "No se pudo cerrar esa sesión.",
+  "noSePudoCompletarElAcceso": "No se pudo completar el acceso",
+  "noSePudoConsultarStockCercano": "No se pudo consultar stock cercano.",
+  "noSePudoConvertirEnVenta": "No se pudo convertir en venta.",
+  "noSePudoCrearElCombo": "No se pudo crear el combo.",
+  "noSePudoCrearElCupon": "No se pudo crear el cupón.",
+  "noSePudoDescargarElXml": "No se pudo descargar el XML DIAN.",
+  "noSePudoEjecutarElReporte": "No se pudo ejecutar el reporte BI.",
+  "noSePudoEliminarLaPlantilla": "No se pudo eliminar la plantilla",
+  "noSePudoEliminar": "No se pudo eliminar.",
+  "noSePudoEmitirLaFactura": "No se pudo emitir la factura electrónica.",
+  "noSePudoEnlazarLaSesion": "No se pudo enlazar la sesión",
+  "noSePudoEnviarElCierre": "No se pudo enviar el cierre diario.",
+  "noSePudoEnviarElCodigo": "No se pudo enviar el código.",
+  "noSePudoGenerarElArchivo": "No se pudo generar el archivo CSV.",
+  "noSePudoGenerarElLibro": "No se pudo generar el libro Excel.",
+  "noSePudoGenerarElLink": "No se pudo generar el link de pago.",
+  "noSePudoGuardarElDocumento": "No se pudo guardar el documento.",
+  "noSePudoGuardarElPin": "No se pudo guardar el PIN.",
+  "noSePudoGuardarElReporte": "No se pudo guardar el reporte.",
+  "noSePudoGuardarLaEtiqueta": "No se pudo guardar la etiqueta.",
+  "noSePudoGuardarLaPersonalizacion": "No se pudo guardar la personalización",
+  "noSePudoGuardarLaPlantilla": "No se pudo guardar la plantilla",
+  "noSePudoGuardarLaUbicacion": "No se pudo guardar la ubicación de la sede.",
+  "noSePudoGuardarLaUbicacion2": "No se pudo guardar la ubicación en la sede.",
+  "noSePudoIniciarElPago": "No se pudo iniciar el pago en línea.",
+  "noSePudoLeerElArchivo": "No se pudo leer el archivo Excel. Verifica que sea .xlsx, .xls o .csv.",
+  "noSePudoObtenerLaUbicacion": "No se pudo obtener la ubicación.",
+  "noSePudoRegistrarElWebhook": "No se pudo registrar el webhook.",
+  "noSePudoRestablecerElMenu": "No se pudo restablecer el menú.",
+  "noSePudoSincronizarLaApariencia": "No se pudo sincronizar la apariencia",
+  "noSePudoSubirElLogo": "No se pudo subir el logo.",
+  "noSePudoSubirLaImagen": "No se pudo subir la imagen.",
+  "noSePudoValidarLaConexion": "No se pudo validar la conexión fiscal.",
+  "noTienesAccesoAEsaSede": "No tienes acceso a esa sede o el enlace no existe.",
+  "noTienesOrdenesOCotizacionesActivas": "No tienes órdenes o cotizaciones activas.",
+  "nombre": "Nombre",
+  "nombreEjBotWhatsappN8n": "Nombre (ej. Bot WhatsApp n8n)",
+  "nombre2": "Nombre *",
+  "nombreCliente": "Nombre cliente *",
+  "nombreComercial": "Nombre comercial",
+  "nombreCompleto": "Nombre Completo",
+  "nombreDeLaEmpresa": "Nombre de la Empresa",
+  "nombreDeLaPlantilla": "Nombre de la plantilla *",
+  "nombreDelComboEjKitCambio": "Nombre del Combo (ej. Kit Cambio de Aceite)",
+  "nombreDelImpuesto": "Nombre del impuesto",
+  "nombreDelNegocio": "Nombre del negocio",
+  "nombreDelNegocio2": "Nombre del negocio *",
+  "nombreDelProducto": "Nombre del Producto",
+  "nombreDelVendedor": "Nombre del vendedor",
+  "nombrePagador": "Nombre pagador",
+  "nombreRemitente": "Nombre remitente",
+  "nombreTarifa": "Nombre tarifa",
+  "nombreVisible": "Nombre visible",
+  "nombreVisibleDeLaPlataforma": "Nombre visible de la plataforma",
+  "nominaEmpleados": "Nómina / Empleados",
+  "normal": "Normal",
+  "notaCredito": "Nota Crédito",
+  "notaCreditoVarEmitidaVar": "Nota Crédito {v0} emitida ({v1}).",
+  "@notaCreditoVarEmitidaVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "notaDebito": "Nota Débito",
+  "notas": "Notas",
+  "notasOpcional": "Notas (Opcional)",
+  "notasDiagnosticoDetalle": "Notas / Diagnóstico / Detalle",
+  "notasCreditoEmitidas": "notas crédito emitidas",
+  "notasYConfirmacion": "Notas y confirmación",
+  "notificacionesYAlertas": "Notificaciones y alertas",
+  "notificarAlAprobarsePagosOnlineWompi": "Notificar al aprobarse pagos online (Wompi / MP / Stripe / QR)",
+  "nuevaCategoria": "Nueva Categoría",
+  "nuevaClavePersonal": "nueva clave personal.",
+  "nuevaContrasena": "Nueva contraseña",
+  "nuevaContrasenaOpcional": "Nueva contraseña (opcional)",
+  "nuevaContrasenaPersonal": "Nueva contraseña personal",
+  "nuevaContrasenaSegura": "Nueva Contraseña Segura",
+  "nuevaContrasenaTemporalOpcional": "Nueva contraseña temporal (opcional)",
+  "nuevaEtapa": "Nueva Etapa",
+  "nuevaLista": "Nueva Lista",
+  "nuevaMarca": "Nueva Marca",
+  "nuevaResolucionRango": "Nueva Resolución / Rango",
+  "nuevaSucursal": "Nueva sucursal",
+  "nuevaSucursalOBodega": "Nueva sucursal o bodega",
+  "nuevoCampo": "Nuevo Campo",
+  "nuevoCliente": "Nuevo Cliente",
+  "nuevoCorreo": "Nuevo correo",
+  "nuevoCosto": "Nuevo Costo ($)",
+  "nuevoDocumento": "Nuevo Documento",
+  "nuevoDocumentoComercial": "Nuevo Documento Comercial",
+  "nuevoDueno": "Nuevo Dueño",
+  "nuevoDuenoRegistradoConContrasenaTemporal": "Nuevo dueño registrado con contraseña temporal genérica",
+  "nuevoEncargado": "Nuevo Encargado",
+  "nuevoLinkQrDePago": "Nuevo Link / QR de Pago",
+  "nuevoNegocio": "Nuevo Negocio",
+  "nuevoPVenta": "Nuevo P. Venta ($)",
+  "nuevoPin48Digitos": "Nuevo PIN (4-8 dígitos)",
+  "nuevoPinOpcional": "Nuevo PIN (opcional)",
+  "nuevoProducto": "Nuevo Producto",
+  "nuevoProveedor": "Nuevo Proveedor",
+  "numeracionAtomicaSinSaltosNiDuplicados": "Numeración atómica sin saltos ni duplicados bajo concurrencia (`SELECT ... FOR UPDATE`).",
+  "numero": "Número",
+  "numeroTipo": "Número / Tipo",
+  "oPegaUrlDirectaDeUna": "O pega URL directa de una fotografía (opcional)...",
+  "oPegaUrlDirectaDelLogo": "O pega URL directa del logo...",
+  "obligatorio": "Obligatorio",
+  "ocultarAvisoTemporalmente": "Ocultar aviso temporalmente",
+  "ocultarBotonFlotante": "Ocultar botón flotante",
+  "ocultarCopilotoIa": "Ocultar Copiloto IA",
+  "ocultarCostosDeCompraYMargenes": "Ocultar costos de compra y márgenes a empleados",
+  "ocurrioUnInconvenienteVisual": "Ocurrió un inconveniente visual",
+  "offlineListo": "Offline listo",
+  "offlineFirst": "Offline-First",
+  "olvidar": "Olvidar",
+  "operacion": "Operación",
+  "operacionComercialYAnalitica": "Operación comercial y analítica",
+  "operacionGlobalYEntorno": "Operación global y entorno",
+  "operandoConCatalogoLocalEnCache": "Operando con catálogo local en caché. Puedes seguir vendiendo con normalidad.",
+  "ordenActual": "Orden Actual",
+  "ordenDeServicio": "Orden de Servicio",
+  "ordenes": "Órdenes",
+  "origenIpDispositivo": "Origen (IP / Dispositivo)",
+  "oscuro": "Oscuro",
+  "otrosGastos": "Otros Gastos",
+  "overridesPorSede": "Overrides por Sede",
+  "pagado": "Pagado",
+  "pagado2": "PAGADO",
+  "pagadoOriginal": "PAGADO / ORIGINAL",
+  "pagadoVar": "Pagado: ${v0}",
+  "@pagadoVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "pagarAhoraCon": "Pagar ahora con",
+  "pagarEnLineaWompiPseNequi": "Pagar en línea (Wompi / PSE / Nequi / Tarjeta)",
+  "pagarEnLineaAhoraWompiPse": "Pagar en Línea Ahora (Wompi / PSE / Nequi)",
+  "pagarOnline": "Pagar Online",
+  "pagina": "Página",
+  "paginaAnterior": "Página anterior",
+  "paginaSiguiente": "Página siguiente",
+  "pago": "Pago",
+  "pagoAProveedorCreaCompraAutomatica": "Pago a proveedor (crea Compra automática)",
+  "pagosEnLineaYPasarelasOmnicanales": "Pagos en Línea y Pasarelas Omnicanales",
+  "pagosOnlineYLinksQr": "Pagos Online y Links QR",
+  "pagosYDian": "Pagos y DIAN",
+  "pagosYPasarelas": "Pagos y Pasarelas",
+  "paisBase": "País base",
+  "paisEImpuestos": "País e Impuestos",
+  "paisMonedaEImpuestos": "País, Moneda e Impuestos",
+  "paletaCompletaDelSistemaContrasteY": "Paleta completa del sistema, contraste y tamaño de letra",
+  "paletasDeSistemaPredefinidas": "Paletas de sistema predefinidas",
+  "paletasDelSistema": "Paletas del Sistema",
+  "panelConColorCorporativo": "Panel con color corporativo",
+  "paraContinuarRegistrandoVentasAnteInterrupciones": "para continuar registrando ventas ante interrupciones temporales de internet en el local del cliente.",
+  "paraQueEsteDuenoVeaAl": "Para que este dueño vea al Copiloto IA debe tener el módulo",
+  "paraTenerTuEnlace": "para tener tu enlace",
+  "parametrizacion": "Parametrización",
+  "parametrizacionGuardadaYAplicadaEnTodo": "Parametrización guardada y aplicada en todo el sistema.",
+  "parametrizacionOperativa": "Parametrización Operativa",
+  "parametrizacionOperativaDelSistema": "Parametrización Operativa del Sistema",
+  "participacion2": "Participación",
+  "pasarela": "Pasarela",
+  "pasarelaVarGuardadaConCredencialesCifradas": "Pasarela {v0} guardada con credenciales cifradas.",
+  "@pasarelaVarGuardadaConCredencialesCifradas": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "pasarelaMetodo": "Pasarela / Método",
+  "pasarelaEliminada": "Pasarela eliminada",
+  "pasarelaOmnicanal": "Pasarela omnicanal",
+  "pasarelasActivas": "Pasarelas Activas",
+  "pasarelasOmnicanalesYLinks": "Pasarelas Omnicanales y Links",
+  "pasarelasYPagosOnline": "Pasarelas y Pagos Online",
+  "pasosDelProceso": "Pasos del proceso",
+  "pcWindows": "PC Windows",
+  "pcWindows2": "PC WINDOWS",
+  "pdfNoDisponible": "PDF no disponible.",
+  "pedido": "Pedido",
+  "pedidoVar": "Pedido ({v0})",
+  "@pedidoVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "pedirPorWhatsapp": "Pedir por WhatsApp",
+  "pegaAquiTuNuevaGroqApi": "Pega aquí tu nueva GROQ API Key (ej. gsk_...)",
+  "penSolesPeruanos": "PEN — Soles Peruanos",
+  "pendiente": "Pendiente",
+  "pendienteApiKey": "Pendiente API Key",
+  "pendienteApiKey2": "PENDIENTE API KEY",
+  "pendienteDeActivacion": "Pendiente de activación",
+  "pendienteParaProduccionVar": "Pendiente para producción: {v0}",
+  "@pendienteParaProduccionVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingBalance": "Pending Balance",
+  "perfilVarAplicado": "Perfil \"{v0}\" aplicado",
+  "@perfilVarAplicado": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "perfilesRapidosYPlantillasDeRol": "Perfiles rápidos y plantillas de rol propias",
+  "perfilesRapidosYPlantillasPropias1": "Perfiles rápidos y plantillas propias (1 clic)",
+  "periodo": "Período",
+  "periodo2": "Período:",
+  "periodo3": "Periodo...",
+  "permisos2": "Permisos",
+  "permisosEditar": "Permisos / Editar",
+  "permisosActualizadosSoloParaVar": "Permisos actualizados solo para {v0}.",
+  "@permisosActualizadosSoloParaVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "permisosDeMisEmpleadosEditable": "Permisos de mis Empleados (Editable)",
+  "permisosParaEmpleados": "Permisos para empleados",
+  "permisosParametrizados": "Permisos parametrizados",
+  "permiteAnotarReferenciasDeDespachoVehiculo": "Permite anotar referencias de despacho, vehículo o garantías en la factura.",
+  "permitirPagarOnlineWompiQr": "Permitir pagar online (Wompi/QR)",
+  "permitirSuperarElTopeDeDescuento": "Permitir superar el tope de descuento en POS con PIN de supervisor",
+  "permitirTodo": "Permitir todo",
+  "permitirVentasConStockNegativo": "Permitir ventas con stock negativo",
+  "personaDeContacto": "Persona de Contacto",
+  "personalizaElTonoYTextoDe": "Personaliza el tono y texto de tus mensajes enviados por WhatsApp y la firma de los correos de tu marca.",
+  "personalizaLaDistribucionEstiloFondoY": "Personaliza la distribución, estilo, fondo y textos del Login que verán tus empleados y socios en tu portal.",
+  "personalizaLaIdentidadVisualHabilitaBloquea": "Personaliza la identidad visual, habilita/bloquea módulos y define la matriz granular de permisos",
+  "personalizaLosPasosDeSeguimientoVisual": "Personaliza los pasos de seguimiento visual que ven tus usuarios en Compras a Proveedores y Devoluciones.",
+  "personalizaTuExperienciaDeLecturaY": "Personaliza tu experiencia de lectura y tema sin modificar el logo ni la identidad corporativa de",
+  "personalizacionDeFormulariosExistentes": "Personalización de Formularios Existentes",
+  "personalizacionExclusivaDeSede": "Personalización Exclusiva de Sede:",
+  "personalizacionVisual": "Personalización Visual",
+  "personalizarColumnasVisibles": "Personalizar columnas visibles",
+  "personalizarEtapas": "Personalizar Etapas",
+  "personalizarEtapasDelPipelineKanban": "Personalizar Etapas del Pipeline Kanban",
+  "personalizarMiSistema": "Personalizar mi sistema",
+  "pieDeFirmaParaCorreosElectronicos": "Pie de firma para correos electrónicos",
+  "pieDePagina": "Pie de página",
+  "pin6Digitos": "PIN (6 dígitos)",
+  "pinDe5Digitos": "PIN de 5 dígitos",
+  "pinDeAprobacionGuardadoDeForma": "PIN de aprobación guardado de forma cifrada.",
+  "pinDeSupervisorInvalido": "PIN de supervisor inválido.",
+  "pinDeSupervisorParaAutorizar": "PIN de supervisor para autorizar",
+  "pinDelSupervisorDueno": "PIN del Supervisor / Dueño",
+  "pinSupervisor48Digitos": "PIN Supervisor (4–8 dígitos)",
+  "placaOrdenDeTrabajo": "Placa / Orden de trabajo",
+  "placaVehiculo": "Placa vehículo",
+  "planIaVar": "Plan IA: {v0}",
+  "@planIaVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "planSaasGestionadoEnLaNube": "Plan SaaS gestionado en la nube con respaldos diarios y actualizaciones continuas.",
+  "planesActivos": "planes activos",
+  "planesSaas": "Planes SaaS",
+  "planesSaasReutilizables": "Planes SaaS Reutilizables",
+  "planesYLicencias": "Planes y Licencias",
+  "plantillaVarCargadaRecuerdaGuardarLos": "Plantilla \"{v0}\" cargada. Recuerda guardar los cambios.",
+  "@plantillaVarCargadaRecuerdaGuardarLos": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "plantillaVarEliminada": "Plantilla \"{v0}\" eliminada",
+  "@plantillaVarEliminada": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "plantillaVarGuardada": "Plantilla \"{v0}\" guardada",
+  "@plantillaVarGuardada": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "plantillaDeCamposVarCargadaRecuerda": "Plantilla de campos \"{v0}\" cargada. Recuerda guardar.",
+  "@plantillaDeCamposVarCargadaRecuerda": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "plantillaDeComprobantePosYPdf": "Plantilla de Comprobante POS y PDF",
+  "plantillaDeRolCreada": "Plantilla de rol creada.",
+  "plantillaEliminada": "Plantilla eliminada.",
+  "plantillaExcelDescargada": "Plantilla Excel descargada.",
+  "plantillaPersonalizada": "Plantilla personalizada",
+  "plantillaPersonalizadaDelDueno": "Plantilla personalizada del dueño",
+  "plantillaRapidaPorIndustria": "Plantilla rápida por industria",
+  "plantillaVisualDelCatalogoPublico": "Plantilla visual del Catálogo Público",
+  "plantillasDeMensajesWhatsappYCorreos": "Plantillas de Mensajes (WhatsApp y Correos White-Label)",
+  "plantillasDeRoles": "Plantillas de Roles",
+  "plantillasDeRolesDeEquipo": "Plantillas de Roles de Equipo",
+  "plataformaSaas": "Plataforma SaaS",
+  "plusJakarta": "Plus Jakarta",
+  "politicaBaseGlobalDeEmpleados": "Política Base / Global de Empleados",
+  "politicaDeDatosLey1581": "Política de Datos (Ley 1581)",
+  "politicaDeGarantiaDevolucion": "Política de garantía / devolución",
+  "politicaDePermisosYControlOperativo": "Política de permisos y control operativo guardada correctamente.",
+  "politicaDePrivacidadYTratamientoDe": "Política de Privacidad y Tratamiento de Datos Personales",
+  "politicaDeTratamientoDeDatosPersonales": "Política de Tratamiento de Datos Personales (Ley 1581 de 2012)",
+  "porCada": "Por cada ($)",
+  "porFavorDefineElPrecioSugerido": "Por favor define el precio sugerido de venta",
+  "porFavorIngresaElNombreDel": "Por favor ingresa el nombre del producto",
+  "porFavorSeleccionaUnaCategoria": "Por favor selecciona una categoría",
+  "porFavorSeleccionaUnaMarca": "Por favor selecciona una marca",
+  "porPagar": "Por Pagar",
+  "porSeguridadEnTuPrimerIngreso": "Por seguridad, en tu primer ingreso debes reemplazar la contraseña temporal por una clave personal única.",
+  "porValorDe": "por valor de",
+  "portableExe": "Portable .exe",
+  "portalB2bNoHabilitado": "Portal B2B no habilitado",
+  "portalDeClientesB2bFacturasXml": "Portal de Clientes B2B (Facturas, XML DIAN, Puntos, Órdenes y Pagos)",
+  "portalLogout": "Cerrar sesión",
+  "portalRequestPin": "Enviar código de acceso",
+  "portalSubtitle": "Consulta tus facturas, XML DIAN, puntos acumulados, estado de órdenes y paga tus saldos en línea.",
+  "portalTitle": "Portal de Clientes B2B",
+  "portalVerifyPin": "Ingresar a mi cuenta",
+  "precio": "Precio",
+  "precioBaseEjemplo": "Precio base ejemplo",
+  "precioDeVenta": "Precio de Venta",
+  "precioEspecialDelCombo": "Precio especial del Combo ($)",
+  "precioSugeridoDeVenta": "Precio Sugerido de Venta ($)",
+  "preciosFijosPorListaOpcional": "Precios fijos por Lista (Opcional)",
+  "preciosYStock": "Precios y Stock",
+  "precision": "Precisión",
+  "precision10px": "Precisión (10px)",
+  "predet": "Predet.",
+  "predeterminada": "Predeterminada",
+  "preferenciasPersonalesRestauradas": "Preferencias personales restauradas",
+  "preferenciasRestauradasALaConfiguracionDe": "Preferencias restauradas a la configuración de la empresa",
+  "preferenciasVisualesYAccesibilidadPersonal": "Preferencias Visuales y Accesibilidad Personal",
+  "prefijo2": "Prefijo",
+  "prefijoDelPrecioOpcional": "Prefijo del precio (opcional)",
+  "preguntaSobreTusNegociosOInventario": "Pregunta sobre tus negocios o inventario...",
+  "preguntame": "Pregúntame",
+  "prepararVarParaModoOfflineVar": "Preparar \"{v0}\" para modo Offline ({v1} en caché)",
+  "@prepararVarParaModoOfflineVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "presetVar": "Preset {v0}",
+  "@presetVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "presetDeClientesCargadoRecuerdaGuardar": "Preset de clientes cargado. Recuerda guardar.",
+  "presetDeVentasCargadoRecuerdaGuardar": "Preset de ventas cargado. Recuerda guardar.",
+  "presetOrdenDeServicio": "Preset Orden de Servicio",
+  "presetTallerRepuestos": "Preset Taller / Repuestos",
+  "primerNegocioInicialOpcional": "Primer negocio inicial (opcional)",
+  "primeraSedeDelDuenoAutomatico": "Primera sede del dueño (automático)",
+  "principal": "Principal",
+  "principioActivo": "Principio activo",
+  "probando": "Probando...",
+  "probar": "Probar",
+  "probarConexion": "Probar conexión",
+  "probarConexionSmtp": "Probar conexión SMTP",
+  "procesandoVenta": "Procesando venta...",
+  "procesando": "Procesando...",
+  "procesarDevolucionSeleccionada": "Procesar Devolución Seleccionada",
+  "produccionReal": "Producción (Real)",
+  "produccionReal2": "Producción Real",
+  "producto": "Producto",
+  "productoActualizadoExitosamente": "Producto actualizado exitosamente",
+  "productoCreadoExitosamente": "Producto creado exitosamente",
+  "productoDeEjemplo": "Producto de ejemplo",
+  "productoDelCatalogoOpcional": "Producto del catálogo (opcional)",
+  "productoEliminado": "Producto eliminado",
+  "productoOLoteAgotado": "Producto o lote agotado",
+  "productoSkuOCodigo": "Producto, SKU o código...",
+  "productos": "Productos",
+  "productosAgrupados": "productos agrupados",
+  "productosDeLaFactura": "Productos de la factura",
+  "productosDisponibles": "Productos disponibles",
+  "productosMultiInventario": "Productos multi-inventario",
+  "productosOServicios": "Productos o servicios",
+  "productosPorDebajoDelMinimo": "Productos por debajo del mínimo",
+  "programaDePuntosDeFidelizacion": "Programa de Puntos de Fidelización",
+  "promedio": "Promedio",
+  "promo10": "PROMO10",
+  "propietario": "Propietario",
+  "propietarioVar": "Propietario · {v0}",
+  "@propietarioVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "proteccionTls13Ley1581": "Protección TLS 1.3 · Ley 1581",
+  "protegeTuCajaExigiendoPinDe": "Protege tu caja exigiendo PIN de supervisor cuando un gasto, descuento o devolución supere tus umbrales.",
+  "proveedor": "Proveedor",
+  "proveedorContacto": "Proveedor / Contacto",
+  "proveedorActualizado": "Proveedor actualizado",
+  "proveedorEliminado": "Proveedor eliminado",
+  "proveedorRegistrado": "Proveedor registrado",
+  "proveedores": "Proveedores",
+  "proveedoresEnSede": "proveedores en sede",
+  "proximaRenovacionVarvar": "Próxima renovación: {v0}{v1}.",
+  "@proximaRenovacionVarvar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "pruebaTrial": "Prueba (Trial)",
+  "prvAppUsr": "prv_... / APP_USR-...",
+  "pubTestPk": "pub_test_... / pk_...",
+  "publicKey": "Public Key",
+  "puenteContableYExportacion": "Puente Contable y Exportación",
+  "puenteContableYExportacionParaContadores": "Puente Contable y Exportación para Contadores",
+  "puerto465Ssl587Tls": "Puerto (465 SSL / 587 TLS)",
+  "puntoDeVenta": "Punto de Venta",
+  "puntoDeVentaPos": "Punto de Venta (POS)",
+  "puntoDeVentaYFacturacion": "Punto de Venta y Facturación",
+  "puntosAcumulados": "Puntos acumulados",
+  "puntosGanados": "Puntos ganados",
+  "pwaWhiteLabelActiva": "PWA White-Label Activa",
+  "qrDirectoBreB": "QR Directo / Bre-B",
+  "qrDirectoBreBTransferencia": "QR Directo / Bre-B / Transferencia",
+  "quitar": "Quitar",
+  "quitarArchivo": "Quitar archivo",
+  "quitarArticulo": "Quitar artículo",
+  "quitarCanje": "Quitar canje",
+  "quitarDeFavoritosPos": "Quitar de favoritos POS",
+  "quitarPin": "Quitar PIN",
+  "quitarTodos": "Quitar todos",
+  "radioDeCoberturaKm": "Radio de cobertura (km)",
+  "radioKm": "Radio km",
+  "rangoPersonalizado": "Rango personalizado...",
+  "rapido": "Rápido",
+  "razonSocialLegal": "Razón Social Legal",
+  "recalcular": "Recalcular",
+  "recargarAplicacion": "Recargar aplicación",
+  "recibida": "Recibida",
+  "recibidoEnBodega": "Recibido en Bodega",
+  "reconectando": "Reconectando...",
+  "reconectar": "Reconectar",
+  "recordatorioDeCartera": "Recordatorio de cartera",
+  "recto4px": "Recto (4px)",
+  "rectoIndustrial4px": "Recto Industrial (4px)",
+  "rectos": "Rectos",
+  "recuerdaQueMiMargenMinimoObjetivo": "Recuerda que mi margen mínimo objetivo es 25%",
+  "recuperaElAccesoATu": "Recupera el acceso a tu",
+  "recuperacionSegura": "Recuperación Segura",
+  "recuperarContrasena": "Recuperar contraseña",
+  "recurso": "Recurso",
+  "recursoModulo": "Recurso / Módulo",
+  "redesSocialesWhatsappEnPieDe": "Redes sociales / WhatsApp en pie de recibo",
+  "redirigiendoATuPortal": "Redirigiendo a tu portal...",
+  "reducirTransparencia": "Reducir Transparencia",
+  "reducirTransparenciaLiquidGlass": "Reducir transparencia (Liquid Glass)",
+  "reembolsada": "Reembolsada",
+  "reembolsada2": "REEMBOLSADA",
+  "ref": "ref ·",
+  "referencia": "Referencia",
+  "referenciaTx": "Referencia TX",
+  "referencias": "Referencias",
+  "referencias2": "referencias ·",
+  "referenciasUnd": "Referencias / Und.",
+  "refuerzaContrasteYBordesParaLectura": "Refuerza contraste y bordes para lectura de alta precisión.",
+  "regimenGeneralDeProteccionDeDatos": "Régimen General de Protección de Datos Personales · República de Colombia",
+  "registraComprasAProveedoresEgresosOperativos": "Registra compras a proveedores, egresos operativos, sesiones de caja y cuentas por cobrar/pagar.",
+  "registraNuevosClientesAdministradoresDesdeLa": "Registra nuevos clientes administradores desde la Consola SuperAdmin.",
+  "registraUnClienteParaFacturacion": "Registra un cliente para facturación",
+  "registraUnProveedorParaTusCompras": "Registra un proveedor para tus compras y créditos",
+  "registraUnaCategoriaEnUnoO": "Registra una categoría en uno o varios negocios",
+  "registraUnaEntradaDeInventarioY": "Registra una entrada de inventario y actualiza costos o precio de venta",
+  "registraUnaMarcaEnUnoO": "Registra una marca en uno o varios negocios",
+  "registraUnaVentaEnElPos": "Registra una venta en el POS para emitir su factura electrónica.",
+  "registrado": "registrado",
+  "registradosEnSede": "Registrados en sede",
+  "registrando": "Registrando...",
+  "registrarAbono": "Registrar Abono",
+  "registrarDueno": "Registrar Dueño",
+  "registrarGasto": "Registrar Gasto",
+  "registrarGastoCreditoConProveedor": "Registrar Gasto/Crédito con Proveedor",
+  "registrarNuevoDueno": "Registrar Nuevo Dueño",
+  "registrarNuevoDuenoTenant": "Registrar Nuevo Dueño (Tenant)",
+  "registrarNuevoProducto": "Registrar Nuevo Producto",
+  "registro": "registro",
+  "registroDeCreditoEliminadoExitosamente": "Registro de crédito eliminado exitosamente",
+  "registroDeVentas": "Registro de Ventas",
+  "registroInvima": "Registro INVIMA",
+  "registros": "registros",
+  "registros2": "Registros",
+  "reglasAutomaticasOperativas": "Reglas Automáticas Operativas",
+  "reglasDeAprobacionYControlPor": "Reglas de Aprobación y Control por PIN",
+  "reglasDeNotificacionesEnTiempoReal": "Reglas de Notificaciones en Tiempo Real",
+  "reglasDeSeguridadYControlOperativo": "Reglas de Seguridad y Control Operativo para Empleados",
+  "reglasDeStockYPrecios": "Reglas de Stock y Precios",
+  "reglasEvaluadasVarAlertaSGenerada": "Reglas evaluadas: {v0} alerta(s) generada(s).",
+  "@reglasEvaluadasVarAlertaSGenerada": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "reglasFiscalesListas": "Reglas fiscales listas",
+  "reglasIndependientesGuardadasParaVar": "Reglas independientes guardadas para {v0}.",
+  "@reglasIndependientesGuardadasParaVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "reglasMargenesYHabitosQueEl": "Reglas, márgenes y hábitos que el copiloto recuerda entre sesiones.",
+  "reintentar": "Reintentar",
+  "reintentoProcesadoVarVar": "Reintento procesado: {v0} ({v1}).",
+  "@reintentoProcesadoVarVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "remision": "Remisión",
+  "remisiones": "Remisiones",
+  "remota": "remota",
+  "renovar": "Renovar",
+  "renovarAhora": "Renovar ahora",
+  "renovarModulosAddOn": "Renovar Módulos Add-on",
+  "renovarSuscripcion360partes": "Renovar Suscripción 360PARTES",
+  "repiteTuNuevaContrasena": "Repite tu nueva contraseña",
+  "reporteBiGuardadoEnTuBiblioteca": "Reporte BI guardado en tu biblioteca.",
+  "reporteEliminado": "Reporte eliminado",
+  "reportesGlobales": "Reportes globales",
+  "repuestosADevolverVarUnidades": "Repuestos a devolver ({v0} unidades)",
+  "@repuestosADevolverVarUnidades": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "repuestosARestaurarVarUn": "Repuestos a restaurar ({v0} un.)",
+  "@repuestosARestaurarVarUn": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "requeridoParaFirmaXadesBesEn": "Requerido para firma XAdES-BES en",
+  "resolucionFiscalCreada": "Resolución fiscal creada.",
+  "resolucionVarRangoVarVarActual": "Resolución: {v0} · Rango {v1} – {v2} (Actual: {v3})",
+  "@resolucionVarRangoVarVarActual": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      },
+      "v2": {
+        "type": "String"
+      },
+      "v3": {
+        "type": "String"
+      }
+    }
+  },
+  "resolucionesActivasVar": "Resoluciones Activas ({v0})",
+  "@resolucionesActivasVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "respaldoDeBaseDeDatos": "Respaldo de Base de Datos",
+  "respaldosAutomaticosDiariosDeBaseDe": "respaldos automáticos diarios de base de datos con retención de 30 días",
+  "respetarPrecioMinimoDeVentaConfigurado": "Respetar precio mínimo de venta configurado por producto",
+  "restaPorPagar": "Resta por pagar",
+  "restaVar": "Resta: ${v0}",
+  "@restaVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "restablecer": "Restablecer",
+  "restablecerContrasena": "Restablecer contraseña",
+  "restablecerFiltros": "Restablecer filtros",
+  "restablecerMenu": "Restablecer menú",
+  "restablecimiento": "Restablecimiento",
+  "restaurar": "Restaurar",
+  "restaurarBase": "Restaurar base",
+  "restaurarValoresDeEmpresa": "Restaurar valores de empresa",
+  "restringirAccesoPorHorarioLaboral": "Restringir acceso por horario laboral",
+  "resumenDe": "Resumen de",
+  "resumenDeVar": "Resumen de {v0}",
+  "@resumenDeVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "resumenDeProductos": "Resumen de Productos (",
+  "resumenDelDocumento": "Resumen del documento",
+  "resumenFinancieroKpis": "Resumen Financiero (KPIs)",
+  "resumenTributarioDeVentasIvaCompras": "Resumen tributario de ventas, IVA, compras y gastos listo para importar en Siigo, Alegra o World Office.",
+  "resumenYPlan": "Resumen y Plan",
+  "reversaParcialOTotalDeVentas": "Reversa parcial o total de ventas con retorno automático al inventario y trazabilidad.",
+  "reversaVentasYRestauraStock": "Reversa ventas y restaura stock",
+  "revisaElDetalleYCierralasSi": "Revisa el detalle y ciérralas si no las reconoces",
+  "revisarEstado": "Revisar Estado",
+  "revocar": "Revocar",
+  "riesgoAlto": "Riesgo alto",
+  "riesgoBajo": "Riesgo bajo",
+  "riesgoMedio": "Riesgo medio",
+  "sabado": "Sábado",
+  "saldoPendiente": "Saldo pendiente",
+  "sandboxPruebas": "Sandbox (Pruebas)",
+  "seActualizaSolaSinReinstalarArchivos": "Se actualiza sola sin reinstalar archivos.",
+  "seCerraronVarSesionesRemotas": "Se cerraron {v0} sesiones remotas.",
+  "@seCerraronVarSesionesRemotas": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "seEliminaraElCreditoDe": "Se eliminará el crédito de",
+  "seEliminaraElGasto": "Se eliminará el gasto",
+  "seHaEnviadoUnPinDe": "Se ha enviado un PIN de 6 dígitos a tu correo",
+  "seReembolsaranLosProductosIndicadosY": "Se reembolsarán los productos indicados y sus unidades reingresarán automáticamente al inventario.",
+  "secretKeyAccessToken": "Secret Key / Access Token",
+  "secretoDeFirmaHmacX360partes": "Secreto de firma HMAC (`X-360Partes-Signature`):",
+  "sede": "sede",
+  "sede2": "Sede",
+  "sedeActiva": "Sede activa",
+  "sedeDelInventarioAMostrar": "Sede del inventario a mostrar",
+  "sedeVar": "Sede: {v0}",
+  "@sedeVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "sedeSGeolocalizadasDe": "sede(s) geolocalizadas de",
+  "sedes": "sedes",
+  "sedes2": "Sedes",
+  "sedesDelCliente": "Sedes del cliente",
+  "sedesEnPlataforma": "Sedes en plataforma",
+  "seguridadDeLaCuenta": "Seguridad de la Cuenta",
+  "seguridadYAcceso": "Seguridad y Acceso",
+  "seleccionaAlMenosUnNegocioO": "Selecciona al menos un negocio o marca \"Todos mis negocios\"",
+  "seleccionaElVarQueDeseasOperar": "Selecciona el {v0} que deseas operar o gestiona tu entorno global.",
+  "@seleccionaElVarQueDeseasOperar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "seleccionaElArchivoP12PfxE": "Selecciona el archivo .p12/.pfx e ingresa su contraseña.",
+  "seleccionaLaVentaYLosRepuestos": "Selecciona la venta y los repuestos a devolver al inventario",
+  "seleccionaProductoComponente": "Selecciona producto componente...",
+  "seleccionaProductoDelInventario": "Selecciona producto del inventario...",
+  "seleccionaSede": "Selecciona sede",
+  "seleccionaUnaSedeActivaParaConfigurar": "Selecciona una sede activa para configurar sobrescrituras independientes.",
+  "seleccionaUnaSedeActivaParaVer": "Selecciona una sede activa para ver el cierre diario en vivo.",
+  "seleccionar": "Seleccionar →",
+  "seleccionarCategoria": "Seleccionar categoría...",
+  "seleccionarCertificado": "Seleccionar certificado",
+  "seleccionarLote": "Seleccionar Lote",
+  "seleccionarMarca": "Seleccionar marca...",
+  "seleccionar2": "Seleccionar...",
+  "seleccioneProveedor": "Seleccione proveedor...",
+  "seleccioneUnProveedor": "Seleccione un proveedor",
+  "selectorOperativo": "Selector operativo",
+  "serialImei": "Serial / IMEI",
+  "serviciosLuzAguaInternet": "Servicios (Luz, Agua, Internet)",
+  "servidorHostSmtp": "Servidor Host SMTP",
+  "sesionCuentaAuth": "Sesión / Cuenta (Auth)",
+  "sesionActual": "Sesión actual",
+  "sesionCerradaRemotamente": "Sesión cerrada remotamente.",
+  "sesionFinalizada": "Sesión finalizada",
+  "sesionIniciadaCorrectamente": "Sesión iniciada correctamente",
+  "sesionReiniciadaSigoRecordandoTusReglas": "Sesión reiniciada. Sigo recordando tus reglas de negocio. ¿Qué analizamos?",
+  "sesionesActivas": "Sesiones activas",
+  "sesionesDeRiesgoAlto": "Sesiones de riesgo alto",
+  "sesionesEHistorialDeTodaLa": "Sesiones e historial de toda la plataforma",
+  "sesionesYDispositivos": "Sesiones y Dispositivos",
+  "sesionesDispositivosEHistorial": "Sesiones, dispositivos e historial",
+  "settingsCatChannels": "Canales y Automatización",
+  "settingsCatCompany": "Empresa y Sedes",
+  "settingsCatSales": "Ventas, Precios y Documentos",
+  "settingsCatSecurity": "Seguridad e Integraciones",
+  "settingsSave": "Guardar Cambios",
+  "settingsSaving": "Guardando...",
+  "settingsSearchPlaceholder": "Buscar ajuste (IVA, ticket, SMTP, cupón...)",
+  "setupExe": "Setup .exe",
+  "siDejasUnCampoVacioSe": "Si dejas un campo vacío, se calcula automáticamente con el % de descuento de la lista.",
+  "siEliminar": "Sí, Eliminar",
+  "siEliminarVenta": "Sí, Eliminar Venta",
+  "siempreAlDia": "Siempre al día",
+  "siempreClaro": "Siempre Claro",
+  "siempreOscuro": "Siempre Oscuro",
+  "siguiente": "Siguiente",
+  "siguientePaso": "Siguiente paso",
+  "siguiente2": "Siguiente:",
+  "simbolo": "Símbolo",
+  "sinAjustesParaVar": "Sin ajustes para «{v0}»",
+  "@sinAjustesParaVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "sinCategoria": "Sin categoría",
+  "sinCoincidencias": "Sin coincidencias",
+  "sinConexionAInternetLasVentas": "Sin conexión a internet. Las ventas se guardarán en tu dispositivo.",
+  "sinConexionAunPuedesSeguirOperando": "Sin conexión aún. Puedes seguir operando en modo local offline.",
+  "sinConfigurar": "Sin configurar",
+  "sinCreditosProximosAVencer": "Sin créditos próximos a vencer.",
+  "sinDatosParaEsteCriterio": "Sin datos para este criterio.",
+  "sinDescripcion": "Sin descripción",
+  "sinDocumentosAqui": "Sin documentos aquí",
+  "sinEventosRecientesRegistrados": "Sin eventos recientes registrados.",
+  "sinFacturasRegistradas": "Sin facturas registradas.",
+  "sinFecha": "Sin fecha",
+  "sinImagen": "Sin imagen",
+  "sinInternetPosOperandoEnModo": "Sin internet: POS operando en modo Offline. Tus ventas se guardarán localmente.",
+  "sinMarca": "Sin marca",
+  "sinMovimientosRecientesEnEstaSede": "Sin movimientos recientes en esta sede.",
+  "sinMovimientosRecientes": "Sin movimientos recientes.",
+  "sinNegociosRegistradosAun": "Sin negocios registrados aún",
+  "sinSedeActiva": "Sin sede activa",
+  "sinStock": "Sin stock",
+  "sinVentasRegistradasEnElPeriodo": "Sin ventas registradas en el periodo.",
+  "sincronizadas": "sincronizadas",
+  "sincronizadoEntreWebAppEscritorioWindows": "Sincronizado entre Web, App Escritorio Windows y Android",
+  "sincronizadosVarRangosDeNumeracionDesde": "Sincronizados {v0} rangos de numeración desde Factus.",
+  "@sincronizadosVarRangosDeNumeracionDesde": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "sincronizadosVarRangosFactusEnVar": "Sincronizados {v0} rangos Factus en {v1} sedes.",
+  "@sincronizadosVarRangosFactusEnVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "sincronizandoIndicadores": "Sincronizando indicadores...",
+  "sincronizandoPendientes": "Sincronizando pendientes",
+  "sincronizandoTuSesion": "Sincronizando tu sesión...",
+  "sincronizando": "Sincronizando...",
+  "sincronizarVar": "Sincronizar ({v0})",
+  "@sincronizarVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "sincronizarAhora": "Sincronizar ahora",
+  "sincronizarCopiaLocalParaModoOffline": "Sincronizar copia local para modo Offline ({v0} en caché)",
+  "@sincronizarCopiaLocalParaModoOffline": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "sincronizarRangosVarSedes": "Sincronizar Rangos ({v0} sedes)",
+  "@sincronizarRangosVarSedes": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "sincronizarRangosFactus": "Sincronizar Rangos Factus",
+  "sistemaManual": "Sistema / Manual",
+  "sistemaEIa": "Sistema e IA",
+  "skuCodigo": "SKU / Código",
+  "sku0001": "SKU-0001",
+  "sku001": "SKU-001",
+  "skuVar": "SKU: {v0}",
+  "@skuVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "slugWhiteLabel": "Slug White-Label",
+  "slugWhiteLabelLoginPropio": "Slug White-Label (Login propio)",
+  "smtpGmailComSmtpZohoCom": "smtp.gmail.com / smtp.zoho.com",
+  "sobrescribirImpuestoParaEstaSede": "Sobrescribir impuesto para esta sede",
+  "sobrescribirTextosYColorDeRecibo": "Sobrescribir textos y color de recibo en esta sede",
+  "softwareIdDian": "Software ID (DIAN)",
+  "softwarePin": "Software PIN",
+  "solido": "Sólido",
+  "soloCatalogoStock": "Solo Catálogo / Stock",
+  "soloConsulta2": "Solo consulta",
+  "soloLectura": "Solo lectura",
+  "soloTablaCruzada": "Solo Tabla Cruzada",
+  "soporteYAdministracionComercialAlfredojoseperezmeza124Gmail": "Soporte y administración comercial: alfredojoseperezmeza124@gmail.com · +57 310 369 0094",
+  "staff": "Staff",
+  "stock3": "Stock",
+  "stockActualizado": "Stock actualizado",
+  "stockBajo": "Stock bajo",
+  "stockCritico": "Stock Crítico",
+  "stockCritico2": "Stock crítico (",
+  "stockCriticoVar": "Stock crítico ({v0})",
+  "@stockCriticoVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "stockDisponible": "Stock Disponible",
+  "stockInicial": "Stock Inicial",
+  "stockMaximoAlcanzadoParaEsteLote": "Stock máximo alcanzado para este lote",
+  "stockTotal": "Stock Total",
+  "stockUnidades": "Stock Unidades",
+  "stockYLotesEnVivo": "Stock y lotes en vivo",
+  "stripeGlobalTarjetasApplePay": "Stripe (Global · Tarjetas / Apple Pay)",
+  "suave": "Suave",
+  "suave16px": "Suave (16px)",
+  "suaves": "Suaves",
+  "subdominioCopiadoVar": "Subdominio copiado: {v0}",
+  "@subdominioCopiadoVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "subdominioPropioDelCliente": "Subdominio propio del cliente",
+  "subiendoFoto": "Subiendo foto...",
+  "subiendoLogo": "Subiendo logo...",
+  "subiendo": "Subiendo...",
+  "subir": "Subir",
+  "subirP12AVarSedes": "Subir .p12 a {v0} sedes",
+  "@subirP12AVarSedes": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "subirArchivoDeLogo": "Subir archivo de logo",
+  "subirFirmaPng": "Subir Firma PNG",
+  "subirFotoDelRepuesto": "Subir foto del repuesto",
+  "subirImagenPropia": "Subir imagen propia",
+  "subirLogo": "Subir logo",
+  "subirLogo2": "Subir Logo",
+  "subirLogoDeSede": "Subir logo de sede",
+  "subirSelloPng": "Subir Sello PNG",
+  "subirYVerificarP12": "Subir y Verificar .p12",
+  "subtitulo": "Subtítulo",
+  "subtituloDescripcionDePortada": "Subtítulo / descripción de portada",
+  "subtituloDelFormulario": "Subtítulo del formulario",
+  "sueltaEnEsquina": "Suelta en esquina",
+  "sumaTotalValor": "Suma Total ($ / Valor)",
+  "superadmin": "SuperAdmin",
+  "superadministradorDePlataforma": "Superadministrador de Plataforma",
+  "suscripcionMensualCopilotoIaMunequitoFlotante": "Suscripción Mensual — Copiloto IA (Muñequito Flotante)",
+  "suscripcionSaasActiva": "Suscripción SaaS Activa",
+  "suscripcionSaasCompletaMensualOAnual": "Suscripción SaaS Completa (Mensual o Anual):",
+  "suspendido": "Suspendido",
+  "tableroOperativo": "TABLERO OPERATIVO",
+  "talla": "Talla",
+  "tamanoDeEtiqueta": "Tamaño de etiqueta",
+  "tamanoDeLetraDelSistema": "Tamaño de letra del sistema",
+  "tamanoDelRolloTermico": "Tamaño del rollo térmico",
+  "tamanoLetra": "Tamaño letra",
+  "tambienAgregarALosSiguientesNegocios": "También agregar a los siguientes negocios",
+  "tarifa": "Tarifa",
+  "tarifa2": "Tarifa (%)",
+  "tarifaAplicadaAutomaticamenteVar": "Tarifa aplicada automáticamente: {v0}",
+  "@tarifaAplicadaAutomaticamenteVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "tarifaAplicada": "Tarifa aplicada:",
+  "tarifaCliente": "Tarifa cliente",
+  "tarifaPorDefecto": "Tarifa por defecto (%)",
+  "tarifaPorDefectoDelNegocio": "Tarifa por defecto del negocio",
+  "tarjeta": "Tarjeta",
+  "tarjetasClaro": "Tarjetas (Claro)",
+  "tarjetasOscuro": "Tarjetas (Oscuro)",
+  "tarjetasClaro2": "Tarjetas claro",
+  "tarjetasDeOperacionComercialYModulos": "Tarjetas de operación comercial y módulos",
+  "tarjetasOscuro2": "Tarjetas oscuro",
+  "tecnicoMecanicoAsignado": "Técnico / Mecánico asignado",
+  "telefono": "Teléfono",
+  "telefonoOpcional": "Teléfono (Opcional)",
+  "telefonoWhatsapp": "Teléfono / WhatsApp",
+  "temaAccesibilidad": "Tema & Accesibilidad",
+  "temaPersonalizacion": "Tema & Personalización",
+  "temaYAcceso": "Tema y Acceso",
+  "temaYPersonalizacionDelSistema": "Tema y personalización del sistema",
+  "temaLiquidGlassYAccesibilidad": "Tema, Liquid Glass y accesibilidad",
+  "tenantsConIa": "Tenants con IA",
+  "tendenciasEnLaVistaDeAnalitica": "Tendencias en la vista de Analítica BI",
+  "terminosDeServicioSaas": "Términos de Servicio SaaS",
+  "terminosDelServicio": "Términos del servicio",
+  "terminosYCondicionesDeUso360partes": "Términos y Condiciones de Uso — 360PARTES Cloud ERP",
+  "terminosYCondicionesDelDocumento": "Términos y condiciones del documento",
+  "testsetidHabilitacion": "TestSetId (Habilitación)",
+  "texto": "Texto",
+  "textoClaro": "Texto (Claro)",
+  "textoOscuro": "Texto (Oscuro)",
+  "textoClaro2": "Texto claro",
+  "textoDeCabecera": "Texto de cabecera",
+  "textoDeMarcaDeAgua": "Texto de marca de agua",
+  "textoDelBoton": "Texto del botón",
+  "textoDelBotonPrincipal": "Texto del botón principal",
+  "textoOscuro2": "Texto oscuro",
+  "ticketPdfFirmaYSello": "Ticket, PDF, Firma y Sello",
+  "tiempoReal": "Tiempo real",
+  "tipo": "Tipo",
+  "tipoClienteTallerFinal": "Tipo cliente (Taller / Final)",
+  "tipoDeFondo": "Tipo de fondo",
+  "tipoDeOperacion": "Tipo de operación",
+  "tipoDocumento": "Tipo Documento",
+  "tipoYCliente": "Tipo y Cliente",
+  "tipografiaCorporativa": "Tipografía corporativa",
+  "titular": "Titular",
+  "titularDeBienvenida": "Titular de bienvenida",
+  "tituloDelCatalogo": "Título del catálogo",
+  "tituloDelFormulario": "Título del formulario",
+  "todasVar": "Todas ({v0})",
+  "@todasVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "todasLasAcciones": "Todas las acciones",
+  "todasLasCategoriasVar": "Todas las categorías ({v0})",
+  "@todasLasCategoriasVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "todasLasEntidades": "Todas las entidades",
+  "todasLasMarcasVar": "Todas las marcas ({v0})",
+  "@todasLasMarcasVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "todasLasVentas": "Todas las ventas",
+  "todasTusSedes": "Todas tus sedes",
+  "todoAlDia": "Todo al día",
+  "todoElHistorico": "Todo el histórico",
+  "todoElTiempo": "Todo el tiempo",
+  "todoTuInventarioEstaPorEncima": "Todo tu inventario está por encima del mínimo.",
+  "todos": "Todos",
+  "todosVar": "Todos ({v0})",
+  "@todosVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "todosLosDuenos": "Todos los dueños",
+  "todosLosDuenosYEmpleados": "Todos los dueños y empleados",
+  "todosLosNegocios": "Todos los negocios",
+  "todosTusProductosClientesFacturasE": "Todos tus productos, clientes, facturas e historial siguen 100% intactos",
+  "tomaAutomaticamenteTuMarcaColoresY": "toma automáticamente tu marca, colores y logo.",
+  "topProductos": "Top Productos",
+  "topVentas": "Top Ventas",
+  "topeDescuentoEncargados": "Tope descuento encargados (%)",
+  "topeMaximoDeDescuentoPos": "Tope máximo de descuento POS (%)",
+  "topeUsos": "Tope usos",
+  "total": "Total",
+  "totalACobrar": "Total a cobrar",
+  "totalACobrar2": "Total a Cobrar",
+  "totalAPagar": "Total a pagar",
+  "totalAReembolsar": "Total a Reembolsar",
+  "totalDeLaVenta": "Total de la Venta",
+  "totalDescuentos": "Total Descuentos",
+  "totalEstimado": "Total estimado",
+  "totalVendido": "Total vendido",
+  "total2": "Total:",
+  "totalVar": "Total: {v0}",
+  "@totalVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "totalesConsolidados": "TOTALES CONSOLIDADOS",
+  "totales": "totales.",
+  "trabajandoConDatosLocalesVarVistas": "Trabajando con datos locales ({v0} vistas en caché){v1}",
+  "@trabajandoConDatosLocalesVarVistas": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "transf": "Transf.",
+  "tuComprobanteQuedoRegistradoAutomaticamenteEn": "Tu comprobante quedó registrado automáticamente en {v0}.",
+  "@tuComprobanteQuedoRegistradoAutomaticamenteEn": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "tuConfiguracionExigeQueElCliente": "Tu configuración exige que el cliente tenga Cédula / NIT registrado.",
+  "tuConfiguracionExigeSeleccionarUnCliente": "Tu configuración exige seleccionar un cliente registrado antes de cobrar.",
+  "tuNegocio": "Tu Negocio",
+  "tuNombre": "Tu nombre *",
+  "tuOrdenEstaVacia": "Tu orden está vacía",
+  "tuPedidoVar": "Tu Pedido ({v0})",
+  "@tuPedidoVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "tuPedidoEstaVacioAgregaProductos": "Tu pedido está vacío. Agrega productos del catálogo.",
+  "tuSuscripcionDe360partesRequiereRenovacion": "Tu suscripción de 360PARTES requiere renovación",
+  "tuWhatsappTelefono": "Tu WhatsApp / Teléfono",
+  "tusDatosSiemprePermanecen100Seguros": "Tus datos siempre permanecen 100% seguros.",
+  "ubicaEstaSedeEnOpenstreetmapPara": "Ubica esta sede en OpenStreetMap para búsquedas de stock cercano y facturación DIAN/Factus.",
+  "ubicaTusSedesEnOpenstreetmapY": "Ubica tus sedes en OpenStreetMap y encuentra stock disponible ordenado por distancia real.",
+  "ubicacion": "Ubicación",
+  "ubicacionAproximadaDetectadaPuedesHacerClic": "Ubicación aproximada detectada. Puedes hacer clic en el mapa para ajustar el pin.",
+  "ubicacionDeSede": "Ubicación de Sede",
+  "ubicacionGeograficaDeLaSedeGuardada": "Ubicación geográfica de la sede guardada.",
+  "ubicacionGpsRealDetectada": "Ubicación GPS real detectada.",
+  "ubicacionGuardadaParaLaSedeVar": "Ubicación guardada para la sede \"{v0}\".",
+  "@ubicacionGuardadaParaLaSedeVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "ubicando": "Ubicando...",
+  "ubicar": "Ubicar",
+  "ultimoAno": "Último año",
+  "ultimos15Dias": "Últimos 15 días",
+  "ultimos30Dias": "Últimos 30 días",
+  "ultimos7Dias": "Últimos 7 días",
+  "ultimos90Dias": "Últimos 90 días",
+  "ultimosMovimientosYVentasEnVivo": "Últimos movimientos y ventas en vivo",
+  "umbral": "Umbral (%):",
+  "umbralStockBajo": "Umbral stock bajo",
+  "un": "un",
+  "unicamenteATusEmpleados": "únicamente a tus empleados",
+  "unidad": "unidad",
+  "unidades": "unidades",
+  "unidadesDeMedida": "Unidades de Medida",
+  "unidadesEnStock": "Unidades en stock",
+  "unidadesEnStock2": "Unidades en Stock",
+  "urlDeAccesoPersonalizadoParaTu": "URL de acceso personalizado para tu equipo:",
+  "urlDeWebhookCopiada": "URL de Webhook copiada",
+  "urlDirectaDelLogo": "URL directa del logo...",
+  "usaColorDeMarca": "Usa color de marca",
+  "usaTuCorreoRegistrado": "Usa tu correo registrado",
+  "usaTuNombreComercialPorDefecto": "Usa tu nombre comercial por defecto",
+  "usarComoPasarelaPredeterminada": "Usar como pasarela predeterminada",
+  "usarLogoGlobal": "Usar logo global",
+  "usarMiGps": "Usar mi GPS",
+  "usarMiLogoYColorCorporativo": "Usar mi logo y color corporativo en correos del sistema (recuperación y avisos)",
+  "usarMiSmtpPropio": "Usar mi SMTP propio",
+  "usarOtroCorreoODocumento": "Usar otro correo o documento",
+  "usdDolarEstadounidense": "USD — Dólar Estadounidense ($)",
+  "usdDolares": "USD — Dólares",
+  "usdDolaresEstadounidenses": "USD — Dólares Estadounidenses",
+  "useAnotherEmailId": "Use another email / ID",
+  "usuario": "Usuario",
+  "usuarioFactusEmail": "Usuario Factus (Email)",
+  "usuarioSmtp": "Usuario SMTP",
+  "usuarioYEmpresa": "Usuario y Empresa",
+  "utilidadSobreVentas": "Utilidad sobre Ventas",
+  "utilidadVar": "Utilidad: {v0}",
+  "@utilidadVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "vaciar": "Vaciar",
+  "validaHastaOpcional": "Válida hasta (opcional)",
+  "validaQueElClienteElegidoTenga": "Valida que el cliente elegido tenga documento registrado antes de emitir la venta.",
+  "valor": "Valor",
+  "valor1Punto": "Valor 1 punto ($)",
+  "valorAntes": "Valor ANTES",
+  "valorComercial": "Valor Comercial",
+  "valorComercialInventario": "Valor comercial inventario",
+  "valorComercialVar": "Valor comercial: {v0}",
+  "@valorComercialVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "valorDespues": "Valor DESPUÉS",
+  "valorInv": "Valor Inv.",
+  "valorInventario": "Valor Inventario",
+  "valorMensualActualVarCop": "Valor mensual actual: ${v0} COP",
+  "@valorMensualActualVarCop": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "valoracionDeInventarioPorSede": "Valoración de Inventario por Sede",
+  "vehiculoModeloCompatible": "Vehículo / Modelo compatible",
+  "venceVar": "Vence {v0}",
+  "@venceVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "vence": "Vence:",
+  "venceVar2": "Vence: {v0}",
+  "@venceVar2": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "vencida": "Vencida",
+  "vencido": "VENCIDO",
+  "vendeEnPosConsultaInventarioY": "Vende en POS, consulta inventario y clientes",
+  "venta": "Venta",
+  "ventaVarGuardadaEnModoOffline": "Venta {v0} guardada en modo Offline. Se sincronizará automáticamente al volver internet.",
+  "@ventaVarGuardadaEnModoOffline": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "venta2": "Venta #",
+  "ventaDeProductosCreaVentaAutomatica": "Venta de productos (crea Venta automática)",
+  "ventaEliminadaYStockRestauradoAl": "Venta eliminada y stock restaurado al inventario",
+  "ventaGlobal": "Venta Global",
+  "ventaOnline": "Venta Online",
+  "ventaRegistradaConExito": "Venta registrada con éxito",
+  "ventas": "Ventas",
+  "ventasAcumuladas": "Ventas acumuladas",
+  "ventasDelMes": "Ventas del mes",
+  "ventasGlobales": "Ventas Globales",
+  "ventasHoy": "Ventas hoy",
+  "ventasOfflineListasParaSincronizar": "Ventas offline listas para sincronizar",
+  "ventasPos": "Ventas POS",
+  "ventasTotales": "Ventas Totales",
+  "ventasTotalesGastosTotales": "Ventas Totales - Gastos Totales",
+  "ventasTotales2": "Ventas totales (",
+  "ventasTotalesGastosTotales2": "Ventas Totales − Gastos Totales",
+  "ventasGastosBalanceEInventarioDel": "Ventas, gastos, balance e inventario del mes",
+  "verAbonos": "Ver Abonos",
+  "verAnaliticaBi": "Ver Analítica BI",
+  "verDetalle": "Ver detalle",
+  "verDetalleDeMiPlan": "Ver detalle de mi plan",
+  "verDuenos": "Ver dueños",
+  "verHistorialCompleto": "Ver historial completo",
+  "verInventario": "Ver inventario",
+  "verPlanActivo": "Ver plan activo",
+  "verProductosDeLaVenta": "Ver productos de la venta",
+  "verQr": "Ver QR",
+  "verRegistro": "Ver registro",
+  "verSedesDelClienteVar": "Ver sedes del cliente ({v0})",
+  "@verSedesDelClienteVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "verTerminos": "Ver Términos",
+  "verTerminosDeServicioYSla": "Ver Términos de Servicio y SLA →",
+  "verTienda": "Ver Tienda",
+  "verTodo": "Ver todo",
+  "verTodosLosVar": "Ver todos los {v0}",
+  "@verTodosLosVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "verificaCadaRequisitoAntesDePasar": "Verifica cada requisito antes de pasar tu facturación electrónica a producción.",
+  "verificaElClienteMetodoDePago": "Verifica el cliente, método de pago y detalle de ítems antes de emitir",
+  "verificaLosDatosAntesDeContabilizar": "Verifica los datos antes de contabilizar este egreso",
+  "verificacionPin": "Verificación PIN",
+  "verificacionPorPinDeUnSolo": "Verificación por PIN de un solo uso",
+  "verificandoAcceso": "Verificando acceso...",
+  "verificandoSesion": "Verificando sesión...",
+  "version20261": "Versión 2026.1",
+  "version20261CumplimientoHabeasData": "Versión 2026.1 · Cumplimiento Habeas Data",
+  "versionB2b20261Colombia": "Versión B2B · 2026.1 · Colombia",
+  "visible": "Visible",
+  "vistaCompleta": "Vista completa",
+  "vistaGlobal": "Vista Global",
+  "vistaPreviaEnTiempoReal": "Vista previa en tiempo real",
+  "vistaPreviaEnVivo": "Vista Previa en Vivo (",
+  "vistaPreviaEnWhatsapp": "Vista previa en WhatsApp",
+  "vistaPreviaEtiquetaVar": "Vista previa etiqueta ({v0})",
+  "@vistaPreviaEtiquetaVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "vistaPreviaRecibo": "Vista previa recibo",
+  "vistaPreviaWebYMovil": "Vista previa Web y Móvil",
+  "vistaTabla": "Vista tabla",
+  "vistaTarjetas": "Vista tarjetas",
+  "vistasYCatalogosGuardadosLocalmentePara": "vistas y catálogos guardados localmente para seguir vendiendo aunque se caiga el internet.",
+  "visual": "Visual",
+  "visualizaLosAdministradoresPropietariosContratadosE": "Visualiza los administradores propietarios contratados e inspecciona sus sedes.",
+  "visualizaTodasLasSedesActivasSu": "Visualiza todas las sedes activas, su volumen de productos y stock, y entra a operarlas en un clic.",
+  "visualizaYUbicaTodasLasSedes": "Visualiza y ubica todas las sedes de todos los dueños en OpenStreetMap + catálogo de países y municipios DANE.",
+  "visualizacion": "Visualización",
+  "volver": "Volver",
+  "volverA360partes": "Volver a 360PARTES",
+  "volverAEdicionIndividual": "Volver a edición individual",
+  "volverAMisSedes": "Volver a mis sedes",
+  "volverAlChat": "Volver al chat",
+  "volverAlInicio": "Volver al inicio",
+  "volverAlInicioDeSesion2": "Volver al inicio de sesión",
+  "volverAlLogin": "Volver al login",
+  "webEscritorioAndroid": "Web · Escritorio · Android",
+  "webYAndroidSincronizados": "Web y Android sincronizados",
+  "webEscritorioYAndroidSincronizados": "Web, Escritorio y Android sincronizados",
+  "webhookEventsSecret": "Webhook / Events Secret",
+  "webhookEliminado": "Webhook eliminado.",
+  "webhookRegistradoCorrectamente": "Webhook registrado correctamente.",
+  "webhookVarVar": "Webhook: {v0} {v1}",
+  "@webhookVarVar": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      },
+      "v1": {
+        "type": "String"
+      }
+    }
+  },
+  "webhooksSalientesFirmadosHmacSha256": "Webhooks Salientes (Firmados HMAC-SHA256)",
+  "whatsapp": "WhatsApp",
+  "whatsapp57": "WhatsApp (+57...)",
+  "whatsappTelefono": "WhatsApp / Teléfono",
+  "whatsappExclusivoDeEstaSedeOpcional": "WhatsApp exclusivo de esta sede (opcional)",
+  "whatsappParaRecibirPedidos": "WhatsApp para recibir pedidos",
+  "whatsapp573000000000Miempresa": "WhatsApp: +57 300 000 0000 · @miempresa",
+  "widgetsDelInicioDashboardYApp": "Widgets del Inicio / Dashboard y App Instalable (PWA)",
+  "windowsDesktop": "Windows Desktop",
+  "wompiColombiaPseNequiQrBre": "Wompi (Colombia · PSE, Nequi, QR, Bre-B, Tarjetas)",
+  "wompiBreBUbl21": "Wompi, Bre-B, UBL 2.1",
+  "xmlDian": "XML DIAN",
+  "xmlNoDisponible": "XML no disponible.",
+  "yVarMas": "y {v0} más",
+  "@yVarMas": {
+    "placeholders": {
+      "v0": {
+        "type": "String"
+      }
+    }
+  },
+  "yModoOfflineCompletoSinDescargar": "y modo offline completo — sin descargar 90 MB ni bloqueos de Windows.",
+  "ySeReactivaranAlInstanteApenas": "y se reactivarán al instante apenas confirmes tu renovación.",
+  "ySusAbonosAsociados": "y sus abonos asociados.",
+  "yaPague": "Ya pagué",
+  "yaTengoUnPin": "Ya tengo un PIN →",
+  "zonaHorariaIana": "Zona Horaria (IANA)"
+}
