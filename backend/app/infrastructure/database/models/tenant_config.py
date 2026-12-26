@@ -31,7 +31,8 @@ class TenantConfig(BaseModel):
     dark_text_color: Mapped[str] = mapped_column(String, default="#F1F5F9")
     contrast_level: Mapped[str] = mapped_column(String, default="standard")  # soft | standard | high
     font_scale: Mapped[str] = mapped_column(String, default="md")  # sm | md | lg | xl
-    font_family: Mapped[str] = mapped_column(String, default="albert")  # albert | inter | jakarta | dm | ibm
+    font_family: Mapped[str] = mapped_column(String, default="albert")  # albert | inter | jakarta | dm | ibm | outfit | space | lora
+    sidebar_icon_style: Mapped[str] = mapped_column(String, default="filled")  # minimal | filled | badges | stickers
     ui_density: Mapped[str] = mapped_column(String, default="standard")  # compact | standard | comfortable
     border_radius: Mapped[str] = mapped_column(String, default="md")  # sharp | md | rounded
     theme_mode: Mapped[str] = mapped_column(String, default="system")  # system | light | dark

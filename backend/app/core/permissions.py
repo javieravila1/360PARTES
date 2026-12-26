@@ -449,7 +449,8 @@ DEFAULT_DASHBOARD_WIDGETS = {
     "recent_sales": True,
 }
 
-VALID_FONT_FAMILIES = {"albert", "inter", "jakarta", "dm", "ibm"}
+VALID_FONT_FAMILIES = {"albert", "inter", "jakarta", "dm", "ibm", "outfit", "space", "lora"}
+VALID_SIDEBAR_ICON_STYLES = {"minimal", "filled", "badges", "stickers"}
 VALID_UI_DENSITIES = {"compact", "standard", "comfortable"}
 
 DEFAULT_EMPLOYEE_OPERATIONAL_RULES = {
@@ -574,6 +575,7 @@ def default_branding() -> dict:
         "contrast_level": "standard",
         "font_scale": "md",
         "font_family": "albert",
+        "sidebar_icon_style": "filled",
         "ui_density": "standard",
         "border_radius": "md",
         "theme_mode": "system",
@@ -778,6 +780,7 @@ def serialize_tenant_config(
             "contrast_level": getattr(cfg, "contrast_level", None) or "standard",
             "font_scale": getattr(cfg, "font_scale", None) or "md",
             "font_family": getattr(cfg, "font_family", None) or "albert",
+            "sidebar_icon_style": getattr(cfg, "sidebar_icon_style", None) or "filled",
             "ui_density": getattr(cfg, "ui_density", None) or "standard",
             "border_radius": getattr(cfg, "border_radius", None) or "md",
             "theme_mode": getattr(cfg, "theme_mode", None) or "system",

@@ -47,6 +47,7 @@ SAFE_ADDITIVE_DDL = [
     "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS contrast_level VARCHAR DEFAULT 'standard'",
     "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS font_scale VARCHAR DEFAULT 'md'",
     "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS font_family VARCHAR DEFAULT 'albert'",
+    "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS sidebar_icon_style VARCHAR DEFAULT 'filled'",
     "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS ui_density VARCHAR DEFAULT 'standard'",
     "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS dashboard_widgets JSONB DEFAULT '{}'::jsonb",
     "ALTER TABLE tenant_configs ADD COLUMN IF NOT EXISTS border_radius VARCHAR DEFAULT 'md'",
