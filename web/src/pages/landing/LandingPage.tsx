@@ -64,8 +64,8 @@ const STICKY_FEATURES = [
     title: 'Controla referencias, costos y bodegas sin perder una unidad',
     description:
       'Visualiza existencias por sede en tiempo real, maneja lotes FIFO/FEFO, listas de precios mayoristas e imprime códigos de barras térmicos en segundos.',
-    image: '/images/sector-repuestos.webp?v=2',
-    imageAlt: 'Control de inventario y bodegas en 360PARTES',
+    image: '/images/feature-inventory.webp?v=3',
+    imageAlt: 'Control de inventario y escáner de código de barras en bodega',
     widgetType: 'bars' as const,
   },
   {
@@ -74,8 +74,8 @@ const STICKY_FEATURES = [
     title: 'Vende en mostrador o desde Android, incluso sin internet',
     description:
       'Factura con lector de barras, aplica cupones o combos y cobra con efectivo, transferencia, tarjeta o link Wompi. Si cae internet, la cola offline sincroniza sola.',
-    image: '/images/sector-retail.webp?v=2',
-    imageAlt: 'Punto de venta web y app Android offline',
+    image: '/images/feature-pos.webp?v=3',
+    imageAlt: 'Cobro sin contacto y punto de venta omnicanal en mostrador',
     widgetType: 'stack' as const,
   },
   {
@@ -84,8 +84,8 @@ const STICKY_FEATURES = [
     title: 'Facturación DIAN legal y analítica financiera en vivo',
     description:
       'Emite facturas electrónicas UBL 2.1 o vía Factus con CUFE y XML, ofrece Portal B2B a tus clientes y arma tus propios reportes en el Constructor Visual BI.',
-    image: '/images/sector-servicios.webp?v=2',
-    imageAlt: 'Analítica financiera BI y facturación electrónica',
+    image: '/images/feature-analytics.webp?v=3',
+    imageAlt: 'Propietario supervisando operación multi-sede y finanzas',
     widgetType: 'gauge' as const,
   },
 ];
@@ -98,7 +98,7 @@ const SECTOR_SLIDES = [
       'Ideal para almacenes de repuestos automotrices y motos, ferreterías, depósitos de construcción, lubricentros y talleres mecánicos que necesitan búsqueda por OEM, lotes y cotizaciones convertibles a factura.',
     author: 'Autopartes, Ferreterías y Talleres',
     role: 'Inventario por referencia · Listas de precios · Garantías',
-    image: '/images/sector-repuestos.webp?v=2',
+    image: '/images/sector-repuestos.webp?v=3',
   },
   {
     tag: 'Mostrador rápido · Omnicanal',
@@ -107,7 +107,7 @@ const SECTOR_SLIDES = [
       'Pensado para tiendas de moda, calzado, minimercados, tecnología, celulares y droguerías que operan con código de barras, cupones promocionales, puntos de fidelidad y cobros por Wompi o Nequi.',
     author: 'Comercio, Retail y Droguerías',
     role: 'POS Web + Android Offline · Catálogo Público · Puntos',
-    image: '/images/sector-retail.webp?v=2',
+    image: '/images/sector-retail.webp?v=3',
   },
   {
     tag: 'Multi-Sucursal · Control Gerencial',
@@ -116,7 +116,7 @@ const SECTOR_SLIDES = [
       'Construido para distribuidoras regionales y empresas multi-sede que requieren subdominio propio, personalización independiente por sede, permisos con PIN de aprobación y Portal de Clientes B2B.',
     author: 'Distribuidoras y Empresas Multi-Sede',
     role: 'Mapa de sedes · Constructor BI · Puente Contable',
-    image: '/images/sector-servicios.webp?v=2',
+    image: '/images/sector-servicios.webp?v=3',
   },
 ];
 
