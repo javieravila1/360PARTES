@@ -594,13 +594,14 @@ const DEFAULT_SIDEBAR_WIDTH = 256;
 const MIN_EXPANDED_WIDTH = 192;
 const MAX_EXPANDED_WIDTH = 420;
 const RAIL_WIDTH = 72;
-const SNAP_TO_RAIL_THRESHOLD = 142;
-const SNAP_TO_HIDDEN_THRESHOLD = 42;
+
+type SidebarSnapMode = 'expanded' | 'rail' | 'hidden';
 
 /**
  * Contenedor `<aside>` regulable estilo VS Code:
  * - Arrastra el borde derecho (sash azul) para graduar el ancho libremente (192px–420px).
- * - Arrastra a la izquierda (<142px) para recoger al carril de iconos (72px) o (<42px) para ocultarlo por completo (0px).
+ * - Al cruzar los umbrales hacia carril de iconos (72px) u oculto total (0px) —y al volver a mostrarlo—
+ *   anima la transición con curva suave cubic-bezier sin saltos bruscos.
  * - Doble clic en el separador restablece el ancho estándar (256px).
  * - Recuerda tu ancho preferido en `localStorage`.
  */
@@ -629,10 +630,31 @@ export function ResizableSidebarAside({
   });
   const [fullyHidden, setFullyHidden] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [snapAnimating, setSnapAnimating] = useState(false);
+  const snapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const modeRef = useRef<SidebarSnapMode>(expanded ? 'expanded' : 'rail');
 
-  // Si el usuario abre el sidebar desde el botón ☰ del topbar, quitar el estado oculto total
+  const triggerSnapAnimation = () => {
+    setSnapAnimating(true);
+    if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
+    snapTimerRef.current = setTimeout(() => {
+      setSnapAnimating(false);
+      snapTimerRef.current = null;
+    }, 240);
+  };
+
+  useEffect(() => {
+    modeRef.current = fullyHidden ? 'hidden' : expanded ? 'expanded' : 'rail';
+  }, [expanded, fullyHidden]);
+
+  useEffect(() => () => {
+    if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
+  }, []);
+
+  // Si el usuario abre el sidebar desde el botón ☰ del topbar, quitar el estado oculto total con transición suave
   useEffect(() => {
     if (expanded && fullyHidden) {
+      triggerSnapAnimation();
       setFullyHidden(false);
     }
   }, [expanded, fullyHidden]);
@@ -648,19 +670,67 @@ export function ResizableSidebarAside({
 
     const onMove = (ev: PointerEvent) => {
       const x = ev.clientX;
-      if (x < SNAP_TO_HIDDEN_THRESHOLD) {
+      const curMode = modeRef.current;
+
+      // Histéresis limpia para evitar parpadeos en el borde y animar cada salto de modo
+      if (curMode !== 'hidden' && x < 38) {
+        modeRef.current = 'hidden';
+        triggerSnapAnimation();
         setFullyHidden(true);
         onExpandedChange(false);
         return;
       }
-      if (x < SNAP_TO_RAIL_THRESHOLD) {
+      if (curMode === 'hidden') {
+        if (x > 158) {
+          modeRef.current = 'expanded';
+          triggerSnapAnimation();
+          const clamped = Math.max(MIN_EXPANDED_WIDTH, Math.min(MAX_EXPANDED_WIDTH, Math.round(x)));
+          setFullyHidden(false);
+          onExpandedChange(true);
+          setWidth(clamped);
+          try {
+            localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(clamped));
+          } catch {
+            // ignore
+          }
+          return;
+        }
+        if (x > 52) {
+          modeRef.current = 'rail';
+          triggerSnapAnimation();
+          setFullyHidden(false);
+          onExpandedChange(false);
+        }
+        return;
+      }
+
+      if (curMode === 'expanded' && x < 142) {
+        modeRef.current = 'rail';
+        triggerSnapAnimation();
         setFullyHidden(false);
         onExpandedChange(false);
         return;
       }
+
+      if (curMode === 'rail') {
+        if (x > 158) {
+          modeRef.current = 'expanded';
+          triggerSnapAnimation();
+          const clamped = Math.max(MIN_EXPANDED_WIDTH, Math.min(MAX_EXPANDED_WIDTH, Math.round(x)));
+          setFullyHidden(false);
+          onExpandedChange(true);
+          setWidth(clamped);
+          try {
+            localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(clamped));
+          } catch {
+            // ignore
+          }
+        }
+        return;
+      }
+
+      // Ajuste continuo fluido dentro del rango expandido (192px–420px)
       const clamped = Math.max(MIN_EXPANDED_WIDTH, Math.min(MAX_EXPANDED_WIDTH, Math.round(x)));
-      setFullyHidden(false);
-      onExpandedChange(true);
       setWidth(clamped);
       try {
         localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(clamped));
@@ -684,6 +754,8 @@ export function ResizableSidebarAside({
   };
 
   const handleResetWidth = () => {
+    modeRef.current = 'expanded';
+    triggerSnapAnimation();
     setFullyHidden(false);
     onExpandedChange(true);
     setWidth(DEFAULT_SIDEBAR_WIDTH);
@@ -695,15 +767,27 @@ export function ResizableSidebarAside({
   };
 
   const activeWidth = fullyHidden ? 0 : expanded ? width : RAIL_WIDTH;
+  const shouldAnimateWidth = !dragging || snapAnimating;
 
   return (
     <aside
-      style={{ width: activeWidth }}
-      className={`relative hidden md:flex flex-col h-full shrink-0 select-none ${
-        fullyHidden ? 'border-r-0 overflow-visible' : 'liquid-glass-sidebar'
-      } ${dragging ? 'transition-none' : 'transition-[width] duration-200 ease-out'}`}
+      style={{
+        width: activeWidth,
+        transition: shouldAnimateWidth
+          ? 'width 230ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease'
+          : 'none',
+      }}
+      className={`relative hidden md:flex flex-col h-full shrink-0 select-none liquid-glass-sidebar ${
+        fullyHidden ? '!border-r-transparent !shadow-none' : ''
+      }`}
     >
-      {!fullyHidden && children}
+      <div
+        className={`flex-1 flex flex-col min-h-0 overflow-hidden transition-opacity duration-200 ease-out ${
+          fullyHidden ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
+      >
+        {children}
+      </div>
 
       {/* Separador / Sash regulable estilo VS Code */}
       <div
