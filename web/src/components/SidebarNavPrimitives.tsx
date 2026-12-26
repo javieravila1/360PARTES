@@ -41,6 +41,7 @@ export function SidebarBrandHeader({
   fallbackIcon?: React.ReactNode;
   onToggle: () => void;
 }) {
+  const { t } = useTranslation();
   const isTopbar = surface === 'topbar';
   const showBrand = isTopbar || expanded;
 
@@ -57,7 +58,7 @@ export function SidebarBrandHeader({
       <button
         type="button"
         onClick={onToggle}
-        data-tooltip={isMobile ? 'Cerrar menú' : expanded ? 'Contraer menú' : 'Expandir menú'}
+        data-tooltip={isMobile ? t('Cerrar menú') : expanded ? t('Contraer menú') : t('Expandir menú')}
         data-tooltip-placement="bottom"
         className={`w-10 h-10 rounded-full flex items-center justify-center active:scale-95 transition shrink-0 cursor-pointer ${
           isTopbar

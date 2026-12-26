@@ -258,7 +258,7 @@ export default function AICopilotWidget() {
         ...prev,
         {
           role: 'assistant',
-          content: data.reply || 'Operación completada.',
+          content: data.reply || t('Operación completada.'),
           actions: data.actions_executed || [],
           needsApiKey: Boolean(data.needs_api_key),
         },
@@ -289,7 +289,7 @@ export default function AICopilotWidget() {
         loadMemories();
       }
     } catch (err: any) {
-      const errMsg = err?.response?.data?.detail || 'No pude completar tu solicitud en este momento.';
+      const errMsg = err?.response?.data?.detail || t('No pude completar tu solicitud en este momento.');
       setMessages((prev) => [...prev, { role: 'assistant', content: `Error: ${errMsg}` }]);
     } finally {
       setLoading(false);

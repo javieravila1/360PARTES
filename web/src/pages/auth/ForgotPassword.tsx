@@ -139,7 +139,7 @@ export default function ForgotPassword() {
                 placeholder="usuario@empresa.com"
               />
               {errors.email && (
-                <p className="text-rose-600 text-xs mt-1">{errors.email.message}</p>
+                <p className="text-rose-600 text-xs mt-1">{t(errors.email.message || "")}</p>
               )}
             </div>
 

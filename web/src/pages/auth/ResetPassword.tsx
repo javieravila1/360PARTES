@@ -154,7 +154,7 @@ export default function ResetPassword() {
                 placeholder="usuario@empresa.com"
               />
               {errors.email && (
-                <p className="text-rose-600 text-xs mt-1">{errors.email.message}</p>
+                <p className="text-rose-600 text-xs mt-1">{t(errors.email.message || "")}</p>
               )}
             </div>
 
@@ -168,7 +168,7 @@ export default function ResetPassword() {
                 className="editorial-input font-mono-num tracking-[0.45em] text-center text-lg font-semibold"
                 placeholder="000000"
               />
-              {errors.pin && <p className="text-rose-600 text-xs mt-1">{errors.pin.message}</p>}
+              {errors.pin && <p className="text-rose-600 text-xs mt-1">{t(errors.pin.message || "")}</p>}
             </div>
 
             <div>
@@ -190,7 +190,7 @@ export default function ResetPassword() {
                 </button>
               </div>
               {errors.new_password && (
-                <p className="text-rose-600 text-xs mt-1">{errors.new_password.message}</p>
+                <p className="text-rose-600 text-xs mt-1">{t(errors.new_password.message || "")}</p>
               )}
             </div>
 
@@ -213,7 +213,7 @@ export default function ResetPassword() {
                 </button>
               </div>
               {errors.confirm_password && (
-                <p className="text-rose-600 text-xs mt-1">{errors.confirm_password.message}</p>
+                <p className="text-rose-600 text-xs mt-1">{t(errors.confirm_password.message || "")}</p>
               )}
             </div>
 

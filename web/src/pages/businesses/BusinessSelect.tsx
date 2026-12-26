@@ -190,7 +190,7 @@ export default function BusinessSelect() {
               <div className="text-[11px] font-mono-num uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
                 {branding?.brand_name || '360PARTES'} ·{' '}
                 {isSuperAdmin
-                  ? `${owners.length} ${owners.length === 1 ? 'DUEÑO CONTRATADO' : 'DUEÑOS CONTRATADOS'}`
+                  ? `${owners.length} ${owners.length === 1 ? t('DUEÑO CONTRATADO') : t('DUEÑOS CONTRATADOS')}`
                   : `${businesses.length} ${bizPlural.toUpperCase()}`}
               </div>
               <h1 className="text-2xl font-semibold tracking-tight truncate">

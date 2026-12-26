@@ -440,7 +440,7 @@ export function BranchOverridesTab({
             <div className="font-semibold">{t('Logo propio, WhatsApp y Horarios de esta sede')}</div>
             <div className="flex items-center gap-3">
               {branchLogo ? (
-                <img src={branchLogo} alt="Logo sede" className="w-11 h-11 rounded-xl object-contain border border-slate-200 dark:border-slate-700 bg-white p-1" />
+                <img src={branchLogo} alt={t('Logo sede')} className="w-11 h-11 rounded-xl object-contain border border-slate-200 dark:border-slate-700 bg-white p-1" />
               ) : (
                 <div className="w-11 h-11 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center text-[10px] text-slate-400">
                    {t('Heredado')} </div>

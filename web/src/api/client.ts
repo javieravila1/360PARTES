@@ -75,6 +75,14 @@ apiClient.interceptors.request.use((config) => {
     config.signal = sessionAbortController.signal;
   }
 
+  // Enviar idioma activo al backend para respuestas/errores localizados
+  try {
+    const activeLang = localStorage.getItem('erp_lang') === 'en' ? 'en' : 'es';
+    config.headers['Accept-Language'] = activeLang;
+  } catch {
+    config.headers['Accept-Language'] = 'es';
+  }
+
   if (!config.headers['X-Business-ID'] && !config.headers['x-business-id']) {
     const urlBusinessId =
       typeof window !== 'undefined' ? extractBusinessIdFromPath(window.location.pathname) : null;

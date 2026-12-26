@@ -438,7 +438,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
           { key: 'permissions', label: t('Matriz de Permisos'), icon: ShieldCheck },
           {
             key: 'appearance',
-            label: data.user.can_customize_branding ? 'Personalización Visual' : 'Apariencia Personal',
+            label: data.user.can_customize_branding ? t('Personalización Visual') : t('Apariencia Personal'),
             icon: Palette,
           },
           { key: 'sessions', label: t('Sesiones y Dispositivos'), icon: MonitorSmartphone },
@@ -529,7 +529,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                       : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                   }`}
                 >
-                  {aiSub?.is_active && mods.ai_copilot ? t('ACTIVO') : (aiSub?.status || 'INACTIVO').toUpperCase()}
+                  {aiSub?.is_active && mods.ai_copilot ? t('ACTIVO') : t((aiSub?.status || 'INACTIVO').toUpperCase())}
                 </span>
               </div>
               {aiSub && (

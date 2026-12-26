@@ -165,7 +165,7 @@ export default function Login() {
   const design = resolveLoginDesign(publicBrand?.login_config);
   const brandName =
     publicBrand?.brand_name || (tenantSubdomain ? tenantSubdomain.toUpperCase() : '360PARTES');
-  const brandSubtitle = publicBrand?.brand_subtitle || 'Cloud ERP · Gestión Comercial';
+  const brandSubtitle = publicBrand?.brand_subtitle || t('Cloud ERP · Gestión Comercial');
   const logoSrc = publicBrand?.logo_url || '/logo.png';
   const primaryColor = publicBrand?.primary_color || '#1D4ED8';
   const accentColor = publicBrand?.accent_color || '#D97706';
@@ -247,7 +247,7 @@ export default function Login() {
             className={isDark ? 'input-field' : 'editorial-input'}
             placeholder="usuario@empresa.com"
           />
-          {errors.email && <p className="text-rose-500 text-xs mt-1">{errors.email.message}</p>}
+          {errors.email && <p className="text-rose-500 text-xs mt-1">{t(errors.email.message || "")}</p>}
         </div>
 
         <div>
@@ -282,7 +282,7 @@ export default function Login() {
               {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
           </div>
-          {errors.password && <p className="text-rose-500 text-xs mt-1">{errors.password.message}</p>}
+          {errors.password && <p className="text-rose-500 text-xs mt-1">{t(errors.password.message || "")}</p>}
         </div>
 
         <button

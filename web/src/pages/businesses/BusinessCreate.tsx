@@ -38,7 +38,7 @@ export default function BusinessCreate() {
   const [loading, setLoading] = useState(false);
 
   const brandName = branding?.brand_name || '360PARTES';
-  const bizSingular = branding?.business_label_singular || 'Sede / Negocio';
+  const bizSingular = branding?.business_label_singular || t('Sede / Negocio');
   const logoSrc = branding?.logo_url || '/logo.png';
 
   const {
@@ -190,7 +190,7 @@ export default function BusinessCreate() {
                 placeholder={t('Ej. Sede Norte · Repuestos')}
               />
               {errors.name && (
-                <p className="text-rose-600 text-xs mt-1">{errors.name.message}</p>
+                <p className="text-rose-600 text-xs mt-1">{t(errors.name.message || "")}</p>
               )}
             </div>
 

@@ -33,7 +33,10 @@ function RenewalModal({
   if (!open) return null;
   const waNum = (channels.whatsapp || '573103690094').replace(/\D/g, '') || '573103690094';
   const waText = encodeURIComponent(
-    `Hola, quiero renovar ${isLifetimeCore ? 'los módulos Add-on' : 'mi suscripción SaaS'} de 360PARTES para ${brandName}.`,
+    t('Hola, quiero renovar {{v0}} de 360PARTES para {{v1}}.', {
+      v0: isLifetimeCore ? t('los módulos Add-on') : t('mi suscripción SaaS'),
+      v1: brandName,
+    }),
   );
   const waUrl = `https://wa.me/${waNum}?text=${waText}`;
 
@@ -157,7 +160,7 @@ export default function SubscriptionBannerAndGate() {
     location.pathname.startsWith('/pay/') ||
     location.pathname.startsWith('/my-system');
 
-  const brandName = user.tenant_config?.branding?.brand_name || 'Mi Negocio';
+  const brandName = user.tenant_config?.branding?.brand_name || t('Mi Negocio');
   const amountCop = billing.is_lifetime_core
     ? billing.addons_monthly_price || 0
     : billing.plan_monthly_price || 0;
@@ -231,10 +234,16 @@ export default function SubscriptionBannerAndGate() {
 
   const message =
     status === 'suspended' && isAddonNotice
-      ? 'Tus módulos Add-on (DIAN/Factus, Pagos Online, Puente Contable) están pausados por renovación. Tu sistema base perpetuo sigue funcionando normalmente.'
+      ? t('Tus módulos Add-on (DIAN/Factus, Pagos Online, Puente Contable) están pausados por renovación. Tu sistema base perpetuo sigue funcionando normalmente.')
       : status === 'grace'
-        ? `Período de gracia activo (${graceLeft} día${graceLeft === 1 ? '' : 's'} restante${graceLeft === 1 ? '' : 's'}) para renovar ${isAddonNotice ? 'tus módulos Add-on' : 'tu suscripción SaaS'}.`
-        : `${isAddonNotice ? 'Tus módulos Add-on vencen' : 'Tu suscripción SaaS vence'} en ${daysLeft} día${daysLeft === 1 ? '' : 's'}. Renueva a tiempo para evitar interrupciones.`;
+        ? t('Período de gracia activo ({{v0}} días restantes) para renovar {{v1}}.', {
+            v0: graceLeft,
+            v1: isAddonNotice ? t('tus módulos Add-on') : t('tu suscripción SaaS'),
+          })
+        : t('{{v0}} en {{v1}} días. Renueva a tiempo para evitar interrupciones.', {
+            v0: isAddonNotice ? t('Tus módulos Add-on vencen') : t('Tu suscripción SaaS vence'),
+            v1: daysLeft,
+          });
 
   return (
     <>

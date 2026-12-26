@@ -223,7 +223,7 @@ export default function Sales() {
           setIsOnline(false);
           break;
         }
-        const msg = err?.response?.data?.detail || 'Error al sincronizar venta offline';
+        const msg = err?.response?.data?.detail || t('Error al sincronizar venta offline');
         setPendingOfflineSales(markOfflineSaleError(currentBusiness.id, item.localId, String(msg)));
         failedCount += 1;
       }

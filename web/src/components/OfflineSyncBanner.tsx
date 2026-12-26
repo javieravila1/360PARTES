@@ -69,7 +69,7 @@ export default function OfflineSyncBanner() {
             markOfflineSaleError(
               businessId,
               sale.localId,
-              err?.response?.data?.detail || 'Error al sincronizar venta offline'
+              err?.response?.data?.detail || t('Error al sincronizar venta offline')
             );
           }
         }

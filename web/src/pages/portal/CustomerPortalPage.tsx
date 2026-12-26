@@ -58,7 +58,7 @@ export default function CustomerPortalPage() {
         if (err?.response?.status === 403) {
           setPortalDisabledMsg(
             err?.response?.data?.detail ||
-              'El Portal de Clientes B2B no está habilitado para este negocio.'
+              t('El Portal de Clientes B2B no está habilitado para este negocio.')
           );
         }
       });
