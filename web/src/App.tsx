@@ -78,7 +78,7 @@ const RouteLoadingFallback = () => (
   <div className="min-h-screen flex items-center justify-center bg-[var(--erp-bg)] dark:bg-[var(--erp-bg-dark)] text-slate-400 text-xs">
     <div className="flex items-center gap-2.5">
       <span className="w-4 h-4 rounded-full border-2 border-sky-500 border-t-transparent animate-spin" />
-      <span>Cargando...</span>
+      <span>{i18n.t('Cargando...')}</span>
     </div>
   </div>
 );

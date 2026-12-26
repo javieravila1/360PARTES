@@ -45,7 +45,8 @@ export function SideDrawer({
   hideHeader = false,
   bodyClassName = 'p-6',
 }: SideDrawerProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const tx = (s?: string) => (s && i18n.exists(s) ? t(s) : s);
   const visible = Boolean(isOpen ?? open);
   const [mounted, setMounted] = useState(visible);
   const [closing, setClosing] = useState(false);
@@ -101,12 +102,12 @@ export function SideDrawer({
           <div className="px-6 py-4 border-b border-slate-200/70 dark:border-white/[0.1] flex items-start justify-between gap-4 shrink-0">
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                {title && <h2 className="text-lg font-semibold tracking-tight truncate">{title}</h2>}
+                {title && <h2 className="text-lg font-semibold tracking-tight truncate">{tx(title)}</h2>}
                 {badge}
               </div>
               {subtitle && (
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                  {subtitle}
+                  {tx(subtitle)}
                 </p>
               )}
             </div>

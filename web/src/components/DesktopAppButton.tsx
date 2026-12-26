@@ -110,7 +110,7 @@ export default function DesktopAppButton() {
       toast.success(
         currentBusiness?.name
           ? `Datos de "${currentBusiness.name}" guardados para trabajar 100% sin internet.`
-          : 'Aplicación y negocios guardados para trabajar sin internet.'
+          : t('Aplicación y negocios guardados para trabajar sin internet.')
       );
     } catch {
       toast.error(t('Necesitas conexión a internet para descargar la copia offline inicial.'));
@@ -133,8 +133,8 @@ export default function DesktopAppButton() {
         }`}
         title={
           isRunningInstalled
-            ? 'App de Escritorio activa · Haz clic para gestionar caché Offline'
-            : 'Instalar 360PARTES como App de Escritorio Windows (60/120fps · Modo Offline)'
+            ? t('App de Escritorio activa · Haz clic para gestionar caché Offline')
+            : t('Instalar 360PARTES como App de Escritorio Windows (60/120fps · Modo Offline)')
         }
       >
         <Monitor size={14} className={isRunningInstalled ? 'text-emerald-500 shrink-0' : 'text-sky-500 shrink-0'} />

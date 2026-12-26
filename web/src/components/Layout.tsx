@@ -462,7 +462,7 @@ export default function Layout() {
           <button
             type="button"
             onClick={toggleLang}
-            title={lang === 'es' ? 'Switch to English' : 'Cambiar a Español'}
+            title={lang === 'es' ? 'Switch to English' : t('Cambiar a Español')}
             className="px-2.5 py-1.5 liquid-glass-pill text-[11px] font-bold uppercase tracking-wider cursor-pointer"
           >
             {lang === 'es' ? 'ES' : 'EN'}

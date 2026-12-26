@@ -132,7 +132,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
           .sort((a: OwnerBusiness, b: OwnerBusiness) => a.name.localeCompare(b.name, 'es'))
       );
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'Error al cargar encargados');
+      toast.error(e?.response?.data?.detail || t('Error al cargar encargados'));
     } finally {
       setLoading(false);
     }
@@ -267,7 +267,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
       setShowModal(false);
       fetchAll();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Error al guardar encargado');
+      toast.error(err?.response?.data?.detail || t('Error al guardar encargado'));
     } finally {
       setSaving(false);
     }
@@ -281,7 +281,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
       setDeletingStaff(null);
       fetchAll();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Error al eliminar encargado');
+      toast.error(err?.response?.data?.detail || t('Error al eliminar encargado'));
     }
   };
 
@@ -398,7 +398,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
       <SideDrawer
         open={showModal}
         onClose={() => setShowModal(false)}
-        title={editingStaff ? `Configurar Encargado — ${editingStaff.first_name}` : 'Nuevo Encargado'}
+        title={editingStaff ? `Configurar Encargado — ${editingStaff.first_name}` : t('Nuevo Encargado')}
         subtitle={t('Asigna negocios, selecciona un perfil rápido o personaliza cada módulo y acción')}
         size="xl"
         footer={
@@ -532,7 +532,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
                         value={form.password}
                         onChange={(e) => setForm({ ...form, password: e.target.value })}
                         className="input-field pr-10"
-                        placeholder={editingStaff ? 'Dejar vacío para mantener' : 'Mínimo 6 caracteres'}
+                        placeholder={editingStaff ? t('Dejar vacío para mantener') : t('Mínimo 6 caracteres')}
                       />
                       <button
                         type="button"

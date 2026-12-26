@@ -27,7 +27,8 @@ export function ProcessStepper({
   compact = false,
   className = '',
 }: ProcessStepperProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const tx = (s: string) => (i18n.exists(s) ? t(s) : s);
   if (!steps.length) return null;
 
   return (
@@ -91,11 +92,11 @@ export function ProcessStepper({
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
-                    {step.title}
+                    {tx(step.title)}
                   </span>
                   {!compact && step.description && (
                     <span className="hidden sm:block text-[10.5px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                      {step.description}
+                      {tx(step.description)}
                     </span>
                   )}
                 </span>

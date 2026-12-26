@@ -68,7 +68,7 @@ const QUICK_PROMPTS = [
 ];
 
 export default function AICopilotWidget() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const canUseCopilot = useAuthStore((s) => s.canUseCopilot);
@@ -497,7 +497,7 @@ export default function AICopilotWidget() {
                       <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 text-xs font-semibold mb-1">
                         <AlertCircle size={14} />  {t('API Key de Groq pendiente')} </div>
                     )}
-                    {m.content}
+                    {i18n.exists(m.content) ? t(m.content) : m.content}
                   </div>
                 </div>
               ))}

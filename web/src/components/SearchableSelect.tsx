@@ -49,7 +49,8 @@ export function SearchableSelect({
   className = '',
   noResultsText = 'Sin coincidencias',
 }: SearchableSelectProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const tx = (s: string) => (s && i18n.exists(s) ? t(s) : s);
   const effectiveEmptyLabel = emptyOptionLabel ?? emptyLabel;
   const effectiveClearable = clearable ?? allowClear ?? true;
   const [open, setOpen] = useState(false);
@@ -70,10 +71,11 @@ export function SearchableSelect({
     if (!q) return allOptions;
     return allOptions.filter(
       (opt) =>
+        normalizeText(tx(opt.label)).includes(q) ||
         normalizeText(opt.label).includes(q) ||
-        (opt.sublabel && normalizeText(opt.sublabel).includes(q))
+        (opt.sublabel && normalizeText(tx(opt.sublabel)).includes(q))
     );
-  }, [allOptions, query]);
+  }, [allOptions, query, i18n.language]);
 
   const selectedOption = useMemo(
     () => allOptions.find((o) => o.value === value),
@@ -149,7 +151,7 @@ export function SearchableSelect({
                 : 'text-slate-500 dark:text-slate-400'
             }`}
           >
-            {selectedOption ? selectedOption.label : placeholder}
+            {selectedOption ? tx(selectedOption.label) : tx(placeholder)}
           </span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -187,7 +189,7 @@ export function SearchableSelect({
                   setQuery(e.target.value);
                   setHighlightIdx(0);
                 }}
-                placeholder={searchPlaceholder}
+                placeholder={tx(searchPlaceholder)}
                 className="w-full pl-8 pr-7 py-1.5 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 text-slate-900 dark:text-slate-100 outline-none focus:border-[var(--brand-primary)]"
               />
               {query && (
@@ -204,7 +206,7 @@ export function SearchableSelect({
 
           <div className="max-h-60 overflow-y-auto py-1">
             {filtered.length === 0 ? (
-              <div className="px-3 py-4 text-center text-xs text-slate-400">{noResultsText}</div>
+              <div className="px-3 py-4 text-center text-xs text-slate-400">{tx(noResultsText)}</div>
             ) : (
               filtered.map((opt, idx) => {
                 const isSelected = opt.value === value;
@@ -225,10 +227,10 @@ export function SearchableSelect({
                     style={isSelected ? { backgroundColor: 'var(--brand-primary)' } : undefined}
                   >
                     <div className="min-w-0">
-                      <div className="truncate">{opt.label}</div>
+                      <div className="truncate">{tx(opt.label)}</div>
                       {opt.sublabel && (
                         <div className={`text-[11px] truncate ${isSelected ? 'text-white/80' : 'text-slate-400'}`}>
-                          {opt.sublabel}
+                          {tx(opt.sublabel)}
                         </div>
                       )}
                     </div>

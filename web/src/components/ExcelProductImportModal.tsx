@@ -179,7 +179,7 @@ export default function ExcelProductImportModal({
       onImported();
       onClose();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Error durante la importación masiva.');
+      toast.error(err?.response?.data?.detail || t('Error durante la importación masiva.'));
     } finally {
       setImporting(false);
     }

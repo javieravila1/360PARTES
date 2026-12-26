@@ -53,7 +53,7 @@ export default function ForceChangePasswordModal({ open }: { open: boolean }) {
       setConfirmPassword('');
       await fetchMe();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo actualizar la contraseña.');
+      toast.error(err?.response?.data?.detail || t('No se pudo actualizar la contraseña.'));
     } finally {
       setSaving(false);
     }
@@ -129,7 +129,7 @@ export default function ForceChangePasswordModal({ open }: { open: boolean }) {
                     }`}
                   >
                     {ok ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Circle className="w-3.5 h-3.5 opacity-50" />}
-                    {rule.label}
+                    {t(rule.label)}
                   </li>
                 );
               })}

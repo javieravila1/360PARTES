@@ -180,7 +180,7 @@ export default function EmployeePermissionsManager() {
       setTargetId(nextTarget);
       syncEditorFromSelection(res.data, nextTarget);
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'No se pudieron cargar los permisos de empleados');
+      toast.error(e?.response?.data?.detail || t('No se pudieron cargar los permisos de empleados'));
     } finally {
       setLoading(false);
     }
@@ -256,7 +256,7 @@ export default function EmployeePermissionsManager() {
         toast.success(
           applyToAllExisting
             ? `Política guardada y aplicada a ${res.data?.applied_count ?? 0} empleado(s).`
-            : 'Política de permisos y control operativo guardada correctamente.'
+            : t('Política de permisos y control operativo guardada correctamente.')
         );
       } else {
         await apiClient.put(`/staff/${targetId}/permissions`, {
@@ -270,7 +270,7 @@ export default function EmployeePermissionsManager() {
       }
       await loadPolicy(true);
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'No se pudieron guardar los permisos');
+      toast.error(e?.response?.data?.detail || t('No se pudieron guardar los permisos'));
     } finally {
       setSaving(false);
     }
@@ -296,7 +296,7 @@ export default function EmployeePermissionsManager() {
       setShowNewTemplate(false);
       await loadPolicy(true);
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo guardar la plantilla');
+      toast.error(err?.response?.data?.detail || t('No se pudo guardar la plantilla'));
     } finally {
       setSavingTpl(false);
     }
@@ -308,7 +308,7 @@ export default function EmployeePermissionsManager() {
       toast.success(t('Plantilla "{{v0}}" eliminada', { v0: name }));
       await loadPolicy(true);
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo eliminar la plantilla');
+      toast.error(err?.response?.data?.detail || t('No se pudo eliminar la plantilla'));
     }
   };
 
@@ -619,7 +619,7 @@ export default function EmployeePermissionsManager() {
                         setSupervisorPinInput(e.target.value.replace(/\D/g, '').slice(0, 8));
                         setClearSupervisorPin(false);
                       }}
-                      placeholder={opRules.has_supervisor_pin ? 'Nuevo PIN (opcional)' : 'Ej. 4829'}
+                      placeholder={opRules.has_supervisor_pin ? t('Nuevo PIN (opcional)') : 'Ej. 4829'}
                       className="input-field font-mono-num flex-1"
                     />
                     {opRules.has_supervisor_pin && !clearSupervisorPin && (

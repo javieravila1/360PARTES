@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../store/authStore';
 import { useBusinessStore } from '../store/businessStore';
 import { generateBrandedQrDataUrl, type BrandedQrStyle } from '../utils/brandedQr';
@@ -31,6 +32,7 @@ export default function QrCodeCanvas({
   downloadable = false,
   downloadFilename = 'qr-negocio.png',
 }: QrCodeCanvasProps) {
+  const { t } = useTranslation();
   const [dataUrl, setDataUrl] = useState<string>('');
   const currentBusiness = useBusinessStore((s) => s.currentBusiness);
   const tenantBranding = useAuthStore((s) => s.user?.tenant_config?.branding);
@@ -117,7 +119,7 @@ export default function QrCodeCanvas({
           download={downloadFilename}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition"
         >
-          <Download className="w-3.5 h-3.5" /> Descargar QR PNG
+          <Download className="w-3.5 h-3.5" /> {t('Descargar QR PNG')}
         </a>
       )}
     </div>

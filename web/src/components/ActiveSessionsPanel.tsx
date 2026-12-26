@@ -131,7 +131,7 @@ export default function ActiveSessionsPanel({
       const res = await apiClient.get<SessionsResponse>(endpoint, { params });
       setData(res.data);
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudieron cargar las sesiones.');
+      toast.error(err?.response?.data?.detail || t('No se pudieron cargar las sesiones.'));
     } finally {
       setLoading(false);
     }
@@ -189,7 +189,7 @@ export default function ActiveSessionsPanel({
       toast.success(t('Sesión cerrada remotamente.'));
       await loadSessions();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo cerrar esa sesión.');
+      toast.error(err?.response?.data?.detail || t('No se pudo cerrar esa sesión.'));
     } finally {
       setRevokingId(null);
     }
@@ -210,7 +210,7 @@ export default function ActiveSessionsPanel({
       }
       await loadSessions();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Error cerrando las demás sesiones.');
+      toast.error(err?.response?.data?.detail || t('Error cerrando las demás sesiones.'));
     } finally {
       setRevokingOthers(false);
     }
@@ -326,8 +326,8 @@ export default function ActiveSessionsPanel({
             onChange={(e) => setSearch(e.target.value)}
             placeholder={
               isSuperAdmin
-                ? 'Buscar por usuario, correo, IP, ciudad o departamento...'
-                : 'Filtrar por dispositivo, IP, ciudad o departamento...'
+                ? t('Buscar por usuario, correo, IP, ciudad o departamento...')
+                : t('Filtrar por dispositivo, IP, ciudad o departamento...')
             }
             className="input-field pl-10"
           />

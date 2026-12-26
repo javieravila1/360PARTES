@@ -160,7 +160,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
       setTotal(data.total || 0);
       if (data.stats) setStats(data.stats);
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'Error al cargar auditoría');
+      toast.error(e?.response?.data?.detail || t('Error al cargar auditoría'));
     } finally {
       setLoading(false);
     }
@@ -466,7 +466,7 @@ export default function SuperAdminAuditTab({ owners, businesses }: Props) {
       <SideDrawer
         open={!!selectedLog}
         onClose={() => setSelectedLog(null)}
-        title={selectedLog?.summary || 'Inspector de Auditoría'}
+        title={selectedLog?.summary || t('Inspector de Auditoría')}
         subtitle={
           selectedLog
             ? `${(ACTION_STYLES[selectedLog.action] || { label: selectedLog.action }).label} · ${selectedLog.entity} · ID: ${selectedLog.entity_id}`

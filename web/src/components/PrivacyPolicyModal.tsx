@@ -81,7 +81,7 @@ export function PrivacyPolicyModal({
         <div className="px-6 pb-4 max-h-[62vh] overflow-y-auto space-y-3">
           {POLICY_SECTIONS.map((sec) => (
             <div
-              key={sec.title}
+              key={t(sec.title)}
               className="rounded-xl bg-[#0D1624] border border-slate-700/60 p-4 space-y-1.5"
             >
               <h3 className="text-xs sm:text-[13px] font-bold text-sky-400">{sec.title}</h3>
