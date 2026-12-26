@@ -1,332 +1,158 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight,
-  ArrowUpRight,
-  BarChart3,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  FileText,
-  Layers,
-  Lock,
   Mail,
-  MapPin,
   Menu,
   MessageCircle,
-  MonitorSmartphone,
-  Package,
   Phone,
-  ShieldCheck,
-  ShoppingCart,
-  Smartphone,
+  Plus,
   X,
 } from 'lucide-react';
 import { DemoScreen, type DemoViewId } from './DemoScreens';
-import ScrollStoryShowcase from './ScrollStoryShowcase';
+import {
+  AmbientSpatialShowcase,
+  AnimatedBentoGrid,
+  BlurReveal,
+  HeroThreeCardFan,
+  RollingPillButton,
+} from './PaymarkPrimitives';
 import { captureUtmParams, formatUtmTag, type UtmAttribution } from '../../utils/routes';
-
-interface BusinessSectorCard {
-  title: string;
-  image: string;
-  imageAlt: string;
-  tag: string;
-  items: string[];
-}
-
-interface SystemDemoView {
-  id: DemoViewId;
-  tabLabel: string;
-  shortDesc: string;
-  icon: typeof BarChart3;
-  badge: string;
-  title: string;
-  description: string;
-}
-
-interface PlanOption {
-  id: string;
-  name: string;
-  subtitle: string;
-  badge?: string;
-  highlighted?: boolean;
-  icon: typeof Smartphone;
-  ctaLabel: string;
-  ctaHref: string;
-  features: { label: string; included: boolean }[];
-}
-
-interface FaqItem {
-  question: string;
-  answer: string;
-}
 
 const CONTACT_EMAIL = 'alfredojoseperezmeza124@gmail.com';
 const CONTACT_PHONE_DISPLAY = '+57 310 369 0094';
 const CONTACT_PHONE_TEL = 'tel:+573103690094';
-const WHATSAPP_URL =
+const WHATSAPP_BASE =
   'https://wa.me/573103690094?text=Hola%2C%20quiero%20conocer%20m%C3%A1s%20sobre%20360PARTES%20para%20mi%20negocio.';
 
-const CONTAINER = 'w-full max-w-[2080px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12';
+const CONTAINER = 'max-w-[1262px] mx-auto px-4 md:px-5 lg:px-10';
 
-const SYSTEM_VIEWS: SystemDemoView[] = [
+const NAV_LINKS = [
+  { id: 'sistema', label: 'Sistema' },
+  { id: 'modulos', label: 'Módulos' },
+  { id: 'planes', label: 'Planes' },
+  { id: 'sectores', label: 'Negocios' },
+  { id: 'faq', label: 'Preguntas' },
+];
+
+const PARTNER_CAPABILITIES = [
+  'DIAN · UBL 2.1',
+  'FACTUS API',
+  'WOMPI · PSE · NEQUI',
+  'BRE-B QR',
+  'ANDROID OFFLINE',
+  'CONSTRUCTOR BI',
+  'PORTAL B2B',
+  'MULTI-SEDE',
+];
+
+const DEMO_VIEWS: Array<{ id: DemoViewId; label: string; title: string }> = [
+  { id: 'inventario', label: 'Inventario', title: 'Inventario y Multi-Bodega' },
+  { id: 'pos', label: 'Punto de Venta', title: 'Punto de Venta Omnicanal' },
+  { id: 'tickets', label: 'Facturación DIAN', title: 'Facturación Electrónica DIAN y Factus' },
+  { id: 'dashboard', label: 'Analítica BI', title: 'Analítica BI y Rentabilidad' },
+  { id: 'mapa', label: 'Mapa de Sedes', title: 'Mapa de Sedes y Cobertura' },
+  { id: 'panel', label: 'Panel Principal', title: 'Resumen Ejecutivo del Propietario' },
+];
+
+const STICKY_FEATURES = [
   {
-    id: 'inventario',
-    tabLabel: 'Inventario',
-    shortDesc: 'Stock por bodega y alertas',
-    icon: Package,
-    badge: 'Inventario y Bodegas',
-    title: 'Controla referencias, precios y existencias por sede',
+    id: 'inv',
+    demoView: 'inventario' as DemoViewId,
+    title: 'Controla referencias, costos y bodegas sin perder una unidad',
     description:
-      'Consulta qué hay disponible en cada bodega, recibe avisos cuando un producto esté por agotarse y exporta tu catálogo a Excel en segundos.',
+      'Visualiza existencias por sede en tiempo real, maneja lotes FIFO/FEFO, listas de precios mayoristas e imprime códigos de barras térmicos en segundos.',
+    image: '/images/sector-repuestos.webp?v=2',
+    imageAlt: 'Control de inventario y bodegas en 360PARTES',
+    widgetType: 'bars' as const,
   },
   {
     id: 'pos',
-    tabLabel: 'Punto de Venta',
-    shortDesc: 'Caja rápida y pagos',
-    icon: ShoppingCart,
-    badge: 'Punto de Venta',
-    title: 'Factura en mostrador sin filas ni demoras',
+    demoView: 'pos' as DemoViewId,
+    title: 'Vende en mostrador o desde Android, incluso sin internet',
     description:
-      'Busca productos por nombre o código de barras, cobra en efectivo, transferencia, tarjeta o link Wompi y descuenta el inventario automáticamente.',
-  },
-  {
-    id: 'dashboard',
-    tabLabel: 'Reportes BI',
-    shortDesc: 'Ventas y utilidad real',
-    icon: BarChart3,
-    badge: 'Reportes y Finanzas',
-    title: 'Mira tus ventas, margen y utilidad al instante',
-    description:
-      'Compara el rendimiento de cada sede, revisa los productos que más rotan y toma decisiones con números claros sin armar hojas de cálculo.',
-  },
-  {
-    id: 'mapa',
-    tabLabel: 'Mapa de Sedes',
-    shortDesc: 'Ubicación de sucursales',
-    icon: MapPin,
-    badge: 'Cobertura Multi-Sede',
-    title: 'Visualiza todas tus sucursales en un solo mapa',
-    description:
-      'Ubica tus puntos de venta y bodegas con dirección real y revisa cómo va el movimiento comercial en cada ciudad.',
-  },
-  {
-    id: 'tickets',
-    tabLabel: 'Facturación DIAN',
-    shortDesc: 'Tickets y factura legal',
-    icon: FileText,
-    badge: 'DIAN y Comprobantes',
-    title: 'Emite factura electrónica DIAN y tickets con tu marca',
-    description:
-      'Personaliza el encabezado de tus recibos térmicos o PDF con tu logo, NIT y código QR, con envío directo a DIAN o mediante Factus.',
-  },
-  {
-    id: 'panel',
-    tabLabel: 'Panel del Negocio',
-    shortDesc: 'Resumen del propietario',
-    icon: Layers,
-    badge: 'Vista de Propietario',
-    title: 'Un resumen claro para supervisar todo tu equipo',
-    description:
-      'Entra a tu panel y consulta ventas del día, alertas de inventario, pagos aprobados y accesos rápidos a cada módulo.',
-  },
-];
-
-const BUSINESS_SECTORS: BusinessSectorCard[] = [
-  {
-    title: 'Autopartes, Ferreterías y Talleres',
-    tag: 'Alta rotación',
-    image: '/images/sector-repuestos.webp?v=2',
-    imageAlt: 'Mostrador de tienda de autopartes y ferretería operando con 360PARTES',
-    items: [
-      'Almacenes de repuestos de motos y carros',
-      'Ferreterías y depósitos de construcción',
-      'Lubricentros y servitecas',
-      'Distribuidoras de herramientas',
-      'Talleres mecánicos y eléctricos',
-      'Control por referencia, marca y bodega',
-    ],
-  },
-  {
-    title: 'Tiendas, Comercio y Retail',
-    tag: 'Mostrador y en línea',
+      'Factura con lector de barras, aplica cupones o combos y cobra con efectivo, transferencia, tarjeta o link Wompi. Si cae internet, la cola offline sincroniza sola.',
     image: '/images/sector-retail.webp?v=2',
-    imageAlt: 'Comercio moderno cobrando con celular y computador',
-    items: [
-      'Tiendas de ropa y calzado',
-      'Minimercados y abarrotes',
-      'Accesorios, tecnología y celulares',
-      'Papelerías y misceláneas',
-      'Droguerías y productos de cuidado',
-      'Ventas en caja y cobro por link de pago',
-    ],
+    imageAlt: 'Punto de venta web y app Android offline',
+    widgetType: 'stack' as const,
   },
   {
-    title: 'Servicios y Distribuidoras Multi-Sede',
-    tag: 'Multi-sucursal',
+    id: 'bi',
+    demoView: 'dashboard' as DemoViewId,
+    title: 'Facturación DIAN legal y analítica financiera en vivo',
+    description:
+      'Emite facturas electrónicas UBL 2.1 o vía Factus con CUFE y XML, ofrece Portal B2B a tus clientes y arma tus propios reportes en el Constructor Visual BI.',
     image: '/images/sector-servicios.webp?v=2',
-    imageAlt: 'Gerente de operaciones revisando sucursales en tablet',
-    items: [
-      'Empresas con varias sucursales',
-      'Mayoristas y bodegas regionales',
-      'Centros de mantenimiento técnico',
-      'Negocios con vendedores externos',
-      'Permisos por rol para cada empleado',
-      'Reportes consolidados por sede',
-    ],
+    imageAlt: 'Analítica financiera BI y facturación electrónica',
+    widgetType: 'gauge' as const,
   },
 ];
 
-const PLAN_OPTIONS: PlanOption[] = [
+const SECTOR_SLIDES = [
   {
-    id: 'esencial',
-    name: 'Plan Esencial',
-    subtitle: 'Para negocios con 1 sede que quieren organizar su caja e inventario.',
-    icon: Smartphone,
-    ctaLabel: 'Solicitar este plan',
-    ctaHref:
-      'https://wa.me/573103690094?text=Hola%2C%20me%20interesa%20el%20Plan%20Esencial%20de%20360PARTES.',
-    features: [
-      { label: 'Punto de venta ágil en Web y App Android', included: true },
-      { label: 'Control de inventario, categorías y marcas', included: true },
-      { label: 'Registro de compras, proveedores y clientes', included: true },
-      { label: 'Devoluciones y comprobantes con tu logo', included: true },
-      { label: 'Reportes de ventas y utilidad diaria', included: true },
-      { label: 'Gestión de empleados con permisos por rol', included: true },
-      { label: 'Múltiples sedes y traslados entre bodegas', included: false },
-      { label: 'Links de pago Wompi, PSE, Nequi y Bre-B', included: false },
-      { label: 'Facturación electrónica DIAN / Factus', included: false },
-    ],
+    tag: 'Alta rotación · OEM y Referencias',
+    title: '“Cada repuesto, bodega y precio mayorista siempre cuadra al centavo.”',
+    quote:
+      'Ideal para almacenes de repuestos automotrices y motos, ferreterías, depósitos de construcción, lubricentros y talleres mecánicos que necesitan búsqueda por OEM, lotes y cotizaciones convertibles a factura.',
+    author: 'Autopartes, Ferreterías y Talleres',
+    role: 'Inventario por referencia · Listas de precios · Garantías',
+    image: '/images/sector-repuestos.webp?v=2',
   },
   {
-    id: 'pro',
-    name: 'Plan Empresarial 360°',
-    subtitle: 'Para negocios con varias sedes, pagos en línea y facturación DIAN.',
-    badge: 'Más elegido',
-    highlighted: true,
-    icon: MonitorSmartphone,
-    ctaLabel: 'Hablar por WhatsApp',
-    ctaHref:
-      'https://wa.me/573103690094?text=Hola%2C%20me%20interesa%20el%20Plan%20Empresarial%20360%20de%20360PARTES.',
-    features: [
-      { label: 'Todo lo incluido en el Plan Esencial', included: true },
-      { label: 'Múltiples sedes y bodegas sincronizadas', included: true },
-      { label: 'Panel financiero completo y comparativo por sede', included: true },
-      { label: 'Links de pago con Wompi, PSE, Nequi, Bre-B y tarjetas', included: true },
-      { label: 'Facturación electrónica directa DIAN o Factus', included: true },
-      { label: 'Mapa de sedes y disponibilidad global de stock', included: true },
-      { label: 'Auditoría de movimientos y trazabilidad por usuario', included: true },
-      { label: 'Personalización visual con colores y logo propio', included: true },
-      { label: 'Acompañamiento directo en configuración y puesta en marcha', included: true },
-    ],
+    tag: 'Mostrador rápido · Omnicanal',
+    title: '“Cobramos en caja y por WhatsApp sin descuadrar el inventario.”',
+    quote:
+      'Pensado para tiendas de moda, calzado, minimercados, tecnología, celulares y droguerías que operan con código de barras, cupones promocionales, puntos de fidelidad y cobros por Wompi o Nequi.',
+    author: 'Comercio, Retail y Droguerías',
+    role: 'POS Web + Android Offline · Catálogo Público · Puntos',
+    image: '/images/sector-retail.webp?v=2',
+  },
+  {
+    tag: 'Multi-Sucursal · Control Gerencial',
+    title: '“Supervisamos todas las sucursales, empleados y sesiones en un solo panel.”',
+    quote:
+      'Construido para distribuidoras regionales y empresas multi-sede que requieren subdominio propio, personalización independiente por sede, permisos con PIN de aprobación y Portal de Clientes B2B.',
+    author: 'Distribuidoras y Empresas Multi-Sede',
+    role: 'Mapa de sedes · Constructor BI · Puente Contable',
+    image: '/images/sector-servicios.webp?v=2',
   },
 ];
 
-const INTEGRATION_ITEMS = [
-  'Facturación Electrónica DIAN',
-  'Factus API Colombia',
-  'Wompi · PSE · Nequi · Bre-B',
-  'Portal de Clientes B2B',
-  'Constructor Visual de Reportes BI',
-  'Cotizaciones y Órdenes Kanban',
-  'Web, PC y App Android Offline-First',
-  'Tickets térmicos 58mm / 80mm y PDF',
-  'Mapa de sedes y bodegas',
-  'Subdominio propio y Marca Blanca',
-  'Ley 1581 de Protección de Datos',
-];
-
-const FAQS: FaqItem[] = [
+const FAQS = [
   {
-    question: '¿Funciona desde el computador y el celular al mismo tiempo?',
-    answer:
-      'Sí. Puedes vender desde el navegador en caja o desde la app Android en tu celular. Todas las ventas, facturas y cambios de inventario se actualizan al instante en ambos dispositivos.',
+    q: '¿Funciona en el computador de caja y en el celular al mismo tiempo?',
+    a: 'Sí. Operas desde el navegador web, la aplicación de escritorio instalable (PWA/Windows) y la App Android con modo Offline-First. Todas las ventas y cambios de inventario se sincronizan automáticamente.',
   },
   {
-    question: '¿Cómo funciona la facturación electrónica ante la DIAN?',
-    answer:
-      '360PARTES permite emitir facturas electrónicas, notas crédito y documentos soporte mediante conexión directa DIAN o por medio de Factus API, enviando el PDF y el código QR a tu cliente automáticamente.',
+    q: '¿Cómo funciona la facturación electrónica ante la DIAN?',
+    a: 'Puedes emitir facturas electrónicas, notas crédito y documentos soporte mediante Conexión Directa DIAN (UBL 2.1 con certificado .p12) o mediante Factus API Colombia, enviando el PDF y XML a tus clientes.',
   },
   {
-    question: '¿Puedo cobrar con links de pago por WhatsApp?',
-    answer:
-      'Sí. Generas un link de pago desde el sistema para que tu cliente pague por PSE, Nequi, tarjeta, Bancolombia QR o Bre-B. Apenas se confirma el pago, la venta queda registrada y se descuenta el stock.',
+    q: '¿Puedo cobrar con links de pago por WhatsApp y QR?',
+    a: 'Sí. Generas links y códigos QR con tu logo para cobrar por Wompi (PSE, Nequi, Bre-B, tarjetas), Mercado Pago o Stripe. Al aprobarse el pago, la venta se registra y se descuenta el stock automáticamente.',
   },
   {
-    question: '¿Qué pasa si solo necesito algunos módulos al empezar?',
-    answer:
-      'Cada negocio activa únicamente lo que usa hoy (por ejemplo POS e inventario) y puede habilitar sedes adicionales, pagos en línea o facturación DIAN más adelante sin perder información.',
+    q: '¿Puedo empezar con lo básico y activar módulos después?',
+    a: 'Claro. Cada negocio habilita únicamente los módulos que usa hoy (POS e inventario) y puede sumar sedes adicionales, Facturación DIAN, Cotizaciones Kanban, Constructor BI o Portal B2B sin perder historial.',
   },
   {
-    question: '¿Cómo protegen la información de mi empresa y mis clientes?',
-    answer:
-      'Los datos de cada negocio permanecen aislados, las sesiones y contraseñas se almacenan cifradas, contamos con historial de auditoría y cumplimos con la Ley 1581 de 2012 en Colombia.',
+    q: '¿Mis datos y los de mis clientes están protegidos?',
+    a: 'Cada empresa opera en un entorno aislado con subdominio propio, contraseñas cifradas, control de sesiones activas por dispositivo, auditoría completa y cumplimiento de la Ley 1581 de 2012 en Colombia.',
   },
-];
-
-function useScrollReveal() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.08, rootMargin: '0px 0px -30px 0px' },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  return { ref, visible };
-}
-
-function Reveal({
-  children,
-  delay = 0,
-  className = '',
-}: {
-  children: React.ReactNode;
-  delay?: number;
-  className?: string;
-}) {
-  const { ref, visible } = useScrollReveal();
-  return (
-    <div
-      ref={ref}
-      style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-all duration-700 ease-out will-change-transform ${
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
-      } ${className}`}
-    >
-      {children}
-    </div>
-  );
-}
-
-const NAV_LINKS = [
-  { id: 'sistema', label: 'El sistema' },
-  { id: 'negocios', label: 'Tipos de negocio' },
-  { id: 'planes', label: 'Planes' },
-  { id: 'seguridad', label: 'Seguridad' },
-  { id: 'contacto', label: 'Contáctanos' },
 ];
 
 export default function LandingPage() {
-  const [activeViewIdx, setActiveViewIdx] = useState(0);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [scrolled, setScrolled] = useState(false);
-  const [overDarkStage, setOverDarkStage] = useState(true);
-  const [activeNav, setActiveNav] = useState<string>('inicio');
+  const [scrollY, setScrollY] = useState(0);
+  const [activeNav, setActiveNav] = useState('sistema');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [heroInput, setHeroInput] = useState('');
+  const [footerInput, setFooterInput] = useState('');
+  const [sectorIdx, setSectorIdx] = useState(0);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [demoIdx, setDemoIdx] = useState(0);
   const [utmAttribution, setUtmAttribution] = useState<UtmAttribution | null>(null);
 
   useEffect(() => {
@@ -335,194 +161,147 @@ export default function LandingPage() {
 
   const utmSuffix = formatUtmTag(utmAttribution);
   const whatsappHref = utmSuffix
-    ? `${WHATSAPP_URL}${encodeURIComponent(utmSuffix)}`
-    : WHATSAPP_URL;
+    ? `${WHATSAPP_BASE}${encodeURIComponent(utmSuffix)}`
+    : WHATSAPP_BASE;
 
   useEffect(() => {
+    let raf = 0;
     const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 24);
-      const negociosEl = document.getElementById('negocios');
-      setOverDarkStage(negociosEl ? negociosEl.getBoundingClientRect().top > 110 : y < 2200);
-      let current = 'inicio';
-      for (const item of NAV_LINKS) {
-        const el = document.getElementById(item.id);
-        if (el) {
-          const top = el.getBoundingClientRect().top;
-          if (top <= 160) current = item.id;
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        setScrollY(window.scrollY);
+        for (const item of NAV_LINKS) {
+          const el = document.getElementById(item.id);
+          if (el && el.getBoundingClientRect().top <= 220) {
+            setActiveNav(item.id);
+          }
         }
-      }
-      setActiveNav(current);
+      });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
   useEffect(() => {
     if (!lightboxOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLightboxOpen(false);
-      if (e.key === 'ArrowRight') setActiveViewIdx((i) => (i + 1) % SYSTEM_VIEWS.length);
-      if (e.key === 'ArrowLeft')
-        setActiveViewIdx((i) => (i - 1 + SYSTEM_VIEWS.length) % SYSTEM_VIEWS.length);
+      if (e.key === 'ArrowRight') setDemoIdx((i) => (i + 1) % DEMO_VIEWS.length);
+      if (e.key === 'ArrowLeft') setDemoIdx((i) => (i - 1 + DEMO_VIEWS.length) % DEMO_VIEWS.length);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [lightboxOpen]);
 
-  const scrollToSection = (id: string) => {
+  const scrollTo = (id: string) => {
+    setMobileNavOpen(false);
     const el = document.getElementById(id);
     if (!el) return;
-    const top = el.getBoundingClientRect().top + window.scrollY - 82;
-    window.scrollTo({ top, behavior: 'smooth' });
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 84, behavior: 'smooth' });
   };
 
-  const activeView = SYSTEM_VIEWS[activeViewIdx];
-  const prevView = () =>
-    setActiveViewIdx((i) => (i - 1 + SYSTEM_VIEWS.length) % SYSTEM_VIEWS.length);
-  const nextView = () => setActiveViewIdx((i) => (i + 1) % SYSTEM_VIEWS.length);
+  const openDemo = (viewId: DemoViewId) => {
+    const idx = DEMO_VIEWS.findIndex((v) => v.id === viewId);
+    if (idx >= 0) setDemoIdx(idx);
+    setLightboxOpen(true);
+  };
+
+  const handleInquirySubmit = (e: React.FormEvent, text: string) => {
+    e.preventDefault();
+    const clean = text.trim();
+    const customMsg = clean
+      ? `Hola, soy de "${clean}" y quiero una demostración de 360PARTES.${utmSuffix}`
+      : `Hola, quiero una demostración de 360PARTES para mi negocio.${utmSuffix}`;
+    window.open(`https://wa.me/573103690094?text=${encodeURIComponent(customMsg)}`, '_blank', 'noopener,noreferrer');
+  };
+
+  const scrolled = scrollY > 48;
+  const activeSector = SECTOR_SLIDES[sectorIdx];
+  const nextSector = SECTOR_SLIDES[(sectorIdx + 1) % SECTOR_SLIDES.length];
+  const activeDemo = DEMO_VIEWS[demoIdx];
 
   return (
     <div
       data-landing-root="true"
-      className="min-h-screen bg-[#F2F7FF] text-[#0A224A] antialiased selection:bg-[#1D4ED8]/15 selection:text-[#1D4ED8]"
+      className="font-landing min-h-screen bg-[#080B12] text-white antialiased selection:bg-[#2563EB]/35 selection:text-white overflow-x-clip"
     >
-      {/* ==================== NAVBAR FLOTANTE ADAPTATIVA ==================== */}
+      {/* ==================== 1. NAVBAR FLOTANTE (TRANSPARENTE -> MORPHING PILL AL HACER SCROLL) ==================== */}
       <header
         className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
-          scrolled
-            ? 'pt-3 px-4 sm:px-6 lg:px-10'
-            : overDarkStage
-            ? 'pt-0 px-0 bg-[#060E1F]/80 backdrop-blur-md border-b border-blue-400/15'
-            : 'pt-0 px-0 bg-[#F2F7FF]/95 backdrop-blur-md border-b border-[#DCE9FC]/70'
+          scrolled ? 'pt-3 px-4' : 'pt-6 md:pt-8 px-4'
         }`}
       >
         <div
-          className={`mx-auto transition-all duration-300 ${
+          className={`mx-auto transition-all duration-300 flex items-center justify-between gap-4 ${
             scrolled
-              ? overDarkStage
-                ? 'max-w-[2000px] rounded-full bg-[#0A1832]/88 backdrop-blur-xl border border-blue-400/25 shadow-[0_18px_42px_-14px_rgba(0,0,0,0.65)] px-5 sm:px-7 h-[64px]'
-                : 'max-w-[2000px] rounded-full bg-white/95 backdrop-blur-xl border border-[#D4E3FA] shadow-[0_14px_38px_-14px_rgba(10,34,74,0.24)] px-5 sm:px-7 h-[64px]'
-              : `${CONTAINER} h-[74px]`
-          } flex items-center justify-between gap-4`}
+              ? 'max-w-[1120px] h-[60px] rounded-full bg-[#0C1220]/82 backdrop-blur-xl border border-white/[0.10] shadow-[0_20px_50px_-14px_rgba(0,0,0,0.8)] px-5'
+              : `${CONTAINER} h-[48px]`
+          }`}
         >
           <a
             href="#inicio"
             onClick={(e) => {
               e.preventDefault();
-              setMobileNavOpen(false);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="flex items-center gap-3 group shrink-0"
+            className="flex items-center gap-2.5 shrink-0 group"
           >
             <img
               src="/logo.png"
               alt="360PARTES"
-              className={`object-contain transition-all duration-300 group-hover:scale-105 ${
-                scrolled ? 'w-10 h-10' : 'w-11 h-11'
-              }`}
+              className="w-8 h-8 object-contain transition-transform duration-300 group-hover:scale-105"
             />
-            <div className="leading-none">
-              <div
-                className={`font-display text-[19px] font-bold tracking-[-0.02em] ${
-                  overDarkStage ? 'text-white' : 'text-[#0A224A]'
-                }`}
-              >
-                360<span className={overDarkStage ? 'text-[#60A5FA]' : 'text-[#1D4ED8]'}>PARTES</span>
-              </div>
-              <div
-                className={`text-[11px] font-medium mt-0.5 ${
-                  overDarkStage ? 'text-blue-200/70' : 'text-[#4B648D]'
-                }`}
-              >
-                Software Comercial y POS
-              </div>
-            </div>
+            <span className="text-[18px] font-medium tracking-[-0.02em] text-white">
+              360<span className="text-[#60A5FA]">PARTES</span>
+            </span>
           </a>
 
-          <nav
-            className={`hidden md:flex items-center gap-1.5 p-1 rounded-full border ${
-              overDarkStage
-                ? 'bg-white/[0.06] border-blue-400/20'
-                : 'bg-[#EDF4FF]/80 border-[#D9E7FC]'
-            }`}
-          >
-            {NAV_LINKS.map((item) => {
-              const isActive = activeNav === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => scrollToSection(item.id)}
-                  className={`px-4 py-1.5 rounded-full text-[13.5px] font-semibold transition-all duration-200 cursor-pointer ${
-                    isActive
-                      ? overDarkStage
-                        ? 'bg-[#2563EB] text-white shadow-[0_6px_18px_-4px_rgba(37,99,235,0.75)]'
-                        : 'bg-white text-[#1D4ED8] shadow-[0_4px_12px_-4px_rgba(29,78,216,0.28)]'
-                      : overDarkStage
-                      ? 'text-blue-100/80 hover:text-white hover:bg-white/[0.08]'
-                      : 'text-[#314C78] hover:text-[#1D4ED8] hover:bg-white/60'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
+          <nav className="hidden md:flex items-center gap-7">
+            {NAV_LINKS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                data-no-auto-icon="true"
+                onClick={() => scrollTo(item.id)}
+                className={`text-[14px] font-medium transition-colors cursor-pointer ${
+                  scrolled && activeNav === item.id
+                    ? 'text-white'
+                    : 'text-white/75 hover:text-white'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
           </nav>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`hidden lg:inline-flex items-center gap-1.5 px-4 py-2 rounded-full border text-[13.5px] font-semibold transition ${
-                overDarkStage
-                  ? 'bg-white/[0.07] hover:bg-white/[0.14] text-blue-100 border-blue-400/25'
-                  : 'bg-white hover:bg-[#EBF3FF] text-[#1D4ED8] border-[#C6DAFA]'
-              }`}
-            >
-              <MessageCircle size={15} className={overDarkStage ? 'text-[#4ADE80]' : 'text-[#16A34A]'} />
-              Asesoría
-            </a>
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] hover:from-[#3B82F6] hover:to-[#2563EB] text-white text-[13.5px] font-semibold shadow-[0_10px_24px_-10px_rgba(37,99,235,0.65)] transition active:scale-[0.98]"
-            >
-              Iniciar sesión
-              <ArrowRight size={15} />
-            </Link>
+          <div className="flex items-center gap-2.5">
+            <RollingPillButton to="/login" label="Iniciar sesión" className="!h-[42px] !px-5 !text-[14px]" />
             <button
               type="button"
+              data-no-auto-icon="true"
               onClick={() => setMobileNavOpen((v) => !v)}
               aria-label="Abrir menú"
-              className={`md:hidden w-10 h-10 rounded-full border flex items-center justify-center cursor-pointer ${
-                overDarkStage
-                  ? 'bg-white/10 border-blue-400/25 text-white'
-                  : 'bg-white border-[#C6DAFA] text-[#0A224A]'
-              }`}
+              className="md:hidden w-10 h-10 rounded-full bg-white/[0.08] border border-white/10 text-white flex items-center justify-center cursor-pointer"
             >
               {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
           </div>
         </div>
 
-        {/* Menú desplegable móvil */}
         {mobileNavOpen && (
-          <div className="md:hidden mx-auto max-w-[1480px] mt-2 rounded-2xl bg-white border border-[#D4E3FA] shadow-xl p-3 space-y-1">
+          <div className="md:hidden max-w-[1120px] mx-auto mt-2.5 rounded-2xl bg-[#0E1420]/95 backdrop-blur-xl border border-white/10 p-3 space-y-1 shadow-2xl">
             {NAV_LINKS.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
-                  setMobileNavOpen(false);
-                  scrollToSection(item.id);
-                }}
-                className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer ${
-                  activeNav === item.id
-                    ? 'bg-[#EBF3FF] text-[#1D4ED8]'
-                    : 'text-[#1E3A63] hover:bg-[#F4F8FF]'
-                }`}
+                data-no-auto-icon="true"
+                onClick={() => scrollTo(item.id)}
+                className="w-full text-left px-4 py-2.5 rounded-xl text-[15px] font-medium text-white/85 hover:bg-white/[0.06] cursor-pointer"
               >
                 {item.label}
               </button>
@@ -531,617 +310,788 @@ export default function LandingPage() {
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 w-full mt-2 py-2.5 rounded-xl bg-[#DCFCE7] text-[#15803D] text-sm font-semibold"
+              className="flex items-center justify-center gap-2 w-full mt-2 py-2.5 rounded-xl bg-white/[0.08] text-white text-sm font-medium"
             >
-              <MessageCircle size={16} /> Hablar por WhatsApp
+              <MessageCircle size={15} className="text-[#4ADE80]" /> Hablar por WhatsApp
             </a>
           </div>
         )}
       </header>
 
-      {/* ==================== HERO CENTRADO + RECORRIDO SCROLLYTELLING CONTINUO ==================== */}
-      <ScrollStoryShowcase
-        whatsappHref={whatsappHref}
-        onOpenLightbox={(viewId) => {
-          const foundIdx = SYSTEM_VIEWS.findIndex((v) => v.id === viewId);
-          if (foundIdx >= 0) setActiveViewIdx(foundIdx);
-          setLightboxOpen(true);
-        }}
-      />
+      {/* ==================== 2. HERO VOLUMÉTRICO AZUL OSCURO + PISO 3D + 3 TARJETAS ==================== */}
+      <section
+        id="inicio"
+        className="relative pt-[130px] sm:pt-[150px] pb-6 overflow-hidden bg-[#080B12]"
+      >
+        {/* Rayos volumétricos diagonales azul-cobalto desde arriba izquierda (firma visual Paymark en azul) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-44 left-[12%] w-[780px] h-[520px] rounded-full bg-gradient-to-br from-[#60A5FA]/35 via-[#2563EB]/28 to-transparent blur-[125px] -rotate-12 animate-pm-beam"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-28 right-[10%] w-[520px] h-[420px] rounded-full bg-gradient-to-bl from-[#38BDF8]/22 via-[#1D4ED8]/18 to-transparent blur-[130px]"
+        />
 
-      {/* ==================== BANDA AZUL MARINO + CINTA DE CAPACIDADES ==================== */}
-      <section className="bg-gradient-to-r from-[#0A1E42] via-[#0E2B5C] to-[#0A1E42] text-white border-y border-[#1E3F7A] overflow-hidden">
-        <div className={`${CONTAINER} py-9 grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8`}>
-          {[
-            { value: '100%', label: 'En la nube', sub: 'Acceso desde cualquier lugar' },
-            { value: 'Web + App', label: 'Dos canales unidos', sub: 'Caja en PC y celular Android' },
-            { value: 'DIAN', label: 'Facturación legal', sub: 'Conexión directa o Factus' },
-            { value: '4+ Medios', label: 'Cobros integrados', sub: 'Efectivo, PSE, Nequi, Bre-B' },
-          ].map((stat) => (
-            <div key={stat.label} className="flex items-start gap-3.5">
-              <div className="w-1 h-11 rounded-full bg-gradient-to-b from-[#60A5FA] to-[#1D4ED8] shrink-0 mt-0.5" />
-              <div>
-                <div className="font-display text-[26px] sm:text-[30px] font-bold tracking-[-0.02em] leading-none text-white">
-                  {stat.value}
-                </div>
-                <div className="text-[13.5px] font-semibold text-blue-100 mt-1.5">{stat.label}</div>
-                <div className="text-[12px] text-blue-200/70 mt-0.5">{stat.sub}</div>
-              </div>
-            </div>
-          ))}
+        {/* Piso de cuadrícula en perspectiva 3D que se desvanece hacia #080B12 */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-[70px] w-[1400px] h-[440px] pm-perspective-grid opacity-80"
+        />
+
+        <div className={`relative z-10 ${CONTAINER} text-center`}>
+          <BlurReveal>
+            <h1 className="font-landing text-[42px] sm:text-[58px] lg:text-[70px] font-medium tracking-[-0.025em] leading-[1.06] text-white max-w-[820px] mx-auto">
+              Software Inteligente para el Futuro de tu Negocio
+            </h1>
+          </BlurReveal>
+
+          <BlurReveal delay={80}>
+            <p className="mt-5 text-[16px] sm:text-[18px] text-[#9BA5B8] max-w-[600px] mx-auto leading-[1.55]">
+              Controla tu punto de venta offline, inventario multi-bodega, facturación DIAN y portal
+              B2B desde una sola plataforma en la nube.
+            </p>
+          </BlurReveal>
+
+          {/* Barra de acción glassmorphic tipo Paymark (input + botón glossy 3D anidado) */}
+          <BlurReveal delay={140}>
+            <form
+              onSubmit={(e) => handleInquirySubmit(e, heroInput)}
+              className="mt-8 mx-auto max-w-[492px] h-[58px] rounded-full bg-white/[0.08] border border-white/[0.12] backdrop-blur-xl pl-5 pr-[5px] flex items-center gap-2 shadow-[0_20px_50px_-18px_rgba(0,0,0,0.75)]"
+            >
+              <input
+                type="text"
+                data-no-auto-icon="true"
+                value={heroInput}
+                onChange={(e) => setHeroInput(e.target.value)}
+                placeholder="Nombre de tu negocio o WhatsApp"
+                className="flex-1 min-w-0 bg-transparent text-[15px] text-white placeholder:text-white/50 outline-none"
+              />
+              <RollingPillButton
+                type="submit"
+                label="Pedir Demo"
+                className="!h-[48px] !px-6 !text-[15px] shrink-0"
+              />
+            </form>
+          </BlurReveal>
+
+          {/* Abanico 3D de 3 tarjetas metálicas oscuras emergiendo del fondo */}
+          <BlurReveal delay={200} className="mt-12 sm:mt-14">
+            <HeroThreeCardFan scrollY={scrollY} onInspectDemo={() => openDemo('inventario')} />
+          </BlurReveal>
         </div>
+      </section>
 
-        <div className="border-t border-white/10 py-3.5 bg-[#071633]/65 overflow-hidden">
-          <div className="animate-marquee flex items-center gap-4">
-            {[...INTEGRATION_ITEMS, ...INTEGRATION_ITEMS].map((item, idx) => (
-              <span
-                key={`${item}-${idx}`}
-                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.07] border border-blue-300/20 text-[12.5px] font-medium text-blue-100 whitespace-nowrap"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8]" />
-                {item}
-              </span>
-            ))}
+      {/* ==================== 3. MARQUEE INFINITO CON FADE LATERAL ==================== */}
+      <section className="relative py-12 sm:py-16 bg-[#080B12] overflow-hidden">
+        <div className="relative max-w-[1262px] mx-auto overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 w-24 sm:w-40 z-10 bg-gradient-to-r from-[#080B12] to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-24 sm:w-40 z-10 bg-gradient-to-l from-[#080B12] to-transparent"
+          />
+          <div className="animate-pm-marquee items-center gap-12 sm:gap-16">
+            {[...PARTNER_CAPABILITIES, ...PARTNER_CAPABILITIES, ...PARTNER_CAPABILITIES].map(
+              (label, idx) => (
+                <span
+                  key={`${label}-${idx}`}
+                  className="text-[15px] sm:text-[17px] font-medium tracking-[0.06em] text-white/35 hover:text-white/75 transition-colors whitespace-nowrap"
+                >
+                  {label}
+                </span>
+              )
+            )}
           </div>
         </div>
       </section>
 
-      {/* ==================== TIPOS DE NEGOCIO ==================== */}
-      <section id="negocios" className="py-20 lg:py-28 bg-[#F2F7FF] border-b border-[#D7E6FC]">
+      {/* ==================== 4. 3 TARJETAS STICKY-STACKING (FIRMA PAYMARK: SE APILAN AL HACER SCROLL) ==================== */}
+      <section id="sistema" className="py-16 md:py-24 bg-[#080B12]">
         <div className={CONTAINER}>
-          <Reveal>
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
-              <div className="max-w-[700px]">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#DCEBFF] text-[#1D4ED8] text-[12px] font-bold mb-3">
-                  Adaptable a tu actividad
-                </div>
-                <h2 className="font-display text-[2.1rem] sm:text-[2.85rem] font-bold tracking-[-0.03em] leading-[1.08] text-[#0A224A]">
-                  No importa el tipo de negocio que tengas
-                </h2>
-              </div>
-              <p className="text-[16px] text-[#475F86] max-w-[440px]">
-                360PARTES se ajusta a tu operación comercial, desde un solo mostrador hasta una red
-                de sucursales.
-              </p>
-            </div>
-          </Reveal>
+          <BlurReveal className="text-center max-w-[660px] mx-auto mb-14 md:mb-20 space-y-3">
+            <h2 className="font-landing text-[36px] sm:text-[46px] lg:text-[48px] font-medium tracking-[-0.02em] leading-[1.1] text-white">
+              Opera con total confianza
+            </h2>
+            <p className="text-[16px] sm:text-[17px] text-[#9BA5B8] leading-[1.55]">
+              Cada módulo está diseñado para ahorrar horas de trabajo diario y darte control real
+              sobre tus ventas, tu inventario y tu dinero.
+            </p>
+          </BlurReveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-7 lg:gap-8">
-            {BUSINESS_SECTORS.map((sector, idx) => (
-              <Reveal key={sector.title} delay={idx * 80} className="flex flex-col">
-                <div className="group flex-1 flex flex-col rounded-[24px] bg-white border border-[#CFE0FA] shadow-[0_14px_34px_-20px_rgba(29,78,216,0.22)] hover:shadow-[0_24px_48px_-20px_rgba(29,78,216,0.3)] hover:border-[#93C5FD] hover:-translate-y-1 transition-all duration-300 overflow-hidden">
-                  <div className="relative h-[230px] overflow-hidden bg-[#DCEBFF]">
-                    <img
-                      src={sector.image}
-                      alt={sector.imageAlt}
-                      loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A224A]/65 via-transparent to-transparent" />
-                    <span className="absolute bottom-3.5 left-4 px-3 py-1 rounded-full bg-white/95 text-[#1D4ED8] text-[11.5px] font-bold shadow-sm">
-                      {sector.tag}
+          <div className="space-y-8 md:space-y-16 max-w-[1080px] mx-auto">
+            {STICKY_FEATURES.map((feat, idx) => (
+              <div
+                key={feat.id}
+                className="md:sticky md:top-24 rounded-[30px] bg-[#0E1420] overflow-hidden shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)]"
+                style={{ zIndex: 10 + idx }}
+              >
+                {/* Brillo ambiental suave en esquina superior izquierda */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#2563EB]/[0.16] blur-[90px]"
+                />
+
+                <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-7 sm:p-10 lg:p-12 min-h-[500px] lg:min-h-[545px]">
+                  {/* Columna izquierda */}
+                  <div className="lg:col-span-5 space-y-5">
+                    <span className="inline-block text-[12px] font-mono tracking-widest uppercase text-[#60A5FA]/80">
+                      0{idx + 1} · 360PARTES
                     </span>
+                    <h3 className="font-landing text-[28px] sm:text-[32px] font-medium tracking-[-0.015em] leading-[1.18] text-white">
+                      {feat.title}
+                    </h3>
+                    <p className="text-[15.5px] text-[#9BA5B8] leading-[1.6]">{feat.description}</p>
+                    <div className="pt-2">
+                      <RollingPillButton
+                        label="Ver en vivo"
+                        onClick={() => openDemo(feat.demoView)}
+                      />
+                    </div>
                   </div>
 
-                  <div className="p-6 lg:p-7 flex-1 flex flex-col justify-between gap-6">
-                    <div>
-                      <h3 className="font-display text-[21px] font-bold tracking-[-0.02em] text-[#0A224A] mb-4">
-                        {sector.title}
-                      </h3>
-                      <ul className="space-y-2.5">
-                        {sector.items.map((item) => (
-                          <li
-                            key={item}
-                            className="flex items-start gap-2.5 text-[14.5px] text-[#3B5278]"
-                          >
-                            <span className="w-2 h-2 rounded-full bg-[#2563EB] mt-[7px] shrink-0" />
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
+                  {/* Columna derecha: Fotografía tonal + Widget UI flotante sangrando a la izquierda */}
+                  <div className="lg:col-span-7 relative flex justify-end">
+                    <div className="relative w-full lg:w-[90%] h-[300px] sm:h-[380px] lg:h-[440px] rounded-[22px] overflow-hidden bg-[#0A101C]">
+                      <img
+                        src={feat.image}
+                        alt={feat.imageAlt}
+                        loading="lazy"
+                        className="w-full h-full object-cover brightness-[0.72] contrast-[1.08] saturate-[0.82]"
+                      />
+                      {/* Gradiente azul oscuro para integrar la foto con el diseño */}
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-gradient-to-tr from-[#080B12]/80 via-[#0F244D]/25 to-transparent"
+                      />
                     </div>
 
-                    <a
-                      href={whatsappHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full py-3 rounded-full bg-[#EFF6FF] hover:bg-[#1D4ED8] text-[#1D4ED8] hover:text-white border border-[#C6DAFA] hover:border-[#1D4ED8] text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-all duration-200"
-                    >
-                      Consultar para mi negocio
-                      <ArrowUpRight size={15} />
-                    </a>
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ==================== PLANES ==================== */}
-      <section id="planes" className="py-20 lg:py-28 bg-white border-b border-[#D7E6FC]">
-        <div className={CONTAINER}>
-          <Reveal>
-            <div className="text-center max-w-[720px] mx-auto mb-14">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#E8F1FF] text-[#1D4ED8] text-[12px] font-bold mb-3">
-                Planes flexibles
-              </div>
-              <h2 className="font-display text-[2.1rem] sm:text-[2.85rem] font-bold tracking-[-0.03em] leading-[1.08] text-[#0A224A]">
-                Elige el plan que mejor se ajuste a tu negocio
-              </h2>
-              <p className="text-[16px] text-[#475F86] mt-3">
-                Comienza con lo esencial y activa sedes adicionales, pagos en línea o facturación
-                DIAN cuando tu empresa lo necesite.
-              </p>
-            </div>
-          </Reveal>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-[1680px] mx-auto items-stretch">
-            {PLAN_OPTIONS.map((plan, idx) => {
-              const Icon = plan.icon;
-              return (
-                <Reveal key={plan.id} delay={idx * 90} className="flex">
-                  <div
-                    className={`w-full rounded-[26px] bg-white flex flex-col overflow-hidden transition-all duration-300 ${
-                      plan.highlighted
-                        ? 'border-2 border-[#1D4ED8] shadow-[0_28px_64px_-22px_rgba(29,78,216,0.34)]'
-                        : 'border border-[#CFE0FA] shadow-[0_14px_34px_-20px_rgba(29,78,216,0.16)]'
-                    }`}
-                  >
-                    {plan.badge ? (
-                      <div className="bg-gradient-to-r from-[#1E3A8A] via-[#1D4ED8] to-[#2563EB] text-white text-center py-2.5 text-[12.5px] font-bold tracking-wide">
-                        {plan.badge}
+                    {/* WIDGET UI FLOTANTE SUPERPUESTO SOBRE EL BORDE IZQUIERDO DE LA FOTO (FIRMA PAYMARK) */}
+                    {feat.widgetType === 'bars' && (
+                      <div className="absolute bottom-4 left-3 sm:bottom-6 sm:-left-4 lg:left-[-12%] z-20 w-[235px] sm:w-[265px] rounded-2xl bg-[#0A101D]/92 backdrop-blur-xl border border-white/[0.10] p-4 shadow-[0_24px_60px_rgba(0,0,0,0.85)]">
+                        <div className="flex items-center justify-between text-[11px] text-slate-400">
+                          <span>Valor Inventario</span>
+                          <span className="text-emerald-400 font-mono">+18.4%</span>
+                        </div>
+                        <div className="text-[22px] font-medium text-white tabular-nums mt-0.5">
+                          $33.583.000
+                        </div>
+                        <div className="flex items-end gap-2 h-14 mt-3">
+                          {[42, 65, 52, 88, 72, 100, 82].map((h, i) => (
+                            <span
+                              key={i}
+                              className={`flex-1 rounded-t-md ${
+                                i === 5
+                                  ? 'bg-gradient-to-t from-[#2563EB] to-[#38BDF8] shadow-[0_0_16px_rgba(56,189,248,0.65)]'
+                                  : 'bg-white/[0.12]'
+                              }`}
+                              style={{ height: `${h}%` }}
+                            />
+                          ))}
+                        </div>
                       </div>
-                    ) : (
-                      <div className="h-[4px] bg-[#DBEAFE]" />
                     )}
 
-                    <div
-                      className={`p-7 sm:p-9 flex-1 flex flex-col ${
-                        plan.highlighted ? 'bg-gradient-to-b from-[#EFF6FF] via-white to-white' : ''
-                      }`}
-                    >
-                      <div className="flex items-start gap-4 mb-6">
-                        <div
-                          className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-                            plan.highlighted
-                              ? 'bg-[#1D4ED8] text-white shadow-[0_10px_22px_-8px_rgba(29,78,216,0.6)]'
-                              : 'bg-[#E8F1FF] text-[#1D4ED8]'
-                          }`}
-                        >
-                          <Icon size={23} />
+                    {feat.widgetType === 'stack' && (
+                      <div className="absolute bottom-4 left-3 sm:bottom-6 sm:-left-4 lg:left-[-12%] z-20 w-[250px] sm:w-[280px] space-y-2">
+                        {[
+                          { label: 'Venta POS · Wompi', val: '$485.000', op: 'opacity-100 scale-100' },
+                          { label: 'Link Nequi · Sede Norte', val: '$218.500', op: 'opacity-80 scale-[0.97]' },
+                          { label: 'Cola Offline · Sincronizada', val: '$94.000', op: 'opacity-55 scale-[0.94]' },
+                        ].map((item) => (
+                          <div
+                            key={item.label}
+                            className={`rounded-xl bg-[#0A101D]/92 backdrop-blur-xl border border-white/[0.10] px-4 py-3 flex items-center justify-between shadow-2xl ${item.op}`}
+                          >
+                            <span className="text-[12px] text-slate-300">{item.label}</span>
+                            <span className="text-[13px] font-medium text-[#60A5FA] font-mono">
+                              {item.val}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {feat.widgetType === 'gauge' && (
+                      <div className="absolute bottom-4 left-3 sm:bottom-6 sm:-left-4 lg:left-[-12%] z-20 w-[245px] sm:w-[270px] rounded-2xl bg-[#0A101D]/92 backdrop-blur-xl border border-white/[0.10] p-4 shadow-[0_24px_60px_rgba(0,0,0,0.85)]">
+                        <div className="text-[11px] text-slate-400">Utilidad Neta del Mes</div>
+                        <div className="text-[22px] font-medium text-white tabular-nums mt-0.5">
+                          $14.820.000
                         </div>
-                        <div>
-                          <h3 className="font-display text-[23px] font-bold text-[#0A224A] leading-tight">
-                            {plan.name}
-                          </h3>
-                          <p className="text-[14.5px] text-[#475F86] mt-1">{plan.subtitle}</p>
+                        <svg viewBox="0 0 200 72" className="w-full h-16 mt-1" fill="none">
+                          <path
+                            d="M 18 64 A 82 82 0 0 1 182 64"
+                            stroke="rgba(255,255,255,0.10)"
+                            strokeWidth="11"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M 18 64 A 82 82 0 0 1 154 19"
+                            stroke="url(#pmGaugeGrad)"
+                            strokeWidth="11"
+                            strokeLinecap="round"
+                          />
+                          <defs>
+                            <linearGradient id="pmGaugeGrad" x1="18" y1="64" x2="182" y2="64" gradientUnits="userSpaceOnUse">
+                              <stop stopColor="#1D4ED8" />
+                              <stop offset="0.6" stopColor="#38BDF8" />
+                              <stop offset="1" stopColor="#34D399" />
+                            </linearGradient>
+                          </defs>
+                        </svg>
+                        <div className="flex items-center justify-between text-[10.5px] text-slate-400 pt-1">
+                          <span className="inline-flex items-center gap-1"><i className="w-1.5 h-1.5 rounded-full bg-[#38BDF8]" /> POS</span>
+                          <span className="inline-flex items-center gap-1"><i className="w-1.5 h-1.5 rounded-full bg-[#34D399]" /> DIAN</span>
+                          <span className="inline-flex items-center gap-1"><i className="w-1.5 h-1.5 rounded-full bg-[#818CF8]" /> B2B</span>
                         </div>
                       </div>
-
-                      <div className="border-t border-[#DBEAFE] pt-6 mb-8 flex-1">
-                        <ul className="space-y-3.5">
-                          {plan.features.map((feat) => (
-                            <li
-                              key={feat.label}
-                              className={`flex items-start gap-3 text-[14.5px] ${
-                                feat.included ? 'text-[#0F2954] font-medium' : 'text-[#8AA0C2]'
-                              }`}
-                            >
-                              {feat.included ? (
-                                <span className="w-5 h-5 rounded-full bg-[#DCFCE7] text-[#15803D] flex items-center justify-center shrink-0 mt-0.5">
-                                  <Check size={12.5} strokeWidth={3} />
-                                </span>
-                              ) : (
-                                <span className="w-5 h-5 rounded-full bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center shrink-0 mt-0.5">
-                                  <X size={12.5} strokeWidth={2.75} />
-                                </span>
-                              )}
-                              <span>{feat.label}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      <a
-                        href={plan.ctaHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`w-full py-3.5 rounded-full text-[15px] font-semibold inline-flex items-center justify-center gap-2 transition active:scale-[0.98] ${
-                          plan.highlighted
-                            ? 'bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] hover:from-[#1E40AF] hover:to-[#1D4ED8] text-white shadow-[0_14px_28px_-10px_rgba(29,78,216,0.55)]'
-                            : 'bg-[#0A224A] hover:bg-[#16346B] text-white'
-                        }`}
-                      >
-                        {plan.ctaLabel}
-                        <ArrowRight size={15} />
-                      </a>
-                    </div>
+                    )}
                   </div>
-                </Reveal>
-              );
-            })}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* ==================== SEGURIDAD ==================== */}
-      <section id="seguridad" className="py-20 lg:py-24 bg-[#F2F7FF] border-b border-[#D7E6FC]">
-        <div className={CONTAINER}>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <Reveal className="lg:col-span-5 space-y-4">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#DCEBFF] text-[#1D4ED8] text-[12px] font-bold">
-                <ShieldCheck size={14} />
-                Seguridad y privacidad
-              </div>
-              <h2 className="font-display text-[2rem] sm:text-[2.5rem] font-bold tracking-[-0.03em] leading-[1.1] text-[#0A224A]">
-                Tu información protegida y bajo tu control
-              </h2>
-              <p className="text-[15.5px] text-[#475F86] leading-relaxed">
-                Cada negocio cuenta con acceso independiente, registro de cambios por usuario y
-                cumplimiento con la Ley 1581 de 2012 en Colombia.
-              </p>
-            </Reveal>
+      {/* ==================== 5. SECCIÓN ESPACIAL 4 ESQUINAS (AMBIENT STATEMENT) ==================== */}
+      <AmbientSpatialShowcase whatsappHref={whatsappHref} />
 
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-5">
-              {[
-                {
-                  icon: ShieldCheck,
-                  title: 'Ley 1581 de 2012',
-                  desc: 'Autorización clara de tratamiento de datos personales desde el primer ingreso.',
-                },
-                {
-                  icon: Lock,
-                  title: 'Claves seguras',
-                  desc: 'Cambio obligatorio de contraseña inicial e historial para evitar reutilización.',
-                },
-                {
-                  icon: FileText,
-                  title: 'Auditoría clara',
-                  desc: 'Registro de qué usuario creó, editó o anuló cada venta o movimiento de stock.',
-                },
-              ].map((item, idx) => {
-                const Icon = item.icon;
-                return (
-                  <Reveal key={item.title} delay={idx * 70}>
-                    <div className="h-full rounded-2xl bg-white border border-[#CFE0FA] p-6 shadow-[0_10px_28px_-18px_rgba(29,78,216,0.2)] hover:border-[#93C5FD] transition">
-                      <div className="w-11 h-11 rounded-xl bg-[#E8F1FF] text-[#1D4ED8] flex items-center justify-center mb-4">
-                        <Icon size={20} />
-                      </div>
-                      <h3 className="font-display text-[17px] font-bold text-[#0A224A] mb-2">
-                        {item.title}
-                      </h3>
-                      <p className="text-[14px] text-[#475F86] leading-relaxed">{item.desc}</p>
-                    </div>
-                  </Reveal>
-                );
-              })}
+      {/* ==================== 6. BENTO GRID ANIMADO 2-SOBRE-1 ==================== */}
+      <AnimatedBentoGrid />
+
+      {/* ==================== 7. PLANES CON ILUMINACIÓN VOLUMÉTRICA (BAND 7 DE PAYMARK) ==================== */}
+      <section id="planes" className="py-16 md:py-24 bg-[#080B12]">
+        <div className={CONTAINER}>
+          <BlurReveal className="text-center max-w-[640px] mx-auto mb-14 space-y-3">
+            <h2 className="font-landing text-[36px] sm:text-[46px] lg:text-[48px] font-medium tracking-[-0.02em] leading-[1.1] text-white">
+              Planes que se adaptan a tu negocio
+            </h2>
+            <p className="text-[16px] text-[#9BA5B8]">
+              Escala por módulos sin cambiar de software ni migrar tus datos.
+            </p>
+          </BlurReveal>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-[1060px] mx-auto">
+            {/* PLAN ESENCIAL (MATTE DARK) */}
+            <BlurReveal>
+              <div className="h-full rounded-[20px] bg-[#0E1420] border border-white/[0.08] p-8 sm:p-10 flex flex-col justify-between">
+                <div>
+                  <div className="text-[13px] font-medium text-[#9BA5B8]">1 Sede · Base Operativa</div>
+                  <h3 className="font-landing text-[36px] sm:text-[42px] font-medium tracking-[-0.02em] text-white mt-2">
+                    Plan Esencial
+                  </h3>
+                  <p className="text-[15px] text-[#9BA5B8] mt-2 leading-relaxed">
+                    Para negocios que buscan organizar caja, inventario, clientes y reportes desde el
+                    primer día.
+                  </p>
+
+                  <div className="h-[1px] bg-white/[0.08] my-7" />
+
+                  <div className="text-[13px] font-medium text-white mb-4">Qué incluye</div>
+                  <ul className="space-y-3.5 text-[14.5px] text-[#C8D0DF]">
+                    {[
+                      'Punto de venta ágil en Web, PC y App Android Offline',
+                      'Inventario completo por lotes, categorías y marcas',
+                      'Compras, proveedores, clientes y devoluciones',
+                      'Comprobantes térmicos 58mm / 80mm con logo y QR',
+                      'Gestión de empleados con permisos y horarios',
+                      'Reportes diarios de ventas y utilidad',
+                    ].map((feat) => (
+                      <li key={feat} className="flex items-start gap-3">
+                        <span className="w-5 h-5 rounded-full border border-white/20 flex items-center justify-center text-white/80 shrink-0 mt-0.5">
+                          <Check size={11} />
+                        </span>
+                        <span>{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="mt-9">
+                  <RollingPillButton
+                    href={`https://wa.me/573103690094?text=${encodeURIComponent('Hola, quiero cotizar el Plan Esencial de 360PARTES.')}`}
+                    label="Solicitar Plan Esencial"
+                    variant="dark"
+                    size="lg"
+                    className="w-full"
+                  />
+                </div>
+              </div>
+            </BlurReveal>
+
+            {/* PLAN EMPRESARIAL 360° (LUZ VOLUMÉTRICA DIAGONAL AZUL — FIRMA PAYMARK) */}
+            <BlurReveal delay={100}>
+              <div className="relative h-full rounded-[20px] bg-[#0F1728] border border-blue-400/20 p-8 sm:p-10 flex flex-col justify-between overflow-hidden shadow-[0_32px_90px_-20px_rgba(29,78,216,0.35)]">
+                {/* Rayos de luz volumétricos diagonales desde esquina superior derecha */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-28 -right-24 w-[420px] h-[420px] rounded-full bg-gradient-to-bl from-[#60A5FA]/40 via-[#2563EB]/25 to-transparent blur-[85px]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-24 left-1/2 -translate-x-1/2 w-[380px] h-[220px] rounded-full bg-[#38BDF8]/22 blur-[90px]"
+                />
+
+                <div className="relative z-10">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-medium text-blue-200/80">
+                      Multi-Sede · Suite Completa
+                    </span>
+                    <span className="px-3 py-1 rounded-full bg-white/[0.10] border border-white/15 text-[11.5px] font-medium text-white">
+                      Más elegido
+                    </span>
+                  </div>
+                  <h3 className="font-landing text-[36px] sm:text-[42px] font-medium tracking-[-0.02em] text-white mt-2">
+                    Empresarial 360°
+                  </h3>
+                  <p className="text-[15px] text-blue-100/75 mt-2 leading-relaxed">
+                    Para distribuidoras y comercios en expansión con varias sedes, DIAN, cobros
+                    online y marca propia.
+                  </p>
+
+                  <div className="h-[1px] bg-white/[0.12] my-7" />
+
+                  <div className="text-[13px] font-medium text-white mb-4">Todo lo del Esencial más</div>
+                  <ul className="space-y-3.5 text-[14.5px] text-blue-50/90">
+                    {[
+                      'Múltiples sedes con personalización independiente por sucursal',
+                      'Facturación Electrónica DIAN Directa (UBL 2.1) y Factus API',
+                      'Links de pago Wompi (PSE, Nequi, Bre-B), Mercado Pago y Stripe',
+                      'Cotizaciones Kanban, Órdenes, Remisiones y Portal de Clientes B2B',
+                      'Constructor Visual BI, Puente Contable y Copiloto IA',
+                      'Subdominio propio (tuempresa.360partes.cloud) y soporte directo',
+                    ].map((feat) => (
+                      <li key={feat} className="flex items-start gap-3">
+                        <span className="w-5 h-5 rounded-full bg-[#2563EB]/30 border border-blue-300/40 flex items-center justify-center text-[#93C5FD] shrink-0 mt-0.5">
+                          <Check size={11} />
+                        </span>
+                        <span>{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="relative z-10 mt-9">
+                  <RollingPillButton
+                    href={`https://wa.me/573103690094?text=${encodeURIComponent('Hola, me interesa el Plan Empresarial 360 de 360PARTES.')}`}
+                    label="Hablar por WhatsApp"
+                    size="lg"
+                    className="w-full"
+                  />
+                </div>
+              </div>
+            </BlurReveal>
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== 8. CARRUSEL EDITORIAL DE SECTORES (BAND 8 DE PAYMARK) ==================== */}
+      <section id="sectores" className="py-16 md:py-24 bg-[#080B12]">
+        <div className={CONTAINER}>
+          <BlurReveal className="text-center max-w-[620px] mx-auto mb-14">
+            <h2 className="font-landing text-[36px] sm:text-[46px] lg:text-[48px] font-medium tracking-[-0.02em] leading-[1.1] text-white">
+              Adaptado a cada industria
+            </h2>
+          </BlurReveal>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            {/* Slide activo (70% de ancho visual) */}
+            <div className="lg:col-span-9 grid grid-cols-1 md:grid-cols-12 gap-7 items-center">
+              <div className="md:col-span-5">
+                <div className="aspect-square rounded-2xl overflow-hidden bg-[#0E1420] border border-white/[0.08]">
+                  <img
+                    src={activeSector.image}
+                    alt={activeSector.author}
+                    className="w-full h-full object-cover grayscale contrast-[1.15] brightness-[0.88] hover:grayscale-0 transition-all duration-700"
+                  />
+                </div>
+              </div>
+              <div className="md:col-span-7 space-y-4">
+                <span className="text-[12px] font-mono uppercase tracking-widest text-[#60A5FA]">
+                  {activeSector.tag}
+                </span>
+                <h3 className="font-landing text-[24px] sm:text-[28px] font-medium tracking-[-0.015em] leading-[1.25] text-white">
+                  {activeSector.title}
+                </h3>
+                <p className="text-[15.5px] text-[#9BA5B8] leading-[1.6]">{activeSector.quote}</p>
+                <div className="pt-2">
+                  <div className="text-[15px] font-medium text-white">{activeSector.author}</div>
+                  <div className="text-[13px] text-[#9BA5B8]">{activeSector.role}</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Siguiente slide asomando a la derecha (monocromo tenue) */}
+            <button
+              type="button"
+              data-no-auto-icon="true"
+              onClick={() => setSectorIdx((i) => (i + 1) % SECTOR_SLIDES.length)}
+              className="hidden lg:block lg:col-span-3 text-left group cursor-pointer"
+              aria-label="Ver siguiente sector"
+            >
+              <div className="aspect-[4/5] rounded-2xl overflow-hidden bg-[#0E1420] border border-white/[0.06] opacity-35 group-hover:opacity-65 transition-opacity duration-300">
+                <img
+                  src={nextSector.image}
+                  alt={nextSector.author}
+                  className="w-full h-full object-cover grayscale contrast-125"
+                />
+              </div>
+              <div className="mt-2.5 text-[12.5px] text-white/45 group-hover:text-white/80 transition">
+                Siguiente · {nextSector.author}
+              </div>
+            </button>
+          </div>
+
+          {/* Controles inferiores minimalistas (flechas circulares + 1 / 3) */}
+          <div className="mt-10 pt-6 border-t border-white/[0.08] flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                data-no-auto-icon="true"
+                onClick={() =>
+                  setSectorIdx((i) => (i - 1 + SECTOR_SLIDES.length) % SECTOR_SLIDES.length)
+                }
+                aria-label="Anterior"
+                className="w-11 h-11 rounded-full border border-white/15 hover:border-white/40 hover:bg-white/[0.06] text-white flex items-center justify-center transition cursor-pointer"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                type="button"
+                data-no-auto-icon="true"
+                onClick={() => setSectorIdx((i) => (i + 1) % SECTOR_SLIDES.length)}
+                aria-label="Siguiente"
+                className="w-11 h-11 rounded-full border border-white/15 hover:border-white/40 hover:bg-white/[0.06] text-white flex items-center justify-center transition cursor-pointer"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+            <div className="font-mono text-[14px] text-[#9BA5B8]">
+              <span className="text-white">{sectorIdx + 1}</span> / {SECTOR_SLIDES.length}
             </div>
           </div>
         </div>
       </section>
 
-      {/* ==================== FAQ ==================== */}
-      <section className="py-20 lg:py-24 bg-white border-b border-[#D7E6FC]">
+      {/* ==================== 9. SPLIT FAQ CON EMBLEMA 3D BRILLANTE (BAND 9 DE PAYMARK) ==================== */}
+      <section id="faq" className="py-20 lg:py-28 bg-[#080B12]">
         <div className={CONTAINER}>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-            <Reveal className="lg:col-span-4 lg:sticky lg:top-28">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#E8F1FF] text-[#1D4ED8] text-[12px] font-bold mb-3">
-                Preguntas frecuentes
-              </div>
-              <h2 className="font-display text-[2rem] sm:text-[2.45rem] font-bold tracking-[-0.03em] leading-[1.1] text-[#0A224A]">
-                Resolvemos tus dudas antes de empezar
-              </h2>
-              <p className="text-[15px] text-[#475F86] mt-3 leading-relaxed">
-                Si tienes una consulta puntual sobre tu negocio o integraciones, escríbenos directo
-                por WhatsApp.
-              </p>
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E8F1FF] hover:bg-[#1D4ED8] text-[#1D4ED8] hover:text-white text-[13.5px] font-semibold transition"
-              >
-                <MessageCircle size={15} />
-                Hacer una pregunta
-              </a>
-            </Reveal>
+          <BlurReveal className="text-center max-w-[620px] mx-auto mb-16">
+            <h2 className="font-landing text-[36px] sm:text-[46px] lg:text-[48px] font-medium tracking-[-0.02em] leading-[1.1] text-white">
+              Preguntas frecuentes
+            </h2>
+          </BlurReveal>
 
-            <div className="lg:col-span-8 space-y-3">
-              {FAQS.map((faq, idx) => {
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Izquierda: Bloque 3D metálico 360PARTES con trazas de circuito y luz azul trasera */}
+            <BlurReveal className="lg:col-span-5">
+              <div className="relative aspect-square max-w-[460px] mx-auto rounded-[28px] bg-[#0B101B] border border-white/[0.08] overflow-hidden flex items-center justify-center shadow-[0_32px_90px_rgba(0,0,0,0.8)]">
+                {/* Trazas de circuito geométricas */}
+                <svg
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 w-full h-full opacity-30"
+                  viewBox="0 0 460 460"
+                  fill="none"
+                >
+                  <path d="M230 0 V140 M230 320 V460 M0 230 H140 M320 230 H460" stroke="#3B82F6" strokeOpacity="0.45" />
+                  <path d="M70 70 L165 165 M390 70 L295 165 M70 390 L165 295 M390 390 L295 295" stroke="#60A5FA" strokeOpacity="0.25" />
+                  <circle cx="230" cy="230" r="150" stroke="#60A5FA" strokeOpacity="0.14" strokeDasharray="4 6" />
+                </svg>
+
+                {/* Luz azul cobalto trasera pulsante */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute w-56 h-56 rounded-full bg-[#2563EB]/40 blur-[70px] animate-pm-beam"
+                />
+
+                {/* Chip 3D central */}
+                <div className="relative z-10 w-36 h-36 rounded-[28px] bg-gradient-to-br from-[#1B2B4B] via-[#10192B] to-[#080C15] border border-blue-300/25 shadow-[0_24px_60px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.22)] flex flex-col items-center justify-center gap-2">
+                  <img src="/logo.png" alt="360PARTES" className="w-16 h-16 object-contain" />
+                  <span className="text-[10px] font-mono tracking-[0.2em] uppercase text-blue-200/70">
+                    CLOUD ERP
+                  </span>
+                </div>
+              </div>
+            </BlurReveal>
+
+            {/* Derecha: Acordeón minimalista con divisores hairline */}
+            <div className="lg:col-span-7 divide-y divide-white/[0.10] border-y border-white/[0.10]">
+              {FAQS.map((item, idx) => {
                 const isOpen = openFaq === idx;
                 return (
-                  <Reveal key={faq.question} delay={idx * 45}>
+                  <div key={item.q}>
+                    <button
+                      type="button"
+                      data-no-auto-icon="true"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      className="w-full py-6 flex items-center justify-between gap-4 text-left cursor-pointer group"
+                    >
+                      <span className="text-[16px] sm:text-[17px] font-semibold tracking-[-0.015em] text-white group-hover:text-[#93C5FD] transition-colors">
+                        {item.q}
+                      </span>
+                      <span
+                        className={`w-7 h-7 rounded-full border border-white/15 flex items-center justify-center text-white/80 shrink-0 transition-transform duration-200 ${
+                          isOpen ? 'rotate-45 bg-white/[0.08]' : ''
+                        }`}
+                      >
+                        <Plus size={15} />
+                      </span>
+                    </button>
                     <div
-                      className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
-                        isOpen
-                          ? 'bg-[#F5F9FF] border-[#93C5FD] shadow-[0_10px_26px_-18px_rgba(29,78,216,0.28)]'
-                          : 'bg-white border-[#D6E4FA] hover:border-[#93C5FD]'
+                      className={`overflow-hidden transition-all duration-300 ease-out ${
+                        isOpen ? 'max-h-60 pb-6 opacity-100' : 'max-h-0 opacity-0'
                       }`}
                     >
-                      <button
-                        type="button"
-                        onClick={() => setOpenFaq(isOpen ? null : idx)}
-                        className="w-full px-6 py-4.5 flex items-center justify-between gap-4 text-left cursor-pointer"
-                      >
-                        <span className="text-[15.5px] font-semibold text-[#0A224A]">
-                          {faq.question}
-                        </span>
-                        <span
-                          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 ${
-                            isOpen
-                              ? 'bg-[#1D4ED8] text-white rotate-180'
-                              : 'bg-[#EBF3FF] text-[#1D4ED8]'
-                          }`}
-                        >
-                          <ChevronDown size={16} />
-                        </span>
-                      </button>
-                      <div
-                        className="grid transition-[grid-template-rows] duration-300 ease-out"
-                        style={{ gridTemplateRows: isOpen ? '1fr' : '0fr' }}
-                      >
-                        <div className="overflow-hidden">
-                          <div className="px-6 pb-5 text-[14.5px] text-[#475F86] leading-[1.68]">
-                            {faq.answer}
-                          </div>
-                        </div>
-                      </div>
+                      <p className="text-[15px] text-[#9BA5B8] leading-[1.6] pr-8">{item.a}</p>
                     </div>
-                  </Reveal>
+                  </div>
                 );
               })}
             </div>
           </div>
+
+          {/* Píldora flotante inferior de soporte (firma Paymark) */}
+          <BlurReveal className="mt-14 flex justify-center">
+            <div className="inline-flex flex-wrap items-center justify-center gap-4 px-5 py-2.5 rounded-full bg-[#0E1420] border border-white/[0.10] shadow-xl">
+              <span className="text-[14.5px] text-[#C8D0DF] pl-2">
+                ¿Tienes otra duda sobre tu negocio o la integración DIAN?
+              </span>
+              <RollingPillButton
+                href={whatsappHref}
+                label="Preguntar ahora"
+                className="!h-[40px] !px-5 !text-[14px]"
+              />
+            </div>
+          </BlurReveal>
         </div>
       </section>
 
-      {/* ==================== CONTACTO + BANNER FINAL AZUL ==================== */}
-      <section id="contacto" className="py-20 lg:py-24 bg-[#F2F7FF]">
-        <div className={`${CONTAINER} space-y-12`}>
-          <Reveal>
-            <div className="text-center max-w-[680px] mx-auto">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#DCEBFF] text-[#1D4ED8] text-[12px] font-bold mb-3">
-                Atención directa
-              </div>
-              <h2 className="font-display text-[2rem] sm:text-[2.6rem] font-bold tracking-[-0.03em] leading-[1.1] text-[#0A224A]">
-                Contáctanos y te ayudamos a arrancar
-              </h2>
-              <p className="text-[15.5px] text-[#475F86] mt-2.5">
-                Te guiamos en la configuración de tus sedes, inventario, pagos en línea y
-                facturación electrónica DIAN.
-              </p>
+      {/* ==================== 10. CTA FINAL ATMOSFÉRICO + FOOTER NEGRO PROFUNDO ==================== */}
+      <section className="relative pt-24 pb-0 overflow-hidden bg-[#080B12]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 w-[760px] h-[380px] rounded-full bg-[#2563EB]/[0.20] blur-[130px]"
+        />
+
+        <div className={`relative z-10 ${CONTAINER} text-center`}>
+          <BlurReveal className="max-w-[660px] mx-auto space-y-5">
+            <h2 className="font-landing text-[38px] sm:text-[50px] lg:text-[56px] font-medium tracking-[-0.025em] leading-[1.08] text-white">
+              Lleva tu operación comercial al siguiente nivel
+            </h2>
+            <p className="text-[16px] sm:text-[17px] text-[#9BA5B8]">
+              Te acompañamos en la puesta en marcha, migración de inventario y conexión con DIAN / Wompi.
+            </p>
+            <div className="pt-2">
+              <RollingPillButton to="/login" label="Empieza ahora" size="lg" />
             </div>
-          </Reveal>
+          </BlurReveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Reveal delay={0}>
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group h-full flex flex-col justify-between p-6 rounded-2xl bg-white border border-[#CFE0FA] hover:border-[#16A34A] hover:-translate-y-0.5 shadow-sm hover:shadow-lg transition-all"
-              >
-                <div>
-                  <div className="w-11 h-11 rounded-xl bg-[#DCFCE7] text-[#15803D] flex items-center justify-center mb-4">
-                    <MessageCircle size={21} />
-                  </div>
-                  <div className="text-[12px] font-bold text-[#15803D]">WhatsApp directo</div>
-                  <div className="font-display text-[19px] font-bold text-[#0A224A] mt-1 tabular-nums">
-                    {CONTACT_PHONE_DISPLAY}
-                  </div>
-                  <p className="text-[13.5px] text-[#475F86] mt-1.5">
-                    Escríbenos para resolver dudas o solicitar tu cuenta.
-                  </p>
-                </div>
-                <div className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#15803D]">
-                  Abrir chat
-                  <ArrowUpRight size={15} className="group-hover:translate-x-0.5 transition" />
-                </div>
-              </a>
-            </Reveal>
-
-            <Reveal delay={70}>
-              <a
-                href={CONTACT_PHONE_TEL}
-                className="group h-full flex flex-col justify-between p-6 rounded-2xl bg-white border border-[#CFE0FA] hover:border-[#1D4ED8] hover:-translate-y-0.5 shadow-sm hover:shadow-lg transition-all"
-              >
-                <div>
-                  <div className="w-11 h-11 rounded-xl bg-[#E8F1FF] text-[#1D4ED8] flex items-center justify-center mb-4">
-                    <Phone size={20} />
-                  </div>
-                  <div className="text-[12px] font-bold text-[#1D4ED8]">Llamada telefónica</div>
-                  <div className="font-display text-[19px] font-bold text-[#0A224A] mt-1 tabular-nums">
-                    {CONTACT_PHONE_DISPLAY}
-                  </div>
-                  <p className="text-[13.5px] text-[#475F86] mt-1.5">
-                    Asesoría comercial y soporte para implementación en Colombia.
-                  </p>
-                </div>
-                <div className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#1D4ED8]">
-                  Llamar ahora
-                  <ArrowUpRight size={15} className="group-hover:translate-x-0.5 transition" />
-                </div>
-              </a>
-            </Reveal>
-
-            <Reveal delay={140}>
-              <a
-                href={`mailto:${CONTACT_EMAIL}?subject=Consulta%20360PARTES`}
-                className="group h-full flex flex-col justify-between p-6 rounded-2xl bg-white border border-[#CFE0FA] hover:border-[#1D4ED8] hover:-translate-y-0.5 shadow-sm hover:shadow-lg transition-all"
-              >
-                <div>
-                  <div className="w-11 h-11 rounded-xl bg-[#E8F1FF] text-[#1D4ED8] flex items-center justify-center mb-4">
-                    <Mail size={20} />
-                  </div>
-                  <div className="text-[12px] font-bold text-[#1D4ED8]">Correo electrónico</div>
-                  <div className="text-[15px] font-bold text-[#0A224A] mt-1 break-all">
-                    {CONTACT_EMAIL}
-                  </div>
-                  <p className="text-[13.5px] text-[#475F86] mt-1.5">
-                    Cotizaciones para empresas con múltiples sedes o requerimientos especiales.
-                  </p>
-                </div>
-                <div className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#1D4ED8]">
-                  Enviar correo
-                  <ArrowUpRight size={15} className="group-hover:translate-x-0.5 transition" />
-                </div>
-              </a>
-            </Reveal>
+          {/* 3 tarjetas emergiendo desde el borde inferior, cortadas limpiamente por el footer */}
+          <div className="mt-14 -mb-16">
+            <HeroThreeCardFan compact />
           </div>
+        </div>
+      </section>
 
-          {/* Banner final azul vibrante */}
-          <Reveal>
-            <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-r from-[#0B234D] via-[#1D4ED8] to-[#0E2E68] px-7 py-12 sm:px-14 sm:py-14 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-8 shadow-[0_28px_65px_-22px_rgba(29,78,216,0.5)]">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-[#38BDF8]/25 blur-3xl"
-              />
-              <div className="relative z-10 max-w-[680px]">
-                <h3 className="font-display text-[26px] sm:text-[34px] font-bold tracking-[-0.03em] leading-tight">
-                  Ordena tus ventas e inventario hoy mismo con 360PARTES
-                </h3>
-                <p className="text-[15.5px] text-blue-100/90 mt-2.5">
-                  Empieza con tu cuenta o escríbenos para configurar tu negocio paso a paso.
+      {/* FOOTER PITCH-DARK (#05070B) */}
+      <footer id="contacto" className="relative z-20 bg-[#05070B] border-t border-white/[0.08] pt-16 pb-10">
+        <div className={CONTAINER}>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-14">
+            {/* Izquierda: Contacto rápido + Wordmark grande */}
+            <div className="lg:col-span-5 space-y-6">
+              <div className="space-y-2">
+                <div className="text-[15px] font-medium text-white">Recibe una demostración guiada</div>
+                <p className="text-[13.5px] text-[#9BA5B8]">
+                  Déjanos el nombre de tu negocio y te escribimos directo por WhatsApp.
                 </p>
               </div>
-              <div className="relative z-10 flex flex-wrap items-center gap-3.5 shrink-0">
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-white hover:bg-[#EAF2FF] text-[#0A224A] text-[14.5px] font-bold shadow-lg transition active:scale-[0.98]"
-                >
-                  Empieza ahora
-                  <ArrowRight size={16} />
-                </Link>
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/30 text-[14.5px] font-semibold backdrop-blur-md transition active:scale-[0.98]"
-                >
-                  <MessageCircle size={17} />
-                  Contáctanos
-                </a>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
+              <form
+                onSubmit={(e) => handleInquirySubmit(e, footerInput)}
+                className="max-w-[420px] h-[52px] rounded-full bg-white/[0.06] border border-white/[0.10] pl-4 pr-1 flex items-center gap-2"
+              >
+                <input
+                  type="text"
+                  data-no-auto-icon="true"
+                  value={footerInput}
+                  onChange={(e) => setFooterInput(e.target.value)}
+                  placeholder="Tu negocio o ciudad..."
+                  className="flex-1 min-w-0 bg-transparent text-[14px] text-white placeholder:text-white/40 outline-none"
+                />
+                <RollingPillButton
+                  type="submit"
+                  label="Escribir"
+                  className="!h-[42px] !px-5 !text-[14px] shrink-0"
+                />
+              </form>
 
-      {/* ==================== FOOTER ==================== */}
-      <footer className="bg-[#0A1D40] text-blue-100 border-t border-[#1A396E]">
-        <div className={`${CONTAINER} py-12`}>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-8 border-b border-white/10">
-            <div className="flex items-center gap-3">
-              <img src="/logo.png" alt="360PARTES" className="w-10 h-10 object-contain" />
-              <div>
-                <div className="font-display text-[17px] font-bold text-white">360PARTES</div>
-                <div className="text-[12.5px] text-blue-200/75">
-                  Software comercial, inventario, POS y facturación DIAN.
-                </div>
+              <div className="pt-4 flex items-center gap-3 opacity-75 hover:opacity-100 transition-opacity">
+                <img src="/logo.png" alt="360PARTES" className="w-10 h-10 object-contain" />
+                <span className="text-[28px] font-medium tracking-[-0.03em] text-white">
+                  360<span className="text-[#60A5FA]">PARTES</span>
+                </span>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-6 text-[13.5px] text-blue-200/80">
-              <a
-                href={`mailto:${CONTACT_EMAIL}`}
-                className="inline-flex items-center gap-1.5 hover:text-white transition"
-              >
-                <Mail size={14} className="text-[#60A5FA]" />
-                {CONTACT_EMAIL}
-              </a>
-              <a
-                href={CONTACT_PHONE_TEL}
-                className="inline-flex items-center gap-1.5 hover:text-white transition tabular-nums"
-              >
-                <Phone size={14} className="text-[#60A5FA]" />
-                {CONTACT_PHONE_DISPLAY}
-              </a>
+            {/* Derecha: 3 columnas limpias */}
+            <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8 text-[14px]">
+              <div className="space-y-3">
+                <div className="font-medium text-white">Plataforma</div>
+                <ul className="space-y-2.5 text-[#9BA5B8]">
+                  <li>
+                    <button type="button" data-no-auto-icon="true" onClick={() => scrollTo('sistema')} className="hover:text-white transition cursor-pointer">
+                      Sistema 360°
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" data-no-auto-icon="true" onClick={() => scrollTo('modulos')} className="hover:text-white transition cursor-pointer">
+                      Módulos y BI
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" data-no-auto-icon="true" onClick={() => scrollTo('planes')} className="hover:text-white transition cursor-pointer">
+                      Planes
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" data-no-auto-icon="true" onClick={() => openDemo('inventario')} className="hover:text-white transition cursor-pointer">
+                      Vista interactiva
+                    </button>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="space-y-3">
+                <div className="font-medium text-white">Contacto directo</div>
+                <ul className="space-y-2.5 text-[#9BA5B8]">
+                  <li>
+                    <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="hover:text-white transition inline-flex items-center gap-1.5">
+                      <MessageCircle size={14} className="text-[#4ADE80]" /> WhatsApp Comercial
+                    </a>
+                  </li>
+                  <li>
+                    <a href={CONTACT_PHONE_TEL} className="hover:text-white transition inline-flex items-center gap-1.5">
+                      <Phone size={14} className="text-[#60A5FA]" /> {CONTACT_PHONE_DISPLAY}
+                    </a>
+                  </li>
+                  <li>
+                    <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-white transition inline-flex items-center gap-1.5 break-all">
+                      <Mail size={14} className="text-[#60A5FA] shrink-0" /> {CONTACT_EMAIL}
+                    </a>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="space-y-3">
+                <div className="font-medium text-white">Acceso y Legal</div>
+                <ul className="space-y-2.5 text-[#9BA5B8]">
+                  <li>
+                    <Link to="/login" className="hover:text-white transition">
+                      Iniciar sesión
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/terminos" className="hover:text-white transition">
+                      Términos SaaS
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/privacidad" className="hover:text-white transition">
+                      Privacidad (Ley 1581)
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-7 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-[#9BA5B8]">
+            <span>© {new Date().getFullYear()} 360PARTES · Software Comercial Multi-Sede.</span>
+            <div className="flex items-center gap-2.5">
               <a
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 hover:text-white transition"
+                aria-label="WhatsApp"
+                className="w-9 h-9 rounded-full border border-white/15 hover:border-white/40 hover:bg-white/[0.06] text-white/80 hover:text-white flex items-center justify-center transition"
               >
-                <MessageCircle size={14} className="text-[#4ADE80]" />
-                WhatsApp
+                <MessageCircle size={15} />
               </a>
-            </div>
-          </div>
-
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12.5px] text-blue-200/65">
-            <span>© {new Date().getFullYear()} 360PARTES · Todos los derechos reservados.</span>
-            <div className="flex flex-wrap items-center gap-4">
-              <Link to="/terminos" className="hover:text-white transition">
-                Términos de Servicio (SaaS)
-              </Link>
-              <Link to="/privacidad" className="hover:text-white transition">
-                Privacidad (Ley 1581)
-              </Link>
+              <a
+                href={CONTACT_PHONE_TEL}
+                aria-label="Teléfono"
+                className="w-9 h-9 rounded-full border border-white/15 hover:border-white/40 hover:bg-white/[0.06] text-white/80 hover:text-white flex items-center justify-center transition"
+              >
+                <Phone size={15} />
+              </a>
+              <a
+                href={`mailto:${CONTACT_EMAIL}`}
+                aria-label="Correo"
+                className="w-9 h-9 rounded-full border border-white/15 hover:border-white/40 hover:bg-white/[0.06] text-white/80 hover:text-white flex items-center justify-center transition"
+              >
+                <Mail size={15} />
+              </a>
             </div>
           </div>
         </div>
       </footer>
 
-      {/* ==================== BOTÓN FLOTANTE DE WHATSAPP ==================== */}
+      {/* BOTÓN FLOTANTE DE WHATSAPP */}
       <a
         href={whatsappHref}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Contactar por WhatsApp"
-        className="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-[#22C55E] hover:bg-[#16A34A] text-white flex items-center justify-center shadow-[0_14px_30px_-6px_rgba(22,163,74,0.65)] hover:scale-105 active:scale-95 transition-all"
+        className="fixed bottom-5 right-5 z-40 w-13 h-13 p-3.5 rounded-full bg-[#16A34A] hover:bg-[#15803D] text-white flex items-center justify-center shadow-[0_14px_30px_-6px_rgba(22,163,74,0.65)] hover:scale-105 active:scale-95 transition-all"
       >
-        <MessageCircle size={27} />
+        <MessageCircle size={24} />
       </a>
 
-      {/* ==================== LIGHTBOX PANTALLA COMPLETA (DEMO) ==================== */}
+      {/* LIGHTBOX INTERACTIVO DE PANTALLAS DEMOSTRATIVAS */}
       {lightboxOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#061229]/92 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+          className="fixed inset-0 z-50 bg-[#05080F]/92 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
           onClick={() => setLightboxOpen(false)}
         >
           <div
-            className="relative w-full max-w-[1600px] rounded-[24px] bg-[#0B1C3A] border border-blue-400/30 overflow-hidden shadow-2xl"
+            className="relative w-full max-w-[1440px] rounded-[24px] bg-[#0B1220] border border-white/15 overflow-hidden shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
-              <div>
-                <div className="text-[11.5px] font-bold text-[#60A5FA]">
-                  {activeView.badge} · Vista demostrativa ({activeViewIdx + 1}/{SYSTEM_VIEWS.length})
-                </div>
-                <div className="font-display text-[16px] font-bold text-white">
-                  {activeView.title}
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-white/10">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {DEMO_VIEWS.map((v, i) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    data-no-auto-icon="true"
+                    onClick={() => setDemoIdx(i)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
+                      i === demoIdx
+                        ? 'bg-[#2563EB] text-white'
+                        : 'text-slate-400 hover:text-white hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    {v.label}
+                  </button>
+                ))}
               </div>
               <div className="flex items-center gap-2">
+                <span className="hidden sm:inline text-xs text-slate-400 mr-2">{activeDemo.title}</span>
                 <button
                   type="button"
-                  onClick={prevView}
-                  aria-label="Vista anterior"
-                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
-                >
-                  <ChevronLeft size={17} />
-                </button>
-                <button
-                  type="button"
-                  onClick={nextView}
-                  aria-label="Siguiente vista"
-                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
-                >
-                  <ChevronRight size={17} />
-                </button>
-                <button
-                  type="button"
+                  data-no-auto-icon="true"
                   onClick={() => setLightboxOpen(false)}
                   aria-label="Cerrar"
-                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
                 >
-                  <X size={18} />
+                  <X size={17} />
                 </button>
               </div>
             </div>
             <div className="p-4 sm:p-6 bg-[#071121] min-h-[440px] sm:min-h-[540px]">
-              <DemoScreen view={activeView.id} />
+              <DemoScreen view={activeDemo.id} />
             </div>
           </div>
         </div>
