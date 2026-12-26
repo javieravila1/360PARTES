@@ -346,7 +346,7 @@ export default function Sales() {
       toast.success(t('Cupón {{v0}} aplicado (-{{v1}}).', { v0: data.code, v1: formatMoney(data.discount_amount, opSettings) }));
     } catch (err: any) {
       setAppliedCoupon(null);
-      toast.error(err?.response?.data?.detail || 'Cupón inválido.');
+      toast.error(err?.response?.data?.detail || t('Cupón inválido.'));
     }
   };
 
@@ -800,7 +800,7 @@ export default function Sales() {
       setCart([]);
       setDiscountAmount(0);
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo generar el link de pago.');
+      toast.error(err?.response?.data?.detail || t('No se pudo generar el link de pago.'));
     } finally {
       setCreatingLink(false);
     }
@@ -811,7 +811,7 @@ export default function Sales() {
       const { data } = await apiClient.post(`/fiscal/documents/emit-sale/${saleId}`);
       toast.success(t('Factura electrónica {{v0}} emitida ({{v1}}).', { v0: data.full_number, v1: data.status }));
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Configura DIAN Directo o Factus primero en Facturación Electrónica.');
+      toast.error(err?.response?.data?.detail || t('Configura DIAN Directo o Factus primero en Facturación Electrónica.'));
     }
   };
 
@@ -932,7 +932,7 @@ export default function Sales() {
         setIsOnline(false);
         persistAsOfflineSale();
       } else {
-        toast.error(error?.response?.data?.detail || 'Error al procesar la venta');
+        toast.error(error?.response?.data?.detail || t('Error al procesar la venta'));
       }
     } finally {
       setIsSubmitting(false);
@@ -950,7 +950,7 @@ export default function Sales() {
       fetchData();
       window.dispatchEvent(new Event('db_updated'));
     } catch (e: any) {
-      toast.error(e.response?.data?.detail || 'Error al eliminar la venta');
+      toast.error(e.response?.data?.detail || t('Error al eliminar la venta'));
     } finally {
       setIsDeletingSale(false);
     }
@@ -1110,8 +1110,8 @@ export default function Sales() {
                   type="text"
                   placeholder={
                     posMode === 'scanner'
-                      ? 'Escanea código de barras o SKU y presiona Enter para agregar al instante...'
-                      : 'Buscar por nombre, SKU o escanear código de barras... (F2)'
+                      ? t('Escanea código de barras o SKU y presiona Enter para agregar al instante...')
+                      : t('Buscar por nombre, SKU o escanear código de barras... (F2)')
                   }
                   value={search}
                   onChange={(e) => {
@@ -1268,7 +1268,7 @@ export default function Sales() {
                             e.stopPropagation();
                             toggleFavoriteProduct(p.id);
                           }}
-                          title={favoriteIds.includes(p.id) ? 'Quitar de favoritos POS' : 'Fijar en favoritos POS'}
+                          title={favoriteIds.includes(p.id) ? t('Quitar de favoritos POS') : t('Fijar en favoritos POS')}
                           className={`absolute top-2 right-2 p-1 rounded-full transition cursor-pointer ${
                             favoriteIds.includes(p.id)
                               ? 'text-amber-400 bg-amber-500/15'

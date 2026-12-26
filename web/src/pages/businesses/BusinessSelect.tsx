@@ -483,7 +483,7 @@ export default function BusinessSelect() {
         title={
           selectedOwnerForBranches
             ? `Sedes de ${`${selectedOwnerForBranches.first_name} ${selectedOwnerForBranches.last_name}`.trim()}`
-            : 'Sedes del cliente'
+            : t('Sedes del cliente')
         }
         subtitle={
           selectedOwnerForBranches

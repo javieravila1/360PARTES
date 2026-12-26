@@ -177,7 +177,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
       setData(res.data);
     } catch (e: any) {
       if (!silent) {
-        toast.error(e?.response?.data?.detail || 'Error al cargar disponibilidad de productos');
+        toast.error(e?.response?.data?.detail || t('Error al cargar disponibilidad de productos'));
       }
     } finally {
       setLoading(false);
@@ -405,7 +405,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
       setPasswordForm({ current: '', next: '' });
       setShowPasswordModal(false);
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Error al actualizar contraseña');
+      toast.error(err?.response?.data?.detail || t('Error al actualizar contraseña'));
     } finally {
       setSavingPassword(false);
     }
@@ -957,7 +957,7 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
       <SideDrawer
         open={!!detailItem}
         onClose={() => setDetailItem(null)}
-        title={detailItem?.name || 'Detalle del producto'}
+        title={detailItem?.name || t('Detalle del producto')}
         subtitle={detailItem ? `${detailItem.business_name} · Consulta en tiempo real` : undefined}
         size="md"
         footer={

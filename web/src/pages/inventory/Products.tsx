@@ -596,8 +596,8 @@ export default function Products() {
       <SideDrawer
         open={showModal}
         onClose={() => setShowModal(false)}
-        title={selectedProductId ? 'Editar Producto' : 'Registrar Nuevo Producto'}
-        subtitle={selectedProductId ? 'Actualiza especificaciones, precios, categoría o fotografía' : 'Agrega una referencia al catálogo paso a paso'}
+        title={selectedProductId ? t('Editar Producto') : t('Registrar Nuevo Producto')}
+        subtitle={selectedProductId ? t('Actualiza especificaciones, precios, categoría o fotografía') : t('Agrega una referencia al catálogo paso a paso')}
         size="lg"
         footer={
           <div className="flex items-center justify-between gap-2.5 w-full">

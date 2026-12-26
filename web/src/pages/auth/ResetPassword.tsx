@@ -56,7 +56,7 @@ export default function ResetPassword() {
       toast.success(t('Contraseña restablecida correctamente'));
       navigate('/login');
     } catch (error: any) {
-      toast.error(error.response?.data?.detail || 'Error al restablecer la contraseña');
+      toast.error(error.response?.data?.detail || t('Error al restablecer la contraseña'));
     }
   };
 

@@ -264,7 +264,7 @@ export default function OperationalSettingsPanel() {
       await loadAll();
       toast.success(t('Parametrización guardada y aplicada en todo el sistema.'));
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'Error al guardar configuración.');
+      toast.error(e?.response?.data?.detail || t('Error al guardar configuración.'));
     } finally {
       setSaving(false);
     }
@@ -277,7 +277,7 @@ export default function OperationalSettingsPanel() {
       const res = await apiClient.get('/settings/sequences');
       setSequences(res.data || []);
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'Error guardando consecutivo.');
+      toast.error(e?.response?.data?.detail || t('Error guardando consecutivo.'));
     }
   };
 
@@ -296,7 +296,7 @@ export default function OperationalSettingsPanel() {
       setActiveBusiness({ ...activeBusiness, ...data });
       toast.success(t('Ubicación geográfica de la sede guardada.'));
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'No se pudo guardar la ubicación de la sede.');
+      toast.error(e?.response?.data?.detail || t('No se pudo guardar la ubicación de la sede.'));
     } finally {
       setSaving(false);
     }
@@ -343,7 +343,7 @@ export default function OperationalSettingsPanel() {
       setRoleTemplates(res.data || []);
       toast.success(t('Plantilla de rol creada.'));
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'Error creando plantilla de rol.');
+      toast.error(e?.response?.data?.detail || t('Error creando plantilla de rol.'));
     }
   };
 
@@ -820,16 +820,16 @@ export default function OperationalSettingsPanel() {
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
-                  ['show_logo', 'Mostrar logo'],
-                  ['show_tax_id', 'Mostrar NIT/RUC'],
-                  ['show_address', 'Mostrar dirección'],
-                  ['show_phone', 'Mostrar teléfono'],
-                  ['show_customer_doc', 'Documento del cliente'],
-                  ['show_seller', 'Nombre del vendedor'],
-                  ['show_sku', 'Código SKU por ítem'],
-                  ['show_tax_breakdown', 'Desglose impuesto'],
-                  ['show_payment_method', 'Método de pago'],
-                  ['show_qr', 'Mostrar QR'],
+                  ['show_logo', t('Mostrar logo')],
+                  ['show_tax_id', t('Mostrar NIT/RUC')],
+                  ['show_address', t('Mostrar dirección')],
+                  ['show_phone', t('Mostrar teléfono')],
+                  ['show_customer_doc', t('Documento del cliente')],
+                  ['show_seller', t('Nombre del vendedor')],
+                  ['show_sku', t('Código SKU por ítem')],
+                  ['show_tax_breakdown', t('Desglose impuesto')],
+                  ['show_payment_method', t('Método de pago')],
+                  ['show_qr', t('Mostrar QR')],
                 ] as const
               ).map(([key, label]) => (
                 <label key={key} className="flex items-center gap-2 cursor-pointer">
@@ -883,7 +883,7 @@ export default function OperationalSettingsPanel() {
                   onChange={(e) =>
                     setSettings({ ...settings, receipt: { ...settings.receipt, watermark_text: e.target.value } })
                   }
-                  placeholder={activeBusiness?.name || user?.tenant_config?.branding?.brand_name || 'PAGADO / ORIGINAL'}
+                  placeholder={activeBusiness?.name || user?.tenant_config?.branding?.brand_name || t('PAGADO / ORIGINAL')}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                 />
               </div>
@@ -1170,9 +1170,9 @@ export default function OperationalSettingsPanel() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
           {(
             [
-              ['payment_methods', 'Métodos de Pago POS'],
-              ['expense_categories', 'Categorías de Gastos'],
-              ['unit_measures', 'Unidades de Medida'],
+              ['payment_methods', t('Métodos de Pago POS')],
+              ['expense_categories', t('Categorías de Gastos')],
+              ['unit_measures', t('Unidades de Medida')],
             ] as const
           ).map(([listKey, title]) => {
             const list = settings.catalogs[listKey] || [];
@@ -1581,11 +1581,11 @@ export default function OperationalSettingsPanel() {
               <div className="grid grid-cols-2 gap-2">
                 {(
                   [
-                    ['show_name', 'Mostrar nombre producto'],
-                    ['show_sku', 'Mostrar código / SKU'],
-                    ['show_price', 'Mostrar precio venta'],
-                    ['show_brand', 'Mostrar nombre marca'],
-                    ['show_logo', 'Mostrar logo en miniatura'],
+                    ['show_name', t('Mostrar nombre producto')],
+                    ['show_sku', t('Mostrar código / SKU')],
+                    ['show_price', t('Mostrar precio venta')],
+                    ['show_brand', t('Mostrar nombre marca')],
+                    ['show_logo', t('Mostrar logo en miniatura')],
                   ] as const
                 ).map(([k, lbl]) => (
                   <label key={k} className="flex items-center gap-2 cursor-pointer">
@@ -1801,9 +1801,9 @@ export default function OperationalSettingsPanel() {
               <div className="flex flex-wrap gap-1.5">
                 {(
                   [
-                    ['whatsapp_sale_receipt', 'Comprobante de venta'],
-                    ['whatsapp_payment_link', 'Link de pago'],
-                    ['whatsapp_debt_reminder', 'Recordatorio de cartera'],
+                    ['whatsapp_sale_receipt', t('Comprobante de venta')],
+                    ['whatsapp_payment_link', t('Link de pago')],
+                    ['whatsapp_debt_reminder', t('Recordatorio de cartera')],
                   ] as const
                 ).map(([k, lbl]) => (
                   <button

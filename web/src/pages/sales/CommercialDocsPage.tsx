@@ -167,7 +167,7 @@ export default function CommercialDocsPage() {
       setCustomerPhone('');
       loadData();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo guardar el documento.');
+      toast.error(err?.response?.data?.detail || t('No se pudo guardar el documento.'));
     } finally {
       setSaving(false);
     }
@@ -193,7 +193,7 @@ export default function CommercialDocsPage() {
       toast.success(t('{{v0}} convertida en venta POS e inventario descontado.', { v0: doc.doc_number }));
       loadData();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo convertir en venta.');
+      toast.error(err?.response?.data?.detail || t('No se pudo convertir en venta.'));
     }
   };
 
@@ -285,11 +285,11 @@ export default function CommercialDocsPage() {
           </div>
           <div className="flex flex-wrap gap-1.5">
             {([
-              ['', 'Todos'],
-              ['QUOTE', 'Cotizaciones'],
-              ['WORK_ORDER', 'Órdenes'],
-              ['DELIVERY_NOTE', 'Remisiones'],
-              ['WARRANTY', 'Garantías'],
+              ['', t('Todos')],
+              ['QUOTE', t('Cotizaciones')],
+              ['WORK_ORDER', t('Órdenes')],
+              ['DELIVERY_NOTE', t('Remisiones')],
+              ['WARRANTY', t('Garantías')],
             ] as const).map(([val, lbl]) => (
               <button
                 key={val || 'all'}

@@ -333,7 +333,7 @@ export function BranchOverridesTab({
       await onSaved();
       toast.success(t('Reglas independientes guardadas para {{v0}}.', { v0: activeBusiness.name }));
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'No se pudieron guardar los overrides de sede.');
+      toast.error(e?.response?.data?.detail || t('No se pudieron guardar los overrides de sede.'));
     } finally {
       setSaving(false);
     }
@@ -763,10 +763,10 @@ export function PublicCatalogTab({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2">
         {(
           [
-            ['show_prices', 'Mostrar precios de venta'],
-            ['show_stock', 'Mostrar unidades disponibles'],
-            ['show_out_of_stock', 'Mostrar productos agotados'],
-            ['allow_online_checkout', 'Permitir pagar online (Wompi/QR)'],
+            ['show_prices', t('Mostrar precios de venta')],
+            ['show_stock', t('Mostrar unidades disponibles')],
+            ['show_out_of_stock', t('Mostrar productos agotados')],
+            ['allow_online_checkout', t('Permitir pagar online (Wompi/QR)')],
           ] as const
         ).map(([k, lbl]) => (
           <label key={k} className="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
@@ -865,7 +865,7 @@ export function AutomationsAndSmtpTab({
       });
       toast.success(t('Cierre diario enviado a {{v0}}.', { v0: data.sent_to }));
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'No se pudo enviar el cierre diario.');
+      toast.error(e?.response?.data?.detail || t('No se pudo enviar el cierre diario.'));
     } finally {
       setSendingDaily(false);
     }
@@ -877,7 +877,7 @@ export function AutomationsAndSmtpTab({
       const { data } = await apiClient.post('/automations/run-checks');
       toast.success(t('Reglas evaluadas: {{v0}} alerta(s) generada(s).', { v0: data.notifications_created }));
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'No se pudieron evaluar las reglas.');
+      toast.error(e?.response?.data?.detail || t('No se pudieron evaluar las reglas.'));
     } finally {
       setRunningChecks(false);
     }
@@ -891,7 +891,7 @@ export function AutomationsAndSmtpTab({
       });
       toast.success(data.message || 'SMTP verificado correctamente.');
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'Falló la prueba SMTP. Recuerda guardar primero.');
+      toast.error(e?.response?.data?.detail || t('Falló la prueba SMTP. Recuerda guardar primero.'));
     } finally {
       setTestingSmtp(false);
     }
@@ -1122,7 +1122,7 @@ export function AutomationsAndSmtpTab({
                   setSmtpPassword(e.target.value);
                   setClearSmtpPassword(false);
                 }}
-                placeholder={smtp.has_password ? '•••••••• (dejar vacío para mantener)' : 'Clave SMTP'}
+                placeholder={smtp.has_password ? t('•••••••• (dejar vacío para mantener)') : 'Clave SMTP'}
                 className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
               />
               {smtp.has_password && !clearSmtpPassword && (

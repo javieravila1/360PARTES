@@ -191,7 +191,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
       setBranding(res.data.tenant_config.branding);
       brandingRef.current = res.data.tenant_config.branding;
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'No se pudo cargar la información del sistema');
+      toast.error(e?.response?.data?.detail || t('No se pudo cargar la información del sistema'));
     } finally {
       setLoading(false);
     }
@@ -251,7 +251,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
       if (seq === saveSeqRef.current) {
         setSyncState('error');
       }
-      toast.error(e?.response?.data?.detail || 'No se pudo sincronizar la apariencia');
+      toast.error(e?.response?.data?.detail || t('No se pudo sincronizar la apariencia'));
     }
   }, []);
 
@@ -348,7 +348,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
       setSyncState('saved');
       toast.success(t('Logo aplicado'));
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'Error al subir el logo');
+      toast.error(e?.response?.data?.detail || t('Error al subir el logo'));
     } finally {
       setUploadingLogo(false);
     }
@@ -367,7 +367,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
       setSyncState('saved');
       toast.success(t('Logo eliminado correctamente'));
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'Error al eliminar el logo');
+      toast.error(e?.response?.data?.detail || t('Error al eliminar el logo'));
     } finally {
       setSaving(false);
     }

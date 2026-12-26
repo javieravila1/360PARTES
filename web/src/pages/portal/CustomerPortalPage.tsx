@@ -95,9 +95,9 @@ export default function CustomerPortalPage() {
       });
       setMaskedEmail(data.masked_email || '');
       setStep('pin');
-      toast.success(data.message || 'Código enviado a tu correo.');
+      toast.success(data.message || t('Código enviado a tu correo.'));
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo enviar el código.');
+      toast.error(err?.response?.data?.detail || t('No se pudo enviar el código.'));
     } finally {
       setLoading(false);
     }
@@ -119,7 +119,7 @@ export default function CustomerPortalPage() {
       sessionStorage.setItem(PORTAL_TOKEN_KEY, data.access_token);
       setToken(data.access_token);
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Código inválido o expirado.');
+      toast.error(err?.response?.data?.detail || t('Código inválido o expirado.'));
     } finally {
       setLoading(false);
     }
@@ -154,7 +154,7 @@ export default function CustomerPortalPage() {
         window.location.href = data.checkout_path;
       }
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo iniciar el pago en línea.');
+      toast.error(err?.response?.data?.detail || t('No se pudo iniciar el pago en línea.'));
     } finally {
       setPayingDebtId(null);
     }

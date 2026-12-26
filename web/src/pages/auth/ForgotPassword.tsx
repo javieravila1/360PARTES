@@ -31,7 +31,7 @@ export default function ForgotPassword() {
       toast.success(t('Se ha enviado un PIN de 6 dígitos a tu correo'));
       navigate(`/reset-password?email=${encodeURIComponent(data.email.trim())}`);
     } catch (error: any) {
-      toast.error(error.response?.data?.detail || 'Error al enviar el código PIN');
+      toast.error(error.response?.data?.detail || t('Error al enviar el código PIN'));
     }
   };
 

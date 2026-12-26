@@ -60,7 +60,7 @@ export default function BusinessCreate() {
       setCurrentBusiness(response.data);
       navigate(businessPath(response.data.id, 'principal'));
     } catch (error: any) {
-      toast.error(error.response?.data?.detail || 'Error al crear el negocio');
+      toast.error(error.response?.data?.detail || t('Error al crear el negocio'));
     } finally {
       setLoading(false);
     }

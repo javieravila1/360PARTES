@@ -212,8 +212,8 @@ export default function Brands() {
       <SideDrawer
         open={showModal}
         onClose={() => setShowModal(false)}
-        title={editingId ? 'Editar Marca' : 'Nueva Marca'}
-        subtitle={editingId ? 'Actualiza el nombre o descripción de la marca' : 'Registra una marca en uno o varios negocios'}
+        title={editingId ? t('Editar Marca') : t('Nueva Marca')}
+        subtitle={editingId ? t('Actualiza el nombre o descripción de la marca') : t('Registra una marca en uno o varios negocios')}
         size="md"
         footer={
           <div className="flex justify-end gap-2.5">

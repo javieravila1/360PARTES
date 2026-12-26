@@ -182,7 +182,7 @@ export default function PublicCatalogPage() {
       toast.success(t('Cupón {{v0}} aplicado (-{{v1}}).', { v0: res.data.code, v1: fmt(res.data.discount_amount) }));
     } catch (err: any) {
       setAppliedCoupon(null);
-      toast.error(err?.response?.data?.detail || 'Cupón no válido.');
+      toast.error(err?.response?.data?.detail || t('Cupón no válido.'));
     }
   };
 
@@ -228,7 +228,7 @@ export default function PublicCatalogPage() {
         window.location.href = res.data.checkout_path;
       }
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo iniciar el pago en línea.');
+      toast.error(err?.response?.data?.detail || t('No se pudo iniciar el pago en línea.'));
     } finally {
       setCreatingCheckout(false);
     }

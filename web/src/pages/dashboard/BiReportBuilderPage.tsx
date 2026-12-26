@@ -115,7 +115,7 @@ export default function BiReportBuilderPage() {
       });
       setResult(data);
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo ejecutar el reporte BI.');
+      toast.error(err?.response?.data?.detail || t('No se pudo ejecutar el reporte BI.'));
     } finally {
       setRunning(false);
     }

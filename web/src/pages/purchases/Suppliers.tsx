@@ -240,8 +240,8 @@ export default function Suppliers() {
       <SideDrawer
         open={showModal}
         onClose={() => setShowModal(false)}
-        title={editingId ? 'Editar Proveedor' : 'Nuevo Proveedor'}
-        subtitle={editingId ? 'Actualiza la información del proveedor' : 'Registra un proveedor para tus compras y créditos'}
+        title={editingId ? t('Editar Proveedor') : t('Nuevo Proveedor')}
+        subtitle={editingId ? t('Actualiza la información del proveedor') : t('Registra un proveedor para tus compras y créditos')}
         size="md"
         footer={
           <div className="flex justify-end gap-2.5">

@@ -102,7 +102,7 @@ export function PromotionsAndLoyaltyTab({
       toast.success(t('Cupón promocional creado.'));
       loadPromoData();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo crear el cupón.');
+      toast.error(err?.response?.data?.detail || t('No se pudo crear el cupón.'));
     }
   };
 
@@ -141,7 +141,7 @@ export function PromotionsAndLoyaltyTab({
       toast.success(t('Combo / Kit creado.'));
       loadPromoData();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo crear el combo.');
+      toast.error(err?.response?.data?.detail || t('No se pudo crear el combo.'));
     }
   };
 
@@ -449,7 +449,7 @@ export function ApiKeysAndWebhooksTab() {
       toast.success(t('API Key generada. Cópiala ahora (no volverá a mostrarse).'));
       loadAll();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Error generando API Key.');
+      toast.error(err?.response?.data?.detail || t('Error generando API Key.'));
     }
   };
 
@@ -469,7 +469,7 @@ export function ApiKeysAndWebhooksTab() {
       toast.success(t('Webhook registrado correctamente.'));
       loadAll();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo registrar el webhook.');
+      toast.error(err?.response?.data?.detail || t('No se pudo registrar el webhook.'));
     }
   };
 
@@ -647,7 +647,7 @@ export function ApiKeysAndWebhooksTab() {
                       toast.success(data.message);
                       loadAll();
                     } catch (err: any) {
-                      toast.error(err?.response?.data?.detail || 'Error enviando prueba.');
+                      toast.error(err?.response?.data?.detail || t('Error enviando prueba.'));
                     }
                   }}
                   className="btn-secondary text-xs py-1 px-2.5"

@@ -65,7 +65,7 @@ export default function Configuration() {
       link.remove();
       toast.success(t('Backup descargado correctamente'));
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'Error al generar el backup');
+      toast.error(e?.response?.data?.detail || t('Error al generar el backup'));
     }
   };
 
@@ -88,7 +88,7 @@ export default function Configuration() {
       toast.success(t('Contraseña actualizada correctamente'));
       setPasswords({ current: '', new: '' });
     } catch (e: any) {
-      toast.error(e.response?.data?.detail || 'Error al cambiar contraseña');
+      toast.error(e.response?.data?.detail || t('Error al cambiar contraseña'));
     }
   };
 
@@ -101,7 +101,7 @@ export default function Configuration() {
       toast.success(t('Correo actualizado correctamente'));
       setEmailData({ currentPassword: '', newEmail: '' });
     } catch (e: any) {
-      toast.error(e.response?.data?.detail || 'Error al cambiar correo');
+      toast.error(e.response?.data?.detail || t('Error al cambiar correo'));
     }
   };
 

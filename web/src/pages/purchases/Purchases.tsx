@@ -75,7 +75,7 @@ export default function Purchases() {
 
   const [debtForm, setDebtForm] = useState({
     supplier_id: '',
-    concept: 'Compra de mercancía',
+    concept: '',
     total_amount: '',
     credit_date: new Date().toISOString().split('T')[0],
     due_date: '',
@@ -135,7 +135,7 @@ export default function Purchases() {
         try {
           await apiClient.post('/settings/verify-approval-pin', { pin: approvalPin.trim() });
         } catch (err: any) {
-          toast.error(err?.response?.data?.detail || 'PIN de supervisor inválido.');
+          toast.error(err?.response?.data?.detail || t('PIN de supervisor inválido.'));
           return;
         }
       }
@@ -206,7 +206,7 @@ export default function Purchases() {
       setEditingDebt(null);
       fetchData();
     } catch (error: any) {
-      toast.error(error.response?.data?.detail || 'Error al actualizar el crédito');
+      toast.error(error.response?.data?.detail || t('Error al actualizar el crédito'));
     }
   };
 
@@ -218,7 +218,7 @@ export default function Purchases() {
       setDeletingDebt(null);
       fetchData();
     } catch (error: any) {
-      toast.error(error.response?.data?.detail || 'Error al eliminar el crédito');
+      toast.error(error.response?.data?.detail || t('Error al eliminar el crédito'));
     }
   };
 
@@ -229,7 +229,7 @@ export default function Purchases() {
       const supplier = suppliers.find(s => s.id === debtForm.supplier_id);
       const payload = {
         debt_type: 'PAYABLE',
-        concept: debtForm.concept,
+        concept: debtForm.concept.trim() || t('Compra de mercancía'),
         contact_name: supplier?.company_name || 'Proveedor',
         total_amount: Number(debtForm.total_amount),
         credit_date: debtForm.credit_date || null,
@@ -259,7 +259,7 @@ export default function Purchases() {
       setPaymentModal({ isOpen: false, debt: null, amount: '', date: new Date().toISOString().split('T')[0] });
       fetchData();
     } catch (error: any) {
-      toast.error(error.response?.data?.detail || 'Error al registrar el abono');
+      toast.error(error.response?.data?.detail || t('Error al registrar el abono'));
     }
   };
 
@@ -445,7 +445,7 @@ export default function Purchases() {
               </div>
               <div>
                 <label className="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">{t('Concepto')}</label>
-                <input type="text" value={debtForm.concept} onChange={e => setDebtForm({ ...debtForm, concept: e.target.value })} className="w-full border dark:border-slate-600 bg-slate-50 dark:bg-slate-700 rounded-xl p-3 text-sm dark:text-white outline-none" required />
+                <input type="text" value={debtForm.concept} onChange={e => setDebtForm({ ...debtForm, concept: e.target.value })} placeholder={t('Compra de mercancía')} className="w-full border dark:border-slate-600 bg-slate-50 dark:bg-slate-700 rounded-xl p-3 text-sm dark:text-white outline-none" />
               </div>
               <div className="md:col-span-5">
                 <button type="submit" className="w-full bg-[var(--brand-primary)] hover:brightness-110 text-white font-bold py-3 rounded-xl shadow-md transition">{t('Crear Registro')}</button>

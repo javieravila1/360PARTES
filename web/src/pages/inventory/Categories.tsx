@@ -212,8 +212,8 @@ export default function Categories() {
       <SideDrawer
         open={showModal}
         onClose={() => setShowModal(false)}
-        title={editingId ? 'Editar Categoría' : 'Nueva Categoría'}
-        subtitle={editingId ? 'Actualiza el nombre o descripción de la categoría' : 'Registra una categoría en uno o varios negocios'}
+        title={editingId ? t('Editar Categoría') : t('Nueva Categoría')}
+        subtitle={editingId ? t('Actualiza el nombre o descripción de la categoría') : t('Registra una categoría en uno o varios negocios')}
         size="md"
         footer={
           <div className="flex justify-end gap-2.5">

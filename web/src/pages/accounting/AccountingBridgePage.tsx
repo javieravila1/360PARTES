@@ -89,7 +89,7 @@ export default function AccountingBridgePage() {
       });
       setSummaryData(data);
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo cargar el resumen contable.');
+      toast.error(err?.response?.data?.detail || t('No se pudo cargar el resumen contable.'));
     } finally {
       setLoading(false);
     }
@@ -140,7 +140,7 @@ export default function AccountingBridgePage() {
       URL.revokeObjectURL(url);
       toast.success(t('Archivo CSV ({{v0}}) descargado.', { v0: format.toUpperCase() }));
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo generar el archivo CSV.');
+      toast.error(err?.response?.data?.detail || t('No se pudo generar el archivo CSV.'));
     } finally {
       setExportingKey(null);
     }
@@ -182,7 +182,7 @@ export default function AccountingBridgePage() {
       XLSX.writeFile(wb, `contabilidad_${format}_${startDate}_${endDate}.xlsx`);
       toast.success(t('Libro Excel ({{v0}}) descargado.', { v0: format.toUpperCase() }));
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo generar el libro Excel.');
+      toast.error(err?.response?.data?.detail || t('No se pudo generar el libro Excel.'));
     } finally {
       setExportingKey(null);
     }
@@ -316,13 +316,13 @@ export default function AccountingBridgePage() {
           <div key={card.id} className="floating-container p-5 flex flex-col justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">{card.label}</h3>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t(card.label)}</h3>
                 <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-sky-500/15 text-sky-600 dark:text-sky-300">
                   {card.tag}
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                {card.desc}
+                {t(card.desc)}
               </p>
             </div>
 

@@ -117,7 +117,7 @@ export function DeepPersonalizationTab({
       setNewPin('');
       toast.success(t('PIN de aprobación guardado de forma cifrada.'));
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'No se pudo guardar el PIN.');
+      toast.error(e?.response?.data?.detail || t('No se pudo guardar el PIN.'));
     } finally {
       setSavingPin(false);
     }
@@ -234,7 +234,7 @@ export function DeepPersonalizationTab({
                       {idx + 1}
                     </span>
                     <span className="font-semibold text-slate-800 dark:text-slate-100">
-                      {activeFieldLabels[key]}
+                      {t(activeFieldLabels[key])}
                     </span>
                   </div>
 

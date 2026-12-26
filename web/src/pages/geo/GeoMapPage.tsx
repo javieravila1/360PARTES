@@ -45,7 +45,7 @@ export default function GeoMapPage() {
             toast.info(
               data.city
                 ? `Ubicación detectada por red: ${data.city}. Puedes afinar el pin haciendo clic en el mapa.`
-                : 'Ubicación aproximada detectada. Puedes hacer clic en el mapa para ajustar el pin.'
+                : t('Ubicación aproximada detectada. Puedes hacer clic en el mapa para ajustar el pin.')
             );
           }
         }
@@ -134,7 +134,7 @@ export default function GeoMapPage() {
       toast.success(t('Ubicación guardada para la sede "{{v0}}".', { v0: currentBusiness.name }));
       await loadBranches();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo guardar la ubicación en la sede.');
+      toast.error(err?.response?.data?.detail || t('No se pudo guardar la ubicación en la sede.'));
     } finally {
       setSavingBranch(false);
     }

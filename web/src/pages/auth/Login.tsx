@@ -158,7 +158,7 @@ export default function Login() {
 
       navigate(targetPath, { replace: true });
     } catch (error: any) {
-      toast.error(error.response?.data?.detail || 'Error al iniciar sesión');
+      toast.error(error.response?.data?.detail || t('Error al iniciar sesión'));
     }
   };
 

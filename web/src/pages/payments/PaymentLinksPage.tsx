@@ -137,7 +137,7 @@ export default function PaymentLinksPage() {
       });
       loadData();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo generar el link de pago.');
+      toast.error(err?.response?.data?.detail || t('No se pudo generar el link de pago.'));
     }
   };
 
@@ -155,7 +155,7 @@ export default function PaymentLinksPage() {
       );
       loadData();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Error confirmando pago.');
+      toast.error(err?.response?.data?.detail || t('Error confirmando pago.'));
     }
   };
 
@@ -165,7 +165,7 @@ export default function PaymentLinksPage() {
       toast.info(t('Link cancelado y reservas liberadas.'));
       loadData();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo cancelar.');
+      toast.error(err?.response?.data?.detail || t('No se pudo cancelar.'));
     }
   };
 
@@ -192,7 +192,7 @@ export default function PaymentLinksPage() {
       setGwForm({ ...gwForm, secret_key: '', webhook_secret: '', integrity_secret: '' });
       loadData();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Error guardando pasarela.');
+      toast.error(err?.response?.data?.detail || t('Error guardando pasarela.'));
     }
   };
 
@@ -208,7 +208,7 @@ export default function PaymentLinksPage() {
         toast.warning(data.message);
       }
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Error probando conexión con la pasarela.');
+      toast.error(err?.response?.data?.detail || t('Error probando conexión con la pasarela.'));
     }
   };
 
@@ -731,7 +731,7 @@ export default function PaymentLinksPage() {
                   type="number"
                   value={linkForm.total_manual}
                   onChange={(e) => setLinkForm({ ...linkForm, total_manual: e.target.value })}
-                  placeholder={linkForm.product_id ? 'Automático del producto' : 'Ej. 150000'}
+                  placeholder={linkForm.product_id ? t('Automático del producto') : 'Ej. 150000'}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
                 />
               </div>

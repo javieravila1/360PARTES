@@ -128,7 +128,7 @@ export default function Returns() {
       setReturnPin('');
       fetchSales();
     } catch (e: any) {
-      toast.error(e.response?.data?.detail || 'Error al procesar devolución');
+      toast.error(e.response?.data?.detail || t('Error al procesar devolución'));
     } finally {
       setIsSubmitting(false);
     }
@@ -280,7 +280,7 @@ export default function Returns() {
                     <div className="font-mono-num font-bold text-lg sm:text-xl">${sale.total.toLocaleString()}</div>
                     <button
                       type="button"
-                      aria-label={expandedSale === sale.id ? 'Contraer venta' : 'Ver productos de la venta'}
+                      aria-label={expandedSale === sale.id ? t('Contraer venta') : t('Ver productos de la venta')}
                       className="liquid-glass-pill w-9 h-9 flex items-center justify-center text-slate-500 dark:text-slate-300 transition-transform duration-200"
                     >
                       {expandedSale === sale.id ? <ChevronUp size={18} /> : <ChevronDown size={18} />}

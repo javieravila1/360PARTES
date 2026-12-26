@@ -144,7 +144,7 @@ export default function ElectronicInvoicingPage({
       loadAll();
       onConfigChanged?.();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Error guardando configuración fiscal.');
+      toast.error(err?.response?.data?.detail || t('Error guardando configuración fiscal.'));
     } finally {
       setSaving(false);
     }
@@ -179,7 +179,7 @@ export default function ElectronicInvoicingPage({
       loadAll();
       onConfigChanged?.();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Error validando certificado .p12.');
+      toast.error(err?.response?.data?.detail || t('Error validando certificado .p12.'));
     }
   };
 
@@ -188,11 +188,11 @@ export default function ElectronicInvoicingPage({
     setTestingConnection(true);
     try {
       const { data } = await apiClient.post('/fiscal/test-connection', {}, reqOpts);
-      toast.success(data.message || 'Conexión fiscal verificada con éxito.');
+      toast.success(data.message || t('Conexión fiscal verificada con éxito.'));
       loadAll();
       onConfigChanged?.();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo validar la conexión fiscal.');
+      toast.error(err?.response?.data?.detail || t('No se pudo validar la conexión fiscal.'));
     } finally {
       setTestingConnection(false);
     }
@@ -215,7 +215,7 @@ export default function ElectronicInvoicingPage({
       loadAll();
       onConfigChanged?.();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudieron sincronizar los rangos de Factus.');
+      toast.error(err?.response?.data?.detail || t('No se pudieron sincronizar los rangos de Factus.'));
     }
   };
 
@@ -236,7 +236,7 @@ export default function ElectronicInvoicingPage({
       loadAll();
       onConfigChanged?.();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Error creando resolución.');
+      toast.error(err?.response?.data?.detail || t('Error creando resolución.'));
     }
   };
 
@@ -247,7 +247,7 @@ export default function ElectronicInvoicingPage({
       loadAll();
       onConfigChanged?.();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo emitir la factura electrónica.');
+      toast.error(err?.response?.data?.detail || t('No se pudo emitir la factura electrónica.'));
     }
   };
 
@@ -258,7 +258,7 @@ export default function ElectronicInvoicingPage({
       loadAll();
       onConfigChanged?.();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Error emitiendo Nota Crédito.');
+      toast.error(err?.response?.data?.detail || t('Error emitiendo Nota Crédito.'));
     }
   };
 
@@ -269,7 +269,7 @@ export default function ElectronicInvoicingPage({
       loadAll();
       onConfigChanged?.();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Error reintentando envío.');
+      toast.error(err?.response?.data?.detail || t('Error reintentando envío.'));
     }
   };
 

@@ -341,7 +341,7 @@ export default function SuperAdmin() {
         if (auditRes.data.stats) setAuditStats(auditRes.data.stats);
       }
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'Error al cargar panel SuperAdmin');
+      toast.error(e?.response?.data?.detail || t('Error al cargar panel SuperAdmin'));
     } finally {
       setLoading(false);
     }
@@ -632,7 +632,7 @@ export default function SuperAdmin() {
       setShowOwnerModal(false);
       fetchAll();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Error al guardar dueño');
+      toast.error(err?.response?.data?.detail || t('Error al guardar dueño'));
     } finally {
       setSaving(false);
     }
@@ -652,7 +652,7 @@ export default function SuperAdmin() {
       setNewBizForm({ name: '', currency: 'COP' });
       fetchAll();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Error al crear negocio');
+      toast.error(err?.response?.data?.detail || t('Error al crear negocio'));
     } finally {
       setSaving(false);
     }
@@ -751,17 +751,17 @@ export default function SuperAdmin() {
   };
 
   const SECTION_LABELS: Record<typeof activeTab, string> = {
-    HOME: 'Inicio',
-    OWNERS: 'Dueños y Tenants',
-    BUSINESSES: 'Negocios y Sedes',
-    AUDIT: 'Auditoría y Trazabilidad',
-    SESSIONS: 'Sesiones y Dispositivos',
-    AI: 'Copiloto IA (Groq)',
-    PLANS: 'Planes SaaS',
-    GEO: 'Mapa Global de Sedes y Países',
-    PAYMENTS: 'Pasarelas y Pagos Online',
-    FISCAL: 'Facturación DIAN / Factus',
-    SETTINGS: 'Parametrización Operativa',
+    HOME: t('Inicio'),
+    OWNERS: t('Dueños y Tenants'),
+    BUSINESSES: t('Negocios y Sedes'),
+    AUDIT: t('Auditoría y Trazabilidad'),
+    SESSIONS: t('Sesiones y Dispositivos'),
+    AI: t('Copiloto IA (Groq)'),
+    PLANS: t('Planes SaaS'),
+    GEO: t('Mapa Global de Sedes y Países'),
+    PAYMENTS: t('Pasarelas y Pagos Online'),
+    FISCAL: t('Facturación DIAN / Factus'),
+    SETTINGS: t('Parametrización Operativa'),
   };
 
   type NavGroupKey = 'platform' | 'security' | 'fintech' | 'system';
@@ -1084,7 +1084,7 @@ export default function SuperAdmin() {
                   icon={showAllSidebarBiz ? ChevronUp : ChevronDown}
                   label={
                     showAllSidebarBiz
-                      ? 'Mostrar menos'
+                      ? t('Mostrar menos')
                       : `Mostrar más (${filteredSidebarOwners.length - 6})`
                   }
                   expanded={expanded}
@@ -1809,7 +1809,7 @@ export default function SuperAdmin() {
                         <input
                           value={search}
                           onChange={(e) => setSearch(e.target.value)}
-                          placeholder={activeTab === 'OWNERS' ? 'Buscar dueño o marca...' : 'Buscar negocio o dueño...'}
+                          placeholder={activeTab === 'OWNERS' ? t('Buscar dueño o marca...') : t('Buscar negocio o dueño...')}
                           className="input-field pl-9 py-2"
                         />
                       </div>
@@ -1920,7 +1920,7 @@ export default function SuperAdmin() {
                     setGroqKeyInput('');
                     toast.success(t('Configuración de Groq IA guardada'));
                   } catch (e: any) {
-                    toast.error(e?.response?.data?.detail || 'Error al guardar configuración IA');
+                    toast.error(e?.response?.data?.detail || t('Error al guardar configuración IA'));
                   } finally {
                     setSavingAiSettings(false);
                   }
@@ -2155,7 +2155,7 @@ export default function SuperAdmin() {
         title={
           editingOwner
             ? `Configurar Dueño: ${editingOwner.first_name} ${editingOwner.last_name}`
-            : 'Registrar Nuevo Dueño (Tenant)'
+            : t('Registrar Nuevo Dueño (Tenant)')
         }
         subtitle={t('Personaliza la identidad visual, habilita/bloquea módulos y define la matriz granular de permisos')}
         size="2xl"
@@ -3018,7 +3018,7 @@ export default function SuperAdmin() {
       <SideDrawer
         open={!!bizTargetOwner}
         onClose={() => setBizTargetOwner(null)}
-        title={bizTargetOwner ? `Nuevo Negocio para ${bizTargetOwner.first_name}` : 'Nuevo Negocio'}
+        title={bizTargetOwner ? `Nuevo Negocio para ${bizTargetOwner.first_name}` : t('Nuevo Negocio')}
         subtitle={bizTargetOwner?.email}
         size="sm"
         footer={

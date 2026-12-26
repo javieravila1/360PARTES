@@ -329,8 +329,8 @@ export default function Customers() {
       <SideDrawer
         open={showModal}
         onClose={() => setShowModal(false)}
-        title={editingId ? 'Editar Cliente' : 'Nuevo Cliente'}
-        subtitle={editingId ? 'Actualiza los datos de contacto del cliente' : 'Registra un cliente para facturación'}
+        title={editingId ? t('Editar Cliente') : t('Nuevo Cliente')}
+        subtitle={editingId ? t('Actualiza los datos de contacto del cliente') : t('Registra un cliente para facturación')}
         size="md"
         footer={
           <div className="flex justify-end gap-2.5">
