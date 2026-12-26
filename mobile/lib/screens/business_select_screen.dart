@@ -6,6 +6,7 @@ import '../api/api_client.dart';
 import '../providers/auth_provider.dart';
 import '../providers/businesses_provider.dart';
 import '../widgets/form_widgets.dart';
+import '../l10n/app_tr.dart';
 
 class BusinessSelectScreen extends ConsumerStatefulWidget {
   const BusinessSelectScreen({super.key});
@@ -30,7 +31,7 @@ class _BusinessSelectScreenState extends ConsumerState<BusinessSelectScreen> {
       final res = await apiClient.get('/businesses/');
       if (mounted) setState(() => _businesses = res.data);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error: $e'))));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -50,19 +51,19 @@ class _BusinessSelectScreenState extends ConsumerState<BusinessSelectScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppField(
-              label: 'Nombre',
+              label: trRaw('Nombre'),
               controller: nameCtrl,
               required: true,
             ),
             const SizedBox(height: 16),
             AppField(
-              label: 'Moneda',
+              label: trRaw('Moneda'),
               controller: currencyCtrl,
               required: true,
             ),
             const SizedBox(height: 24),
             AppButton(
-              label: 'Guardar',
+              label: trRaw('Guardar'),
               loading: isSaving,
               onPressed: () async {
                 if (nameCtrl.text.trim().isEmpty) return;
@@ -86,7 +87,7 @@ class _BusinessSelectScreenState extends ConsumerState<BusinessSelectScreen> {
                   _fetchBusinesses();
                 } catch (e) {
                   if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error: $e'))));
                 } finally {
                   if (mounted) setModalState(() => isSaving = false);
                 }
@@ -102,12 +103,12 @@ class _BusinessSelectScreenState extends ConsumerState<BusinessSelectScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Eliminar Negocio', style: TextStyle(color: Colors.red)),
-        content: Text('¿Estás seguro de que quieres eliminar ${business['name']}? Esta acción no se puede deshacer.'),
+        title: Text(trRaw('Eliminar Negocio'), style: TextStyle(color: Colors.red)),
+        content: Text(trRaw('¿Estás seguro de que quieres eliminar ${business['name']}? Esta acción no se puede deshacer.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar', style: TextStyle(color: Colors.grey)),
+            child: Text(trRaw('Cancelar'), style: TextStyle(color: Colors.grey)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
@@ -117,10 +118,10 @@ class _BusinessSelectScreenState extends ConsumerState<BusinessSelectScreen> {
                 await apiClient.delete('/businesses/${business['id']}');
                 _fetchBusinesses();
               } catch (e) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Error al eliminar (solo dueño)')));
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error al eliminar (solo dueño)'))));
               }
             },
-            child: const Text('Eliminar'),
+            child: Text(trRaw('Eliminar')),
           ),
         ],
       ),
@@ -137,29 +138,29 @@ class _BusinessSelectScreenState extends ConsumerState<BusinessSelectScreen> {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        title: Text('Mis $bizPlural', style: const TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(trRaw('Mis $bizPlural'), style: const TextStyle(fontWeight: FontWeight.bold)),
         centerTitle: false,
         actions: [
           if (authState.isSuperAdmin)
             IconButton(
-              tooltip: 'Panel SuperAdmin',
+              tooltip: trRaw('Panel SuperAdmin'),
               icon: const Icon(PhosphorIconsRegular.shieldCheck),
               onPressed: () => context.go('/superadmin'),
             ),
           IconButton(
-            tooltip: 'Mi Plan, Permisos y Apariencia',
+            tooltip: trRaw('Mi Plan, Permisos y Apariencia'),
             icon: const Icon(PhosphorIconsRegular.slidersHorizontal),
             onPressed: () => context.push('/my-system'),
           ),
           if (authState.hasModule('availability'))
             IconButton(
-              tooltip: 'Disponibilidad global',
+              tooltip: trRaw('Disponibilidad global'),
               icon: const Icon(PhosphorIconsRegular.magnifyingGlass),
               onPressed: () => context.push('/availability'),
             ),
           if (!authState.isEmployee && authState.hasModule('staff') && authState.hasPermission('staff', 'view'))
             IconButton(
-              tooltip: 'Encargados y permisos',
+              tooltip: trRaw('Encargados y permisos'),
               icon: const Icon(PhosphorIconsRegular.users),
               onPressed: () => context.push('/staff'),
             ),
@@ -202,13 +203,13 @@ class _BusinessSelectScreenState extends ConsumerState<BusinessSelectScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Disponibilidad General',
+                              Text(
+                                trRaw('Disponibilidad General'),
                                 style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Consulta stock y precios de todos los negocios sin entrar a cada uno',
+                                trRaw('Consulta stock y precios de todos los negocios sin entrar a cada uno'),
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: isDark ? const Color(0xFFA7F3D0) : const Color(0xFF065F46),
@@ -223,7 +224,7 @@ class _BusinessSelectScreenState extends ConsumerState<BusinessSelectScreen> {
                   ),
                 ),
               ),
-              const Text('¿Qué negocio quieres administrar?', style: TextStyle(fontSize: 16, color: Colors.grey)),
+              Text(trRaw('¿Qué negocio quieres administrar?'), style: TextStyle(fontSize: 16, color: Colors.grey)),
               const SizedBox(height: 16),
               ..._businesses.map((item) {
                 final b = item['business'];
@@ -304,7 +305,7 @@ class _BusinessSelectScreenState extends ConsumerState<BusinessSelectScreen> {
                         children: [
                           const Icon(PhosphorIconsRegular.plus, size: 32, color: Colors.grey),
                           const SizedBox(height: 8),
-                          Text('Crear Nuevo $bizSingular', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
+                          Text(trRaw('Crear Nuevo $bizSingular'), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
                         ],
                       ),
                     ),

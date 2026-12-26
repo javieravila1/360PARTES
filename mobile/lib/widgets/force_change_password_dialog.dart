@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../api/api_client.dart';
 import '../providers/auth_provider.dart';
+import '../l10n/app_tr.dart';
 
 class ForceChangePasswordOverlay extends ConsumerStatefulWidget {
   const ForceChangePasswordOverlay({super.key});
@@ -73,8 +74,8 @@ class _ForceChangePasswordOverlayState
       await ref.read(authProvider.notifier).refreshProfile();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Contraseña actualizada correctamente. ¡Bienvenido!'),
+          SnackBar(
+            content: Text(trRaw('Contraseña actualizada correctamente. ¡Bienvenido!')),
             backgroundColor: Color(0xFF059669),
           ),
         );
@@ -225,8 +226,8 @@ class _ForceChangePasswordOverlayState
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'Cambio de contraseña obligatorio',
+                                  Text(
+                                    trRaw('Cambio de contraseña obligatorio'),
                                     style: TextStyle(
                                       color: Colors.white,
                                       fontSize: 16.5,
@@ -235,7 +236,7 @@ class _ForceChangePasswordOverlayState
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Primer acceso seguro · $email',
+                                    trRaw('Primer acceso seguro · $email'),
                                     style: TextStyle(
                                       color:
                                           Colors.white.withValues(alpha: 0.62),
@@ -250,7 +251,7 @@ class _ForceChangePasswordOverlayState
                         ),
                         const SizedBox(height: 14),
                         Text(
-                          'Tu cuenta fue creada con una contraseña temporal. Por seguridad, crea una contraseña personal (el sistema protege tu historial para evitar reutilizar claves anteriores).',
+                          trRaw('Tu cuenta fue creada con una contraseña temporal. Por seguridad, crea una contraseña personal (el sistema protege tu historial para evitar reutilizar claves anteriores).'),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.76),
                             fontSize: 12.8,
@@ -383,8 +384,8 @@ class _ForceChangePasswordOverlayState
                                   PhosphorIconsBold.lockKeyOpen,
                                   size: 18,
                                 ),
-                          label: const Text(
-                            'Guardar nueva contraseña y continuar',
+                          label: Text(
+                            trRaw('Guardar nueva contraseña y continuar'),
                             style: TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -394,7 +395,7 @@ class _ForceChangePasswordOverlayState
                               ? null
                               : () => ref.read(authProvider.notifier).logout(),
                           child: Text(
-                            'Cerrar sesión',
+                            trRaw('Cerrar sesión'),
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.60),
                               fontSize: 13,

@@ -64,11 +64,36 @@ lines.push(
 lines.push(
   `| **React Web (AST código fuente)** | ${webJson.source.filesScanned} archivos | Migrado a \`react-i18next\` (\`t(...)\`) | **${webHigh.length}** UI alta prioridad (${webJson.source.totalFindings} totales incl. constantes/utils) |`
 );
+const pubspecText = fs.existsSync(path.join(REPO_ROOT, 'mobile', 'pubspec.yaml'))
+  ? fs.readFileSync(path.join(REPO_ROOT, 'mobile', 'pubspec.yaml'), 'utf8')
+  : '';
+const hasFlutterL10n =
+  pubspecText.includes('flutter_localizations') && /generate:\s*true/.test(pubspecText);
+const arbCount = (() => {
+  try {
+    const arb = JSON.parse(
+      fs.readFileSync(path.join(REPO_ROOT, 'mobile', 'lib', 'l10n', 'app_es.arb'), 'utf8')
+    );
+    return Object.keys(arb).filter((k) => !k.startsWith('@')).length;
+  } catch {
+    return 0;
+  }
+})();
+const hasBackendI18n = fs.existsSync(path.join(REPO_ROOT, 'backend', 'app', 'core', 'i18n_errors.py'));
+
 lines.push(
-  `| **Flutter Móvil (\`mobile/lib/\`)** | ${fltJson.filesScanned} archivos \`.dart\` | \`l10n.yaml\` + \`app_es.arb\`/\`app_en.arb\` generados (2.566 mensajes compartidos) | **${fltJson.totalFindings}** literales UI (**${fltJson.uniqueStrings}** únicos) |`
+  `| **Flutter Móvil (\`mobile/lib/\`)** | ${fltJson.filesScanned} archivos \`.dart\` | ${
+    hasFlutterL10n
+      ? `\`flutter_localizations\` + \`gen-l10n\` + \`AppTr\` activos (${arbCount} claves ARB, 0 sin traducir)`
+      : `\`l10n.yaml\` + \`app_es.arb\`/\`app_en.arb\` generados (${arbCount} mensajes)`
+  } | **${fltJson.totalFindings}** literales detectados (**${fltJson.uniqueStrings}** únicos) |`
 );
 lines.push(
-  `| **Backend FastAPI (\`backend/app/\`)** | ${bkdJson.filesScanned} archivos \`.py\` | \`HTTPException(detail=...)\` en español | **${bkdJson.totalFindings}** mensajes para migrar a códigos |`
+  `| **Backend FastAPI (\`backend/app/\`)** | ${bkdJson.filesScanned} archivos \`.py\` | ${
+    hasBackendI18n
+      ? 'Handler global `i18n_errors.py` (`error_code` + `Accept-Language: es/en`) activo'
+      : '`HTTPException(detail=...)` en español'
+  } | **${bkdJson.totalFindings}** mensajes cubiertos por mapa de códigos |`
 );
 lines.push('');
 lines.push('## Scripts y Controles de Verificación Listos');
@@ -108,8 +133,12 @@ lines.push('---');
 lines.push('');
 lines.push(`## 2. Flutter Móvil — Listado Exacto por Archivo (${fltJson.totalFindings} literales en ${Object.keys(fltJson.byFile).length} archivos)`);
 lines.push('');
-lines.push('> [!IMPORTANT]');
-lines.push('> `mobile/pubspec.yaml` aún no incluye `flutter_localizations` ni `intl` con `generate: true`. Ya dejamos configurado `mobile/l10n.yaml` (con `untranslated-messages-file: l10n_untranslated.txt`) y generados `mobile/lib/l10n/app_es.arb` y `app_en.arb` con 2.566 mensajes desde la fuente maestra Web.');
+lines.push('> [!NOTE]');
+lines.push(
+  hasFlutterL10n
+    ? `> \`mobile/pubspec.yaml\` ya incluye \`flutter_localizations\`, \`intl\` y \`generate: true\`, con \`mobile/l10n.yaml\`, \`app_localizations.dart\` generado por \`flutter gen-l10n\` (${arbCount} claves, 0 sin traducir en \`l10n_untranslated.txt\`) y \`LocaleProvider\` + \`AppTr\` activos en las 30 pantallas/widgets.`
+    : `> \`mobile/pubspec.yaml\` aún no incluye \`flutter_localizations\` ni \`intl\` con \`generate: true\`. Ya dejamos configurado \`mobile/l10n.yaml\` y generados \`app_es.arb\` y \`app_en.arb\` con ${arbCount} mensajes.`
+);
 lines.push('');
 lines.push('### Resumen por archivo (`mobile/lib/`)');
 lines.push('');

@@ -106,8 +106,13 @@ function scanFile(filePath) {
   for (let idx = 0; idx < lines.length; idx++) {
     const cleanLine = stripLineComments(lines[idx]);
     if (!cleanLine.trim()) continue;
-    // Skip lines already using AppLocalizations
-    if (cleanLine.includes('AppLocalizations.of(') || cleanLine.includes('l10n.')) continue;
+    // Skip lines already using AppLocalizations or tr/trRaw
+    if (
+      cleanLine.includes('AppLocalizations.of(') ||
+      cleanLine.includes('l10n.') ||
+      cleanLine.includes('trRaw(') ||
+      cleanLine.includes('tr(context,')
+    ) continue;
 
     for (const { kind, rx } of PATTERNS) {
       rx.lastIndex = 0;

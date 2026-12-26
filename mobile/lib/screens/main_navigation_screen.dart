@@ -12,6 +12,7 @@ import '../providers/navigation_provider.dart';
 import '../providers/offline_provider.dart';
 import '../providers/websocket_provider.dart';
 import '../widgets/liquid_glass.dart';
+import '../l10n/app_tr.dart';
 
 class MainNavigationScreen extends ConsumerStatefulWidget {
   const MainNavigationScreen({super.key});
@@ -60,10 +61,10 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
 
     if (authState.hasModule('dashboard')) {
       screens.add(const DashboardScreen());
-      navItems.add(const LiquidNavItem(
+      navItems.add(LiquidNavItem(
         icon: PhosphorIconsRegular.house,
         selectedIcon: PhosphorIconsFill.house,
-        label: 'Inicio',
+        label: trRaw('Inicio'),
       ));
     }
     if (authState.hasModule('inventory')) {
@@ -76,18 +77,18 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
     }
     if (authState.hasModule('pos')) {
       screens.add(const PosScreen());
-      navItems.add(const LiquidNavItem(
+      navItems.add(LiquidNavItem(
         icon: PhosphorIconsRegular.shoppingCart,
         selectedIcon: PhosphorIconsFill.shoppingCart,
-        label: 'Vender',
+        label: trRaw('Vender'),
       ));
     }
     if (authState.hasModule('purchases_expenses') || authState.hasModule('debts')) {
       screens.add(const ExpensesScreen());
-      navItems.add(const LiquidNavItem(
+      navItems.add(LiquidNavItem(
         icon: PhosphorIconsRegular.wallet,
         selectedIcon: PhosphorIconsFill.wallet,
-        label: 'Gastos',
+        label: trRaw('Gastos'),
       ));
     }
 
@@ -96,7 +97,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
     navItems.add(LiquidNavItem(
       icon: PhosphorIconsRegular.list,
       selectedIcon: PhosphorIconsFill.list,
-      label: 'Más',
+      label: trRaw('Más'),
       badgeCount: offlineState.totalQueued,
     ));
 

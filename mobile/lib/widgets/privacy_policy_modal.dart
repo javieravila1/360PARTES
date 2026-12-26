@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+import '../l10n/app_tr.dart';
 
 class _PolicyClause {
   final String title;
@@ -173,8 +174,8 @@ class _PrivacyPolicyCardState extends State<_PrivacyPolicyCard> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Política de Tratamiento de Datos Personales (Ley 1581 de 2012)',
+                          Text(
+                            trRaw('Política de Tratamiento de Datos Personales (Ley 1581 de 2012)'),
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 16,
@@ -184,7 +185,7 @@ class _PrivacyPolicyCardState extends State<_PrivacyPolicyCard> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Régimen General de Protección de Datos Personales · República de Colombia',
+                            trRaw('Régimen General de Protección de Datos Personales · República de Colombia'),
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.62),
                               fontSize: 12,
@@ -306,8 +307,8 @@ class _PrivacyPolicyCardState extends State<_PrivacyPolicyCard> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Text(
-                              'Entendido y Aceptado',
+                          : Text(
+                              trRaw('Entendido y Aceptado'),
                               style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13.5,

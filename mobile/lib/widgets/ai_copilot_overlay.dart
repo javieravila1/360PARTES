@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../api/api_client.dart';
 import '../providers/auth_provider.dart';
 import '../providers/businesses_provider.dart';
+import '../l10n/app_tr.dart';
 
 enum _CopilotCorner { bottomRight, bottomLeft, topRight, topLeft }
 
@@ -251,12 +252,12 @@ class _AICopilotOverlayState extends ConsumerState<AICopilotOverlay>
                             children: [
                               _MascotBadge(primary: primary),
                               const SizedBox(width: 8),
-                              const Column(
+                              Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    'Copiloto IA',
+                                    trRaw('Copiloto IA'),
                                     style: TextStyle(
                                       color: Colors.white,
                                       fontSize: 11.5,
@@ -264,7 +265,7 @@ class _AICopilotOverlayState extends ConsumerState<AICopilotOverlay>
                                     ),
                                   ),
                                   Text(
-                                    'GROQ',
+                                    trRaw('GROQ'),
                                     style: TextStyle(
                                       color: Color(0xFFF59E0B),
                                       fontSize: 9.5,
@@ -495,8 +496,8 @@ class _CopilotChatSheetState extends ConsumerState<_CopilotChatSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Copiloto IA · Groq',
+                        Text(
+                          trRaw('Copiloto IA · Groq'),
                           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
                         ),
                         Text(
@@ -530,7 +531,7 @@ class _CopilotChatSheetState extends ConsumerState<_CopilotChatSheet> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Plan: ${(_usage!['status'] ?? 'activo').toString().toUpperCase()}',
+                      trRaw('Plan: ${(_usage!['status'] ?? 'activo').toString().toUpperCase()}'),
                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
                     ),
                     Text(
@@ -603,13 +604,13 @@ class _CopilotChatSheetState extends ConsumerState<_CopilotChatSheet> {
                     );
                   }
                   if (_sending && idx == widget.messages.length) {
-                    return const Padding(
+                    return Padding(
                       padding: EdgeInsets.symmetric(vertical: 6),
                       child: Row(
                         children: [
                           SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
                           SizedBox(width: 8),
-                          Text('Consultando sistema con Groq...', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                          Text(trRaw('Consultando sistema con Groq...'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                         ],
                       ),
                     );
@@ -642,8 +643,8 @@ class _CopilotChatSheetState extends ConsumerState<_CopilotChatSheet> {
                       controller: _inputCtrl,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(),
-                      decoration: const InputDecoration(
-                        hintText: 'Consulta inventario, ventas o pide una acción...',
+                      decoration: InputDecoration(
+                        hintText: trRaw('Consulta inventario, ventas o pide una acción...'),
                         isDense: true,
                       ),
                     ),

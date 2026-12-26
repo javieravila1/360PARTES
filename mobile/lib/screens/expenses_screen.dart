@@ -9,6 +9,7 @@ import '../providers/offline_provider.dart';
 import '../services/offline_engine.dart';
 import '../api/api_client.dart';
 import '../widgets/form_widgets.dart';
+import '../l10n/app_tr.dart';
 
 class ExpensesScreen extends ConsumerStatefulWidget {
   const ExpensesScreen({super.key});
@@ -39,10 +40,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
     if (currentBusiness == null) {
       final businessesAsync = ref.watch(businessesProvider);
       return Scaffold(
-        appBar: AppBar(title: const Text('Compras y gastos')),
+        appBar: AppBar(title: Text(trRaw('Compras y gastos'))),
         body: businessesAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, s) => Center(child: Text('Esperando negocio... $e')),
+          error: (e, s) => Center(child: Text(trRaw('Esperando negocio... $e'))),
           data: (_) => const Center(child: CircularProgressIndicator()),
         ),
       );
@@ -50,12 +51,12 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Compras y gastos'),
+        title: Text(trRaw('Compras y gastos')),
         bottom: TabBar(
           controller: _tabController,
-          tabs: const [
-            Tab(text: 'Gastos Generales'),
-            Tab(text: 'A Proveedores'),
+          tabs: [
+            Tab(text: trRaw('Gastos Generales')),
+            Tab(text: trRaw('A Proveedores')),
           ],
         ),
       ),
@@ -86,7 +87,7 @@ class _GeneralExpensesViewState extends ConsumerState<_GeneralExpensesView> {
   Future<void> _saveExpense() async {
     final amount = double.tryParse(_amountController.text);
     if (amount == null || amount <= 0 || _descController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Revisa los datos')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Revisa los datos'))));
       return;
     }
 
@@ -107,7 +108,7 @@ class _GeneralExpensesViewState extends ConsumerState<_GeneralExpensesView> {
       ref.invalidate(expensesProvider);
       _amountController.clear();
       _descController.clear();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gasto registrado')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Gasto registrado'))));
     } catch (e) {
       if (OfflineStore.isNetworkError(e)) {
         final op = await ref.read(offlineSyncProvider.notifier).enqueueExpense(
@@ -122,13 +123,13 @@ class _GeneralExpensesViewState extends ConsumerState<_GeneralExpensesView> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Gasto ${op.localCode} guardado offline. Se sincronizará al volver internet.'),
+              content: Text(trRaw('Gasto ${op.localCode} guardado offline. Se sincronizará al volver internet.')),
               backgroundColor: const Color(0xFFD97706),
             ),
           );
         }
       } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error: $e'))));
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -150,11 +151,11 @@ class _GeneralExpensesViewState extends ConsumerState<_GeneralExpensesView> {
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: FormSection(
-                title: 'Registrar gasto',
+                title: trRaw('Registrar gasto'),
                 icon: PhosphorIconsRegular.wallet,
                 children: [
                   AppSelectField(
-                    label: 'Fecha',
+                    label: trRaw('Fecha'),
                     value: "${_date.day}/${_date.month}/${_date.year}",
                     placeholder: 'Seleccionar fecha',
                     icon: PhosphorIconsRegular.calendar,
@@ -169,12 +170,12 @@ class _GeneralExpensesViewState extends ConsumerState<_GeneralExpensesView> {
                     },
                   ),
                   AppField.money(
-                    label: 'Monto',
+                    label: trRaw('Monto'),
                     controller: _amountController,
                     required: true,
                   ),
                   AppField(
-                    label: 'Descripción',
+                    label: trRaw('Descripción'),
                     controller: _descController,
                     required: true,
                     icon: PhosphorIconsRegular.textAa,
@@ -182,20 +183,20 @@ class _GeneralExpensesViewState extends ConsumerState<_GeneralExpensesView> {
                   DropdownButtonFormField<String>(
                     initialValue: _category,
                     decoration: InputDecoration(
-                      labelText: 'Categoría',
+                      labelText: trRaw('Categoría'),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
                     ),
-                    items: const [
-                      DropdownMenuItem(value: 'SERVICIOS', child: Text('Servicios')),
-                      DropdownMenuItem(value: 'NOMINA', child: Text('Nómina')),
-                      DropdownMenuItem(value: 'ARRIENDO', child: Text('Arriendo')),
-                      DropdownMenuItem(value: 'OTROS', child: Text('Otros')),
+                    items: [
+                      DropdownMenuItem(value: 'SERVICIOS', child: Text(trRaw('Servicios'))),
+                      DropdownMenuItem(value: 'NOMINA', child: Text(trRaw('Nómina'))),
+                      DropdownMenuItem(value: 'ARRIENDO', child: Text(trRaw('Arriendo'))),
+                      DropdownMenuItem(value: 'OTROS', child: Text(trRaw('Otros'))),
                     ],
                     onChanged: (val) => setState(() => _category = val!),
                   ),
                   AppButton(
-                    label: 'Guardar gasto',
+                    label: trRaw('Guardar gasto'),
                     loading: _isSaving,
                     onPressed: _saveExpense,
                     icon: PhosphorIconsRegular.floppyDisk,
@@ -205,17 +206,17 @@ class _GeneralExpensesViewState extends ConsumerState<_GeneralExpensesView> {
             ),
           ),
         ),
-        const SliverToBoxAdapter(
+        SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            child: Text('Historial de gastos', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            child: Text(trRaw('Historial de gastos'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           ),
         ),
         expensesAsync.when(
           loading: () => const SliverFillRemaining(child: Center(child: CircularProgressIndicator())),
-          error: (e, s) => SliverFillRemaining(child: Center(child: Text('Error: $e'))),
+          error: (e, s) => SliverFillRemaining(child: Center(child: Text(trRaw('Error: $e')))),
           data: (expenses) {
-            if (expenses.isEmpty) return const SliverFillRemaining(child: Center(child: Text('No hay gastos registrados')));
+            if (expenses.isEmpty) return SliverFillRemaining(child: Center(child: Text(trRaw('No hay gastos registrados'))));
             return SliverList(
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
@@ -253,7 +254,7 @@ class _SupplierExpensesView extends ConsumerStatefulWidget {
 
 class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
   final _amountController = TextEditingController();
-  final _conceptController = TextEditingController(text: 'Compra de mercancía');
+  final _conceptController = TextEditingController(text: trRaw('Compra de mercancía'));
   String? _supplierId;
   String? _supplierName;
   DateTime _creditDate = DateTime.now();
@@ -264,7 +265,7 @@ class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
   Future<void> _saveDebt() async {
     final amount = double.tryParse(_amountController.text);
     if (amount == null || amount <= 0 || _supplierId == null || _conceptController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Revisa los datos')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Revisa los datos'))));
       return;
     }
 
@@ -283,9 +284,9 @@ class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
       _amountController.clear();
       _conceptController.text = 'Compra de mercancía';
       setState(() => _dueDate = null);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Crédito con proveedor registrado')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Crédito con proveedor registrado'))));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error: $e'))));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -297,20 +298,20 @@ class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
 
     showFormSheet(
       context: context,
-      title: 'Abonar a Crédito',
-      subtitle: 'Resta por pagar: \$${debt['balance']}',
+      title: trRaw('Abonar a Crédito'),
+      subtitle: trRaw('Resta por pagar: \$${debt['balance']}'),
       builder: (c, setModalState) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppField.money(
-              label: 'Cantidad a abonar',
+              label: trRaw('Cantidad a abonar'),
               controller: ctrl,
               required: true,
             ),
             const SizedBox(height: 24),
             AppButton(
-              label: 'Abonar',
+              label: trRaw('Abonar'),
               loading: isSavingPayment,
               onPressed: () async {
                 final val = double.tryParse(ctrl.text);
@@ -325,10 +326,10 @@ class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
                     if (!c.mounted) return;
                     Navigator.pop(c);
                     if (!mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Abono registrado')));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Abono registrado'))));
                   } catch (e) {
                     if (!mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error: $e'))));
                   } finally {
                     setModalState(() => isSavingPayment = false);
                   }
@@ -352,10 +353,10 @@ class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Historial de Abonos', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              Text(trRaw('Historial de Abonos'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const Divider(),
               if (payments.isEmpty)
-                const Expanded(child: Center(child: Text('No hay abonos registrados')))
+                Expanded(child: Center(child: Text(trRaw('No hay abonos registrados'))))
               else
                 Expanded(
                   child: ListView.builder(
@@ -365,7 +366,7 @@ class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
                       return ListTile(
                         leading: const Icon(Icons.payment, color: Color(0xFF059669)),
                         title: Text('\$${p['amount']}'),
-                        subtitle: Text('Fecha: ${p['payment_date']}'),
+                        subtitle: Text(trRaw('Fecha: ${p['payment_date']}')),
                       );
                     },
                   ),
@@ -394,11 +395,11 @@ class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: FormSection(
-                title: 'Registrar crédito',
+                title: trRaw('Registrar crédito'),
                 icon: PhosphorIconsRegular.handshake,
                 children: [
                   AppSelectField(
-                    label: 'Proveedor',
+                    label: trRaw('Proveedor'),
                     value: _supplierName,
                     placeholder: 'Seleccionar Proveedor',
                     icon: PhosphorIconsRegular.buildings,
@@ -408,12 +409,12 @@ class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
                         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
                         builder: (ctx) => suppliersAsync.when(
                           loading: () => const Center(child: CircularProgressIndicator()),
-                          error: (e, s) => const Center(child: Text('Error')),
+                          error: (e, s) => Center(child: Text(trRaw('Error'))),
                           data: (sups) => Column(
                             children: [
-                              const Padding(
+                              Padding(
                                 padding: EdgeInsets.all(16.0),
-                                child: Text('Seleccionar Proveedor', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                                child: Text(trRaw('Seleccionar Proveedor'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                               ),
                               Expanded(
                                 child: ListView.builder(
@@ -438,7 +439,7 @@ class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
                     },
                   ),
                   AppSelectField(
-                    label: 'Fecha Crédito',
+                    label: trRaw('Fecha Crédito'),
                     value: "${_creditDate.day}/${_creditDate.month}/${_creditDate.year}",
                     placeholder: 'Seleccionar fecha',
                     icon: PhosphorIconsRegular.calendar,
@@ -453,7 +454,7 @@ class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
                     },
                   ),
                   AppSelectField(
-                    label: 'Fecha Límite (Opcional)',
+                    label: trRaw('Fecha Límite (Opcional)'),
                     value: _dueDate == null ? null : "${_dueDate!.day}/${_dueDate!.month}/${_dueDate!.year}",
                     placeholder: 'Sin límite',
                     icon: PhosphorIconsRegular.clock,
@@ -468,18 +469,18 @@ class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
                     },
                   ),
                   AppField.money(
-                    label: 'Monto total',
+                    label: trRaw('Monto total'),
                     controller: _amountController,
                     required: true,
                   ),
                   AppField(
-                    label: 'Concepto',
+                    label: trRaw('Concepto'),
                     controller: _conceptController,
                     required: true,
                     icon: PhosphorIconsRegular.textAa,
                   ),
                   AppButton(
-                    label: 'Crear registro',
+                    label: trRaw('Crear registro'),
                     loading: _isSaving,
                     onPressed: _saveDebt,
                     icon: PhosphorIconsRegular.floppyDisk,
@@ -492,7 +493,7 @@ class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
         
         payablesAsync.when(
           loading: () => const SliverFillRemaining(child: Center(child: CircularProgressIndicator())),
-          error: (e, s) => SliverFillRemaining(child: Center(child: Text('Error: $e'))),
+          error: (e, s) => SliverFillRemaining(child: Center(child: Text(trRaw('Error: $e')))),
           data: (debts) {
             final pending = debts.where((d) => d['status'] != 'PAID').toList();
             final paid = debts.where((d) => d['status'] == 'PAID').toList();
@@ -501,9 +502,9 @@ class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
                   if (index == 0) {
-                    return const Padding(
+                    return Padding(
                       padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                      child: Text('Créditos pendientes', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      child: Text(trRaw('Créditos pendientes'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                     );
                   }
                   
@@ -529,15 +530,15 @@ class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
                             ),
                             Text(d['concept'] ?? '', style: const TextStyle(color: Colors.grey)),
                             if (d['due_date'] != null)
-                              Text('Límite: ${d['due_date']}', style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+                              Text(trRaw('Límite: ${d['due_date']}'), style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
                             const SizedBox(height: 12),
                             LinearProgressIndicator(value: progress, minHeight: 6, borderRadius: BorderRadius.circular(4), backgroundColor: Colors.grey.withValues(alpha: 0.2), color: const Color(0xFF334155)),
                             const SizedBox(height: 8),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text('Pagado: \$${d['paid_amount']}', style: const TextStyle(color: Color(0xFF059669), fontWeight: FontWeight.w600)),
-                                Text('Resta: \$${d['balance']}', style: const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.w700)),
+                                Text(trRaw('Pagado: \$${d['paid_amount']}'), style: const TextStyle(color: Color(0xFF059669), fontWeight: FontWeight.w600)),
+                                Text(trRaw('Resta: \$${d['balance']}'), style: const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.w700)),
                               ],
                             ),
                             const SizedBox(height: 12),
@@ -546,7 +547,7 @@ class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
                                 Expanded(
                                   child: OutlinedButton(
                                     onPressed: () => _showPaymentDetails(d),
-                                    child: const Text('Detalle'),
+                                    child: Text(trRaw('Detalle')),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -554,7 +555,7 @@ class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
                                   child: ElevatedButton(
                                     style: ElevatedButton.styleFrom(minimumSize: const Size(0, 48)),
                                     onPressed: () => _addPayment(d),
-                                    child: const Text('Abonar'),
+                                    child: Text(trRaw('Abonar')),
                                   ),
                                 ),
                               ],
@@ -567,9 +568,9 @@ class _SupplierExpensesViewState extends ConsumerState<_SupplierExpensesView> {
                   
                   final paidIndex = index - pending.length - 1;
                   if (paidIndex == 0) {
-                    return const Padding(
+                    return Padding(
                       padding: EdgeInsets.only(left: 16.0, right: 16.0, top: 24.0, bottom: 8.0),
-                      child: Text('Créditos finalizados', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      child: Text(trRaw('Créditos finalizados'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                     );
                   }
                   

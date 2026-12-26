@@ -6,6 +6,7 @@ import '../api/api_client.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/form_widgets.dart';
 import '../widgets/privacy_policy_modal.dart';
+import '../l10n/app_tr.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -121,7 +122,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   children: [
                     Text('360PARTES',
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: c.text)),
-                    Text('Gestión comercial', style: TextStyle(fontSize: 12, color: c.muted)),
+                    Text(trRaw('Gestión comercial'), style: TextStyle(fontSize: 12, color: c.muted)),
                   ],
                 ),
               ],
@@ -129,11 +130,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             const SizedBox(height: 40),
 
             // Encabezado
-            Text('Inicia sesión',
+            Text(trRaw('Inicia sesión'),
                 style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: c.text)),
             const SizedBox(height: 8),
             Text(
-              'Accede a la cuenta de tu negocio para gestionar inventario, ventas y gastos.',
+              trRaw('Accede a la cuenta de tu negocio para gestionar inventario, ventas y gastos.'),
               style: TextStyle(fontSize: 14.5, height: 1.45, color: c.muted),
             ),
             const SizedBox(height: 32),
@@ -144,7 +145,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ],
 
             AppField(
-              label: 'Correo electrónico',
+              label: trRaw('Correo electrónico'),
               controller: _emailController,
               hint: 'nombre@empresa.com',
               icon: PhosphorIconsRegular.envelopeSimple,
@@ -160,7 +161,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
             const SizedBox(height: 18),
             AppField(
-              label: 'Contraseña',
+              label: trRaw('Contraseña'),
               controller: _passwordController,
               hint: '••••••••',
               icon: PhosphorIconsRegular.lockSimple,
@@ -204,7 +205,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                           const SizedBox(width: 8),
                           Flexible(
-                            child: Text('Recordar', style: TextStyle(fontSize: 13.5, color: c.label, fontWeight: FontWeight.w500), overflow: TextOverflow.ellipsis),
+                            child: Text(trRaw('Recordar'), style: TextStyle(fontSize: 13.5, color: c.label, fontWeight: FontWeight.w500), overflow: TextOverflow.ellipsis),
                           ),
                         ],
                       ),
@@ -219,9 +220,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       minimumSize: const Size(0, 32),
                     ),
-                    child: const FittedBox(
+                    child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text('¿Olvidaste tu contraseña?',
+                      child: Text(trRaw('¿Olvidaste tu contraseña?'),
                           style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                     ),
                   ),
@@ -231,7 +232,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             const SizedBox(height: 22),
 
             AppButton(
-              label: 'Iniciar sesión',
+              label: trRaw('Iniciar sesión'),
               icon: PhosphorIconsBold.signIn,
               loading: authState.isLoading,
               onPressed: _submit,
@@ -241,8 +242,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: TextButton.icon(
                 onPressed: () => showPrivacyPolicyModal(context, brandName: '360PARTES'),
                 icon: const Icon(PhosphorIconsRegular.shieldCheck, size: 15, color: Color(0xFF0EA5E9)),
-                label: const Text(
-                  'Política de Datos Personales (Ley 1581)',
+                label: Text(
+                  trRaw('Política de Datos Personales (Ley 1581)'),
                   style: TextStyle(fontSize: 12, color: Color(0xFF0EA5E9), fontWeight: FontWeight.w600),
                 ),
               ),
@@ -254,14 +255,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 Expanded(child: Divider(color: c.border)),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text('¿Nuevo en 360PARTES?', style: TextStyle(fontSize: 12.5, color: c.muted)),
+                  child: Text(trRaw('¿Nuevo en 360PARTES?'), style: TextStyle(fontSize: 12.5, color: c.muted)),
                 ),
                 Expanded(child: Divider(color: c.border)),
               ],
             ),
             const SizedBox(height: 14),
             Text(
-              'Solicita acceso al administrador de tu negocio o regístrate desde el panel web.',
+              trRaw('Solicita acceso al administrador de tu negocio o regístrate desde el panel web.'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13, height: 1.45, color: c.muted),
             ),
@@ -317,7 +318,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         children: [
                           Icon(PhosphorIconsRegular.shieldCheck, size: 14, color: c.muted),
                           const SizedBox(width: 6),
-                          Text('Conexión segura  ·  © ${DateTime.now().year} 360PARTES',
+                          Text(trRaw('Conexión segura  ·  © ${DateTime.now().year} 360PARTES'),
                               style: TextStyle(fontSize: 12, color: c.muted)),
                         ],
                       ),

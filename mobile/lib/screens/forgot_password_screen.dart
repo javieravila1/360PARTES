@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../api/api_client.dart';
 import '../widgets/form_widgets.dart';
+import '../l10n/app_tr.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -69,9 +70,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               children: [
                 Icon(PhosphorIconsRegular.lockKey, size: 48, color: c.text),
                 const SizedBox(height: 24),
-                Text('Recuperar acceso', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: c.text)),
+                Text(trRaw('Recuperar acceso'), style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: c.text)),
                 const SizedBox(height: 8),
-                Text('Ingresa tu correo para recibir un PIN de seguridad.', style: TextStyle(fontSize: 14.5, color: c.muted)),
+                Text(trRaw('Ingresa tu correo para recibir un PIN de seguridad.'), style: TextStyle(fontSize: 14.5, color: c.muted)),
                 const SizedBox(height: 32),
 
                 if (_error != null) ...[
@@ -80,7 +81,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ],
 
                 AppField(
-                  label: 'Correo electrónico',
+                  label: trRaw('Correo electrónico'),
                   controller: _emailController,
                   hint: 'nombre@empresa.com',
                   icon: PhosphorIconsRegular.envelopeSimple,
@@ -95,7 +96,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 const SizedBox(height: 32),
 
                 AppButton(
-                  label: 'Enviar PIN',
+                  label: trRaw('Enviar PIN'),
                   icon: PhosphorIconsBold.paperPlaneRight,
                   loading: _isLoading,
                   onPressed: _submit,

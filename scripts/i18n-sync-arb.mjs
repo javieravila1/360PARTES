@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
  * Single Source of Truth: generates Flutter ARB files (mobile/lib/l10n/app_es.arb & app_en.arb)
- * from the master React locales (web/src/i18n/locales/es.json & en.json).
+ * AND Dart runtime lookup table (mobile/lib/l10n/en_catalog.g.dart) from the master React locales
+ * (web/src/i18n/locales/es.json & en.json) + mobile/lib/l10n/flutter_en_extra.json.
  *
  * Usage:
- *   node scripts/i18n-sync-arb.mjs            # Generates app_es.arb and app_en.arb
+ *   node scripts/i18n-sync-arb.mjs            # Generates app_es.arb, app_en.arb, and en_catalog.g.dart
  *   node scripts/i18n-sync-arb.mjs --pseudo   # Generates app_en_pseudo.arb with ⟪...⟫ markers
  */
 
@@ -19,6 +20,7 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 const WEB_ES = path.join(REPO_ROOT, 'web', 'src', 'i18n', 'locales', 'es.json');
 const WEB_EN = path.join(REPO_ROOT, 'web', 'src', 'i18n', 'locales', 'en.json');
 const ARB_DIR = path.join(REPO_ROOT, 'mobile', 'lib', 'l10n');
+const FLUTTER_EXTRA = path.join(ARB_DIR, 'flutter_en_extra.json');
 
 const PSEUDO = process.argv.includes('--pseudo');
 
@@ -50,7 +52,6 @@ function toArbKey(rawKey, usedKeys) {
 }
 
 function convertPlaceholders(text) {
-  // Convert i18next {{v0}} -> ARB {v0} and escape literal braces if any
   const vars = [];
   const converted = text.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (_m, v) => {
     if (!vars.includes(v)) vars.push(v);
@@ -59,22 +60,37 @@ function convertPlaceholders(text) {
   return { converted, vars };
 }
 
+function escapeDartString(s) {
+  return s
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\$/g, '\\$')
+    .replace(/\r?\n/g, '\\n');
+}
+
 function main() {
   const esWeb = JSON.parse(fs.readFileSync(WEB_ES, 'utf8'));
   const enWeb = JSON.parse(fs.readFileSync(WEB_EN, 'utf8'));
+  const extraEn = fs.existsSync(FLUTTER_EXTRA) ? JSON.parse(fs.readFileSync(FLUTTER_EXTRA, 'utf8')) : {};
 
   fs.mkdirSync(ARB_DIR, { recursive: true });
+
+  // Merge master Web + Flutter extra
+  const mergedEs = { ...esWeb };
+  const mergedEn = { ...enWeb };
+  for (const [k, v] of Object.entries(extraEn)) {
+    mergedEs[k] = k;
+    mergedEn[k] = v;
+  }
 
   const arbEs = { '@@locale': 'es' };
   const arbEn = { '@@locale': 'en' };
   const used = new Set();
 
-  // Prioritize clean structured keys + core shared UI terms (<= 110 chars, no HTML entities)
   let count = 0;
-  for (const [k, esVal] of Object.entries(esWeb)) {
-    const enVal = enWeb[k];
+  for (const [k, esVal] of Object.entries(mergedEs)) {
+    const enVal = mergedEn[k];
     if (!enVal || esVal.length > 110 || /&[a-z]+;/.test(esVal)) continue;
-    // Skip raw braces that aren't {{var}} placeholders (ARB ICU syntax)
     const esStripped = esVal.replace(/\{\{[a-zA-Z0-9_]+\}\}/g, '');
     const enStripped = enVal.replace(/\{\{[a-zA-Z0-9_]+\}\}/g, '');
     if (/[{}]/.test(esStripped) || /[{}]/.test(enStripped)) continue;
@@ -98,7 +114,32 @@ function main() {
   const enTarget = PSEUDO ? 'app_en_pseudo.arb' : 'app_en.arb';
   fs.writeFileSync(path.join(ARB_DIR, enTarget), `${JSON.stringify(arbEn, null, 2)}\n`, 'utf8');
 
-  console.log(`[i18n:arb] Generated mobile/lib/l10n/app_es.arb & ${enTarget} (${count} shared messages from Web master).`);
+  // Generate Dart lookup table `en_catalog.g.dart` (single source of truth for tr(context, ...))
+  const dartEntries = [];
+  const seenLower = new Set();
+  for (const k of Object.keys(mergedEs).sort((a, b) => a.localeCompare(b, 'es'))) {
+    const esVal = mergedEs[k];
+    const enVal = mergedEn[k];
+    if (!enVal || esVal.includes('{{')) continue;
+    const low = esVal.trim().toLowerCase();
+    if (seenLower.has(low)) continue;
+    seenLower.add(low);
+    dartEntries.push(`  '${escapeDartString(low)}': '${escapeDartString(enVal.trim())}',`);
+  }
+
+  const dartCode = `// GENERATED FILE — DO NOT EDIT MANUALLY.
+// Run: node scripts/i18n-sync-arb.mjs
+// Source of truth: web/src/i18n/locales/{es,en}.json + mobile/lib/l10n/flutter_en_extra.json
+
+const Map<String, String> kEnCatalog = <String, String>{
+${dartEntries.join('\n')}
+};
+`;
+  fs.writeFileSync(path.join(ARB_DIR, 'en_catalog.g.dart'), dartCode, 'utf8');
+
+  console.log(
+    `[i18n:arb] Generated app_es.arb & ${enTarget} (${count} ARB keys) + en_catalog.g.dart (${dartEntries.length} runtime entries).`
+  );
 }
 
 main();

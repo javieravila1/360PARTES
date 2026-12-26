@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 
 import '../api/api_client.dart';
 import '../widgets/form_widgets.dart';
+import '../l10n/app_tr.dart';
 
 class StaffManagementScreen extends ConsumerStatefulWidget {
   const StaffManagementScreen({super.key});
@@ -55,7 +56,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al cargar encargados: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(trRaw('Error al cargar encargados: $e')), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -110,23 +111,23 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
     showFormSheet(
       context: context,
       title: isEdit ? 'Configurar Encargado' : 'Nuevo Encargado',
-      subtitle: 'Parametriza negocios, módulos habilitados y permisos por acción',
+      subtitle: trRaw('Parametriza negocios, módulos habilitados y permisos por acción'),
       builder: (ctx, setModalState) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 0, label: Text('Cuenta')),
-                ButtonSegment(value: 1, label: Text('Módulos')),
-                ButtonSegment(value: 2, label: Text('Permisos')),
+              segments: [
+                ButtonSegment(value: 0, label: Text(trRaw('Cuenta'))),
+                ButtonSegment(value: 1, label: Text(trRaw('Módulos'))),
+                ButtonSegment(value: 2, label: Text(trRaw('Permisos'))),
               ],
               selected: {subTab},
               onSelectionChanged: (s) => setModalState(() => subTab = s.first),
             ),
             const SizedBox(height: 14),
             if (subTab != 0 && _presets.isNotEmpty) ...[
-              const Text('Perfiles rápidos (1 toque)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey)),
+              Text(trRaw('Perfiles rápidos (1 toque)'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey)),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 6,
@@ -147,18 +148,18 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
             ],
 
             if (subTab == 0) ...[
-              AppField(label: 'Nombre', controller: firstNameCtrl, required: true),
+              AppField(label: trRaw('Nombre'), controller: firstNameCtrl, required: true),
               const SizedBox(height: 10),
-              AppField(label: 'Apellido', controller: lastNameCtrl, required: true),
+              AppField(label: trRaw('Apellido'), controller: lastNameCtrl, required: true),
               const SizedBox(height: 10),
               AppField(
-                label: 'Correo electrónico',
+                label: trRaw('Correo electrónico'),
                 controller: emailCtrl,
                 required: true,
                 keyboardType: TextInputType.emailAddress,
               ),
               const SizedBox(height: 10),
-              AppField(label: 'Teléfono (Opcional)', controller: phoneCtrl, keyboardType: TextInputType.phone),
+              AppField(label: trRaw('Teléfono (Opcional)'), controller: phoneCtrl, keyboardType: TextInputType.phone),
               const SizedBox(height: 10),
               AppField(
                 label: isEdit ? 'Nueva contraseña (Opcional)' : 'Contraseña',
@@ -173,14 +174,14 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
               if (isEdit)
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Cuenta activa', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                  title: Text(trRaw('Cuenta activa'), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                   value: isActive,
                   onChanged: (v) => setModalState(() => isActive = v),
                 ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
-                title: Text('Acceso a todos mis negocios (${_ownerBusinesses.length})',
+                title: Text(trRaw('Acceso a todos mis negocios (${_ownerBusinesses.length})'),
                     style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                 value: allBusinesses,
                 onChanged: (v) {
@@ -281,19 +282,19 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
                     lastNameCtrl.text.trim().isEmpty ||
                     emailCtrl.text.trim().isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Completa nombre, apellido y correo')),
+                    SnackBar(content: Text(trRaw('Completa nombre, apellido y correo'))),
                   );
                   return;
                 }
                 if (!isEdit && passwordCtrl.text.trim().length < 6) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('La contraseña debe tener mínimo 6 caracteres')),
+                    SnackBar(content: Text(trRaw('La contraseña debe tener mínimo 6 caracteres'))),
                   );
                   return;
                 }
                 if (!allBusinesses && selectedBizIds.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Selecciona al menos un negocio')),
+                    SnackBar(content: Text(trRaw('Selecciona al menos un negocio'))),
                   );
                   return;
                 }
@@ -344,14 +345,14 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Eliminar encargado'),
-        content: Text('¿Deseas eliminar a ${member['first_name']} ${member['last_name']}?'),
+        title: Text(trRaw('Eliminar encargado')),
+        content: Text(trRaw('¿Deseas eliminar a ${member['first_name']} ${member['last_name']}?')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(trRaw('Cancelar'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Eliminar'),
+            child: Text(trRaw('Eliminar')),
           ),
         ],
       ),
@@ -362,7 +363,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
         _fetchAll();
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error: $e')), backgroundColor: Colors.red));
         }
       }
     }
@@ -371,20 +372,20 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Encargados y Permisos')),
+      appBar: AppBar(title: Text(trRaw('Encargados y Permisos'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showStaffForm(),
         icon: const Icon(PhosphorIconsRegular.userPlus),
-        label: const Text('Nuevo Encargado'),
+        label: Text(trRaw('Nuevo Encargado')),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _staff.isEmpty
-              ? const Center(
+              ? Center(
                   child: Padding(
                     padding: EdgeInsets.all(24),
                     child: Text(
-                      'Aún no tienes encargados.\nCrea uno con perfiles de solo consulta, cajero, bodeguero o personalizado.',
+                      trRaw('Aún no tienes encargados.\nCrea uno con perfiles de solo consulta, cajero, bodeguero o personalizado.'),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.grey),
                     ),
@@ -410,7 +411,7 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
                           ),
                           title: Text('${s['first_name']} ${s['last_name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                           subtitle: Text(
-                            '${s['email']}\n${hasBiz ? '$activeCount módulos habilitados' : 'Solo consulta'} · ${s['has_all_businesses'] == true ? 'Todos los negocios' : '${(s['business_names'] as List?)?.length ?? 0} negocio(s)'}',
+                            trRaw('${s['email']}\n${hasBiz ? '$activeCount módulos habilitados' : 'Solo consulta'} · ${s['has_all_businesses'] == true ? 'Todos los negocios' : '${(s['business_names'] as List?)?.length ?? 0} negocio(s)'}'),
                             style: const TextStyle(fontSize: 12),
                           ),
                           isThreeLine: true,

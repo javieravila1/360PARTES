@@ -21,6 +21,7 @@ import '../services/thermal_printer_service.dart';
 import '../api/api_client.dart';
 import '../widgets/branded_qr_widget.dart';
 import '../widgets/form_widgets.dart';
+import '../l10n/app_tr.dart';
 
 class PosScreen extends ConsumerStatefulWidget {
   const PosScreen({super.key});
@@ -113,8 +114,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Escanear código de barras / QR',
+                  Text(
+                    trRaw('Escanear código de barras / QR'),
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                   ),
                   IconButton(
@@ -152,7 +153,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                       _searchController.text = code;
                       setState(() => _searchQuery = lower);
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Buscando código: $code')),
+                        SnackBar(content: Text(trRaw('Buscando código: $code'))),
                       );
                     }
                   },
@@ -212,15 +213,15 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
     showFormSheet(
       context: context,
-      title: 'Seleccionar Lote',
+      title: trRaw('Seleccionar Lote'),
       subtitle: p['name'],
       builder: (c, setModalState) {
         return Column(
           children: availableBatches.map((b) {
             final date = DateTime.tryParse(b['created_at'] ?? '')?.toLocal().toString().split(' ')[0] ?? '';
             return ListTile(
-              title: Text('Venta Sugerida: \$${b['selling_price']}'),
-              subtitle: Text('Ingreso: $date | Stock: ${b['current_stock']} | Costo: \$${b['cost_price']}'),
+              title: Text(trRaw('Venta Sugerida: \$${b['selling_price']}')),
+              subtitle: Text(trRaw('Ingreso: $date | Stock: ${b['current_stock']} | Costo: \$${b['cost_price']}')),
               trailing: const Icon(PhosphorIconsRegular.caretRight),
               onTap: () {
                 Navigator.pop(c);
@@ -251,8 +252,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     
     if (currentQty + 1 > availableStock) {
       ScaffoldMessenger.of(context).clearSnackBars();
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('No hay suficiente stock disponible'),
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(trRaw('No hay suficiente stock disponible')),
         backgroundColor: Colors.red,
         duration: Duration(seconds: 2),
       ));
@@ -263,7 +264,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     ref.read(cartProvider.notifier).addProductWithPrice(product, suggestedPrice, batch: batch);
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text('${product['name']} agregado al carrito'),
+      content: Text(trRaw('${product['name']} agregado al carrito')),
       duration: const Duration(seconds: 1),
     ));
   }
@@ -277,10 +278,10 @@ class _PosScreenState extends ConsumerState<PosScreen> {
       final businessesAsync = ref.watch(businessesProvider);
       return Scaffold(
         backgroundColor: Theme.of(context).colorScheme.surface,
-        appBar: AppBar(title: const Text('Punto de Venta', style: TextStyle(fontWeight: FontWeight.bold))),
+        appBar: AppBar(title: Text(trRaw('Punto de Venta'), style: TextStyle(fontWeight: FontWeight.bold))),
         body: businessesAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, s) => Center(child: Text('Esperando negocio... $e')),
+          error: (e, s) => Center(child: Text(trRaw('Esperando negocio... $e'))),
           data: (_) => const Center(child: CircularProgressIndicator()),
         ),
       );
@@ -297,13 +298,13 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        title: const Text('Punto de Venta', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(trRaw('Punto de Venta'), style: TextStyle(fontWeight: FontWeight.bold)),
         elevation: 0,
         backgroundColor: Theme.of(context).colorScheme.surface,
         actions: [
           IconButton(
             icon: const Icon(PhosphorIconsRegular.clockCounterClockwise),
-            tooltip: 'Historial de Ventas',
+            tooltip: trRaw('Historial de Ventas'),
             onPressed: () => context.push('/sales-history'),
           )
         ],
@@ -317,7 +318,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
               controller: _searchController,
               onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
               decoration: InputDecoration(
-                hintText: 'Buscar repuesto...',
+                hintText: trRaw('Buscar repuesto...'),
                 prefixIcon: const Icon(PhosphorIconsRegular.magnifyingGlass),
                 suffixIcon: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -332,7 +333,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                       ),
                     IconButton(
                       icon: const Icon(PhosphorIconsRegular.barcode, size: 20),
-                      tooltip: 'Escanear código de barras',
+                      tooltip: trRaw('Escanear código de barras'),
                       onPressed: () => _openBarcodeScanner(
                         context,
                         inventoryAsync.valueOrNull ?? [],
@@ -357,7 +358,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                 if (_selectedCategory != null || _selectedBrand != null) ...[
                   const SizedBox(width: 8),
                   ActionChip(
-                    label: const Text('Limpiar'),
+                    label: Text(trRaw('Limpiar')),
                     onPressed: () => setState(() { _selectedCategory = null; _selectedBrand = null; }),
                   )
                 ],
@@ -365,7 +366,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                       padding: const EdgeInsets.only(left: 8),
                       child: ActionChip(
                         avatar: const Icon(PhosphorIconsRegular.stack, size: 15),
-                        label: Text('Combo: ${b['name']}'),
+                        label: Text(trRaw('Combo: ${b['name']}')),
                         onPressed: () => _addBundleToCart(b, inventoryAsync.valueOrNull ?? []),
                       ),
                     )),
@@ -379,7 +380,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
             child: inventoryAsync.when(
               skipLoadingOnReload: true,
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, st) => Center(child: Text('Error: $e')),
+              error: (e, st) => Center(child: Text(trRaw('Error: $e'))),
               data: (products) {
                 final filtered = products.where((p) {
                   final name = (p['name'] ?? '').toString().toLowerCase();
@@ -392,7 +393,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                   return matchesSearch && matchesCat && matchesBrand;
                 }).toList();
 
-                if (filtered.isEmpty) return const Center(child: Text('No se encontraron productos'));
+                if (filtered.isEmpty) return Center(child: Text(trRaw('No se encontraron productos')));
 
                 return ListView.separated(
                   padding: const EdgeInsets.all(16).copyWith(bottom: 100),
@@ -439,8 +440,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                                     spacing: 8,
                                     runSpacing: 4,
                                     children: [
-                                      Text('Sug: \$${suggestedPrice.toStringAsFixed(2)}', style: const TextStyle(color: Colors.grey, fontSize: 12)),
-                                      Text('Stock: $stock', style: TextStyle(color: stock == 0 ? const Color(0xFFB91C1C) : const Color(0xFF059669), fontSize: 12, fontWeight: FontWeight.w600)),
+                                      Text(trRaw('Sug: \$${suggestedPrice.toStringAsFixed(2)}'), style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                                      Text(trRaw('Stock: $stock'), style: TextStyle(color: stock == 0 ? const Color(0xFFB91C1C) : const Color(0xFF059669), fontSize: 12, fontWeight: FontWeight.w600)),
                                     ],
                                   ),
                                 ],
@@ -449,9 +450,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                             
                             // Controles de cantidad
                             if (stock == 0)
-                              const Padding(
+                              Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 8.0),
-                                child: Text('AGOTADO', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 12)),
+                                child: Text(trRaw('AGOTADO'), style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 12)),
                               )
                             else
                               OutlinedButton(
@@ -488,7 +489,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('$cartItemCount repuestos en carrito', style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
+                        Text(trRaw('$cartItemCount repuestos en carrito'), style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
                         Text('\$${cartTotal.toStringAsFixed(0)}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
                       ],
                     ),
@@ -496,7 +497,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () => _showCartBottomSheet(context, ref),
-                        child: const Text('Ver compra final'),
+                        child: Text(trRaw('Ver compra final')),
                       ),
                     ),
                   ],
@@ -509,7 +510,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
   Widget _buildFilterChip(String title, String? selectedValue, AsyncValue<List<dynamic>> providerValue, Function(String) onSelected) {
     return ActionChip(
-      label: Text(selectedValue == null ? title : '1 Seleccionado'),
+      label: Text(selectedValue == null ? title : trRaw('1 Seleccionado')),
       avatar: const Icon(PhosphorIconsRegular.caretDown),
       onPressed: () {
         showModalBottomSheet(
@@ -517,7 +518,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
           builder: (context) {
             return providerValue.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, st) => Center(child: Text('Error')),
+              error: (err, st) => Center(child: Text(trRaw('Error'))),
               data: (items) => ListView.builder(
                 itemCount: items.length,
                 itemBuilder: (c, i) => ListTile(
@@ -594,13 +595,13 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Cupón $code aplicado (-\$${disc.toStringAsFixed(0)})')),
+          SnackBar(content: Text(trRaw('Cupón $code aplicado (-\$${disc.toStringAsFixed(0)})'))),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Cupón inválido: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(trRaw('Cupón inválido: $e')), backgroundColor: Colors.red),
         );
       }
     }
@@ -747,7 +748,7 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al procesar venta: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(trRaw('Error al procesar venta: $e')), backgroundColor: Colors.red),
         );
       }
       setState(() => _isProcessing = false);
@@ -794,13 +795,13 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'Link de Pago Generado',
+              Text(
+                trRaw('Link de Pago Generado'),
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 6),
               Text(
-                'Escanea el QR para cobrar · $code',
+                trRaw('Escanea el QR para cobrar · $code'),
                 style: const TextStyle(fontSize: 12.5, color: Colors.grey),
               ),
               const SizedBox(height: 16),
@@ -821,12 +822,12 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
                     if (ctx.mounted) {
                       Navigator.pop(ctx);
                       messenger.showSnackBar(
-                        const SnackBar(content: Text('Enlace de pago copiado')),
+                        SnackBar(content: Text(trRaw('Enlace de pago copiado'))),
                       );
                     }
                   },
                   icon: const Icon(PhosphorIconsRegular.copy, size: 17),
-                  label: const Text('Copiar enlace y compartir'),
+                  label: Text(trRaw('Copiar enlace y compartir')),
                 ),
               ),
             ],
@@ -836,7 +837,7 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo generar link online: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(trRaw('No se pudo generar link online: $e')), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -848,19 +849,19 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
     final ctrl = TextEditingController(text: currentPrice.toStringAsFixed(2));
     showFormSheet(
       context: context,
-      title: 'Editar precio unitario',
+      title: trRaw('Editar precio unitario'),
       builder: (c, setModalState) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppField.money(
-              label: 'Precio',
+              label: trRaw('Precio'),
               controller: ctrl,
               required: true,
             ),
             const SizedBox(height: 24),
             AppButton(
-              label: 'Guardar',
+              label: trRaw('Guardar'),
               onPressed: () {
                 final newPrice = double.tryParse(ctrl.text);
                 if (newPrice != null) {
@@ -951,7 +952,7 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
                         receipt: _completedReceipt!,
                       ),
                       icon: const Icon(PhosphorIconsRegular.printer, size: 18),
-                      label: const Text('Imprimir Ticket Térmico (BT)'),
+                      label: Text(trRaw('Imprimir Ticket Térmico (BT)')),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -960,7 +961,7 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Continuar vendiendo'),
+                    child: Text(trRaw('Continuar vendiendo')),
                   ),
                 ),
               ],
@@ -979,7 +980,7 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
                 ),
               ),
               const SizedBox(height: 20),
-              const Text('Resumen de Venta', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              Text(trRaw('Resumen de Venta'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
               const SizedBox(height: 16),
               
               Row(
@@ -1009,7 +1010,7 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
                           context: context,
                           builder: (c) => customersAsync.when(
                             loading: () => const Center(child: CircularProgressIndicator()),
-                            error: (e, s) => const Center(child: Text('Error')),
+                            error: (e, s) => Center(child: Text(trRaw('Error'))),
                             data: (customers) => ListView.builder(
                               itemCount: customers.length,
                               itemBuilder: (ctx, i) => ListTile(
@@ -1042,7 +1043,7 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
               const Divider(height: 32),
 
               if (cartItems.isEmpty)
-                const Expanded(child: Center(child: Text('El carrito está vacío', style: TextStyle(color: Colors.grey))))
+                Expanded(child: Center(child: Text(trRaw('El carrito está vacío'), style: TextStyle(color: Colors.grey))))
               else
                 Expanded(
                   child: ListView.builder(
@@ -1056,7 +1057,7 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
                         subtitle: GestureDetector(
                           onTap: () => _showPriceEditor(context, item.cartKey, item.unitPrice),
                           child: Text(
-                            '\$${item.unitPrice.toStringAsFixed(0)} c/u (Toca para editar)', 
+                            trRaw('\$${item.unitPrice.toStringAsFixed(0)} c/u (Toca para editar)'), 
                             style: const TextStyle(color: Colors.blue, decoration: TextDecoration.underline)
                           ),
                         ),
@@ -1083,8 +1084,8 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
                                     : (batchStock > productStock ? batchStock : productStock);
                                 if (item.quantity + 1 > availableStock) {
                                   ScaffoldMessenger.of(context).clearSnackBars();
-                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                                    content: Text('No hay suficiente stock disponible'),
+                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                                    content: Text(trRaw('No hay suficiente stock disponible')),
                                     backgroundColor: Colors.red,
                                     duration: Duration(seconds: 2),
                                   ));
@@ -1117,15 +1118,15 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
                         isDense: true,
                         value: _selectedPriceListId ??
                             priceLists.firstWhere((l) => l['is_default'] == true, orElse: () => priceLists.first)['id']?.toString(),
-                        decoration: const InputDecoration(
-                          labelText: 'Lista de Precios',
+                        decoration: InputDecoration(
+                          labelText: trRaw('Lista de Precios'),
                           isDense: true,
                         ),
                         items: priceLists
                             .map((pl) => DropdownMenuItem<String>(
                                   value: pl['id']?.toString(),
                                   child: Text(
-                                    '${pl['name']} (${pl['discount_pct'] ?? 0}% desc.)',
+                                    trRaw('${pl['name']} (${pl['discount_pct'] ?? 0}% desc.)'),
                                     style: const TextStyle(fontSize: 12.5),
                                   ),
                                 ))
@@ -1152,7 +1153,7 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
                         const SizedBox(width: 8),
                         OutlinedButton(
                           onPressed: () => _applyCoupon(subtotal),
-                          child: const Text('Aplicar', style: TextStyle(fontSize: 12)),
+                          child: Text(trRaw('Aplicar'), style: TextStyle(fontSize: 12)),
                         ),
                       ],
                     ),
@@ -1162,7 +1163,7 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            '$_selectedCustomerPoints pts (\$${(_selectedCustomerPoints * ptVal).toStringAsFixed(0)})',
+                            trRaw('$_selectedCustomerPoints pts (\$${(_selectedCustomerPoints * ptVal).toStringAsFixed(0)})'),
                             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF7C3AED)),
                           ),
                           TextButton(
@@ -1220,8 +1221,8 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
                       controller: _discountCtrl,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
-                        labelText: 'Descuento (\$)',
+                      decoration: InputDecoration(
+                        labelText: trRaw('Descuento (\$)'),
                         isDense: true,
                       ),
                     ),
@@ -1230,7 +1231,7 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      const Text('Total a cobrar', style: TextStyle(fontSize: 11.5, color: Colors.grey)),
+                      Text(trRaw('Total a cobrar'), style: TextStyle(fontSize: 11.5, color: Colors.grey)),
                       Text(
                         '\$${total.toStringAsFixed(0)}',
                         style: TextStyle(
@@ -1259,7 +1260,7 @@ class _CartBottomSheetState extends ConsumerState<_CartBottomSheet> with SingleT
                                 child: CircularProgressIndicator(strokeWidth: 2),
                               )
                             : const Icon(PhosphorIconsRegular.qrCode, size: 18),
-                        label: const Text('Link QR'),
+                        label: Text(trRaw('Link QR')),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 15),
                         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../api/api_client.dart';
+import '../l10n/app_tr.dart';
 
 class ElectronicInvoicingScreen extends StatefulWidget {
   const ElectronicInvoicingScreen({super.key});
@@ -44,7 +45,7 @@ class _ElectronicInvoicingScreenState extends State<ElectronicInvoicingScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error cargando facturación electrónica: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(trRaw('Error cargando facturación electrónica: $e')), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -61,7 +62,7 @@ class _ElectronicInvoicingScreenState extends State<ElectronicInvoicingScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Factura $numDoc emitida ($st)'),
+            content: Text(trRaw('Factura $numDoc emitida ($st)')),
             backgroundColor: const Color(0xFF059669),
           ),
         );
@@ -70,7 +71,7 @@ class _ElectronicInvoicingScreenState extends State<ElectronicInvoicingScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo emitir: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(trRaw('No se pudo emitir: $e')), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -84,7 +85,7 @@ class _ElectronicInvoicingScreenState extends State<ElectronicInvoicingScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Nota Crédito ${res.data?['full_number'] ?? ''} emitida'),
+            content: Text(trRaw('Nota Crédito ${res.data?['full_number'] ?? ''} emitida')),
             backgroundColor: const Color(0xFF059669),
           ),
         );
@@ -93,7 +94,7 @@ class _ElectronicInvoicingScreenState extends State<ElectronicInvoicingScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error emitiendo Nota Crédito: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(trRaw('Error emitiendo Nota Crédito: $e')), backgroundColor: Colors.red),
         );
       }
     }
@@ -104,14 +105,14 @@ class _ElectronicInvoicingScreenState extends State<ElectronicInvoicingScreen> {
       await apiClient.post('/fiscal/documents/$id/retry');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Reintento enviado'), backgroundColor: Colors.green),
+          SnackBar(content: Text(trRaw('Reintento enviado')), backgroundColor: Colors.green),
         );
       }
       _load();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(trRaw('Error: $e')), backgroundColor: Colors.red),
         );
       }
     }
@@ -125,7 +126,7 @@ class _ElectronicInvoicingScreenState extends State<ElectronicInvoicingScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Facturación DIAN / Factus'),
+        title: Text(trRaw('Facturación DIAN / Factus')),
         actions: [
           IconButton(icon: const Icon(PhosphorIconsRegular.arrowsClockwise), onPressed: _load),
         ],
@@ -182,8 +183,8 @@ class _ElectronicInvoicingScreenState extends State<ElectronicInvoicingScreen> {
                   ),
                   if (_recentSales.isNotEmpty) ...[
                     const SizedBox(height: 18),
-                    const Text(
-                      'EMISIÓN RÁPIDA DESDE VENTAS RECIENTES',
+                    Text(
+                      trRaw('EMISIÓN RÁPIDA DESDE VENTAS RECIENTES'),
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.1),
                     ),
                     const SizedBox(height: 8),
@@ -237,7 +238,7 @@ class _ElectronicInvoicingScreenState extends State<ElectronicInvoicingScreen> {
                                           height: 14,
                                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                         )
-                                      : const Text('Emitir', style: TextStyle(fontSize: 11.5)),
+                                      : Text(trRaw('Emitir'), style: TextStyle(fontSize: 11.5)),
                                 ),
                               ],
                             ),
@@ -247,15 +248,15 @@ class _ElectronicInvoicingScreenState extends State<ElectronicInvoicingScreen> {
                     ),
                   ],
                   const SizedBox(height: 18),
-                  const Text(
-                    'DOCUMENTOS EMITIDOS',
+                  Text(
+                    trRaw('DOCUMENTOS EMITIDOS'),
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2),
                   ),
                   const SizedBox(height: 8),
                   if (_docs.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(24),
-                      child: Center(child: Text('Aún no hay facturas electrónicas emitidas en esta sede.')),
+                      child: Center(child: Text(trRaw('Aún no hay facturas electrónicas emitidas en esta sede.'))),
                     )
                   else
                     ..._docs.map((item) {
@@ -281,24 +282,24 @@ class _ElectronicInvoicingScreenState extends State<ElectronicInvoicingScreen> {
                             children: [
                               if (cufe.isNotEmpty)
                                 IconButton(
-                                  tooltip: 'Copiar CUFE',
+                                  tooltip: trRaw('Copiar CUFE'),
                                   icon: const Icon(PhosphorIconsRegular.copy, size: 18),
                                   onPressed: () {
                                     Clipboard.setData(ClipboardData(text: cufe));
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('CUFE copiado')),
+                                      SnackBar(content: Text(trRaw('CUFE copiado'))),
                                     );
                                   },
                                 ),
                               if (saleId != null && d['doc_type'] == 'INVOICE')
                                 IconButton(
-                                  tooltip: 'Emitir Nota Crédito',
+                                  tooltip: trRaw('Emitir Nota Crédito'),
                                   icon: const Icon(PhosphorIconsRegular.arrowUUpLeft, size: 18, color: Colors.amber),
                                   onPressed: () => _emitCreditNote(saleId),
                                 ),
                               if (status != 'ACCEPTED')
                                 IconButton(
-                                  tooltip: 'Reintentar envío',
+                                  tooltip: trRaw('Reintentar envío'),
                                   icon: const Icon(PhosphorIconsRegular.arrowClockwise, size: 18),
                                   onPressed: () => _retry(d['id'].toString()),
                                 ),

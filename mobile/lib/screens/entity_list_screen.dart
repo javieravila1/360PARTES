@@ -8,6 +8,7 @@ import '../providers/customers_provider.dart';
 import '../providers/suppliers_provider.dart';
 import '../providers/categories_provider.dart';
 import '../providers/brands_provider.dart';
+import '../l10n/app_tr.dart';
 
 enum EntityType { customers, suppliers, categories, brands }
 
@@ -54,7 +55,7 @@ class _EntityListScreenState extends ConsumerState<EntityListScreen> {
       final res = await apiClient.get(_endpoint);
       if (mounted) setState(() => _items = res.data);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error: $e'))));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -101,7 +102,7 @@ class _EntityListScreenState extends ConsumerState<EntityListScreen> {
             ),
             if (itemToEdit == null && (widget.entityType == EntityType.categories || widget.entityType == EntityType.brands || widget.entityType == EntityType.suppliers || widget.entityType == EntityType.customers)) ...[
               const SizedBox(height: 16),
-              const Text('Añadir a negocios', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.grey)),
+              Text(trRaw('Añadir a negocios'), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.grey)),
               const SizedBox(height: 8),
               Container(
                 constraints: const BoxConstraints(maxHeight: 150),
@@ -135,7 +136,7 @@ class _EntityListScreenState extends ConsumerState<EntityListScreen> {
             ],
             const SizedBox(height: 24),
             AppButton(
-              label: 'Guardar',
+              label: trRaw('Guardar'),
               loading: isSaving,
               onPressed: () async {
                 if (nameCtrl.text.trim().isEmpty) return;
@@ -188,7 +189,7 @@ class _EntityListScreenState extends ConsumerState<EntityListScreen> {
                   
                 } catch (e) {
                   if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error: $e'))));
                 } finally {
                   if (mounted) setModalState(() => isSaving = false);
                 }
@@ -204,11 +205,11 @@ class _EntityListScreenState extends ConsumerState<EntityListScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Confirmar Eliminación'),
-        content: const Text('¿Estás seguro de que deseas eliminar este registro?'),
+        title: Text(trRaw('Confirmar Eliminación')),
+        content: Text(trRaw('¿Estás seguro de que deseas eliminar este registro?')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Eliminar', style: TextStyle(color: Colors.red))),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(trRaw('Cancelar'))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(trRaw('Eliminar'), style: TextStyle(color: Colors.red))),
         ],
       )
     );
@@ -224,7 +225,7 @@ class _EntityListScreenState extends ConsumerState<EntityListScreen> {
       if (widget.entityType == EntityType.categories) ref.invalidate(categoriesProvider);
       if (widget.entityType == EntityType.brands) ref.invalidate(brandsProvider);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al eliminar: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error al eliminar: $e'))));
     }
   }
 
@@ -265,7 +266,7 @@ class _EntityListScreenState extends ConsumerState<EntityListScreen> {
               controller: _searchController,
               onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
               decoration: InputDecoration(
-                hintText: 'Buscar $_title...',
+                hintText: trRaw('Buscar $_title...'),
                 prefixIcon: const Icon(PhosphorIconsRegular.magnifyingGlass),
               ),
             ),
@@ -284,7 +285,7 @@ class _EntityListScreenState extends ConsumerState<EntityListScreen> {
                       children: [
                         Icon(PhosphorIconsRegular.tray, size: 64, color: Colors.grey.shade400),
                         const SizedBox(height: 16),
-                        Text('No se encontraron $_title', style: const TextStyle(color: Colors.grey, fontSize: 16)),
+                        Text(trRaw('No se encontraron $_title'), style: const TextStyle(color: Colors.grey, fontSize: 16)),
                       ],
                     ),
                   )
@@ -356,7 +357,7 @@ class _EntityListScreenState extends ConsumerState<EntityListScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showAddDialog,
         icon: const Icon(PhosphorIconsBold.plus, size: 18),
-        label: const Text('Nuevo', style: TextStyle(fontWeight: FontWeight.w600)),
+        label: Text(trRaw('Nuevo'), style: TextStyle(fontWeight: FontWeight.w600)),
       ),
     );
   }

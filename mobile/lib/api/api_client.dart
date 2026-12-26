@@ -7,6 +7,7 @@ class ApiClient {
   static const storage = FlutterSecureStorage();
   static String? memoryBusinessId;
   static String? memoryAuthToken;
+  static String activeLanguage = 'es';
   
   static String get baseUrl {
     // Apuntamos todas las plataformas (Web, Android, iOS) al servidor en producción
@@ -62,6 +63,7 @@ class ApiClient {
         if (businessId != null && !options.headers.containsKey('x-business-id') && !options.headers.containsKey('X-Business-ID')) {
           options.headers['X-Business-ID'] = businessId;
         }
+        options.headers['Accept-Language'] = activeLanguage;
         
         return handler.next(options);
       },

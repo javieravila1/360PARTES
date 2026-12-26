@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../api/api_client.dart';
 import '../widgets/form_widgets.dart';
+import '../l10n/app_tr.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   final String initialEmail;
@@ -51,7 +52,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       if (!mounted) return;
       
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Contraseña actualizada correctamente')),
+        SnackBar(content: Text(trRaw('Contraseña actualizada correctamente'))),
       );
       context.go('/login');
     } catch (e) {
@@ -88,9 +89,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               children: [
                 Icon(PhosphorIconsRegular.shieldCheck, size: 48, color: c.text),
                 const SizedBox(height: 24),
-                Text('Nueva Contraseña', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: c.text)),
+                Text(trRaw('Nueva Contraseña'), style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: c.text)),
                 const SizedBox(height: 8),
-                Text('Ingresa el PIN de 6 dígitos que enviamos a tu correo.', style: TextStyle(fontSize: 14.5, color: c.muted)),
+                Text(trRaw('Ingresa el PIN de 6 dígitos que enviamos a tu correo.'), style: TextStyle(fontSize: 14.5, color: c.muted)),
                 const SizedBox(height: 32),
 
                 if (_error != null) ...[
@@ -99,7 +100,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 ],
 
                 AppField(
-                  label: 'Correo electrónico',
+                  label: trRaw('Correo electrónico'),
                   controller: _emailController,
                   icon: PhosphorIconsRegular.envelopeSimple,
                   keyboardType: TextInputType.emailAddress,
@@ -108,7 +109,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 const SizedBox(height: 18),
                 
                 AppField(
-                  label: 'PIN de seguridad',
+                  label: trRaw('PIN de seguridad'),
                   controller: _pinController,
                   icon: PhosphorIconsRegular.key,
                   keyboardType: TextInputType.number,
@@ -118,7 +119,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 const SizedBox(height: 18),
 
                 AppField(
-                  label: 'Nueva contraseña',
+                  label: trRaw('Nueva contraseña'),
                   controller: _passwordController,
                   icon: PhosphorIconsRegular.lockSimple,
                   obscure: _obscure,
@@ -131,7 +132,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 const SizedBox(height: 32),
 
                 AppButton(
-                  label: 'Cambiar Contraseña',
+                  label: trRaw('Cambiar Contraseña'),
                   icon: PhosphorIconsBold.check,
                   loading: _isLoading,
                   onPressed: _submit,

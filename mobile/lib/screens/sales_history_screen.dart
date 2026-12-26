@@ -6,6 +6,7 @@ import '../providers/sales_provider.dart';
 import '../providers/businesses_provider.dart';
 import '../services/thermal_printer_service.dart';
 import '../widgets/liquid_glass.dart';
+import '../l10n/app_tr.dart';
 
 class SalesHistoryScreen extends ConsumerStatefulWidget {
   const SalesHistoryScreen({super.key});
@@ -133,14 +134,14 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Historial de ventas'),
+        title: Text(trRaw('Historial de ventas')),
         actions: [
           IconButton(
             icon: const Icon(PhosphorIconsRegular.downloadSimple),
-            tooltip: 'Exportar a Excel',
+            tooltip: trRaw('Exportar a Excel'),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Generando archivo Excel...')),
+                SnackBar(content: Text(trRaw('Generando archivo Excel...'))),
               );
             },
           ),
@@ -165,17 +166,17 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                       value: _dateFilter,
                       isExpanded: true,
                       icon: const Icon(PhosphorIconsRegular.caretDown),
-                      items: const [
-                        DropdownMenuItem(value: 'today', child: Text('Hoy')),
-                        DropdownMenuItem(value: 'yesterday', child: Text('Ayer')),
-                        DropdownMenuItem(value: 'this_week', child: Text('Esta semana')),
-                        DropdownMenuItem(value: 'last_15_days', child: Text('Últimos 15 días')),
-                        DropdownMenuItem(value: 'this_month', child: Text('Este mes')),
-                        DropdownMenuItem(value: 'this_quarter', child: Text('Este trimestre')),
-                        DropdownMenuItem(value: 'this_semester', child: Text('Este semestre')),
-                        DropdownMenuItem(value: 'this_year', child: Text('Este año')),
-                        DropdownMenuItem(value: 'all', child: Text('Todas las ventas')),
-                        DropdownMenuItem(value: 'custom', child: Text('Rango personalizado...')),
+                      items: [
+                        DropdownMenuItem(value: 'today', child: Text(trRaw('Hoy'))),
+                        DropdownMenuItem(value: 'yesterday', child: Text(trRaw('Ayer'))),
+                        DropdownMenuItem(value: 'this_week', child: Text(trRaw('Esta semana'))),
+                        DropdownMenuItem(value: 'last_15_days', child: Text(trRaw('Últimos 15 días'))),
+                        DropdownMenuItem(value: 'this_month', child: Text(trRaw('Este mes'))),
+                        DropdownMenuItem(value: 'this_quarter', child: Text(trRaw('Este trimestre'))),
+                        DropdownMenuItem(value: 'this_semester', child: Text(trRaw('Este semestre'))),
+                        DropdownMenuItem(value: 'this_year', child: Text(trRaw('Este año'))),
+                        DropdownMenuItem(value: 'all', child: Text(trRaw('Todas las ventas'))),
+                        DropdownMenuItem(value: 'custom', child: Text(trRaw('Rango personalizado...'))),
                       ],
                       onChanged: (val) {
                         if (val == 'custom') {
@@ -211,7 +212,7 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
               },
               child: salesAsync.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, s) => Center(child: Text('Error: $e')),
+                error: (e, s) => Center(child: Text(trRaw('Error: $e'))),
                 data: (allSales) {
                   final sales = _filterSales(allSales);
 
@@ -223,7 +224,7 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                         const SizedBox(height: 12),
                         Center(
                           child: Text(
-                            'No se encontraron ventas',
+                            trRaw('No se encontraron ventas'),
                             style: TextStyle(color: muted, fontWeight: FontWeight.w500),
                           ),
                         ),
@@ -295,7 +296,7 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
-                                      'OFFLINE · ${invNum ?? ''}',
+                                      trRaw('OFFLINE · ${invNum ?? ''}'),
                                       style: const TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w800,
@@ -382,7 +383,7 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                                           showThermalPrintSheet(context, receipt: receipt);
                                         },
                                         icon: const Icon(PhosphorIconsRegular.printer, size: 15),
-                                        label: const Text('Imprimir BT'),
+                                        label: Text(trRaw('Imprimir BT')),
                                       ),
                                     ),
                                     if (isOfflinePending) ...[
@@ -391,7 +392,7 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                                         child: OutlinedButton.icon(
                                           onPressed: () => showOfflineSyncQueueSheet(context),
                                           icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 15),
-                                          label: const Text('Sincronizar'),
+                                          label: Text(trRaw('Sincronizar')),
                                         ),
                                       ),
                                     ],

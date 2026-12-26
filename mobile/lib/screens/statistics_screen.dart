@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../providers/dashboard_provider.dart';
+import '../l10n/app_tr.dart';
 
 class StatisticsScreen extends ConsumerWidget {
   const StatisticsScreen({super.key});
@@ -15,7 +16,7 @@ class StatisticsScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('Estadísticas', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(trRaw('Estadísticas'), style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
@@ -28,7 +29,7 @@ class StatisticsScreen extends ConsumerWidget {
       ),
       body: dashAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, s) => Center(child: Text('Error: $e')),
+        error: (e, s) => Center(child: Text(trRaw('Error: $e'))),
         data: (metrics) {
           final totalSales = metrics['total_sales'] ?? 0.0;
           final expenses = metrics['total_expenses'] ?? 0.0;
@@ -135,7 +136,7 @@ class StatisticsScreen extends ConsumerWidget {
       return Container(
         height: 200,
         decoration: BoxDecoration(color: isDark ? const Color(0xFF1E293B) : Colors.white, borderRadius: BorderRadius.circular(20)),
-        child: const Center(child: Text('No hay datos suficientes', style: TextStyle(color: Colors.grey))),
+        child: Center(child: Text(trRaw('No hay datos suficientes'), style: TextStyle(color: Colors.grey))),
       );
     }
 
@@ -167,7 +168,7 @@ class StatisticsScreen extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Evolución de Ventas', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              Text(trRaw('Evolución de Ventas'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               _buildTimeFilterDropdown(ref, dashboardChartTimeFilterProvider),
             ],
           ),
@@ -324,13 +325,13 @@ class StatisticsScreen extends ConsumerWidget {
           ],
         ),
       ),
-      itemBuilder: (context) => const [
-        PopupMenuItem(value: 'today', child: Text('Hoy')),
-        PopupMenuItem(value: 'this_week', child: Text('Esta Semana')),
-        PopupMenuItem(value: 'this_month', child: Text('Este Mes')),
-        PopupMenuItem(value: 'this_semester', child: Text('Este Semestre')),
-        PopupMenuItem(value: 'this_year', child: Text('Este Año')),
-        PopupMenuItem(value: 'all_time', child: Text('Todo el Tiempo')),
+      itemBuilder: (context) => [
+        PopupMenuItem(value: 'today', child: Text(trRaw('Hoy'))),
+        PopupMenuItem(value: 'this_week', child: Text(trRaw('Esta Semana'))),
+        PopupMenuItem(value: 'this_month', child: Text(trRaw('Este Mes'))),
+        PopupMenuItem(value: 'this_semester', child: Text(trRaw('Este Semestre'))),
+        PopupMenuItem(value: 'this_year', child: Text(trRaw('Este Año'))),
+        PopupMenuItem(value: 'all_time', child: Text(trRaw('Todo el Tiempo'))),
       ],
     );
   }

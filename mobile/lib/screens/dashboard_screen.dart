@@ -18,6 +18,7 @@ import '../screens/returns_screen.dart';
 import '../screens/statistics_screen.dart';
 import '../widgets/form_widgets.dart';
 import '../widgets/notifications_sheet.dart';
+import '../l10n/app_tr.dart';
 
 class _HubTileData {
   final String title;
@@ -78,13 +79,13 @@ class DashboardScreen extends ConsumerWidget {
                 const Icon(PhosphorIconsRegular.warning, size: 48, color: Color(0xFFB45309)),
                 const SizedBox(height: 12),
                 Text(
-                  'Error al cargar negocios',
+                  trRaw('Error al cargar negocios'),
                   style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: () => ref.invalidate(businessesProvider),
-                  child: const Text('Reintentar'),
+                  child: Text(trRaw('Reintentar')),
                 ),
               ],
             ),
@@ -116,7 +117,7 @@ class DashboardScreen extends ConsumerWidget {
                 const Icon(PhosphorIconsRegular.warning, size: 48, color: Color(0xFFB45309)),
                 const SizedBox(height: 12),
                 Text(
-                  'Error al cargar el panel principal',
+                  trRaw('Error al cargar el panel principal'),
                   style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
@@ -128,7 +129,7 @@ class DashboardScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: () => ref.invalidate(dashboardProvider),
-                  child: const Text('Reintentar'),
+                  child: Text(trRaw('Reintentar')),
                 ),
               ],
             ),
@@ -273,7 +274,7 @@ class DashboardScreen extends ConsumerWidget {
                       const SizedBox(width: 6),
                       const NotificationBellButton(iconColor: Colors.white),
                       IconButton(
-                        tooltip: 'Mi Plan y Apariencia',
+                        tooltip: trRaw('Mi Plan y Apariencia'),
                         icon: Icon(PhosphorIconsRegular.slidersHorizontal, color: Colors.white.withValues(alpha: 0.85), size: 20),
                         onPressed: () => context.push('/my-system'),
                       ),
@@ -281,7 +282,7 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'PRINCIPAL · PANEL OPERATIVO',
+                    trRaw('PRINCIPAL · PANEL OPERATIVO'),
                     style: TextStyle(
                       color: const Color(0xFF67E8F9).withValues(alpha: 0.85),
                       fontSize: 10.5,
@@ -329,7 +330,7 @@ class DashboardScreen extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Resumen financiero', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: muted)),
+                  Text(trRaw('Resumen financiero'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: muted)),
                   _buildTimeFilterDropdown(ref),
                 ],
               ),
@@ -350,7 +351,7 @@ class DashboardScreen extends ConsumerWidget {
                             letterSpacing: -1.1,
                           ),
                         ),
-                        Text('Ventas totales del periodo', style: TextStyle(color: muted, fontSize: 11.5)),
+                        Text(trRaw('Ventas totales del periodo'), style: TextStyle(color: muted, fontSize: 11.5)),
                       ],
                     ),
                   ),
@@ -364,13 +365,13 @@ class DashboardScreen extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.32)),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(PhosphorIconsRegular.chartLineUp, size: 15, color: Color(0xFF0EA5E9)),
                           SizedBox(width: 5),
                           Text(
-                            'Analítica BI',
+                            trRaw('Analítica BI'),
                             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF0EA5E9)),
                           ),
                         ],
@@ -407,7 +408,7 @@ class DashboardScreen extends ConsumerWidget {
                   child: ElevatedButton.icon(
                     onPressed: () => ref.read(navigationIndexProvider.notifier).state = 2,
                     icon: const Icon(PhosphorIconsBold.shoppingCart, size: 18),
-                    label: const Text('Abrir Punto de Venta (POS)'),
+                    label: Text(trRaw('Abrir Punto de Venta (POS)')),
                   ),
                 ),
               ],
@@ -447,16 +448,16 @@ class DashboardScreen extends ConsumerWidget {
     final primaryModules = <_HubTileData>[
       if (authState.hasModule('dashboard'))
         _HubTileData(
-          title: 'Analítica BI',
-          subtitle: 'Gráficas, márgenes y finanzas',
+          title: trRaw('Analítica BI'),
+          subtitle: trRaw('Gráficas, márgenes y finanzas'),
           icon: PhosphorIconsRegular.chartPieSlice,
           color: const Color(0xFF0EA5E9),
           onTap: () => open(const StatisticsScreen()),
         ),
       if (authState.hasModule('inventory'))
         _HubTileData(
-          title: 'Inventario',
-          subtitle: 'Artículos, lotes y stock',
+          title: trRaw('Inventario'),
+          subtitle: trRaw('Artículos, lotes y stock'),
           icon: PhosphorIconsRegular.package,
           color: const Color(0xFF10B981),
           badge: lowStockCount > 0 ? '$lowStockCount bajos' : null,
@@ -464,48 +465,48 @@ class DashboardScreen extends ConsumerWidget {
         ),
       if (authState.hasModule('availability'))
         _HubTileData(
-          title: 'Stock Global',
-          subtitle: 'Consulta en todas las sedes',
+          title: trRaw('Stock Global'),
+          subtitle: trRaw('Consulta en todas las sedes'),
           icon: PhosphorIconsRegular.magnifyingGlass,
           color: const Color(0xFF6366F1),
           onTap: () => open(const AvailabilityScreen()),
         ),
       if (authState.hasModule('purchases_expenses') || authState.hasModule('debts'))
         _HubTileData(
-          title: 'Compras y Caja',
-          subtitle: 'Egresos, compras y deudas',
+          title: trRaw('Compras y Caja'),
+          subtitle: trRaw('Egresos, compras y deudas'),
           icon: PhosphorIconsRegular.wallet,
           color: const Color(0xFFF59E0B),
           onTap: () => ref.read(navigationIndexProvider.notifier).state = 3,
         ),
       if (authState.hasModule('customers'))
         _HubTileData(
-          title: 'Clientes',
-          subtitle: 'Directorio y cartera',
+          title: trRaw('Clientes'),
+          subtitle: trRaw('Directorio y cartera'),
           icon: PhosphorIconsRegular.users,
           color: const Color(0xFF14B8A6),
           onTap: () => open(const EntityListScreen(entityType: EntityType.customers)),
         ),
       if (authState.hasModule('suppliers'))
         _HubTileData(
-          title: 'Proveedores',
-          subtitle: 'Aliados y abastecimiento',
+          title: trRaw('Proveedores'),
+          subtitle: trRaw('Aliados y abastecimiento'),
           icon: PhosphorIconsRegular.truck,
           color: const Color(0xFF8B5CF6),
           onTap: () => open(const EntityListScreen(entityType: EntityType.suppliers)),
         ),
       if (authState.hasModule('returns'))
         _HubTileData(
-          title: 'Devoluciones',
-          subtitle: 'Reversión de ventas y stock',
+          title: trRaw('Devoluciones'),
+          subtitle: trRaw('Reversión de ventas y stock'),
           icon: PhosphorIconsRegular.arrowUUpLeft,
           color: const Color(0xFFEC4899),
           onTap: () => open(const ReturnsScreen()),
         ),
       if (authState.hasModule('online_payments'))
         _HubTileData(
-          title: 'Pagos Online y QR',
-          subtitle: 'Wompi, MP, Stripe y Bre-B',
+          title: trRaw('Pagos Online y QR'),
+          subtitle: trRaw('Wompi, MP, Stripe y Bre-B'),
           icon: PhosphorIconsRegular.creditCard,
           color: const Color(0xFF06B6D4),
           badge: 'Fintech',
@@ -513,8 +514,8 @@ class DashboardScreen extends ConsumerWidget {
         ),
       if (authState.hasModule('electronic_invoicing'))
         _HubTileData(
-          title: 'DIAN / Factus',
-          subtitle: 'Factura electrónica UBL 2.1',
+          title: trRaw('DIAN / Factus'),
+          subtitle: trRaw('Factura electrónica UBL 2.1'),
           icon: PhosphorIconsRegular.fileText,
           color: const Color(0xFF3B82F6),
           badge: 'Fiscal',
@@ -522,8 +523,8 @@ class DashboardScreen extends ConsumerWidget {
         ),
       if (authState.hasModule('geo_maps'))
         _HubTileData(
-          title: 'Mapa de Sedes',
-          subtitle: 'Geolocalización y stock cercano',
+          title: trRaw('Mapa de Sedes'),
+          subtitle: trRaw('Geolocalización y stock cercano'),
           icon: PhosphorIconsRegular.mapPin,
           color: const Color(0xFF22C55E),
           badge: 'GPS',
@@ -542,7 +543,7 @@ class DashboardScreen extends ConsumerWidget {
         children: [
           _sectionTitle(
             'Módulos de tu negocio',
-            subtitle: 'Accesos habilitados para tu plan y rol',
+            subtitle: trRaw('Accesos habilitados para tu plan y rol'),
           ),
           const SizedBox(height: 12),
           GridView.builder(
@@ -664,7 +665,7 @@ class DashboardScreen extends ConsumerWidget {
                 const Icon(PhosphorIconsRegular.storefront, color: Color(0xFF0D9488), size: 18),
                 const SizedBox(width: 8),
                 Text(
-                  'Valoración de inventario',
+                  trRaw('Valoración de inventario'),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -687,7 +688,7 @@ class DashboardScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Costo stock', style: TextStyle(color: muted, fontSize: 11, fontWeight: FontWeight.w600)),
+                        Text(trRaw('Costo stock'), style: TextStyle(color: muted, fontSize: 11, fontWeight: FontWeight.w600)),
                         const SizedBox(height: 5),
                         FittedBox(
                           fit: BoxFit.scaleDown,
@@ -717,7 +718,7 @@ class DashboardScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Valor venta',
+                          trRaw('Valor venta'),
                           style: TextStyle(
                             color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
                             fontSize: 11,
@@ -759,7 +760,7 @@ class DashboardScreen extends ConsumerWidget {
                         const Icon(PhosphorIconsRegular.sparkle, size: 13, color: Color(0xFF10B981)),
                         const SizedBox(width: 6),
                         Text(
-                          'Margen proyectado',
+                          trRaw('Margen proyectado'),
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
@@ -785,7 +786,7 @@ class DashboardScreen extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 child: Divider(color: borderColor, height: 1),
               ),
-              Text('Sedes activas', style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700)),
+              Text(trRaw('Sedes activas'), style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               ...bizInvList.map((biz) {
                 final bId = biz['business_id']?.toString();
@@ -824,7 +825,7 @@ class DashboardScreen extends ConsumerWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            '${biz['business_name'] ?? 'Sede'} · $bProds ref.',
+                            trRaw('${biz['business_name'] ?? 'Sede'} · $bProds ref.'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -873,7 +874,7 @@ class DashboardScreen extends ConsumerWidget {
                 children: [
                   const Icon(PhosphorIconsRegular.checkCircle, color: Color(0xFF10B981)),
                   const SizedBox(width: 12),
-                  Text('Todo el inventario está en niveles óptimos.', style: TextStyle(color: muted, fontWeight: FontWeight.w500)),
+                  Text(trRaw('Todo el inventario está en niveles óptimos.'), style: TextStyle(color: muted, fontWeight: FontWeight.w500)),
                 ],
               ),
             ),
@@ -903,7 +904,7 @@ class DashboardScreen extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                         ),
-                        Text('$stock unidades restantes', style: TextStyle(color: muted, fontSize: 12)),
+                        Text(trRaw('$stock unidades restantes'), style: TextStyle(color: muted, fontSize: 12)),
                       ],
                     ),
                   ),
@@ -939,19 +940,19 @@ class DashboardScreen extends ConsumerWidget {
         height: 400,
         child: Column(
           children: [
-            const Text('Cambiar de sede / negocio', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            Text(trRaw('Cambiar de sede / negocio'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             const SizedBox(height: 14),
             Expanded(
               child: businessesAsync.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, stack) => Center(child: Text('Error: $err')),
+                error: (err, stack) => Center(child: Text(trRaw('Error: $err'))),
                 data: (businesses) => ListView.builder(
                   itemCount: businesses.length + 1,
                   itemBuilder: (context, index) {
                     if (index == businesses.length) {
                       return ListTile(
                         leading: const Icon(PhosphorIconsRegular.plusCircle),
-                        title: const Text('Crear nuevo negocio', style: TextStyle(fontWeight: FontWeight.w700)),
+                        title: Text(trRaw('Crear nuevo negocio'), style: TextStyle(fontWeight: FontWeight.w700)),
                         onTap: () {
                           Navigator.pop(context);
                           _showCreateBusinessDialog(context, ref);
@@ -987,19 +988,19 @@ class DashboardScreen extends ConsumerWidget {
 
     showFormSheet(
       context: context,
-      title: 'Nuevo Negocio',
+      title: trRaw('Nuevo Negocio'),
       builder: (c, setState) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppField(
-            label: 'Nombre del negocio',
+            label: trRaw('Nombre del negocio'),
             controller: controller,
             required: true,
             icon: PhosphorIconsRegular.storefront,
           ),
           const SizedBox(height: 20),
           AppButton(
-            label: 'Crear',
+            label: trRaw('Crear'),
             loading: isSaving,
             onPressed: () async {
               if (controller.text.trim().isEmpty) return;
@@ -1009,11 +1010,11 @@ class DashboardScreen extends ConsumerWidget {
                 ref.invalidate(businessesProvider);
                 if (c.mounted) {
                   Navigator.pop(c);
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Negocio creado')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Negocio creado'))));
                 }
               } catch (e) {
                 if (c.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error: $e'))));
                 }
               } finally {
                 if (c.mounted) setState(() => isSaving = false);
@@ -1063,13 +1064,13 @@ class DashboardScreen extends ConsumerWidget {
           ],
         ),
       ),
-      itemBuilder: (context) => const [
-        PopupMenuItem(value: 'today', child: Text('Hoy')),
-        PopupMenuItem(value: 'this_week', child: Text('Esta Semana')),
-        PopupMenuItem(value: 'this_month', child: Text('Este Mes')),
-        PopupMenuItem(value: 'this_semester', child: Text('Este Semestre')),
-        PopupMenuItem(value: 'this_year', child: Text('Este Año')),
-        PopupMenuItem(value: 'all_time', child: Text('Todo el Tiempo')),
+      itemBuilder: (context) => [
+        PopupMenuItem(value: 'today', child: Text(trRaw('Hoy'))),
+        PopupMenuItem(value: 'this_week', child: Text(trRaw('Esta Semana'))),
+        PopupMenuItem(value: 'this_month', child: Text(trRaw('Este Mes'))),
+        PopupMenuItem(value: 'this_semester', child: Text(trRaw('Este Semestre'))),
+        PopupMenuItem(value: 'this_year', child: Text(trRaw('Este Año'))),
+        PopupMenuItem(value: 'all_time', child: Text(trRaw('Todo el Tiempo'))),
       ],
     );
   }

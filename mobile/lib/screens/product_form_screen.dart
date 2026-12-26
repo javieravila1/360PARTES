@@ -9,6 +9,7 @@ import '../providers/inventory_provider.dart';
 import '../providers/businesses_provider.dart';
 import '../api/api_client.dart';
 import '../widgets/form_widgets.dart';
+import '../l10n/app_tr.dart';
 
 class ProductFormScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic>? product;
@@ -79,11 +80,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   void _submit() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedCategoryId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Por favor, selecciona una categoría')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Por favor, selecciona una categoría'))));
       return;
     }
     if (_selectedBrandId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Por favor, selecciona una marca')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Por favor, selecciona una marca'))));
       return;
     }
 
@@ -91,7 +92,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     final price = double.tryParse(_priceController.text) ?? 0.0;
     
     if (price < cost) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('El precio sugerido no puede ser menor al costo')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('El precio sugerido no puede ser menor al costo'))));
       return;
     }
 
@@ -135,7 +136,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al guardar: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error al guardar: $e'))));
       }
       if (mounted) setState(() => _isLoading = false);
     }
@@ -157,12 +158,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 height: 460,
                 child: Column(
                   children: [
-                    Text('Seleccionar $title', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    Text(trRaw('Seleccionar $title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 12),
                     TextField(
                       autofocus: false,
                       decoration: InputDecoration(
-                        hintText: 'Buscar $title...',
+                        hintText: trRaw('Buscar $title...'),
                         prefixIcon: const Icon(Icons.search, size: 20),
                         suffixIcon: searchQuery.isNotEmpty
                             ? IconButton(
@@ -180,16 +181,16 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                     Expanded(
                       child: providerValue.when(
                         loading: () => const Center(child: CircularProgressIndicator()),
-                        error: (err, stack) => Center(child: Text('Error: $err')),
+                        error: (err, stack) => Center(child: Text(trRaw('Error: $err'))),
                         data: (items) {
                           if (items.isEmpty) {
-                            return Center(child: Text('No hay $title registrados.'));
+                            return Center(child: Text(trRaw('No hay $title registrados.')));
                           }
                           final filtered = searchQuery.isEmpty
                               ? items
                               : items.where((it) => (it['name'] ?? '').toString().toLowerCase().contains(searchQuery)).toList();
                           if (filtered.isEmpty) {
-                            return const Center(child: Text('Sin coincidencias'));
+                            return Center(child: Text(trRaw('Sin coincidencias')));
                           }
                           return ListView.builder(
                             itemCount: filtered.length,
@@ -241,7 +242,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     FormSection(
-                      title: 'Información Básica',
+                      title: trRaw('Información Básica'),
                       icon: PhosphorIconsRegular.info,
                       children: [
                         if (_imageUrl != null && _imageUrl!.isNotEmpty) ...[
@@ -268,9 +269,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 12),
-                                const Expanded(
+                                Expanded(
                                   child: Text(
-                                    'Foto actual del producto',
+                                    trRaw('Foto actual del producto'),
                                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                                   ),
                                 ),
@@ -281,11 +282,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                                       _imageModified = true;
                                     });
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Foto retirada. Guarda el producto para confirmar.')),
+                                      SnackBar(content: Text(trRaw('Foto retirada. Guarda el producto para confirmar.'))),
                                     );
                                   },
                                   icon: const Icon(Icons.delete_outline, size: 16, color: Colors.redAccent),
-                                  label: const Text('Eliminar foto', style: TextStyle(color: Colors.redAccent, fontSize: 12)),
+                                  label: Text(trRaw('Eliminar foto'), style: TextStyle(color: Colors.redAccent, fontSize: 12)),
                                 ),
                               ],
                             ),
@@ -293,13 +294,13 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                           const SizedBox(height: 12),
                         ],
                         AppField(
-                          label: 'Nombre del producto',
+                          label: trRaw('Nombre del producto'),
                           controller: _nameController,
                           required: true,
                           icon: PhosphorIconsRegular.tag,
                         ),
                         AppField(
-                          label: 'Código / SKU (Opcional)',
+                          label: trRaw('Código / SKU (Opcional)'),
                           controller: _skuController,
                           required: false,
                           icon: PhosphorIconsRegular.barcode,
@@ -308,14 +309,14 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                     ),
                     const SizedBox(height: 24),
                     FormSection(
-                      title: 'Precios e Inventario',
+                      title: trRaw('Precios e Inventario'),
                       icon: PhosphorIconsRegular.money,
                       children: [
                         Row(
                           children: [
                             Expanded(
                               child: AppField.money(
-                                label: 'Costo',
+                                label: trRaw('Costo'),
                                 controller: _costController,
                                 required: true,
                               ),
@@ -323,7 +324,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                             const SizedBox(width: 16),
                             Expanded(
                               child: AppField.money(
-                                label: 'Precio Sugerido',
+                                label: trRaw('Precio Sugerido'),
                                 controller: _priceController,
                                 required: true,
                               ),
@@ -331,7 +332,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                           ],
                         ),
                         AppField(
-                          label: 'Stock Inicial',
+                          label: trRaw('Stock Inicial'),
                           controller: _stockController,
                           required: true,
                           keyboardType: TextInputType.number,
@@ -342,11 +343,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                     ),
                     const SizedBox(height: 24),
                     FormSection(
-                      title: 'Clasificación',
+                      title: trRaw('Clasificación'),
                       icon: PhosphorIconsRegular.list,
                       children: [
                         AppSelectField(
-                          label: 'Categoría',
+                          label: trRaw('Categoría'),
                           value: _selectedCategoryName,
                           placeholder: 'Seleccionar Categoría',
                           required: true,
@@ -358,7 +359,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                           }),
                         ),
                         AppSelectField(
-                          label: 'Marca',
+                          label: trRaw('Marca'),
                           value: _selectedBrandName,
                           placeholder: 'Seleccionar Marca',
                           required: true,
@@ -371,7 +372,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                         ),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text('Controlar inventario', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                          title: Text(trRaw('Controlar inventario'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
                           value: _trackInventory,
                           activeThumbColor: FormColors.success,
                           onChanged: (val) => setState(() => _trackInventory = val),
@@ -381,7 +382,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                     if (widget.product == null) ...[
                       const SizedBox(height: 24),
                       FormSection(
-                        title: 'Copiar a otros negocios (Opcional)',
+                        title: trRaw('Copiar a otros negocios (Opcional)'),
                         icon: PhosphorIconsRegular.copy,
                         children: [
                           Consumer(
@@ -391,7 +392,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                               
                               return businessesAsync.when(
                                 loading: () => const Center(child: CircularProgressIndicator()),
-                                error: (err, stack) => Text('Error: $err'),
+                                error: (err, stack) => Text(trRaw('Error: $err')),
                                 data: (items) {
                                   final otherBusinesses = items.where((b) {
                                     final bus = b['business'];
@@ -399,9 +400,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                                   }).toList();
                                   
                                   if (otherBusinesses.isEmpty) {
-                                    return const Padding(
+                                    return Padding(
                                       padding: EdgeInsets.symmetric(vertical: 8.0),
-                                      child: Text('No tienes otros negocios.', style: TextStyle(color: Colors.grey)),
+                                      child: Text(trRaw('No tienes otros negocios.'), style: TextStyle(color: Colors.grey)),
                                     );
                                   }
                                   
@@ -440,7 +441,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           ),
           FormActionBar(
             child: AppButton(
-              label: 'Guardar Producto',
+              label: trRaw('Guardar Producto'),
               onPressed: _submit,
               loading: _isLoading,
               icon: PhosphorIconsRegular.floppyDisk,

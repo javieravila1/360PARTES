@@ -14,6 +14,7 @@ import '../widgets/notifications_sheet.dart';
 import 'electronic_invoicing_screen.dart';
 import 'geo_map_screen.dart';
 import 'payment_links_screen.dart';
+import '../l10n/app_tr.dart';
 
 const _brandPalette = [
   '#4F46E5',
@@ -100,7 +101,7 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al cargar SuperAdmin: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(trRaw('Error al cargar SuperAdmin: $e')), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -211,19 +212,19 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Usuario: ${log['user_name']} (${log['user_email'] ?? '-'})', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  Text(trRaw('Usuario: ${log['user_name']} (${log['user_email'] ?? '-'})'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
-                  Text('Negocio: ${log['business_name'] ?? 'Global'}', style: TextStyle(fontSize: 12, color: muted)),
+                  Text(trRaw('Negocio: ${log['business_name'] ?? 'Global'}'), style: TextStyle(fontSize: 12, color: muted)),
                   if (log['ip_address'] != null) ...[
                     const SizedBox(height: 4),
-                    Text('IP: ${log['ip_address']}', style: TextStyle(fontSize: 11.5, color: muted)),
+                    Text(trRaw('IP: ${log['ip_address']}'), style: TextStyle(fontSize: 11.5, color: muted)),
                   ],
                 ],
               ),
             ),
             if (changes.isNotEmpty) ...[
               const SizedBox(height: 16),
-              const Text('CAMBIOS REALIZADOS (ANTES → DESPUÉS)', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFD97706))),
+              Text(trRaw('CAMBIOS REALIZADOS (ANTES → DESPUÉS)'), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFD97706))),
               const SizedBox(height: 8),
               ...changes.entries.map((entry) {
                 final diff = Map<String, dynamic>.from(entry.value as Map);
@@ -240,8 +241,8 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                     children: [
                       Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
                       const SizedBox(height: 4),
-                      Text('Antes: ${diff['before'] ?? '—'}', style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626))),
-                      Text('Después: ${diff['after'] ?? '—'}', style: const TextStyle(fontSize: 12, color: Color(0xFF059669))),
+                      Text(trRaw('Antes: ${diff['before'] ?? '—'}'), style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626))),
+                      Text(trRaw('Después: ${diff['after'] ?? '—'}'), style: const TextStyle(fontSize: 12, color: Color(0xFF059669))),
                     ],
                   ),
                 );
@@ -249,7 +250,7 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
             ],
             if (before != null) ...[
               const SizedBox(height: 14),
-              const Text('REGISTRO ANTES', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFDC2626))),
+              Text(trRaw('REGISTRO ANTES'), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFDC2626))),
               const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.all(10),
@@ -262,7 +263,7 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
             ],
             if (after != null) ...[
               const SizedBox(height: 14),
-              const Text('REGISTRO DESPUÉS', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF059669))),
+              Text(trRaw('REGISTRO DESPUÉS'), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF059669))),
               const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.all(10),
@@ -312,17 +313,17 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
 
     showFormSheet(
       context: context,
-      title: 'Nuevo negocio para ${owner['first_name']}',
+      title: trRaw('Nuevo negocio para ${owner['first_name']}'),
       subtitle: owner['email']?.toString(),
       builder: (ctx, setModalState) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppField(label: 'Nombre del negocio', controller: nameCtrl, required: true),
+          AppField(label: trRaw('Nombre del negocio'), controller: nameCtrl, required: true),
           const SizedBox(height: 12),
-          AppField(label: 'Moneda', controller: currCtrl, required: true),
+          AppField(label: trRaw('Moneda'), controller: currCtrl, required: true),
           const SizedBox(height: 20),
           AppButton(
-            label: 'Crear negocio',
+            label: trRaw('Crear negocio'),
             loading: isSaving,
             onPressed: () async {
               if (nameCtrl.text.trim().isEmpty) return;
@@ -334,13 +335,13 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                 });
                 if (ctx.mounted) Navigator.pop(ctx);
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Negocio creado')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Negocio creado'))));
                   _fetchAll();
                 }
               } catch (e) {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                    SnackBar(content: Text(trRaw('Error: $e')), backgroundColor: Colors.red),
                   );
                 }
               } finally {
@@ -374,27 +375,27 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
 
     return Scaffold(
       appBar: AppBar(
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Panel SuperAdmin', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
-            Text('Control global SaaS multi-negocio', style: TextStyle(fontSize: 11.5, color: Colors.grey)),
+            Text(trRaw('Panel SuperAdmin'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
+            Text(trRaw('Control global SaaS multi-negocio'), style: TextStyle(fontSize: 11.5, color: Colors.grey)),
           ],
         ),
         actions: [
           const NotificationBellButton(),
           IconButton(
-            tooltip: 'Disponibilidad Global',
+            tooltip: trRaw('Disponibilidad Global'),
             icon: const Icon(PhosphorIconsRegular.magnifyingGlass),
             onPressed: () => context.push('/availability'),
           ),
           IconButton(
-            tooltip: 'Actualizar',
+            tooltip: trRaw('Actualizar'),
             icon: const Icon(PhosphorIconsRegular.arrowsClockwise),
             onPressed: _fetchAll,
           ),
           IconButton(
-            tooltip: 'Cerrar sesión',
+            tooltip: trRaw('Cerrar sesión'),
             icon: const Icon(PhosphorIconsRegular.signOut, color: Colors.redAccent),
             onPressed: () => ref.read(authProvider.notifier).logout(),
           ),
@@ -404,17 +405,17 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
           isScrollable: true,
           tabAlignment: TabAlignment.start,
           tabs: [
-            Tab(text: 'Dueños (${_owners.length})'),
-            Tab(text: 'Negocios (${_businesses.length})'),
-            const Tab(text: 'Auditoría'),
-            const Tab(text: 'Copiloto IA'),
+            Tab(text: trRaw('Dueños (${_owners.length})')),
+            Tab(text: trRaw('Negocios (${_businesses.length})')),
+            Tab(text: trRaw('Auditoría')),
+            Tab(text: trRaw('Copiloto IA')),
           ],
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openOwnerEditor(),
         icon: const Icon(PhosphorIconsBold.plus, size: 18),
-        label: const Text('Nuevo Dueño'),
+        label: Text(trRaw('Nuevo Dueño')),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -445,19 +446,19 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                       children: [
                         ActionChip(
                           avatar: const Icon(PhosphorIconsRegular.mapPin, size: 15, color: Color(0xFF10B981)),
-                          label: const Text('Mapa Global', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                          label: Text(trRaw('Mapa Global'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                           onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GeoMapScreen())),
                         ),
                         const SizedBox(width: 8),
                         ActionChip(
                           avatar: const Icon(PhosphorIconsRegular.creditCard, size: 15, color: Color(0xFF0EA5E9)),
-                          label: const Text('Pagos Online', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                          label: Text(trRaw('Pagos Online'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                           onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PaymentLinksScreen())),
                         ),
                         const SizedBox(width: 8),
                         ActionChip(
                           avatar: const Icon(PhosphorIconsRegular.fileText, size: 15, color: Color(0xFF6366F1)),
-                          label: const Text('DIAN / Factus', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                          label: Text(trRaw('DIAN / Factus'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                           onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ElectronicInvoicingScreen())),
                         ),
                       ],
@@ -470,8 +471,8 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: TextField(
                     onChanged: (v) => setState(() => _search = v),
-                    decoration: const InputDecoration(
-                      hintText: 'Buscar dueño, marca o negocio...',
+                    decoration: InputDecoration(
+                      hintText: trRaw('Buscar dueño, marca o negocio...'),
                       prefixIcon: Icon(PhosphorIconsRegular.magnifyingGlass, size: 18),
                       isDense: true,
                     ),
@@ -569,7 +570,7 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                                               Text(o['email']?.toString() ?? '',
                                                   style: TextStyle(fontSize: 12, color: muted)),
                                               Text(
-                                                '${branding['brand_name'] ?? '360PARTES'} · ${o['businesses_count']} neg. · $activeMods/$totalMods mód.',
+                                                trRaw('${branding['brand_name'] ?? '360PARTES'} · ${o['businesses_count']} neg. · $activeMods/$totalMods mód.'),
                                                 style: TextStyle(fontSize: 11.5, color: color, fontWeight: FontWeight.w600),
                                               ),
                                             ],
@@ -592,7 +593,7 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                                           if (ownerBiz.length > 6)
                                             Chip(
                                               visualDensity: VisualDensity.compact,
-                                              label: Text('+${ownerBiz.length - 6} más', style: const TextStyle(fontSize: 11)),
+                                              label: Text(trRaw('+${ownerBiz.length - 6} más'), style: const TextStyle(fontSize: 11)),
                                             ),
                                         ],
                                       ),
@@ -607,7 +608,7 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                                               padding: const EdgeInsets.symmetric(horizontal: 6),
                                             ),
                                             onPressed: () => _openOwnerEditor(owner: o, initialTab: 1),
-                                            child: const Text('Visual', style: TextStyle(fontSize: 12)),
+                                            child: Text(trRaw('Visual'), style: TextStyle(fontSize: 12)),
                                           ),
                                         ),
                                         const SizedBox(width: 6),
@@ -618,7 +619,7 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                                               padding: const EdgeInsets.symmetric(horizontal: 6),
                                             ),
                                             onPressed: () => _openOwnerEditor(owner: o, initialTab: 2),
-                                            child: const Text('Módulos', style: TextStyle(fontSize: 12)),
+                                            child: Text(trRaw('Módulos'), style: TextStyle(fontSize: 12)),
                                           ),
                                         ),
                                         const SizedBox(width: 6),
@@ -629,12 +630,12 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                                               padding: const EdgeInsets.symmetric(horizontal: 6),
                                             ),
                                             onPressed: () => _openOwnerEditor(owner: o, initialTab: 3),
-                                            child: const Text('Permisos', style: TextStyle(fontSize: 12)),
+                                            child: Text(trRaw('Permisos'), style: TextStyle(fontSize: 12)),
                                           ),
                                         ),
                                         const SizedBox(width: 6),
                                         IconButton(
-                                          tooltip: 'Agregar negocio',
+                                          tooltip: trRaw('Agregar negocio'),
                                           icon: const Icon(PhosphorIconsRegular.plusCircle, size: 22),
                                           onPressed: () => _showCreateBizDialog(o),
                                         ),
@@ -676,7 +677,7 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                                 ),
                                 title: Text(b['name']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
                                 subtitle: Text(
-                                  'Dueño: ${b['owner_name']} · ${b['products_count']} ítems',
+                                  trRaw('Dueño: ${b['owner_name']} · ${b['products_count']} ítems'),
                                   style: TextStyle(fontSize: 12, color: muted),
                                 ),
                                 trailing: const Icon(PhosphorIconsRegular.caretRight),
@@ -702,7 +703,7 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                                 ),
                                 items: [
-                                  const DropdownMenuItem(value: '', child: Text('Todos los dueños', style: TextStyle(fontSize: 12.5))),
+                                  DropdownMenuItem(value: '', child: Text(trRaw('Todos los dueños'), style: TextStyle(fontSize: 12.5))),
                                   ..._owners.map((o) => DropdownMenuItem(
                                         value: o['id']?.toString() ?? '',
                                         child: Text(
@@ -751,9 +752,9 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                               onRefresh: _fetchAuditFiltered,
                               child: _auditLogs.isEmpty
                                   ? ListView(
-                                      children: const [
+                                      children: [
                                         SizedBox(height: 60),
-                                        Center(child: Text('Sin registros de auditoría aún', style: TextStyle(color: Colors.grey))),
+                                        Center(child: Text(trRaw('Sin registros de auditoría aún'), style: TextStyle(color: Colors.grey))),
                                       ],
                                     )
                                   : ListView.separated(
@@ -811,7 +812,7 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                                                         ),
                                                       ),
                                                       if (diffCount > 0)
-                                                        Text('$diffCount cambios →',
+                                                        Text(trRaw('$diffCount cambios →'),
                                                             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFD97706))),
                                                     ],
                                                   ),
@@ -840,7 +841,7 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      const Text('Motor Groq IA', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                                      Text(trRaw('Motor Groq IA'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                                       Chip(
                                         label: Text(
                                           _aiSettings['configured'] == true ? 'ACTIVA' : 'PENDIENTE',
@@ -851,19 +852,19 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                                   ),
                                   if ((_aiSettings['masked_api_key']?.toString() ?? '').isNotEmpty) ...[
                                     const SizedBox(height: 6),
-                                    Text('Llave actual: ${_aiSettings['masked_api_key']}',
+                                    Text(trRaw('Llave actual: ${_aiSettings['masked_api_key']}'),
                                         style: TextStyle(fontSize: 12, color: muted)),
                                   ],
                                   const SizedBox(height: 14),
                                   AppField(
-                                    label: 'Groq API Key (gsk_...)',
+                                    label: trRaw('Groq API Key (gsk_...)'),
                                     controller: _groqKeyCtrl,
                                     obscure: true,
                                   ),
                                   const SizedBox(height: 12),
                                   DropdownButtonFormField<String>(
                                     initialValue: _groqModel,
-                                    decoration: const InputDecoration(labelText: 'Modelo Groq'),
+                                    decoration: InputDecoration(labelText: trRaw('Modelo Groq')),
                                     items: ((_aiSettings['available_models'] as List?) ??
                                             ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'])
                                         .map((m) => DropdownMenuItem(value: m.toString(), child: Text(m.toString())))
@@ -874,7 +875,7 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                                   ),
                                   const SizedBox(height: 16),
                                   AppButton(
-                                    label: 'Guardar configuración Groq',
+                                    label: trRaw('Guardar configuración Groq'),
                                     loading: _savingAi,
                                     onPressed: () async {
                                       final messenger = ScaffoldMessenger.of(context);
@@ -891,8 +892,8 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                                             _groqKeyCtrl.clear();
                                           });
                                           messenger.showSnackBar(
-                                            const SnackBar(
-                                              content: Text('Configuración de Groq guardada'),
+                                            SnackBar(
+                                              content: Text(trRaw('Configuración de Groq guardada')),
                                               backgroundColor: Color(0xFF047857),
                                             ),
                                           );
@@ -900,7 +901,7 @@ class _SuperAdminScreenState extends ConsumerState<SuperAdminScreen> with Single
                                       } catch (e) {
                                         if (mounted) {
                                           messenger.showSnackBar(
-                                            SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                                            SnackBar(content: Text(trRaw('Error: $e')), backgroundColor: Colors.red),
                                           );
                                         }
                                       } finally {
@@ -1084,14 +1085,14 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
         _lastNameCtrl.text.trim().isEmpty ||
         _emailCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Completa nombre, apellido y correo en la pestaña Cuenta')),
+        SnackBar(content: Text(trRaw('Completa nombre, apellido y correo en la pestaña Cuenta'))),
       );
       _tabs.animateTo(0);
       return;
     }
     if (!_isEdit && _passwordCtrl.text.trim().isNotEmpty && _passwordCtrl.text.trim().length < 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Si escribes una contraseña manual, debe tener al menos 6 caracteres')),
+        SnackBar(content: Text(trRaw('Si escribes una contraseña manual, debe tener al menos 6 caracteres'))),
       );
       _tabs.animateTo(0);
       return;
@@ -1169,19 +1170,19 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
           await showDialog(
             context: context,
             builder: (dCtx) => AlertDialog(
-              title: const Row(
+              title: Row(
                 children: [
                   Icon(PhosphorIconsRegular.shieldCheck, color: Color(0xFF10B981)),
                   SizedBox(width: 8),
-                  Expanded(child: Text('Dueño registrado', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+                  Expanded(child: Text(trRaw('Dueño registrado'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
                 ],
               ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Se asignó la contraseña temporal genérica. Al iniciar sesión por primera vez, el sistema le pedirá cambiarla obligatoriamente:',
+                  Text(
+                    trRaw('Se asignó la contraseña temporal genérica. Al iniciar sesión por primera vez, el sistema le pedirá cambiarla obligatoriamente:'),
                     style: TextStyle(fontSize: 13),
                   ),
                   const SizedBox(height: 12),
@@ -1193,19 +1194,19 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
               actions: [
                 TextButton.icon(
                   icon: const Icon(PhosphorIconsRegular.copy, size: 16),
-                  label: const Text('Copiar'),
+                  label: Text(trRaw('Copiar')),
                   onPressed: () {
                     Clipboard.setData(ClipboardData(
-                      text: 'Acceso 360PARTES\nCorreo: ${_emailCtrl.text.trim()}\nContraseña temporal: $tempPass\n(Deberás cambiarla al primer ingreso)',
+                      text: trRaw('Acceso 360PARTES\nCorreo: ${_emailCtrl.text.trim()}\nContraseña temporal: $tempPass\n(Deberás cambiarla al primer ingreso)'),
                     ));
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Credenciales copiadas al portapapeles')),
+                      SnackBar(content: Text(trRaw('Credenciales copiadas al portapapeles'))),
                     );
                   },
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(dCtx),
-                  child: const Text('Listo'),
+                  child: Text(trRaw('Listo')),
                 ),
               ],
             ),
@@ -1229,7 +1230,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(trRaw('Error: $e')), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -1249,11 +1250,11 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
         bottom: TabBar(
           controller: _tabs,
           isScrollable: true,
-          tabs: const [
-            Tab(text: '1. Cuenta'),
-            Tab(text: '2. Visual'),
-            Tab(text: '3. Módulos'),
-            Tab(text: '4. Permisos'),
+          tabs: [
+            Tab(text: trRaw('1. Cuenta')),
+            Tab(text: trRaw('2. Visual')),
+            Tab(text: trRaw('3. Módulos')),
+            Tab(text: trRaw('4. Permisos')),
           ],
         ),
       ),
@@ -1275,13 +1276,13 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
           ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              AppField(label: 'Nombre', controller: _firstNameCtrl, required: true),
+              AppField(label: trRaw('Nombre'), controller: _firstNameCtrl, required: true),
               const SizedBox(height: 12),
-              AppField(label: 'Apellido', controller: _lastNameCtrl, required: true),
+              AppField(label: trRaw('Apellido'), controller: _lastNameCtrl, required: true),
               const SizedBox(height: 12),
-              AppField(label: 'Correo electrónico', controller: _emailCtrl, required: true, keyboardType: TextInputType.emailAddress),
+              AppField(label: trRaw('Correo electrónico'), controller: _emailCtrl, required: true, keyboardType: TextInputType.emailAddress),
               const SizedBox(height: 12),
-              AppField(label: 'Teléfono', controller: _phoneCtrl, keyboardType: TextInputType.phone),
+              AppField(label: trRaw('Teléfono'), controller: _phoneCtrl, keyboardType: TextInputType.phone),
               const SizedBox(height: 12),
               AppField(
                 label: _isEdit ? 'Nueva contraseña (opcional)' : 'Contraseña temporal (vacío = 360Partes.2026*)',
@@ -1296,13 +1297,13 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
               ),
               if (!_isEdit) ...[
                 const SizedBox(height: 12),
-                AppField(label: 'Primer negocio inicial (opcional)', controller: _initBizCtrl),
+                AppField(label: trRaw('Primer negocio inicial (opcional)'), controller: _initBizCtrl),
               ],
               if (_isEdit) ...[
                 const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Cuenta activa', style: TextStyle(fontWeight: FontWeight.w600)),
+                  title: Text(trRaw('Cuenta activa'), style: TextStyle(fontWeight: FontWeight.w600)),
                   value: _isActive,
                   onChanged: (v) => setState(() => _isActive = v),
                 ),
@@ -1312,7 +1313,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                 children: [
                   Expanded(
                     child: AppField(
-                      label: 'Máx. negocios',
+                      label: trRaw('Máx. negocios'),
                       controller: _maxBizCtrl,
                       hint: 'Ilimitado',
                       keyboardType: TextInputType.number,
@@ -1321,7 +1322,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                   const SizedBox(width: 12),
                   Expanded(
                     child: AppField(
-                      label: 'Máx. encargados',
+                      label: trRaw('Máx. encargados'),
                       controller: _maxStaffCtrl,
                       hint: 'Ilimitado',
                       keyboardType: TextInputType.number,
@@ -1380,7 +1381,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                 ),
               ),
               const SizedBox(height: 16),
-              const Text('Plantilla de industria', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              Text(trRaw('Plantilla de industria'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -1406,7 +1407,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                 }).toList(),
               ),
               const SizedBox(height: 16),
-              const Text('Color Principal', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              Text(trRaw('Color Principal'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 10,
@@ -1430,19 +1431,19 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
               ),
               const SizedBox(height: 16),
               AppField(
-                label: 'Nombre de la marca',
+                label: trRaw('Nombre de la marca'),
                 controller: _brandNameCtrl,
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 12),
               AppField(
-                label: 'Subtítulo',
+                label: trRaw('Subtítulo'),
                 controller: _brandSubCtrl,
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 12),
               AppField(
-                label: 'URL de logo (opcional)',
+                label: trRaw('URL de logo (opcional)'),
                 controller: _logoUrlCtrl,
                 onChanged: (_) => setState(() {}),
               ),
@@ -1453,28 +1454,28 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                   child: TextButton.icon(
                     onPressed: () => setState(() => _logoUrlCtrl.clear()),
                     icon: const Icon(Icons.delete_outline, size: 16, color: Colors.redAccent),
-                    label: const Text('Eliminar foto', style: TextStyle(color: Colors.redAccent, fontSize: 12)),
+                    label: Text(trRaw('Eliminar foto'), style: TextStyle(color: Colors.redAccent, fontSize: 12)),
                   ),
                 ),
               ],
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Expanded(child: AppField(label: 'Ítem (sing.)', controller: _itemSingCtrl)),
+                  Expanded(child: AppField(label: trRaw('Ítem (sing.)'), controller: _itemSingCtrl)),
                   const SizedBox(width: 10),
-                  Expanded(child: AppField(label: 'Ítems (plur.)', controller: _itemPlurCtrl)),
+                  Expanded(child: AppField(label: trRaw('Ítems (plur.)'), controller: _itemPlurCtrl)),
                 ],
               ),
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Expanded(child: AppField(label: 'Negocio (sing.)', controller: _bizSingCtrl)),
+                  Expanded(child: AppField(label: trRaw('Negocio (sing.)'), controller: _bizSingCtrl)),
                   const SizedBox(width: 10),
-                  Expanded(child: AppField(label: 'Negocios (plur.)', controller: _bizPlurCtrl)),
+                  Expanded(child: AppField(label: trRaw('Negocios (plur.)'), controller: _bizPlurCtrl)),
                 ],
               ),
               const SizedBox(height: 14),
-              const Text('Tamaño de letra', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+              Text(trRaw('Tamaño de letra'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
               const SizedBox(height: 6),
               SegmentedButton<String>(
                 segments: const [
@@ -1487,13 +1488,13 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                 onSelectionChanged: (s) => setState(() => _fontScale = s.first),
               ),
               const SizedBox(height: 12),
-              const Text('Contraste', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+              Text(trRaw('Contraste'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
               const SizedBox(height: 6),
               SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'soft', label: Text('Suave')),
-                  ButtonSegment(value: 'standard', label: Text('Normal')),
-                  ButtonSegment(value: 'high', label: Text('Alto')),
+                segments: [
+                  ButtonSegment(value: 'soft', label: Text(trRaw('Suave'))),
+                  ButtonSegment(value: 'standard', label: Text(trRaw('Normal'))),
+                  ButtonSegment(value: 'high', label: Text(trRaw('Alto'))),
                 ],
                 selected: {_contrastLevel},
                 onSelectionChanged: (s) => setState(() => _contrastLevel = s.first),
@@ -1504,11 +1505,11 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       initialValue: _borderRadius,
-                      decoration: const InputDecoration(labelText: 'Bordes'),
-                      items: const [
-                        DropdownMenuItem(value: 'sharp', child: Text('Rectos')),
-                        DropdownMenuItem(value: 'md', child: Text('Precisión')),
-                        DropdownMenuItem(value: 'rounded', child: Text('Suaves')),
+                      decoration: InputDecoration(labelText: trRaw('Bordes')),
+                      items: [
+                        DropdownMenuItem(value: 'sharp', child: Text(trRaw('Rectos'))),
+                        DropdownMenuItem(value: 'md', child: Text(trRaw('Precisión'))),
+                        DropdownMenuItem(value: 'rounded', child: Text(trRaw('Suaves'))),
                       ],
                       onChanged: (v) {
                         if (v != null) setState(() => _borderRadius = v);
@@ -1519,11 +1520,11 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       initialValue: _themeMode,
-                      decoration: const InputDecoration(labelText: 'Modo'),
-                      items: const [
-                        DropdownMenuItem(value: 'system', child: Text('Sistema')),
-                        DropdownMenuItem(value: 'light', child: Text('Claro')),
-                        DropdownMenuItem(value: 'dark', child: Text('Oscuro')),
+                      decoration: InputDecoration(labelText: trRaw('Modo')),
+                      items: [
+                        DropdownMenuItem(value: 'system', child: Text(trRaw('Sistema'))),
+                        DropdownMenuItem(value: 'light', child: Text(trRaw('Claro'))),
+                        DropdownMenuItem(value: 'dark', child: Text(trRaw('Oscuro'))),
                       ],
                       onChanged: (v) {
                         if (v != null) setState(() => _themeMode = v);
@@ -1546,17 +1547,17 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text('Suscripción Mensual — Copiloto IA',
+                      Text(trRaw('Suscripción Mensual — Copiloto IA'),
                           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
                       const SizedBox(height: 8),
                       DropdownButtonFormField<String>(
                         initialValue: _aiSubStatus,
-                        decoration: const InputDecoration(labelText: 'Estado suscripción'),
-                        items: const [
-                          DropdownMenuItem(value: 'inactive', child: Text('Inactiva')),
-                          DropdownMenuItem(value: 'trial', child: Text('Prueba (Trial)')),
-                          DropdownMenuItem(value: 'active', child: Text('Activa (Mensual)')),
-                          DropdownMenuItem(value: 'expired', child: Text('Vencida')),
+                        decoration: InputDecoration(labelText: trRaw('Estado suscripción')),
+                        items: [
+                          DropdownMenuItem(value: 'inactive', child: Text(trRaw('Inactiva'))),
+                          DropdownMenuItem(value: 'trial', child: Text(trRaw('Prueba (Trial)'))),
+                          DropdownMenuItem(value: 'active', child: Text(trRaw('Activa (Mensual)'))),
+                          DropdownMenuItem(value: 'expired', child: Text(trRaw('Vencida'))),
                         ],
                         onChanged: (v) {
                           if (v != null) {
@@ -1572,7 +1573,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                         spacing: 6,
                         children: [1, 3, 12].map((m) {
                           return ChoiceChip(
-                            label: Text('+$m mes${m > 1 ? 'es' : ''}'),
+                            label: Text(trRaw('+$m mes${m > 1 ? 'es' : ''}')),
                             selected: _aiMonthsToAdd == m,
                             onSelected: (_) => setState(() {
                               _aiMonthsToAdd = m;
@@ -1584,7 +1585,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                       ),
                       const SizedBox(height: 10),
                       AppField(
-                        label: 'Límite mensual de consultas IA',
+                        label: trRaw('Límite mensual de consultas IA'),
                         controller: _aiLimitCtrl,
                         keyboardType: TextInputType.number,
                       ),
@@ -1597,7 +1598,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                 runSpacing: 8,
                 children: [
                   ActionChip(
-                    label: const Text('Activar todos'),
+                    label: Text(trRaw('Activar todos')),
                     onPressed: () => setState(() {
                       for (final k in _enabledModules.keys) {
                         _enabledModules[k] = true;
@@ -1605,7 +1606,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                     }),
                   ),
                   ActionChip(
-                    label: const Text('Básico (POS + Inv.)'),
+                    label: Text(trRaw('Básico (POS + Inv.)')),
                     onPressed: () => setState(() {
                       const basic = {'dashboard', 'pos', 'inventory', 'categories', 'brands', 'availability', 'customers'};
                       for (final k in _enabledModules.keys) {
@@ -1614,7 +1615,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                     }),
                   ),
                   ActionChip(
-                    label: const Text('Solo Catálogo'),
+                    label: Text(trRaw('Solo Catálogo')),
                     onPressed: () => setState(() {
                       const cat = {'inventory', 'categories', 'brands', 'availability', 'staff'};
                       for (final k in _enabledModules.keys) {
@@ -1646,7 +1647,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                 spacing: 8,
                 children: [
                   ActionChip(
-                    label: const Text('Permitir todo'),
+                    label: Text(trRaw('Permitir todo')),
                     onPressed: () => setState(() {
                       for (final row in _permissionsMatrix.values) {
                         for (final a in row.keys) {
@@ -1656,7 +1657,7 @@ class _OwnerConfigScreenState extends State<_OwnerConfigScreen> with SingleTicke
                     }),
                   ),
                   ActionChip(
-                    label: const Text('Solo lectura'),
+                    label: Text(trRaw('Solo lectura')),
                     onPressed: () => setState(() {
                       for (final row in _permissionsMatrix.values) {
                         for (final a in row.keys) {

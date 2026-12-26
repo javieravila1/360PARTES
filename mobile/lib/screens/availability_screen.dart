@@ -8,6 +8,7 @@ import '../providers/auth_provider.dart';
 import '../providers/availability_provider.dart';
 import '../providers/websocket_provider.dart';
 import '../widgets/form_widgets.dart';
+import '../l10n/app_tr.dart';
 
 class AvailabilityScreen extends ConsumerStatefulWidget {
   const AvailabilityScreen({super.key});
@@ -104,7 +105,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                                 onSelected(null);
                                 Navigator.pop(ctx);
                               },
-                              child: const Text('Ver todas'),
+                              child: Text(trRaw('Ver todas')),
                             ),
                         ],
                       ),
@@ -112,7 +113,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                       TextField(
                         onChanged: (v) => setModalState(() => localSearch = v.trim()),
                         decoration: InputDecoration(
-                          hintText: 'Buscar $title...',
+                          hintText: trRaw('Buscar $title...'),
                           prefixIcon: const Icon(PhosphorIconsRegular.magnifyingGlass, size: 18),
                           isDense: true,
                         ),
@@ -120,7 +121,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                       const SizedBox(height: 12),
                       Expanded(
                         child: filtered.isEmpty
-                            ? const Center(child: Text('Sin resultados', style: TextStyle(color: Colors.grey)))
+                            ? Center(child: Text(trRaw('Sin resultados'), style: TextStyle(color: Colors.grey)))
                             : ListView.builder(
                                 controller: scrollController,
                                 itemCount: filtered.length,
@@ -266,7 +267,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('PRECIO VENTA', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: muted)),
+                            Text(trRaw('PRECIO VENTA'), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: muted)),
                             const SizedBox(height: 4),
                             Text(
                               _formatMoney(item['selling_price'], currency),
@@ -275,7 +276,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                             if (item['wholesale_price'] != null) ...[
                               const SizedBox(height: 2),
                               Text(
-                                'Mayor: ${_formatMoney(item['wholesale_price'], currency)}',
+                                trRaw('Mayor: ${_formatMoney(item['wholesale_price'], currency)}'),
                                 style: TextStyle(fontSize: 11, color: muted),
                               ),
                             ]
@@ -295,7 +296,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('DISPONIBLE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: muted)),
+                            Text(trRaw('DISPONIBLE'), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: muted)),
                             const SizedBox(height: 4),
                             Text(
                               '${_formatStock(stock)} ${item['unit_measure'] ?? 'UN'}',
@@ -330,7 +331,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                 ),
                 if (batches.length > 1) ...[
                   const SizedBox(height: 20),
-                  Text('LOTES DISPONIBLES (${batches.length})',
+                  Text(trRaw('LOTES DISPONIBLES (${batches.length})'),
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: muted, letterSpacing: 1.1)),
                   const SizedBox(height: 8),
                   ...batches.asMap().entries.map((entry) {
@@ -348,13 +349,13 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Lote #${idx + 1}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                          Text(trRaw('Lote #${idx + 1}'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                           Row(
                             children: [
                               Text(_formatMoney(b['selling_price'], currency),
                                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                               const SizedBox(width: 10),
-                              Text('${_formatStock(bStock)} disp.',
+                              Text(trRaw('${_formatStock(bStock)} disp.'),
                                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: _stockColor(bStock))),
                             ],
                           ),
@@ -365,7 +366,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                 ],
                 if (others.isNotEmpty) ...[
                   const SizedBox(height: 20),
-                  Text('EN OTROS NEGOCIOS (${others.length})',
+                  Text(trRaw('EN OTROS NEGOCIOS (${others.length})'),
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: muted, letterSpacing: 1.1)),
                   const SizedBox(height: 8),
                   ...others.map((other) {
@@ -438,7 +439,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('NOTAS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: muted)),
+                        Text(trRaw('NOTAS'), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: muted)),
                         const SizedBox(height: 4),
                         Text(item['notes'].toString(), style: const TextStyle(fontSize: 13)),
                       ],
@@ -490,7 +491,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(PhosphorIconsRegular.key),
-              title: const Text('Cambiar contraseña', style: TextStyle(fontWeight: FontWeight.w600)),
+              title: Text(trRaw('Cambiar contraseña'), style: TextStyle(fontWeight: FontWeight.w600)),
               trailing: const Icon(PhosphorIconsRegular.caretRight, size: 18),
               onTap: () {
                 Navigator.pop(ctx);
@@ -500,7 +501,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
             const Divider(),
             const SizedBox(height: 8),
             AppButton(
-              label: 'Cerrar sesión',
+              label: trRaw('Cerrar sesión'),
               icon: PhosphorIconsRegular.signOut,
               color: FormColors.danger,
               onPressed: () {
@@ -523,13 +524,13 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
 
     showFormSheet(
       context: context,
-      title: 'Cambiar contraseña',
+      title: trRaw('Cambiar contraseña'),
       builder: (c, setModalState) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppField(
-              label: 'Contraseña Actual',
+              label: trRaw('Contraseña Actual'),
               controller: currentCtrl,
               obscure: obscureCurrent,
               required: true,
@@ -540,7 +541,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
             ),
             const SizedBox(height: 16),
             AppField(
-              label: 'Nueva Contraseña',
+              label: trRaw('Nueva Contraseña'),
               controller: newCtrl,
               obscure: obscureNew,
               required: true,
@@ -551,12 +552,12 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
             ),
             const SizedBox(height: 24),
             AppButton(
-              label: 'Actualizar Contraseña',
+              label: trRaw('Actualizar Contraseña'),
               loading: isSaving,
               onPressed: () async {
                 if (currentCtrl.text.isEmpty || newCtrl.text.length < 6) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('La nueva contraseña debe tener al menos 6 caracteres')),
+                    SnackBar(content: Text(trRaw('La nueva contraseña debe tener al menos 6 caracteres'))),
                   );
                   return;
                 }
@@ -569,13 +570,13 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                   if (c.mounted) Navigator.pop(c);
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Contraseña actualizada correctamente')),
+                      SnackBar(content: Text(trRaw('Contraseña actualizada correctamente'))),
                     );
                   }
                 } catch (e) {
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                      SnackBar(content: Text(trRaw('Error: $e')), backgroundColor: Colors.red),
                     );
                   }
                 } finally {
@@ -620,7 +621,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Disponibilidad', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
+            Text(trRaw('Disponibilidad'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
             Row(
               children: [
                 Container(
@@ -639,12 +640,12 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Actualizar ahora',
+            tooltip: trRaw('Actualizar ahora'),
             icon: const Icon(PhosphorIconsRegular.arrowsClockwise),
             onPressed: () => ref.invalidate(availabilityProvider),
           ),
           IconButton(
-            tooltip: 'Mi cuenta',
+            tooltip: trRaw('Mi cuenta'),
             icon: const Icon(PhosphorIconsRegular.user),
             onPressed: _showAccountSheet,
           ),
@@ -661,14 +662,14 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
               children: [
                 const Icon(PhosphorIconsRegular.warningCircle, size: 48, color: Colors.redAccent),
                 const SizedBox(height: 12),
-                Text('No se pudo cargar la disponibilidad', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                Text(trRaw('No se pudo cargar la disponibilidad'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 const SizedBox(height: 6),
                 Text(err.toString(), textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 12)),
                 const SizedBox(height: 16),
                 FilledButton.icon(
                   onPressed: () => ref.invalidate(availabilityProvider),
                   icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 18),
-                  label: const Text('Reintentar'),
+                  label: Text(trRaw('Reintentar')),
                 ),
               ],
             ),
@@ -782,7 +783,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
-                          label: Text('Todos (${payload['summary']?['in_stock_products'] ?? 0})'),
+                          label: Text(trRaw('Todos (${payload['summary']?['in_stock_products'] ?? 0})')),
                           selected: _selectedBusinessId == 'ALL',
                           onSelected: (_) => setState(() => _selectedBusinessId = 'ALL'),
                         ),
@@ -810,7 +811,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                   controller: _searchController,
                   onChanged: (v) => setState(() => _searchQuery = v),
                   decoration: InputDecoration(
-                    hintText: 'Buscar repuesto, SKU, marca o referencia...',
+                    hintText: trRaw('Buscar repuesto, SKU, marca o referencia...'),
                     prefixIcon: const Icon(PhosphorIconsRegular.magnifyingGlass),
                     suffixIcon: _searchQuery.isEmpty
                         ? null
@@ -839,7 +840,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                           ? const Color(0xFFF59E0B).withValues(alpha: 0.16)
                           : null,
                       onPressed: () => _showFilterPicker(
-                        title: 'Categoría',
+                        title: trRaw('Categoría'),
                         options: availableCategories,
                         currentValue: activeCategory,
                         onSelected: (val) => setState(() => _selectedCategory = val),
@@ -853,7 +854,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                           ? const Color(0xFF4F46E5).withValues(alpha: 0.16)
                           : null,
                       onPressed: () => _showFilterPicker(
-                        title: 'Marca',
+                        title: trRaw('Marca'),
                         options: availableBrands,
                         currentValue: activeBrand,
                         onSelected: (val) => setState(() => _selectedBrand = val),
@@ -861,7 +862,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                     ),
                     const SizedBox(width: 8),
                     FilterChip(
-                      label: const Text('Solo en stock'),
+                      label: Text(trRaw('Solo en stock')),
                       selected: _onlyInStock,
                       onSelected: (val) => setState(() => _onlyInStock = val),
                     ),
@@ -871,14 +872,14 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                         _groupByProduct ? PhosphorIconsRegular.squaresFour : PhosphorIconsRegular.list,
                         size: 16,
                       ),
-                      label: const Text('Comparar'),
+                      label: Text(trRaw('Comparar')),
                       selected: _groupByProduct,
                       onSelected: (val) => setState(() => _groupByProduct = val),
                     ),
                     if (hasFilters) ...[
                       const SizedBox(width: 8),
                       ActionChip(
-                        label: const Text('Limpiar', style: TextStyle(color: Colors.redAccent)),
+                        label: Text(trRaw('Limpiar'), style: TextStyle(color: Colors.redAccent)),
                         onPressed: () {
                           _searchController.clear();
                           setState(() {
@@ -908,7 +909,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: muted),
                     ),
                     Text(
-                      '${_formatStock(totalUnits)} unds en stock',
+                      trRaw('${_formatStock(totalUnits)} unds en stock'),
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -932,9 +933,9 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                             const SizedBox(height: 80),
                             Icon(PhosphorIconsRegular.package, size: 58, color: Colors.grey.shade400),
                             const SizedBox(height: 12),
-                            const Center(
+                            Center(
                               child: Text(
-                                'No se encontraron productos disponibles',
+                                trRaw('No se encontraron productos disponibles'),
                                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.grey),
                               ),
                             ),
@@ -951,7 +952,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                                       _onlyInStock = true;
                                     });
                                   },
-                                  child: const Text('Limpiar filtros'),
+                                  child: Text(trRaw('Limpiar filtros')),
                                 ),
                               ),
                           ],
@@ -1019,7 +1020,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                                               borderRadius: BorderRadius.circular(20),
                                             ),
                                             child: Text(
-                                              'Total: ${_formatStock(gStock)}',
+                                              trRaw('Total: ${_formatStock(gStock)}'),
                                               style: TextStyle(
                                                 fontSize: 11.5,
                                                 fontWeight: FontWeight.w800,

@@ -6,6 +6,7 @@ import '../api/api_client.dart';
 import '../providers/auth_provider.dart';
 import '../providers/businesses_provider.dart';
 import '../widgets/branded_qr_widget.dart';
+import '../l10n/app_tr.dart';
 
 class PaymentLinksScreen extends ConsumerStatefulWidget {
   const PaymentLinksScreen({super.key});
@@ -36,7 +37,7 @@ class _PaymentLinksScreenState extends ConsumerState<PaymentLinksScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error cargando links: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(trRaw('Error cargando links: $e')), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -75,7 +76,7 @@ class _PaymentLinksScreenState extends ConsumerState<PaymentLinksScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo confirmar: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(trRaw('No se pudo confirmar: $e')), backgroundColor: Colors.red),
         );
       }
     }
@@ -108,45 +109,45 @@ class _PaymentLinksScreenState extends ConsumerState<PaymentLinksScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Nuevo Link de Pago Online',
+                Text(
+                  trRaw('Nuevo Link de Pago Online'),
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
                   value: linkType,
-                  decoration: const InputDecoration(
-                    labelText: 'Tipo de operación',
+                  decoration: InputDecoration(
+                    labelText: trRaw('Tipo de operación'),
                     border: OutlineInputBorder(),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: 'SALE_CART', child: Text('Venta online (crea Venta automática)')),
-                    DropdownMenuItem(value: 'CUSTOMER_DEBT', child: Text('Cobro de cartera / deuda')),
-                    DropdownMenuItem(value: 'SUPPLIER_PURCHASE', child: Text('Pago a proveedor (crea Compra)')),
+                  items: [
+                    DropdownMenuItem(value: 'SALE_CART', child: Text(trRaw('Venta online (crea Venta automática)'))),
+                    DropdownMenuItem(value: 'CUSTOMER_DEBT', child: Text(trRaw('Cobro de cartera / deuda'))),
+                    DropdownMenuItem(value: 'SUPPLIER_PURCHASE', child: Text(trRaw('Pago a proveedor (crea Compra)'))),
                   ],
                   onChanged: (v) => setModalState(() => linkType = v ?? 'SALE_CART'),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: provider,
-                  decoration: const InputDecoration(
-                    labelText: 'Pasarela omnicanal',
+                  decoration: InputDecoration(
+                    labelText: trRaw('Pasarela omnicanal'),
                     border: OutlineInputBorder(),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: '', child: Text('Predeterminada')),
-                    DropdownMenuItem(value: 'WOMPI', child: Text('Wompi (PSE / Nequi / QR / Bre-B)')),
+                  items: [
+                    DropdownMenuItem(value: '', child: Text(trRaw('Predeterminada'))),
+                    DropdownMenuItem(value: 'WOMPI', child: Text(trRaw('Wompi (PSE / Nequi / QR / Bre-B)'))),
                     DropdownMenuItem(value: 'MERCADOPAGO', child: Text('Mercado Pago')),
                     DropdownMenuItem(value: 'STRIPE', child: Text('Stripe')),
-                    DropdownMenuItem(value: 'MANUAL_QR', child: Text('QR Directo / Bre-B')),
+                    DropdownMenuItem(value: 'MANUAL_QR', child: Text(trRaw('QR Directo / Bre-B'))),
                   ],
                   onChanged: (v) => setModalState(() => provider = v ?? ''),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: titleCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Concepto / Producto',
+                  decoration: InputDecoration(
+                    labelText: trRaw('Concepto / Producto'),
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -154,16 +155,16 @@ class _PaymentLinksScreenState extends ConsumerState<PaymentLinksScreen> {
                 TextField(
                   controller: amountCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Monto total',
+                  decoration: InputDecoration(
+                    labelText: trRaw('Monto total'),
                     border: OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: payerCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre cliente / proveedor (opcional)',
+                  decoration: InputDecoration(
+                    labelText: trRaw('Nombre cliente / proveedor (opcional)'),
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -193,7 +194,7 @@ class _PaymentLinksScreenState extends ConsumerState<PaymentLinksScreen> {
                             if (mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text('Link $code generado y copiado al portapapeles'),
+                                  content: Text(trRaw('Link $code generado y copiado al portapapeles')),
                                   backgroundColor: Colors.green,
                                 ),
                               );
@@ -202,7 +203,7 @@ class _PaymentLinksScreenState extends ConsumerState<PaymentLinksScreen> {
                           } catch (e) {
                             if (ctx.mounted) {
                               ScaffoldMessenger.of(ctx).showSnackBar(
-                                SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                                SnackBar(content: Text(trRaw('Error: $e')), backgroundColor: Colors.red),
                               );
                             }
                           } finally {
@@ -288,12 +289,12 @@ class _PaymentLinksScreenState extends ConsumerState<PaymentLinksScreen> {
                   if (ctx.mounted) {
                     Navigator.pop(ctx);
                     messenger.showSnackBar(
-                      const SnackBar(content: Text('Enlace de pago copiado')),
+                      SnackBar(content: Text(trRaw('Enlace de pago copiado'))),
                     );
                   }
                 },
                 icon: const Icon(PhosphorIconsRegular.copy, size: 17),
-                label: const Text('Copiar enlace de pago'),
+                label: Text(trRaw('Copiar enlace de pago')),
               ),
             ),
           ],
@@ -309,7 +310,7 @@ class _PaymentLinksScreenState extends ConsumerState<PaymentLinksScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pagos Online y Links QR'),
+        title: Text(trRaw('Pagos Online y Links QR')),
         actions: [
           IconButton(icon: const Icon(PhosphorIconsRegular.arrowsClockwise), onPressed: _loadLinks),
         ],
@@ -317,16 +318,16 @@ class _PaymentLinksScreenState extends ConsumerState<PaymentLinksScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openCreateDialog,
         icon: const Icon(PhosphorIconsRegular.plus),
-        label: const Text('Nuevo Link'),
+        label: Text(trRaw('Nuevo Link')),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _links.isEmpty
-              ? const Center(
+              ? Center(
                   child: Padding(
                     padding: EdgeInsets.all(24),
                     child: Text(
-                      'No hay links de pago activos.\nToca "Nuevo Link" para cobrar por Wompi, Mercado Pago, Stripe o QR Bre-B.',
+                      trRaw('No hay links de pago activos.\nToca "Nuevo Link" para cobrar por Wompi, Mercado Pago, Stripe o QR Bre-B.'),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -375,25 +376,25 @@ class _PaymentLinksScreenState extends ConsumerState<PaymentLinksScreen> {
                                   FilledButton.tonalIcon(
                                     onPressed: () => _showQrModal(lk),
                                     icon: const Icon(PhosphorIconsRegular.qrCode, size: 16),
-                                    label: const Text('Ver QR'),
+                                    label: Text(trRaw('Ver QR')),
                                   ),
                                   OutlinedButton.icon(
                                     onPressed: () async {
                                       await Clipboard.setData(ClipboardData(text: _publicUrlFor(code)));
                                       if (context.mounted) {
                                         ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(content: Text('Enlace copiado')),
+                                          SnackBar(content: Text(trRaw('Enlace copiado'))),
                                         );
                                       }
                                     },
                                     icon: const Icon(PhosphorIconsRegular.copy, size: 16),
-                                    label: const Text('Copiar'),
+                                    label: Text(trRaw('Copiar')),
                                   ),
                                   if (status == 'ACTIVE')
                                     ElevatedButton.icon(
                                       onPressed: () => _confirmManual(lk['id'].toString()),
                                       icon: const Icon(PhosphorIconsRegular.checkCircle, size: 16),
-                                      label: const Text('Aprobar'),
+                                      label: Text(trRaw('Aprobar')),
                                     ),
                                 ],
                               ),

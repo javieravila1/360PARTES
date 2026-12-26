@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../api/api_client.dart';
+import '../l10n/app_tr.dart';
 
 class NotificationBellButton extends StatefulWidget {
   final Color? iconColor;
@@ -42,7 +43,7 @@ class _NotificationBellButtonState extends State<NotificationBellButton> {
       clipBehavior: Clip.none,
       children: [
         IconButton(
-          tooltip: 'Notificaciones',
+          tooltip: trRaw('Notificaciones'),
           icon: Icon(
             PhosphorIconsRegular.bell,
             color: widget.iconColor,
@@ -200,7 +201,7 @@ class _NotificationsSheetBodyState extends State<_NotificationsSheetBody> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Notificaciones ($unreadCount sin leer)',
+                    trRaw('Notificaciones ($unreadCount sin leer)'),
                     style: const TextStyle(
                       fontSize: 16.5,
                       fontWeight: FontWeight.w800,
@@ -210,7 +211,7 @@ class _NotificationsSheetBodyState extends State<_NotificationsSheetBody> {
                 if (unreadCount > 0)
                   TextButton(
                     onPressed: _markAllRead,
-                    child: const Text('Marcar todas'),
+                    child: Text(trRaw('Marcar todas')),
                   ),
                 IconButton(
                   icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 18),
@@ -235,7 +236,7 @@ class _NotificationsSheetBodyState extends State<_NotificationsSheetBody> {
                             ),
                             const SizedBox(height: 10),
                             Text(
-                              'Sin notificaciones recientes',
+                              trRaw('Sin notificaciones recientes'),
                               style: TextStyle(color: muted, fontSize: 14),
                             ),
                           ],

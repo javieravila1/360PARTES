@@ -6,6 +6,7 @@ import '../providers/sales_provider.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/dashboard_provider.dart';
 import '../api/api_client.dart';
+import '../l10n/app_tr.dart';
 
 class ReturnsScreen extends ConsumerStatefulWidget {
   const ReturnsScreen({super.key});
@@ -35,7 +36,7 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
 
     if (itemsToReturn.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Selecciona al menos 1 repuesto para devolver')),
+        SnackBar(content: Text(trRaw('Selecciona al menos 1 repuesto para devolver'))),
       );
       return;
     }
@@ -59,14 +60,14 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Devolución procesada con éxito'), backgroundColor: Colors.green),
+          SnackBar(content: Text(trRaw('Devolución procesada con éxito')), backgroundColor: Colors.green),
         );
       }
     } catch (e) {
       setState(() => _isProcessing = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(trRaw('Error: $e')), backgroundColor: Colors.red),
         );
       }
     }
@@ -81,11 +82,11 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Devoluciones'),
+        title: Text(trRaw('Devoluciones')),
       ),
       body: salesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, s) => Center(child: Text('Error: $e')),
+        error: (e, s) => Center(child: Text(trRaw('Error: $e'))),
         data: (sales) {
           final filteredSales = sales.where((s) {
             final id = (s['invoice_number'] ?? s['id'].toString().substring(0, 8)).toString().toUpperCase();
@@ -99,7 +100,7 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
                 child: TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
-                    hintText: 'Buscar por ID de venta...',
+                    hintText: trRaw('Buscar por ID de venta...'),
                     prefixIcon: const Icon(PhosphorIconsRegular.magnifyingGlass),
                     filled: true,
                     fillColor: isDark ? const Color(0xFF111827) : Colors.white,
@@ -120,7 +121,7 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
                             Icon(PhosphorIconsRegular.arrowUUpLeft, size: 56, color: muted),
                             const SizedBox(height: 12),
                             Text(
-                              'No hay ventas que coincidan',
+                              trRaw('No hay ventas que coincidan'),
                               style: TextStyle(color: muted, fontWeight: FontWeight.w500),
                             ),
                           ],
@@ -164,7 +165,7 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
                                   ),
                                   child: const Icon(PhosphorIconsRegular.arrowUUpLeft, color: Colors.orange, size: 20),
                                 ),
-                                title: Text('Venta #$invoiceNumber', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                                title: Text(trRaw('Venta #$invoiceNumber'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                                 subtitle: Text('\$${total.toStringAsFixed(2)} • $dateStr', style: TextStyle(color: muted, fontSize: 12)),
                                 children: [
                                   ...items.map((item) {
@@ -176,7 +177,7 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
 
                                     return ListTile(
                                       title: Text(pName),
-                                      subtitle: Text('Comprados: $qty | Precio: \$${price.toStringAsFixed(0)}'),
+                                      subtitle: Text(trRaw('Comprados: $qty | Precio: \$${price.toStringAsFixed(0)}')),
                                       trailing: qty > 0 ? Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
@@ -203,7 +204,7 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
                                       ) : Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                         decoration: BoxDecoration(color: Colors.red.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
-                                        child: const Text('Devuelto', style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold)),
+                                        child: Text(trRaw('Devuelto'), style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold)),
                                       ),
                                     );
                                   }),

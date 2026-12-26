@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/app_tr.dart';
 import 'providers/auth_provider.dart';
+import 'providers/locale_provider.dart';
 import 'router/app_router.dart';
 import 'widgets/ai_copilot_overlay.dart';
 import 'widgets/force_change_password_dialog.dart';
@@ -229,6 +232,8 @@ class MyApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     final authState = ref.watch(authProvider);
+    final activeLocale = ref.watch(localeProvider);
+    AppTr.pseudoMode = ref.watch(pseudoI18nProvider);
     final branding = authState.branding;
     final brandName = branding['brand_name']?.toString() ?? '360PARTES';
     final textScale = _fontScaleValue(branding['font_scale']?.toString());
@@ -236,6 +241,9 @@ class MyApp extends ConsumerWidget {
     return MaterialApp.router(
       title: brandName,
       debugShowCheckedModeBanner: false,
+      locale: activeLocale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: _buildTheme(Brightness.light, branding),
       darkTheme: _buildTheme(Brightness.dark, branding),
       themeMode: _resolveThemeMode(branding['theme_mode']?.toString()),
@@ -249,6 +257,7 @@ class MyApp extends ConsumerWidget {
             !authState.privacyPolicyAccepted;
 
         return MediaQuery(
+          key: ValueKey('${activeLocale.languageCode}_${AppTr.pseudoMode}'),
           data: media.copyWith(textScaler: TextScaler.linear(textScale)),
           child: Stack(
             children: [

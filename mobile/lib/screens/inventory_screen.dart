@@ -10,6 +10,7 @@ import 'package:dio/dio.dart';
 import '../api/api_client.dart';
 import 'product_form_screen.dart';
 import '../widgets/form_widgets.dart';
+import '../l10n/app_tr.dart';
 class InventoryScreen extends ConsumerStatefulWidget {
   const InventoryScreen({super.key});
 
@@ -31,7 +32,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
 
   Widget _buildFilterChip(String title, String? selectedValue, AsyncValue<List<dynamic>> providerValue, Function(String) onSelected) {
     return ActionChip(
-      label: Text(selectedValue == null ? title : '1 Seleccionado'),
+      label: Text(selectedValue == null ? title : trRaw('1 Seleccionado')),
       avatar: const Icon(PhosphorIconsRegular.caretDown),
       onPressed: () {
         showModalBottomSheet(
@@ -39,7 +40,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           builder: (context) {
             return providerValue.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, st) => const Center(child: Text('Error')),
+              error: (err, st) => Center(child: Text(trRaw('Error'))),
               data: (items) => ListView.builder(
                 itemCount: items.length,
                 itemBuilder: (c, i) => ListTile(
@@ -67,12 +68,12 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('¿Qué deseas crear?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              Text(trRaw('¿Qué deseas crear?'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 24),
               ListTile(
                 leading: const CircleAvatar(backgroundColor: Color(0xFF334155), child: Icon(PhosphorIconsRegular.package, color: Colors.white)),
-                title: const Text('Nuevo Producto'),
-                subtitle: const Text('Agregar un repuesto al inventario'),
+                title: Text(trRaw('Nuevo Producto')),
+                subtitle: Text(trRaw('Agregar un repuesto al inventario')),
                 onTap: () {
                   Navigator.pop(ctx);
                   context.push('/product-form');
@@ -81,8 +82,8 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               const Divider(),
               ListTile(
                 leading: const CircleAvatar(backgroundColor: Color(0xFF475569), child: Icon(PhosphorIconsRegular.tag, color: Colors.white)),
-                title: const Text('Nueva Categoría'),
-                subtitle: const Text('Ej: Frenos, Motor, Eléctrico...'),
+                title: Text(trRaw('Nueva Categoría')),
+                subtitle: Text(trRaw('Ej: Frenos, Motor, Eléctrico...')),
                 onTap: () {
                   Navigator.pop(ctx);
                   _showQuickCreateDialog('Categoría', '/categories/', categoriesProvider);
@@ -91,8 +92,8 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               const Divider(),
               ListTile(
                 leading: const CircleAvatar(backgroundColor: Color(0xFF64748B), child: Icon(PhosphorIconsRegular.bookmarks, color: Colors.white)),
-                title: const Text('Nueva Marca'),
-                subtitle: const Text('Ej: Toyota, Bosch, NGK...'),
+                title: Text(trRaw('Nueva Marca')),
+                subtitle: Text(trRaw('Ej: Toyota, Bosch, NGK...')),
                 onTap: () {
                   Navigator.pop(ctx);
                   _showQuickCreateDialog('Marca', '/brands/', brandsProvider);
@@ -125,23 +126,23 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
 
     showFormSheet(
       context: context,
-      title: 'Crear $entityName',
+      title: trRaw('Crear $entityName'),
       builder: (c, setModalState) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppField(
-              label: 'Nombre',
+              label: trRaw('Nombre'),
               controller: nameCtrl,
               required: true,
             ),
             const SizedBox(height: 16),
             AppField(
-              label: 'Descripción (Opcional)',
+              label: trRaw('Descripción (Opcional)'),
               controller: descCtrl,
             ),
             const SizedBox(height: 16),
-            const Text('Añadir a negocios', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.grey)),
+            Text(trRaw('Añadir a negocios'), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.grey)),
             const SizedBox(height: 8),
             Container(
               constraints: const BoxConstraints(maxHeight: 150),
@@ -174,7 +175,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
             ),
             const SizedBox(height: 24),
             AppButton(
-              label: 'Guardar',
+              label: trRaw('Guardar'),
               loading: isSaving,
               onPressed: () async {
                 if (nameCtrl.text.trim().isEmpty) return;
@@ -198,10 +199,10 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                   if (!c.mounted) return;
                   Navigator.pop(c);
                   if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$entityName creada')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('$entityName creada'))));
                 } catch (e) {
                   if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error: $e'))));
                 } finally {
                   if (mounted) setModalState(() => isSaving = false);
                 }
@@ -221,13 +222,13 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
 
     showFormSheet(
       context: context,
-      title: 'Añadir Stock: ${product['name']}',
+      title: trRaw('Añadir Stock: ${product['name']}'),
       builder: (c, setModalState) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppField(
-              label: 'Cantidad a ingresar',
+              label: trRaw('Cantidad a ingresar'),
               controller: qtyCtrl,
               required: true,
               keyboardType: TextInputType.number,
@@ -237,7 +238,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               children: [
                 Expanded(
                   child: AppField.money(
-                    label: 'Costo Unitario',
+                    label: trRaw('Costo Unitario'),
                     controller: costCtrl,
                     required: true,
                   ),
@@ -245,7 +246,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                 const SizedBox(width: 16),
                 Expanded(
                   child: AppField.money(
-                    label: 'Precio de Venta',
+                    label: trRaw('Precio de Venta'),
                     controller: priceCtrl,
                     required: true,
                   ),
@@ -254,7 +255,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
             ),
             const SizedBox(height: 24),
             AppButton(
-              label: 'Añadir Stock',
+              label: trRaw('Añadir Stock'),
               loading: isSaving,
               onPressed: () async {
                 final qty = double.tryParse(qtyCtrl.text);
@@ -262,7 +263,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                 final price = double.tryParse(priceCtrl.text);
                 
                 if (qty == null || qty <= 0) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Cantidad inválida')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Cantidad inválida'))));
                   return;
                 }
 
@@ -277,10 +278,10 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                   if (!c.mounted) return;
                   Navigator.pop(c);
                   if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Stock añadido exitosamente')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Stock añadido exitosamente'))));
                 } catch (e) {
                   if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error: $e'))));
                 } finally {
                   if (mounted) setModalState(() => isSaving = false);
                 }
@@ -301,10 +302,10 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       final businessesAsync = ref.watch(businessesProvider);
       return Scaffold(
         backgroundColor: Theme.of(context).colorScheme.surface,
-        appBar: AppBar(title: const Text('Inventario')),
+        appBar: AppBar(title: Text(trRaw('Inventario'))),
         body: businessesAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, s) => Center(child: Text('Esperando negocio... $e')),
+          error: (e, s) => Center(child: Text(trRaw('Esperando negocio... $e'))),
           data: (_) => const Center(child: CircularProgressIndicator()),
         ),
       );
@@ -315,16 +316,16 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        title: const Text('Inventario', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(trRaw('Inventario'), style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
         actions: [
           IconButton(
             icon: const Icon(PhosphorIconsRegular.qrCode),
-            tooltip: 'Escanear código',
+            tooltip: trRaw('Escanear código'),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Escáner de código de barras próximamente')),
+                SnackBar(content: Text(trRaw('Escáner de código de barras próximamente'))),
               );
             },
           ),
@@ -343,7 +344,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                 });
               },
               decoration: InputDecoration(
-                hintText: 'Buscar por nombre o SKU...',
+                hintText: trRaw('Buscar por nombre o SKU...'),
                 prefixIcon: const Icon(PhosphorIconsRegular.magnifyingGlass),
                 suffixIcon: _searchQuery.isEmpty
                     ? null
@@ -371,7 +372,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                 if (_filterCategoryId != null || _filterBrandId != null) ...[
                   const SizedBox(width: 8),
                   ActionChip(
-                    label: const Text('Limpiar'),
+                    label: Text(trRaw('Limpiar')),
                     onPressed: () => setState(() { _filterCategoryId = null; _filterBrandId = null; }),
                   )
                 ]
@@ -390,7 +391,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               skipLoadingOnReload: true,
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, stack) => Center(
-                child: Text('Error: $error', style: const TextStyle(color: Colors.red)),
+                child: Text(trRaw('Error: $error'), style: const TextStyle(color: Colors.red)),
               ),
               data: (products) {
                 // Filtrado local y orden alfabético
@@ -412,11 +413,11 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                       children: [
                         Icon(PhosphorIconsRegular.package, size: 64, color: Colors.grey.shade400),
                         const SizedBox(height: 16),
-                        const Text('No se encontraron productos', style: TextStyle(fontSize: 16, color: Colors.grey)),
+                        Text(trRaw('No se encontraron productos'), style: TextStyle(fontSize: 16, color: Colors.grey)),
                         if (_filterCategoryId != null || _filterBrandId != null)
                           TextButton(
                             onPressed: () => setState(() { _filterCategoryId = null; _filterBrandId = null; }),
-                            child: const Text('Borrar filtros'),
+                            child: Text(trRaw('Borrar filtros')),
                           )
                       ],
                     ),
@@ -458,12 +459,12 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                               context: context,
                               builder: (BuildContext context) {
                                 return AlertDialog(
-                                  title: const Text("Confirmar"),
-                                  content: Text("¿Deseas eliminar '${product['name']}'?"),
+                                  title: Text(trRaw("Confirmar")),
+                                  content: Text(trRaw("¿Deseas eliminar '${product['name']}'?")),
                                   actions: [
                                     TextButton(
                                       onPressed: () => Navigator.of(context).pop(false),
-                                      child: const Text("CANCELAR"),
+                                      child: Text(trRaw("CANCELAR")),
                                     ),
                                     TextButton(
                                       onPressed: () async {
@@ -473,12 +474,12 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                                           if (context.mounted) Navigator.of(context).pop(true);
                                         } catch (e) {
                                           if (context.mounted) {
-                                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error: $e'))));
                                             Navigator.of(context).pop(false);
                                           }
                                         }
                                       },
-                                      child: const Text("ELIMINAR", style: TextStyle(color: Colors.red)),
+                                      child: Text(trRaw("ELIMINAR"), style: TextStyle(color: Colors.red)),
                                     ),
                                   ],
                                 );
@@ -528,18 +529,18 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                                   bool isSaving = false;
                                   showFormSheet(
                                     context: context,
-                                    title: 'Editar Precio Sugerido',
+                                    title: trRaw('Editar Precio Sugerido'),
                                     builder: (c, setModalState) => Column(
                                       crossAxisAlignment: CrossAxisAlignment.stretch,
                                       children: [
                                         AppField.money(
-                                          label: 'Precio',
+                                          label: trRaw('Precio'),
                                           controller: ctrl,
                                           required: true,
                                         ),
                                         const SizedBox(height: 24),
                                         AppButton(
-                                          label: 'Guardar',
+                                          label: trRaw('Guardar'),
                                           loading: isSaving,
                                           onPressed: () async {
                                             final val = double.tryParse(ctrl.text);
@@ -552,7 +553,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                                                 Navigator.pop(c);
                                               } catch (e) {
                                                 if (!context.mounted) return;
-                                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error: $e'))));
                                               } finally {
                                                 if (c.mounted) setModalState(() => isSaving = false);
                                               }
@@ -582,7 +583,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      '$stock unds',
+                                      trRaw('$stock unds'),
                                       style: TextStyle(
                                         color: isOut ? const Color(0xFFB91C1C) : (isLowStock ? const Color(0xFFB45309) : const Color(0xFF059669)),
                                         fontWeight: FontWeight.w600,
@@ -616,7 +617,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showCreationOptions,
         icon: const Icon(PhosphorIconsBold.plus, size: 18),
-        label: const Text('Añadir', style: TextStyle(fontWeight: FontWeight.w600)),
+        label: Text(trRaw('Añadir'), style: TextStyle(fontWeight: FontWeight.w600)),
       ),
     );
   }

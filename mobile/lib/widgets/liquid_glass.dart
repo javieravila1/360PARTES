@@ -7,6 +7,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../providers/offline_provider.dart';
 import '../services/offline_engine.dart';
+import '../l10n/app_tr.dart';
 
 /// Contenedor Liquid Glass natural (inspirado en iOS 26), equilibrado para modo claro y oscuro.
 class LiquidGlassSurface extends StatelessWidget {
@@ -281,7 +282,7 @@ class OfflineStatusBanner extends ConsumerWidget {
                       ),
                       if (offline.totalQueued > 0)
                         Text(
-                          'Toca para ver la cola (${offline.totalQueued} en dispositivo)',
+                          trRaw('Toca para ver la cola (${offline.totalQueued} en dispositivo)'),
                           style: TextStyle(
                             fontSize: 10.5,
                             color: Theme.of(context)
@@ -307,8 +308,8 @@ class OfflineStatusBanner extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    child: const Text(
-                      'Sincronizar',
+                    child: Text(
+                      trRaw('Sincronizar'),
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
                     ),
                   )
@@ -389,8 +390,8 @@ class _OfflineSyncQueueSheet extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Centro Offline y Sincronización',
+                          Text(
+                            trRaw('Centro Offline y Sincronización'),
                             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                           ),
                           Text(
@@ -435,7 +436,7 @@ class _OfflineSyncQueueSheet extends ConsumerWidget {
                                 ),
                               )
                             : const Icon(PhosphorIconsRegular.arrowsClockwise, size: 15),
-                        label: const Text('Sincronizar', style: TextStyle(fontSize: 12)),
+                        label: Text(trRaw('Sincronizar'), style: TextStyle(fontSize: 12)),
                       ),
                   ],
                 ),
@@ -455,13 +456,13 @@ class _OfflineSyncQueueSheet extends ConsumerWidget {
                                 size: 48,
                               ),
                               const SizedBox(height: 10),
-                              const Text(
-                                'Todo está sincronizado',
+                              Text(
+                                trRaw('Todo está sincronizado'),
                                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'No tienes ventas ni gastos pendientes por subir a la nube.',
+                                trRaw('No tienes ventas ni gastos pendientes por subir a la nube.'),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 12.5,
@@ -554,7 +555,7 @@ class _OfflineSyncQueueSheet extends ConsumerWidget {
                                 if (op.errorMessage != null) ...[
                                   const SizedBox(height: 6),
                                   Text(
-                                    'Motivo: ${op.errorMessage}',
+                                    trRaw('Motivo: ${op.errorMessage}'),
                                     style: const TextStyle(
                                       fontSize: 11.5,
                                       color: Color(0xFFE11D48),
@@ -571,7 +572,7 @@ class _OfflineSyncQueueSheet extends ConsumerWidget {
                                           .read(offlineSyncProvider.notifier)
                                           .discardOp(op.id),
                                       icon: const Icon(PhosphorIconsRegular.trash, size: 15),
-                                      label: const Text('Descartar'),
+                                      label: Text(trRaw('Descartar')),
                                       style: TextButton.styleFrom(
                                         foregroundColor: const Color(0xFFE11D48),
                                       ),
@@ -587,7 +588,7 @@ class _OfflineSyncQueueSheet extends ConsumerWidget {
                                         PhosphorIconsRegular.arrowClockwise,
                                         size: 15,
                                       ),
-                                      label: const Text('Reintentar'),
+                                      label: Text(trRaw('Reintentar')),
                                     ),
                                   ],
                                 ),

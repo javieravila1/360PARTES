@@ -8,6 +8,7 @@ import '../providers/customers_provider.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/sales_provider.dart';
 import '../widgets/form_widgets.dart';
+import '../l10n/app_tr.dart';
 
 class CommercialDocsScreen extends ConsumerStatefulWidget {
   const CommercialDocsScreen({super.key});
@@ -46,7 +47,7 @@ class _CommercialDocsScreenState extends ConsumerState<CommercialDocsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error cargando documentos: $e')),
+          SnackBar(content: Text(trRaw('Error cargando documentos: $e'))),
         );
       }
     } finally {
@@ -75,13 +76,13 @@ class _CommercialDocsScreenState extends ConsumerState<CommercialDocsScreen> {
       await _loadDocs();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Estado actualizado')),
+          SnackBar(content: Text(trRaw('Estado actualizado'))),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo actualizar estado: $e')),
+          SnackBar(content: Text(trRaw('No se pudo actualizar estado: $e'))),
         );
       }
     }
@@ -99,7 +100,7 @@ class _CommercialDocsScreenState extends ConsumerState<CommercialDocsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${doc['doc_number']} convertida en venta POS'),
+            content: Text(trRaw('${doc['doc_number']} convertida en venta POS')),
             backgroundColor: const Color(0xFF059669),
           ),
         );
@@ -107,7 +108,7 @@ class _CommercialDocsScreenState extends ConsumerState<CommercialDocsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al facturar: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(trRaw('Error al facturar: $e')), backgroundColor: Colors.red),
         );
       }
     }
@@ -126,8 +127,8 @@ class _CommercialDocsScreenState extends ConsumerState<CommercialDocsScreen> {
 
     showFormSheet(
       context: context,
-      title: 'Nuevo Documento Comercial',
-      subtitle: 'Cotización, Orden de Servicio, Remisión o Garantía',
+      title: trRaw('Nuevo Documento Comercial'),
+      subtitle: trRaw('Cotización, Orden de Servicio, Remisión o Garantía'),
       builder: (ctx, setModalState) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -147,7 +148,7 @@ class _CommercialDocsScreenState extends ConsumerState<CommercialDocsScreen> {
             const SizedBox(height: 12),
             if (customers.isNotEmpty)
               DropdownButtonFormField<String>(
-                decoration: const InputDecoration(labelText: 'Cliente registrado (opcional)'),
+                decoration: InputDecoration(labelText: trRaw('Cliente registrado (opcional)')),
                 value: selectedCustomerId,
                 items: customers
                     .map<DropdownMenuItem<String>>(
@@ -174,17 +175,17 @@ class _CommercialDocsScreenState extends ConsumerState<CommercialDocsScreen> {
             const SizedBox(height: 10),
             TextField(
               controller: nameCtrl,
-              decoration: const InputDecoration(labelText: 'Nombre cliente *'),
+              decoration: InputDecoration(labelText: trRaw('Nombre cliente *')),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: phoneCtrl,
-              decoration: const InputDecoration(labelText: 'Teléfono / WhatsApp'),
+              decoration: InputDecoration(labelText: trRaw('Teléfono / WhatsApp')),
               keyboardType: TextInputType.phone,
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              decoration: const InputDecoration(labelText: 'Agregar producto del inventario'),
+              decoration: InputDecoration(labelText: trRaw('Agregar producto del inventario')),
               items: products
                   .map<DropdownMenuItem<String>>(
                     (p) => DropdownMenuItem(
@@ -229,16 +230,16 @@ class _CommercialDocsScreenState extends ConsumerState<CommercialDocsScreen> {
             const SizedBox(height: 10),
             TextField(
               controller: notesCtrl,
-              decoration: const InputDecoration(labelText: 'Notas / Observaciones'),
+              decoration: InputDecoration(labelText: trRaw('Notas / Observaciones')),
               maxLines: 2,
             ),
             const SizedBox(height: 16),
             AppButton(
-              label: 'Crear Documento',
+              label: trRaw('Crear Documento'),
               onPressed: () async {
                 if (nameCtrl.text.trim().isEmpty || selectedItems.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Indica cliente y al menos 1 producto')),
+                    SnackBar(content: Text(trRaw('Indica cliente y al menos 1 producto'))),
                   );
                   return;
                 }
@@ -257,7 +258,7 @@ class _CommercialDocsScreenState extends ConsumerState<CommercialDocsScreen> {
                 } catch (e) {
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Error creando documento: $e')),
+                      SnackBar(content: Text(trRaw('Error creando documento: $e'))),
                     );
                   }
                 }
@@ -278,7 +279,7 @@ class _CommercialDocsScreenState extends ConsumerState<CommercialDocsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Cotizaciones y Órdenes'),
+        title: Text(trRaw('Cotizaciones y Órdenes')),
         actions: [
           IconButton(
             icon: const Icon(PhosphorIconsRegular.arrowsClockwise),
@@ -289,7 +290,7 @@ class _CommercialDocsScreenState extends ConsumerState<CommercialDocsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openCreateSheet,
         icon: const Icon(PhosphorIconsRegular.plus),
-        label: const Text('Nuevo'),
+        label: Text(trRaw('Nuevo')),
       ),
       body: Column(
         children: [
@@ -300,7 +301,7 @@ class _CommercialDocsScreenState extends ConsumerState<CommercialDocsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               children: [
                 FilterChip(
-                  label: const Text('Todos'),
+                  label: Text(trRaw('Todos')),
                   selected: _typeFilter.isEmpty,
                   onSelected: (_) => setState(() => _typeFilter = ''),
                 ),
@@ -320,7 +321,7 @@ class _CommercialDocsScreenState extends ConsumerState<CommercialDocsScreen> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : filtered.isEmpty
-                    ? const Center(child: Text('No hay documentos comerciales registrados'))
+                    ? Center(child: Text(trRaw('No hay documentos comerciales registrados')))
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
                         itemCount: filtered.length,
@@ -399,11 +400,11 @@ class _CommercialDocsScreenState extends ConsumerState<CommercialDocsScreen> {
                                         FilledButton.icon(
                                           onPressed: () => _convertToSale(doc),
                                           icon: const Icon(PhosphorIconsRegular.shoppingCart, size: 15),
-                                          label: const Text('Facturar', style: TextStyle(fontSize: 12)),
+                                          label: Text(trRaw('Facturar'), style: TextStyle(fontSize: 12)),
                                         )
                                       else if (isConverted)
-                                        const Chip(
-                                          label: Text('Facturada', style: TextStyle(fontSize: 11)),
+                                        Chip(
+                                          label: Text(trRaw('Facturada'), style: TextStyle(fontSize: 11)),
                                         ),
                                     ],
                                   ),

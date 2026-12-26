@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n/app_tr.dart';
 
 class ThermalReceiptItem {
   final String name;
@@ -284,7 +285,7 @@ class ThermalPrinterService {
       if (!btEnabled) {
         return (
           ok: false,
-          message: 'Activa el Bluetooth del celular antes de imprimir.'
+          message: trRaw('Activa el Bluetooth del celular antes de imprimir.')
         );
       }
 
@@ -298,7 +299,7 @@ class ThermalPrinterService {
         return (
           ok: false,
           message:
-              'No se pudo conectar con la impresora. Verifica que esté encendida y vinculada.'
+              trRaw('No se pudo conectar con la impresora. Verifica que esté encendida y vinculada.')
         );
       }
 
@@ -310,12 +311,12 @@ class ThermalPrinterService {
       if (!printed) {
         return (
           ok: false,
-          message: 'La impresora no confirmó la recepción del ticket.'
+          message: trRaw('La impresora no confirmó la recepción del ticket.')
         );
       }
-      return (ok: true, message: 'Ticket enviado a la impresora térmica.');
+      return (ok: true, message: trRaw('Ticket enviado a la impresora térmica.'));
     } catch (e) {
-      return (ok: false, message: 'Error de impresión Bluetooth: $e');
+      return (ok: false, message: trRaw('Error de impresión Bluetooth: $e'));
     }
   }
 }
@@ -476,12 +477,12 @@ class _ThermalPrintBottomSheetState extends State<_ThermalPrintBottomSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Imprimir Ticket Térmico (BT)',
+                    Text(
+                      trRaw('Imprimir Ticket Térmico (BT)'),
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                     ),
                     Text(
-                      'Comprobante ${widget.receipt.invoiceCode} · ${EscPosReceiptBuilder.formatMoney(widget.receipt.total)}',
+                      trRaw('Comprobante ${widget.receipt.invoiceCode} · ${EscPosReceiptBuilder.formatMoney(widget.receipt.total)}'),
                       style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
                     ),
                   ],
@@ -490,14 +491,14 @@ class _ThermalPrintBottomSheetState extends State<_ThermalPrintBottomSheet> {
               IconButton(
                 onPressed: _loading ? null : _initAndScan,
                 icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 18),
-                tooltip: 'Buscar impresoras',
+                tooltip: trRaw('Buscar impresoras'),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              const Text('Ancho papel:', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+              Text(trRaw('Ancho papel:'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
               const SizedBox(width: 10),
               ChoiceChip(
                 label: const Text('58mm'),

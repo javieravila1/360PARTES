@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../api/api_client.dart';
+import '../l10n/app_tr.dart';
 
 class AccountingBridgeScreen extends StatefulWidget {
   const AccountingBridgeScreen({super.key});
@@ -102,7 +103,7 @@ class _AccountingBridgeScreenState extends State<AccountingBridgeScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Libro CSV (${_selectedFormat.toUpperCase()}) copiado al portapapeles. Pégalo o envíalo a tu contador.',
+              trRaw('Libro CSV (${_selectedFormat.toUpperCase()}) copiado al portapapeles. Pégalo o envíalo a tu contador.'),
             ),
             backgroundColor: const Color(0xFF059669),
           ),
@@ -111,7 +112,7 @@ class _AccountingBridgeScreenState extends State<AccountingBridgeScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error exportando CSV: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(trRaw('Error exportando CSV: $e')), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -128,7 +129,7 @@ class _AccountingBridgeScreenState extends State<AccountingBridgeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Puente Contable'),
+        title: Text(trRaw('Puente Contable')),
         actions: [
           IconButton(
             icon: const Icon(PhosphorIconsRegular.arrowsClockwise),
@@ -146,7 +147,7 @@ class _AccountingBridgeScreenState extends State<AccountingBridgeScreen> {
               spacing: 8,
               children: [
                 ChoiceChip(
-                  label: const Text('Este mes'),
+                  label: Text(trRaw('Este mes')),
                   selected: _periodKey == 'this_month',
                   onSelected: (_) {
                     setState(() => _periodKey = 'this_month');
@@ -154,7 +155,7 @@ class _AccountingBridgeScreenState extends State<AccountingBridgeScreen> {
                   },
                 ),
                 ChoiceChip(
-                  label: const Text('Mes anterior'),
+                  label: Text(trRaw('Mes anterior')),
                   selected: _periodKey == 'last_month',
                   onSelected: (_) {
                     setState(() => _periodKey = 'last_month');
@@ -162,7 +163,7 @@ class _AccountingBridgeScreenState extends State<AccountingBridgeScreen> {
                   },
                 ),
                 ChoiceChip(
-                  label: const Text('Últimos 90 días'),
+                  label: Text(trRaw('Últimos 90 días')),
                   selected: _periodKey == 'quarter',
                   onSelected: (_) {
                     setState(() => _periodKey = 'quarter');
@@ -187,7 +188,7 @@ class _AccountingBridgeScreenState extends State<AccountingBridgeScreen> {
                       const SizedBox(height: 8),
                       Text(_error!, textAlign: TextAlign.center),
                       const SizedBox(height: 12),
-                      FilledButton(onPressed: _load, child: const Text('Reintentar')),
+                      FilledButton(onPressed: _load, child: Text(trRaw('Reintentar'))),
                     ],
                   ),
                 ),
@@ -239,13 +240,13 @@ class _AccountingBridgeScreenState extends State<AccountingBridgeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
-                        'Exportar Libro para tu Contador',
+                      Text(
+                        trRaw('Exportar Libro para tu Contador'),
                         style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Selecciona la plantilla del software contable que utiliza tu contador:',
+                        trRaw('Selecciona la plantilla del software contable que utiliza tu contador:'),
                         style: TextStyle(
                           fontSize: 12,
                           color: isDark ? Colors.white60 : Colors.black54,
@@ -300,8 +301,8 @@ class _AccountingBridgeScreenState extends State<AccountingBridgeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Recaudo por Medio de Pago',
+                        Text(
+                          trRaw('Recaudo por Medio de Pago'),
                           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 10),

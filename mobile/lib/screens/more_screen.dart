@@ -4,7 +4,9 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/auth_provider.dart';
 import '../providers/businesses_provider.dart';
+import '../providers/locale_provider.dart';
 import '../providers/offline_provider.dart';
+import '../l10n/app_tr.dart';
 import '../api/api_client.dart';
 import 'accounting_bridge_screen.dart';
 import 'entity_list_screen.dart';
@@ -29,6 +31,8 @@ class MoreScreen extends ConsumerWidget {
     final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     final business = ref.watch(currentBusinessProvider);
     final authState = ref.watch(authProvider);
+    final activeLocale = ref.watch(localeProvider);
+    final isEn = activeLocale.languageCode == 'en';
     final offlineState = ref.watch(offlineSyncProvider);
     final businessName = business?['name'] ?? 'Mi Negocio';
     final roleLabel = authState.isSuperAdmin
@@ -38,7 +42,7 @@ class MoreScreen extends ConsumerWidget {
     void open(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Más')),
+      appBar: AppBar(title: Text(trRaw('Más'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -79,8 +83,8 @@ class MoreScreen extends ConsumerWidget {
                 context,
                 isDark,
                 icon: PhosphorIconsRegular.shieldCheck,
-                title: 'Panel SuperAdmin',
-                subtitle: 'Dueños, módulos, permisos y branding global',
+                title: trRaw('Panel SuperAdmin'),
+                subtitle: trRaw('Dueños, módulos, permisos y branding global'),
                 onTap: () => context.go('/superadmin'),
               ),
             ]),
@@ -90,13 +94,13 @@ class MoreScreen extends ConsumerWidget {
             _sectionLabel('REPORTES', muted),
             _buildCardGroup(isDark: isDark, children: [
               if (authState.hasModule('dashboard'))
-                _item(context, isDark, icon: PhosphorIconsRegular.chartPieSlice, title: 'Analítica BI', subtitle: 'Gráficas, márgenes y finanzas del negocio', onTap: () => open(const StatisticsScreen())),
+                _item(context, isDark, icon: PhosphorIconsRegular.chartPieSlice, title: trRaw('Analítica BI'), subtitle: trRaw('Gráficas, márgenes y finanzas del negocio'), onTap: () => open(const StatisticsScreen())),
               if (authState.hasModule('dashboard') && authState.hasModule('pos')) _divider(isDark),
               if (authState.hasModule('pos'))
-                _item(context, isDark, icon: PhosphorIconsRegular.receipt, title: 'Historial de ventas', subtitle: 'Consulta ventas realizadas', onTap: () => open(const SalesHistoryScreen())),
+                _item(context, isDark, icon: PhosphorIconsRegular.receipt, title: trRaw('Historial de ventas'), subtitle: trRaw('Consulta ventas realizadas'), onTap: () => open(const SalesHistoryScreen())),
               if (authState.hasModule('pos')) _divider(isDark),
               if (authState.hasModule('pos'))
-                _item(context, isDark, icon: PhosphorIconsRegular.clipboardText, title: 'Cotizaciones y Órdenes', subtitle: 'Cotizaciones, órdenes, remisiones y facturar en 1 clic', onTap: () => open(const CommercialDocsScreen())),
+                _item(context, isDark, icon: PhosphorIconsRegular.clipboardText, title: trRaw('Cotizaciones y Órdenes'), subtitle: trRaw('Cotizaciones, órdenes, remisiones y facturar en 1 clic'), onTap: () => open(const CommercialDocsScreen())),
             ]),
             const SizedBox(height: 24),
           ],
@@ -104,13 +108,13 @@ class MoreScreen extends ConsumerWidget {
             _sectionLabel('CONTACTOS', muted),
             _buildCardGroup(isDark: isDark, children: [
               if (authState.hasModule('customers'))
-                _item(context, isDark, icon: PhosphorIconsRegular.users, title: 'Clientes', subtitle: 'Gestiona tu cartera de clientes', onTap: () => open(const EntityListScreen(entityType: EntityType.customers))),
+                _item(context, isDark, icon: PhosphorIconsRegular.users, title: trRaw('Clientes'), subtitle: trRaw('Gestiona tu cartera de clientes'), onTap: () => open(const EntityListScreen(entityType: EntityType.customers))),
               if (authState.hasModule('customers') && authState.hasModule('suppliers')) _divider(isDark),
               if (authState.hasModule('suppliers'))
-                _item(context, isDark, icon: PhosphorIconsRegular.truck, title: 'Proveedores', subtitle: 'Administra tus proveedores', onTap: () => open(const EntityListScreen(entityType: EntityType.suppliers))),
+                _item(context, isDark, icon: PhosphorIconsRegular.truck, title: trRaw('Proveedores'), subtitle: trRaw('Administra tus proveedores'), onTap: () => open(const EntityListScreen(entityType: EntityType.suppliers))),
               if ((authState.hasModule('customers') || authState.hasModule('suppliers')) && authState.hasModule('returns')) _divider(isDark),
               if (authState.hasModule('returns'))
-                _item(context, isDark, icon: PhosphorIconsRegular.arrowUUpLeft, title: 'Devoluciones', subtitle: 'Reversa ventas y stock', onTap: () => open(const ReturnsScreen())),
+                _item(context, isDark, icon: PhosphorIconsRegular.arrowUUpLeft, title: trRaw('Devoluciones'), subtitle: trRaw('Reversa ventas y stock'), onTap: () => open(const ReturnsScreen())),
             ]),
             const SizedBox(height: 24),
           ],
@@ -118,13 +122,13 @@ class MoreScreen extends ConsumerWidget {
             _sectionLabel('CATÁLOGO', muted),
             _buildCardGroup(isDark: isDark, children: [
               if (authState.hasModule('availability'))
-                _item(context, isDark, icon: PhosphorIconsRegular.magnifyingGlass, title: 'Disponibilidad global', subtitle: 'Consulta stock en todos los negocios', onTap: () => open(const AvailabilityScreen())),
+                _item(context, isDark, icon: PhosphorIconsRegular.magnifyingGlass, title: trRaw('Disponibilidad global'), subtitle: trRaw('Consulta stock en todos los negocios'), onTap: () => open(const AvailabilityScreen())),
               if (authState.hasModule('availability') && authState.hasModule('categories')) _divider(isDark),
               if (authState.hasModule('categories'))
-                _item(context, isDark, icon: PhosphorIconsRegular.tag, title: 'Categorías', subtitle: 'Organiza tus productos', onTap: () => open(const EntityListScreen(entityType: EntityType.categories))),
+                _item(context, isDark, icon: PhosphorIconsRegular.tag, title: trRaw('Categorías'), subtitle: trRaw('Organiza tus productos'), onTap: () => open(const EntityListScreen(entityType: EntityType.categories))),
               if (authState.hasModule('categories') && authState.hasModule('brands')) _divider(isDark),
               if (authState.hasModule('brands'))
-                _item(context, isDark, icon: PhosphorIconsRegular.bookmarks, title: 'Marcas', subtitle: 'Gestiona las marcas', onTap: () => open(const EntityListScreen(entityType: EntityType.brands))),
+                _item(context, isDark, icon: PhosphorIconsRegular.bookmarks, title: trRaw('Marcas'), subtitle: trRaw('Gestiona las marcas'), onTap: () => open(const EntityListScreen(entityType: EntityType.brands))),
             ]),
             const SizedBox(height: 24),
           ],
@@ -132,16 +136,16 @@ class MoreScreen extends ConsumerWidget {
             _sectionLabel('PAGOS, DIAN Y CONTABILIDAD', muted),
             _buildCardGroup(isDark: isDark, children: [
               if (authState.hasModule('online_payments'))
-                _item(context, isDark, icon: PhosphorIconsRegular.creditCard, title: 'Pagos Online y Links QR', subtitle: 'Wompi, Mercado Pago, Stripe y QR con tu logo', onTap: () => open(const PaymentLinksScreen())),
+                _item(context, isDark, icon: PhosphorIconsRegular.creditCard, title: trRaw('Pagos Online y Links QR'), subtitle: trRaw('Wompi, Mercado Pago, Stripe y QR con tu logo'), onTap: () => open(const PaymentLinksScreen())),
               if (authState.hasModule('online_payments') && authState.hasModule('electronic_invoicing')) _divider(isDark),
               if (authState.hasModule('electronic_invoicing'))
-                _item(context, isDark, icon: PhosphorIconsRegular.fileText, title: 'Facturación DIAN / Factus', subtitle: 'Emisión electrónica, Notas Crédito y CUFE', onTap: () => open(const ElectronicInvoicingScreen())),
+                _item(context, isDark, icon: PhosphorIconsRegular.fileText, title: trRaw('Facturación DIAN / Factus'), subtitle: trRaw('Emisión electrónica, Notas Crédito y CUFE'), onTap: () => open(const ElectronicInvoicingScreen())),
               if ((authState.hasModule('online_payments') || authState.hasModule('electronic_invoicing')) && authState.hasModule('accounting_bridge')) _divider(isDark),
               if (authState.hasModule('accounting_bridge'))
-                _item(context, isDark, icon: PhosphorIconsRegular.bookOpen, title: 'Puente Contable', subtitle: 'IVA, utilidad y exportación Siigo / Alegra / World Office', onTap: () => open(const AccountingBridgeScreen())),
+                _item(context, isDark, icon: PhosphorIconsRegular.bookOpen, title: trRaw('Puente Contable'), subtitle: trRaw('IVA, utilidad y exportación Siigo / Alegra / World Office'), onTap: () => open(const AccountingBridgeScreen())),
               if ((authState.hasModule('online_payments') || authState.hasModule('electronic_invoicing') || authState.hasModule('accounting_bridge')) && authState.hasModule('geo_maps')) _divider(isDark),
               if (authState.hasModule('geo_maps'))
-                _item(context, isDark, icon: PhosphorIconsRegular.mapPin, title: 'Sedes y Stock Cercano', subtitle: 'Georreferenciación y búsqueda por km', onTap: () => open(const GeoMapScreen())),
+                _item(context, isDark, icon: PhosphorIconsRegular.mapPin, title: trRaw('Sedes y Stock Cercano'), subtitle: trRaw('Georreferenciación y búsqueda por km'), onTap: () => open(const GeoMapScreen())),
             ]),
             const SizedBox(height: 24),
           ],
@@ -151,22 +155,31 @@ class MoreScreen extends ConsumerWidget {
               context,
               isDark,
               icon: offlineState.isOnline ? PhosphorIconsRegular.cloudCheck : PhosphorIconsRegular.wifiSlash,
-              title: 'Centro Offline y Sincronización',
+              title: trRaw('Centro Offline y Sincronización'),
               subtitle: offlineState.totalQueued > 0
                   ? '${offlineState.totalQueued} operación(es) pendientes en el dispositivo'
                   : (offlineState.isOnline ? 'En línea · Todo sincronizado' : 'Sin conexión · Modo local activo'),
               onTap: () => showOfflineSyncQueueSheet(context),
             ),
             _divider(isDark),
-            _item(context, isDark, icon: PhosphorIconsRegular.slidersHorizontal, title: 'Mi Plan, Permisos y Apariencia', subtitle: 'Consulta módulos, permisos y personaliza colores/letra', onTap: () => context.push('/my-system')),
+            _item(
+              context,
+              isDark,
+              icon: PhosphorIconsRegular.globe,
+              title: tr(context, 'Idioma de la aplicación'),
+              subtitle: isEn ? 'English (EN) · Tap to switch to ES' : 'Español (ES) · Toca para cambiar a EN',
+              onTap: () => ref.read(localeProvider.notifier).toggle(),
+            ),
+            _divider(isDark),
+            _item(context, isDark, icon: PhosphorIconsRegular.slidersHorizontal, title: trRaw('Mi Plan, Permisos y Apariencia'), subtitle: trRaw('Consulta módulos, permisos y personaliza colores/letra'), onTap: () => context.push('/my-system')),
             _divider(isDark),
             if (!authState.isEmployee && authState.hasModule('staff') && authState.hasPermission('staff', 'view')) ...[
-              _item(context, isDark, icon: PhosphorIconsRegular.users, title: 'Encargados y Permisos', subtitle: 'Parametriza módulos y acciones por colaborador', onTap: () => open(const StaffManagementScreen())),
+              _item(context, isDark, icon: PhosphorIconsRegular.users, title: trRaw('Encargados y Permisos'), subtitle: trRaw('Parametriza módulos y acciones por colaborador'), onTap: () => open(const StaffManagementScreen())),
               _divider(isDark),
             ],
-            _item(context, isDark, icon: PhosphorIconsRegular.storefront, title: 'Cambiar negocio', subtitle: 'Volver al selector de negocios', onTap: () => context.go('/businesses')),
+            _item(context, isDark, icon: PhosphorIconsRegular.storefront, title: trRaw('Cambiar negocio'), subtitle: trRaw('Volver al selector de negocios'), onTap: () => context.go('/businesses')),
             _divider(isDark),
-            _item(context, isDark, icon: PhosphorIconsRegular.key, title: 'Cambiar contraseña', subtitle: 'Actualiza tu clave de acceso', onTap: () => _showChangePasswordDialog(context, ref)),
+            _item(context, isDark, icon: PhosphorIconsRegular.key, title: trRaw('Cambiar contraseña'), subtitle: trRaw('Actualiza tu clave de acceso'), onTap: () => _showChangePasswordDialog(context, ref)),
           ]),
           const SizedBox(height: 24),
           _buildCardGroup(isDark: isDark, children: [
@@ -177,7 +190,7 @@ class MoreScreen extends ConsumerWidget {
                 decoration: BoxDecoration(color: const Color(0xFFB91C1C).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
                 child: const Icon(PhosphorIconsRegular.signOut, color: Color(0xFFB91C1C), size: 20),
               ),
-              title: const Text('Cerrar sesión', style: TextStyle(fontWeight: FontWeight.w600, color: Color(0xFFB91C1C))),
+              title: Text(trRaw('Cerrar sesión'), style: TextStyle(fontWeight: FontWeight.w600, color: Color(0xFFB91C1C))),
               onTap: () => _showLogoutDialog(context, ref),
             ),
           ]),
@@ -228,7 +241,7 @@ class MoreScreen extends ConsumerWidget {
     final pendingCount = ref.read(offlineSyncProvider).totalQueued;
     showFormSheet(
       context: context,
-      title: 'Cerrar sesión',
+      title: trRaw('Cerrar sesión'),
       subtitle: pendingCount > 0
           ? 'Tienes $pendingCount operación(es) offline pendientes. Recomendamos sincronizarlas antes de salir (se conservarán guardadas en el dispositivo).'
           : '¿Estás seguro de que deseas cerrar sesión?',
@@ -238,7 +251,7 @@ class MoreScreen extends ConsumerWidget {
           children: [
             if (pendingCount > 0) ...[
               AppButton(
-                label: 'Ver cola offline ($pendingCount)',
+                label: trRaw('Ver cola offline ($pendingCount)'),
                 onPressed: () {
                   Navigator.pop(c);
                   showOfflineSyncQueueSheet(context);
@@ -248,7 +261,7 @@ class MoreScreen extends ConsumerWidget {
               const SizedBox(height: 10),
             ],
             AppButton(
-              label: 'Cerrar sesión de todas formas',
+              label: trRaw('Cerrar sesión de todas formas'),
               onPressed: () {
                 Navigator.pop(c);
                 ref.read(authProvider.notifier).logout();
@@ -271,13 +284,13 @@ class MoreScreen extends ConsumerWidget {
 
     showFormSheet(
       context: context,
-      title: 'Cambiar contraseña',
+      title: trRaw('Cambiar contraseña'),
       builder: (c, setModalState) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppField(
-              label: 'Contraseña Actual',
+              label: trRaw('Contraseña Actual'),
               controller: currentCtrl,
               obscure: obscureCurrent,
               required: true,
@@ -288,7 +301,7 @@ class MoreScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             AppField(
-              label: 'Nueva Contraseña',
+              label: trRaw('Nueva Contraseña'),
               controller: newCtrl,
               obscure: obscureNew,
               required: true,
@@ -299,7 +312,7 @@ class MoreScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
             AppButton(
-              label: 'Actualizar Contraseña',
+              label: trRaw('Actualizar Contraseña'),
               loading: isSaving,
               onPressed: () async {
                 if (currentCtrl.text.isEmpty || newCtrl.text.isEmpty) return;
@@ -311,11 +324,11 @@ class MoreScreen extends ConsumerWidget {
                   });
                   if (c.mounted) {
                     Navigator.pop(c);
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Contraseña actualizada correctamente')));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Contraseña actualizada correctamente'))));
                   }
                 } catch (e) {
                   if (c.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error: $e')), backgroundColor: Colors.red));
                   }
                 } finally {
                   if (c.mounted) setModalState(() => isSaving = false);

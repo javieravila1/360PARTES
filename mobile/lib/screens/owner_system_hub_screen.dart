@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import '../api/api_client.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/form_widgets.dart';
+import '../l10n/app_tr.dart';
 
 Color _parseColor(String? hex, Color fallback) {
   if (hex == null || hex.trim().isEmpty) return fallback;
@@ -106,7 +107,7 @@ class _OwnerSystemHubScreenState extends ConsumerState<OwnerSystemHubScreen>
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al cargar información: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(trRaw('Error al cargar información: $e')), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -142,7 +143,7 @@ class _OwnerSystemHubScreenState extends ConsumerState<OwnerSystemHubScreen>
       await ref.read(authProvider.notifier).refreshProfile();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Apariencia guardada y aplicada'), backgroundColor: Color(0xFF047857)),
+          SnackBar(content: Text(trRaw('Apariencia guardada y aplicada')), backgroundColor: Color(0xFF047857)),
         );
       }
     } on DioException catch (e) {
@@ -184,16 +185,16 @@ class _OwnerSystemHubScreenState extends ConsumerState<OwnerSystemHubScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mi Sistema y Apariencia'),
+        title: Text(trRaw('Mi Sistema y Apariencia')),
         bottom: TabBar(
           controller: _tabCtrl,
           isScrollable: true,
           tabAlignment: TabAlignment.start,
-          tabs: const [
-            Tab(text: 'Resumen'),
-            Tab(text: 'Módulos'),
-            Tab(text: 'Permisos'),
-            Tab(text: 'Apariencia'),
+          tabs: [
+            Tab(text: trRaw('Resumen')),
+            Tab(text: trRaw('Módulos')),
+            Tab(text: trRaw('Permisos')),
+            Tab(text: trRaw('Apariencia')),
           ],
         ),
       ),
@@ -249,7 +250,7 @@ class _OwnerSystemHubScreenState extends ConsumerState<OwnerSystemHubScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Datos de la cuenta', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                              Text(trRaw('Datos de la cuenta'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                               const SizedBox(height: 10),
                               _kvRow('Titular', '${user['first_name'] ?? ''} ${user['last_name'] ?? ''}'),
                               _kvRow('Correo', user['email']?.toString() ?? ''),
@@ -342,16 +343,16 @@ class _OwnerSystemHubScreenState extends ConsumerState<OwnerSystemHubScreen>
 
                 // TAB 4: APARIENCIA PROFUNDA
                 !canCustomize
-                    ? const Center(
+                    ? Center(
                         child: Padding(
                           padding: EdgeInsets.all(24),
-                          child: Text('Solo el propietario de la cuenta puede modificar la apariencia global.'),
+                          child: Text(trRaw('Solo el propietario de la cuenta puede modificar la apariencia global.')),
                         ),
                       )
                     : ListView(
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
                         children: [
-                          const Text('Paletas completas predefinidas', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                          Text(trRaw('Paletas completas predefinidas'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                           const SizedBox(height: 8),
                           Wrap(
                             spacing: 8,
@@ -369,11 +370,11 @@ class _OwnerSystemHubScreenState extends ConsumerState<OwnerSystemHubScreen>
                             }).toList(),
                           ),
                           const SizedBox(height: 18),
-                          AppField(label: 'Nombre comercial', controller: _brandNameCtrl),
+                          AppField(label: trRaw('Nombre comercial'), controller: _brandNameCtrl),
                           const SizedBox(height: 12),
-                          AppField(label: 'Subtítulo', controller: _brandSubCtrl),
+                          AppField(label: trRaw('Subtítulo'), controller: _brandSubCtrl),
                           const SizedBox(height: 12),
-                          AppField(label: 'URL del Logo (opcional)', controller: _logoUrlCtrl),
+                          AppField(label: trRaw('URL del Logo (opcional)'), controller: _logoUrlCtrl),
                           if (_logoUrlCtrl.text.trim().isNotEmpty) ...[
                             const SizedBox(height: 8),
                             Row(
@@ -393,66 +394,66 @@ class _OwnerSystemHubScreenState extends ConsumerState<OwnerSystemHubScreen>
                                   onPressed: () {
                                     setState(() => _logoUrlCtrl.clear());
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Logo retirado. Guarda para aplicar cambios.')),
+                                      SnackBar(content: Text(trRaw('Logo retirado. Guarda para aplicar cambios.'))),
                                     );
                                   },
                                   icon: const Icon(Icons.delete_outline, size: 16, color: Colors.redAccent),
-                                  label: const Text('Eliminar foto', style: TextStyle(color: Colors.redAccent, fontSize: 12)),
+                                  label: Text(trRaw('Eliminar foto'), style: TextStyle(color: Colors.redAccent, fontSize: 12)),
                                 ),
                               ],
                             ),
                           ],
                           const SizedBox(height: 16),
-                          const Text('Tamaño de letra', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                          Text(trRaw('Tamaño de letra'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                           const SizedBox(height: 6),
                           SegmentedButton<String>(
-                            segments: const [
-                              ButtonSegment(value: 'sm', label: Text('Compacto')),
-                              ButtonSegment(value: 'md', label: Text('Normal')),
-                              ButtonSegment(value: 'lg', label: Text('Grande')),
-                              ButtonSegment(value: 'xl', label: Text('Extra')),
+                            segments: [
+                              ButtonSegment(value: 'sm', label: Text(trRaw('Compacto'))),
+                              ButtonSegment(value: 'md', label: Text(trRaw('Normal'))),
+                              ButtonSegment(value: 'lg', label: Text(trRaw('Grande'))),
+                              ButtonSegment(value: 'xl', label: Text(trRaw('Extra'))),
                             ],
                             selected: {_fontScale},
                             onSelectionChanged: (s) => setState(() => _fontScale = s.first),
                           ),
                           const SizedBox(height: 16),
-                          const Text('Contraste de la aplicación', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                          Text(trRaw('Contraste de la aplicación'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                           const SizedBox(height: 6),
                           SegmentedButton<String>(
-                            segments: const [
-                              ButtonSegment(value: 'soft', label: Text('Suave')),
-                              ButtonSegment(value: 'standard', label: Text('Estándar')),
-                              ButtonSegment(value: 'high', label: Text('Alto')),
+                            segments: [
+                              ButtonSegment(value: 'soft', label: Text(trRaw('Suave'))),
+                              ButtonSegment(value: 'standard', label: Text(trRaw('Estándar'))),
+                              ButtonSegment(value: 'high', label: Text(trRaw('Alto'))),
                             ],
                             selected: {_contrastLevel},
                             onSelectionChanged: (s) => setState(() => _contrastLevel = s.first),
                           ),
                           const SizedBox(height: 16),
-                          const Text('Geometría de bordes', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                          Text(trRaw('Geometría de bordes'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                           const SizedBox(height: 6),
                           SegmentedButton<String>(
-                            segments: const [
-                              ButtonSegment(value: 'sharp', label: Text('Rectos')),
-                              ButtonSegment(value: 'md', label: Text('Precisión')),
-                              ButtonSegment(value: 'rounded', label: Text('Suaves')),
+                            segments: [
+                              ButtonSegment(value: 'sharp', label: Text(trRaw('Rectos'))),
+                              ButtonSegment(value: 'md', label: Text(trRaw('Precisión'))),
+                              ButtonSegment(value: 'rounded', label: Text(trRaw('Suaves'))),
                             ],
                             selected: {_borderRadius},
                             onSelectionChanged: (s) => setState(() => _borderRadius = s.first),
                           ),
                           const SizedBox(height: 16),
-                          const Text('Modo de color', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                          Text(trRaw('Modo de color'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                           const SizedBox(height: 6),
                           SegmentedButton<String>(
-                            segments: const [
-                              ButtonSegment(value: 'system', label: Text('Sistema')),
-                              ButtonSegment(value: 'light', label: Text('Claro')),
-                              ButtonSegment(value: 'dark', label: Text('Oscuro')),
+                            segments: [
+                              ButtonSegment(value: 'system', label: Text(trRaw('Sistema'))),
+                              ButtonSegment(value: 'light', label: Text(trRaw('Claro'))),
+                              ButtonSegment(value: 'dark', label: Text(trRaw('Oscuro'))),
                             ],
                             selected: {_themeMode},
                             onSelectionChanged: (s) => setState(() => _themeMode = s.first),
                           ),
                           const SizedBox(height: 18),
-                          const Text('Colores principales', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                          Text(trRaw('Colores principales'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                           const SizedBox(height: 8),
                           Wrap(
                             spacing: 8,
@@ -482,22 +483,22 @@ class _OwnerSystemHubScreenState extends ConsumerState<OwnerSystemHubScreen>
                           const SizedBox(height: 16),
                           Row(
                             children: [
-                              Expanded(child: AppField(label: 'Ítem (sing.)', controller: _itemSingCtrl)),
+                              Expanded(child: AppField(label: trRaw('Ítem (sing.)'), controller: _itemSingCtrl)),
                               const SizedBox(width: 10),
-                              Expanded(child: AppField(label: 'Ítems (plur.)', controller: _itemPlurCtrl)),
+                              Expanded(child: AppField(label: trRaw('Ítems (plur.)'), controller: _itemPlurCtrl)),
                             ],
                           ),
                           const SizedBox(height: 10),
                           Row(
                             children: [
-                              Expanded(child: AppField(label: 'Negocio (sing.)', controller: _bizSingCtrl)),
+                              Expanded(child: AppField(label: trRaw('Negocio (sing.)'), controller: _bizSingCtrl)),
                               const SizedBox(width: 10),
-                              Expanded(child: AppField(label: 'Negocios (plur.)', controller: _bizPlurCtrl)),
+                              Expanded(child: AppField(label: trRaw('Negocios (plur.)'), controller: _bizPlurCtrl)),
                             ],
                           ),
                           const SizedBox(height: 22),
                           AppButton(
-                            label: 'Guardar y aplicar apariencia',
+                            label: trRaw('Guardar y aplicar apariencia'),
                             loading: _saving,
                             onPressed: _saveBranding,
                           ),

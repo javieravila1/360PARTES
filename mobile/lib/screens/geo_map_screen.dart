@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../api/api_client.dart';
+import '../l10n/app_tr.dart';
 
 class GeoMapScreen extends StatefulWidget {
   const GeoMapScreen({super.key});
@@ -56,7 +57,7 @@ class _GeoMapScreenState extends State<GeoMapScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Sedes y Stock Cercano')),
+      appBar: AppBar(title: Text(trRaw('Sedes y Stock Cercano'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -67,8 +68,8 @@ class _GeoMapScreenState extends State<GeoMapScreen> {
                     Expanded(
                       child: TextField(
                         controller: _searchCtrl,
-                        decoration: const InputDecoration(
-                          hintText: 'Buscar producto cercano...',
+                        decoration: InputDecoration(
+                          hintText: trRaw('Buscar producto cercano...'),
                           prefixIcon: Icon(PhosphorIconsRegular.magnifyingGlass),
                           border: OutlineInputBorder(),
                         ),
@@ -84,7 +85,7 @@ class _GeoMapScreenState extends State<GeoMapScreen> {
                 ),
                 if (_nearby.isNotEmpty) ...[
                   const SizedBox(height: 16),
-                  const Text('STOCK ORDENADO POR CERCANÍA', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                  Text(trRaw('STOCK ORDENADO POR CERCANÍA'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   ..._nearby.map((item) {
                     final m = item as Map<String, dynamic>;
@@ -92,9 +93,9 @@ class _GeoMapScreenState extends State<GeoMapScreen> {
                       child: ListTile(
                         leading: const Icon(PhosphorIconsRegular.mapPin, color: Colors.teal),
                         title: Text(m['product_name']?.toString() ?? ''),
-                        subtitle: Text('${m['business_name']} · Stock: ${m['current_stock']}'),
+                        subtitle: Text(trRaw('${m['business_name']} · Stock: ${m['current_stock']}')),
                         trailing: Text(
-                          '${((m['distance_km'] as num?) ?? 0).toStringAsFixed(1)} km',
+                          trRaw('${((m['distance_km'] as num?) ?? 0).toStringAsFixed(1)} km'),
                           style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.teal),
                         ),
                       ),
@@ -102,7 +103,7 @@ class _GeoMapScreenState extends State<GeoMapScreen> {
                   }),
                 ],
                 const SizedBox(height: 18),
-                const Text('SEDES GEORREFERENCIADAS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                Text(trRaw('SEDES GEORREFERENCIADAS'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 ..._branches.map((b) {
                   final m = b as Map<String, dynamic>;
