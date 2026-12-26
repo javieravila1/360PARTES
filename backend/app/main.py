@@ -199,7 +199,7 @@ app.add_middleware(
     ),
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Business-ID", "x-business-id", "X-Client-Platform", "X-Device-Model", "Accept", "Origin"],
+    allow_headers=["Authorization", "Content-Type", "X-Business-ID", "x-business-id", "X-Client-Platform", "X-Device-Model", "Accept", "Accept-Language", "Origin"],
 )
 
 app.include_router(api_router, prefix="/api/v1")
@@ -234,6 +234,27 @@ class BroadcastMiddleware(BaseHTTPMiddleware):
 
 app.add_middleware(BroadcastMiddleware)
 app.add_middleware(AuditMiddleware)
+
+
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from app.core.i18n_errors import localize_http_error
+
+
+@app.exception_handler(StarletteHTTPException)
+async def localized_http_exception_handler(request: Request, exc: StarletteHTTPException):
+    """Agrega error_code estable y traduce detail al inglés cuando Accept-Language: en."""
+    from fastapi.responses import JSONResponse
+
+    localized_detail, error_code = localize_http_error(
+        exc.detail,
+        exc.status_code,
+        request.headers.get("accept-language"),
+    )
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": localized_detail, "error_code": error_code},
+        headers=exc.headers,
+    )
 
 
 @app.exception_handler(Exception)
