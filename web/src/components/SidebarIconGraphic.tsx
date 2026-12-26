@@ -1,6 +1,17 @@
 import { useAuthStore } from '../store/authStore';
 
 export type SidebarIconStyle = 'minimal' | 'filled' | 'badges' | 'stickers';
+export type SidebarIconSize = 'sm' | 'md' | 'lg' | 'xl';
+
+const ICON_SIZE_SCALE: Record<
+  SidebarIconSize,
+  { line: number; lineCompact: number; solid: number; solidCompact: number; badge: number; badgeCompact: number }
+> = {
+  sm: { line: 18, lineCompact: 17, solid: 20, solidCompact: 18, badge: 21, badgeCompact: 19 },
+  md: { line: 21, lineCompact: 19, solid: 23, solidCompact: 21, badge: 24, badgeCompact: 22 },
+  lg: { line: 24, lineCompact: 22, solid: 26, solidCompact: 24, badge: 27, badgeCompact: 25 },
+  xl: { line: 27, lineCompact: 25, solid: 29, solidCompact: 27, badge: 30, badgeCompact: 28 },
+};
 
 export type SidebarStickerKey =
   | 'home'
@@ -421,6 +432,7 @@ export function SidebarIconGraphic({
   active = false,
   compact = false,
   styleOverride,
+  sizeOverride,
 }: {
   icon: any;
   iconColor?: string;
@@ -429,17 +441,23 @@ export function SidebarIconGraphic({
   active?: boolean;
   compact?: boolean;
   styleOverride?: SidebarIconStyle;
+  sizeOverride?: SidebarIconSize;
 }) {
   const savedStyle = useAuthStore(
     (s) => s.user?.tenant_config?.branding?.sidebar_icon_style as SidebarIconStyle | undefined
   );
+  const savedSize = useAuthStore(
+    (s) => s.user?.tenant_config?.branding?.sidebar_icon_size as SidebarIconSize | undefined
+  );
   const mode: SidebarIconStyle = styleOverride || savedStyle || 'filled';
+  const sizeKey: SidebarIconSize = sizeOverride || (savedSize && ICON_SIZE_SCALE[savedSize] ? savedSize : 'md');
+  const dim = ICON_SIZE_SCALE[sizeKey];
   const color = iconColor || primaryColor;
 
   if (mode === 'minimal') {
     return (
       <Icon
-        size={compact ? 18 : 20}
+        size={compact ? dim.lineCompact : dim.line}
         strokeWidth={active ? 2.15 : 1.75}
         className={`shrink-0 transition-colors ${
           active ? 'text-white' : 'text-slate-300/85 group-hover:text-white'
@@ -449,8 +467,8 @@ export function SidebarIconGraphic({
   }
 
   if (mode === 'badges') {
-    const boxSize = compact ? 22 : 24;
-    const innerSize = compact ? 12.5 : 13.5;
+    const boxSize = compact ? dim.badgeCompact : dim.badge;
+    const innerSize = Math.round(boxSize * 0.56);
     return (
       <span
         className="inline-flex items-center justify-center rounded-[7px] shrink-0 transition-transform duration-150 group-hover:scale-105"
@@ -467,14 +485,14 @@ export function SidebarIconGraphic({
   }
 
   if (mode === 'stickers') {
-    const brandSize = compact ? 19 : 21;
+    const brandSize = compact ? dim.solidCompact : dim.solid;
     return <BrandSolidSvg stickerKey={stickerKey} size={brandSize} color={color} />;
   }
 
   // Default: 'filled' (duotone colored icon)
   return (
     <Icon
-      size={compact ? 18 : 20}
+      size={compact ? dim.lineCompact : dim.line}
       strokeWidth={active ? 2.2 : 1.95}
       style={iconColor ? { color: iconColor } : undefined}
       className={`yt-sidebar-icon shrink-0 ${

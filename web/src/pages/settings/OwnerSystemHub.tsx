@@ -1073,9 +1073,9 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                         style={selected ? { backgroundColor: branding.primary_color } : undefined}
                       >
                         <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-[#0D1526]">
-                          <SidebarIconGraphic icon={Home} iconColor="#38BDF8" stickerKey="home" primaryColor={branding.primary_color} styleOverride={opt.k} compact />
-                          <SidebarIconGraphic icon={BarChart3} iconColor="#34D399" stickerKey="analytics" primaryColor={branding.primary_color} styleOverride={opt.k} compact />
-                          <SidebarIconGraphic icon={ShoppingCart} iconColor="#FB923C" stickerKey="pos" primaryColor={branding.primary_color} styleOverride={opt.k} compact />
+                          <SidebarIconGraphic icon={Home} iconColor="#38BDF8" stickerKey="home" primaryColor={branding.primary_color} styleOverride={opt.k} sizeOverride="sm" compact />
+                          <SidebarIconGraphic icon={BarChart3} iconColor="#34D399" stickerKey="analytics" primaryColor={branding.primary_color} styleOverride={opt.k} sizeOverride="sm" compact />
+                          <SidebarIconGraphic icon={ShoppingCart} iconColor="#FB923C" stickerKey="pos" primaryColor={branding.primary_color} styleOverride={opt.k} sizeOverride="sm" compact />
                         </div>
                         <div>
                           <div className="text-xs font-semibold leading-tight">{opt.label}</div>
@@ -1086,6 +1086,33 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                       </button>
                     );
                   })}
+                </div>
+              </div>
+
+              <div>
+                <label className="label-field">{t('Tamaño de iconos del menú')}</label>
+                <div className="grid grid-cols-4 gap-2">
+                  {[
+                    { k: 'sm', label: t('Compacto') },
+                    { k: 'md', label: t('Normal') },
+                    { k: 'lg', label: t('Grande') },
+                    { k: 'xl', label: t('Extra') },
+                  ].map((opt) => (
+                    <button
+                      key={opt.k}
+                      type="button"
+                      data-no-auto-icon="true"
+                      onClick={() => applyBrandingChange({ sidebar_icon_size: opt.k }, 150)}
+                      className={`py-2 px-2 rounded-md text-xs font-medium border transition cursor-pointer ${
+                        (branding.sidebar_icon_size || 'md') === opt.k
+                          ? 'text-white border-transparent'
+                          : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                      style={(branding.sidebar_icon_size || 'md') === opt.k ? { backgroundColor: branding.primary_color } : undefined}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 

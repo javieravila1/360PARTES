@@ -37,6 +37,7 @@ export interface TenantBranding {
   font_scale?: "sm" | "md" | "lg" | "xl" | string;
   font_family?: "albert" | "inter" | "jakarta" | "dm" | "ibm" | "outfit" | "space" | "lora" | string;
   sidebar_icon_style?: "minimal" | "filled" | "badges" | "stickers" | string;
+  sidebar_icon_size?: "sm" | "md" | "lg" | "xl" | string;
   ui_density?: "compact" | "standard" | "comfortable" | string;
   dashboard_widgets?: Record<string, boolean>;
   border_radius?: "sharp" | "md" | "rounded" | string;
