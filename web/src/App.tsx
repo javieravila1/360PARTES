@@ -123,9 +123,23 @@ const TenantThemeSync = () => {
       ? personalPrefs?.theme_mode || b?.theme_mode || "system"
       : b?.theme_mode || "system";
 
+    const FONT_STACKS: Record<string, string> = {
+      albert: '"Albert Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      inter: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      jakarta: '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      dm: '"DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      ibm: '"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      outfit: '"Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      space: '"Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      lora: '"Lora", Georgia, "Times New Roman", serif',
+    };
+    const effectiveFontFamily = b?.font_family || "albert";
+
     root.setAttribute("data-contrast", effectiveContrast);
     root.setAttribute("data-font-scale", effectiveFontScale);
-    root.setAttribute("data-font-family", b?.font_family || "albert");
+    root.setAttribute("data-font-family", effectiveFontFamily);
+    root.style.setProperty("--erp-font-family", FONT_STACKS[effectiveFontFamily] || FONT_STACKS.albert);
+    root.setAttribute("data-sidebar-icons", b?.sidebar_icon_style || "filled");
     root.setAttribute("data-density", b?.ui_density || "standard");
     root.setAttribute("data-radius", effectiveRadius);
 

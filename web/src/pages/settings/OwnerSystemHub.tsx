@@ -19,7 +19,11 @@ import {
   Loader2,
   AlertCircle,
   MonitorSmartphone,
+  Home,
+  BarChart3,
+  ShoppingCart,
 } from 'lucide-react';
+import { SidebarIconGraphic, type SidebarIconStyle } from '../../components/SidebarIconGraphic';
 import { toast } from 'react-toastify';
 import apiClient from '../../api/client';
 import { useAuthStore, type LoginDesignConfig, type TenantBranding, type TenantBillingInfo } from '../../store/authStore';
@@ -1006,31 +1010,82 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
 
               <div>
                 <label className="label-field">{t('Tipografía corporativa')}</label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {[
-                    { k: 'albert', label: 'Albert Sans', sample: 'Moderna' },
-                    { k: 'inter', label: 'Inter', sample: 'Técnica' },
-                    { k: 'jakarta', label: t('Plus Jakarta'), sample: 'Comercial' },
-                    { k: 'dm', label: 'DM Sans', sample: 'Minimalista' },
-                    { k: 'ibm', label: t('IBM Plex'), sample: 'Corporativa' },
+                    { k: 'albert', label: 'Albert Sans', sample: t('Moderna'), css: '"Albert Sans", sans-serif' },
+                    { k: 'inter', label: 'Inter', sample: t('Técnica'), css: '"Inter", sans-serif' },
+                    { k: 'jakarta', label: t('Plus Jakarta'), sample: t('Comercial'), css: '"Plus Jakarta Sans", sans-serif' },
+                    { k: 'dm', label: 'DM Sans', sample: t('Minimalista'), css: '"DM Sans", sans-serif' },
+                    { k: 'ibm', label: t('IBM Plex'), sample: t('Corporativa'), css: '"IBM Plex Sans", sans-serif' },
+                    { k: 'outfit', label: 'Outfit', sample: t('Geométrica'), css: '"Outfit", sans-serif' },
+                    { k: 'space', label: 'Space Grotesk', sample: t('Tech'), css: '"Space Grotesk", sans-serif' },
+                    { k: 'lora', label: 'Lora', sample: t('Editorial'), css: '"Lora", Georgia, serif' },
                   ].map((opt) => (
                     <button
                       key={opt.k}
                       type="button"
+                      data-no-auto-icon="true"
                       onClick={() => applyBrandingChange({ font_family: opt.k }, 150)}
                       className={`py-2 px-2.5 rounded-md text-left border transition cursor-pointer ${
                         (branding.font_family || 'albert') === opt.k
                           ? 'text-white border-transparent'
                           : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                       }`}
-                      style={(branding.font_family || 'albert') === opt.k ? { backgroundColor: branding.primary_color } : undefined}
+                      style={{
+                        fontFamily: opt.css,
+                        ...((branding.font_family || 'albert') === opt.k
+                          ? { backgroundColor: branding.primary_color }
+                          : {}),
+                      }}
                     >
-                      <div className="text-xs font-semibold leading-tight">{opt.label}</div>
+                      <div className="text-xs font-semibold leading-tight truncate">{opt.label}</div>
                       <div className={`text-[10px] ${(branding.font_family || 'albert') === opt.k ? 'text-white/80' : 'text-slate-400'}`}>
                         {opt.sample}
                       </div>
                     </button>
                   ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="label-field">{t('Estilo de iconos del menú')}</label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(
+                    [
+                      { k: 'minimal', label: t('Minimalista'), desc: t('Línea fina clásica') },
+                      { k: 'filled', label: t('Color Relleno'), desc: t('Duotono vibrante') },
+                      { k: 'badges', label: t('App-Badges'), desc: t('Estilo macOS') },
+                      { k: 'stickers', label: t('Stickers 3D'), desc: t('Ilustraciones 3D') },
+                    ] as Array<{ k: SidebarIconStyle; label: string; desc: string }>
+                  ).map((opt) => {
+                    const selected = (branding.sidebar_icon_style || 'filled') === opt.k;
+                    return (
+                      <button
+                        key={opt.k}
+                        type="button"
+                        data-no-auto-icon="true"
+                        onClick={() => applyBrandingChange({ sidebar_icon_style: opt.k }, 150)}
+                        className={`p-2.5 rounded-xl text-left border transition cursor-pointer flex flex-col gap-2 ${
+                          selected
+                            ? 'text-white border-transparent shadow-sm'
+                            : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                        style={selected ? { backgroundColor: branding.primary_color } : undefined}
+                      >
+                        <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-[#0D1526]">
+                          <SidebarIconGraphic icon={Home} iconColor="#38BDF8" stickerKey="home" primaryColor={branding.primary_color} styleOverride={opt.k} compact />
+                          <SidebarIconGraphic icon={BarChart3} iconColor="#34D399" stickerKey="analytics" primaryColor={branding.primary_color} styleOverride={opt.k} compact />
+                          <SidebarIconGraphic icon={ShoppingCart} iconColor="#FB923C" stickerKey="pos" primaryColor={branding.primary_color} styleOverride={opt.k} compact />
+                        </div>
+                        <div>
+                          <div className="text-xs font-semibold leading-tight">{opt.label}</div>
+                          <div className={`text-[10px] ${selected ? 'text-white/80' : 'text-slate-400'}`}>
+                            {opt.desc}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

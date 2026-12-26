@@ -26,6 +26,7 @@ import {
   SidebarPillItem,
   SidebarTreeGroup,
 } from '../../components/SidebarNavPrimitives';
+import type { SidebarStickerKey } from '../../components/SidebarIconGraphic';
 import { toast } from 'react-toastify';
 import {
   Shield,
@@ -771,11 +772,13 @@ export default function SuperAdmin() {
     title: string;
     icon: typeof Shield;
     iconColor: string;
+    stickerKey: SidebarStickerKey;
     items: Array<{
       key: SuperAdminTab;
       label: string;
       icon: typeof Shield;
       iconColor: string;
+      stickerKey: SidebarStickerKey;
       badge?: string | number;
       onClick: () => void;
     }>;
@@ -785,12 +788,14 @@ export default function SuperAdmin() {
       title: t('Plataforma SaaS'),
       icon: Layers,
       iconColor: '#60A5FA',
+      stickerKey: 'bi_builder',
       items: [
         {
           key: 'OWNERS',
           label: t('Dueños y Tenants'),
           icon: Users,
           iconColor: '#34D399',
+          stickerKey: 'customers',
           badge: owners.length,
           onClick: () => {
             setActiveTab('OWNERS');
@@ -802,6 +807,7 @@ export default function SuperAdmin() {
           label: t('Negocios y Sedes'),
           icon: Building2,
           iconColor: '#38BDF8',
+          stickerKey: 'branches',
           badge: allBusinesses.length,
           onClick: () => {
             setActiveTab('BUSINESSES');
@@ -813,6 +819,7 @@ export default function SuperAdmin() {
           label: t('Planes y Licencias'),
           icon: Crown,
           iconColor: '#FBBF24',
+          stickerKey: 'plans',
           badge: platformSummary?.plans_count || undefined,
           onClick: () => {
             setActiveTab('PLANS');
@@ -826,12 +833,14 @@ export default function SuperAdmin() {
       title: t('Seguridad y Acceso'),
       icon: ShieldCheck,
       iconColor: '#F43F5E',
+      stickerKey: 'security',
       items: [
         {
           key: 'SESSIONS',
           label: t('Sesiones y Dispositivos'),
           icon: MonitorSmartphone,
           iconColor: '#22D3EE',
+          stickerKey: 'sessions',
           onClick: () => {
             setActiveTab('SESSIONS');
             setMobileMenuOpen(false);
@@ -842,6 +851,7 @@ export default function SuperAdmin() {
           label: t('Auditoría y Trazabilidad'),
           icon: Activity,
           iconColor: '#FB7185',
+          stickerKey: 'audit',
           badge: auditStats.total_logs > 0 ? auditStats.total_logs : undefined,
           onClick: () => {
             setActiveTab('AUDIT');
@@ -855,12 +865,14 @@ export default function SuperAdmin() {
       title: t('Fintech y Gobierno'),
       icon: Landmark,
       iconColor: '#2DD4BF',
+      stickerKey: 'fintech',
       items: [
         {
           key: 'PAYMENTS',
           label: t('Pagos y Pasarelas'),
           icon: CreditCard,
           iconColor: '#2DD4BF',
+          stickerKey: 'payments',
           badge: platformSummary?.gateways_count || undefined,
           onClick: () => {
             setActiveTab('PAYMENTS');
@@ -872,6 +884,7 @@ export default function SuperAdmin() {
           label: t('DIAN / Factus'),
           icon: FileText,
           iconColor: '#4ADE80',
+          stickerKey: 'fiscal',
           badge: platformSummary?.electronic_docs_count || undefined,
           onClick: () => {
             setActiveTab('FISCAL');
@@ -885,12 +898,14 @@ export default function SuperAdmin() {
       title: t('Sistema e IA'),
       icon: Cpu,
       iconColor: '#A78BFA',
+      stickerKey: 'system',
       items: [
         {
           key: 'GEO',
           label: t('Mapa Global y Países'),
           icon: MapPin,
           iconColor: '#F43F5E',
+          stickerKey: 'map',
           badge: platformSummary ? `${platformSummary.geolocated_businesses}/${platformSummary.total_businesses}` : undefined,
           onClick: () => {
             setActiveTab('GEO');
@@ -902,6 +917,7 @@ export default function SuperAdmin() {
           label: t('Copiloto IA (Groq)'),
           icon: Sparkles,
           iconColor: '#C084FC',
+          stickerKey: 'ai',
           badge: aiSettings?.configured ? 'ON' : undefined,
           onClick: () => {
             setActiveTab('AI');
@@ -913,6 +929,7 @@ export default function SuperAdmin() {
           label: t('Parametrización'),
           icon: Sliders,
           iconColor: '#FBBF24',
+          stickerKey: 'settings',
           onClick: () => {
             setActiveTab('SETTINGS');
             setMobileMenuOpen(false);
@@ -922,12 +939,20 @@ export default function SuperAdmin() {
     },
   ];
 
-  const opsNavItems = [
+  const opsNavItems: Array<{
+    key: string;
+    label: string;
+    icon: typeof Store;
+    iconColor: string;
+    stickerKey: SidebarStickerKey;
+    onClick: () => void;
+  }> = [
     {
       key: 'go_businesses',
       label: t('Dueños Contratados'),
       icon: Store,
       iconColor: '#2DD4BF',
+      stickerKey: 'branches',
       onClick: () => {
         setMobileMenuOpen(false);
         navigate('/businesses', { state: { returnTo: '/superadmin' } });
@@ -938,6 +963,7 @@ export default function SuperAdmin() {
       label: t('Disponibilidad Global'),
       icon: Search,
       iconColor: '#22D3EE',
+      stickerKey: 'search',
       onClick: () => {
         setMobileMenuOpen(false);
         navigate('/availability', { state: { returnTo: '/superadmin' } });
@@ -948,6 +974,7 @@ export default function SuperAdmin() {
       label: t('Mi Plan y Apariencia'),
       icon: Sliders,
       iconColor: '#A78BFA',
+      stickerKey: 'plan',
       onClick: () => {
         setMobileMenuOpen(false);
         navigate('/my-system', { state: { initialTab: 'appearance', returnTo: '/superadmin' } });
@@ -1025,6 +1052,7 @@ export default function SuperAdmin() {
             }}
             icon={Home}
             iconColor="#38BDF8"
+            stickerKey="home"
             label={t('Principal')}
             active={activeTab === 'HOME'}
             expanded={expanded}
@@ -1038,6 +1066,7 @@ export default function SuperAdmin() {
               title={group.title}
               icon={group.icon}
               iconColor={group.iconColor}
+              stickerKey={group.stickerKey}
               isOpen={Boolean(qMod) || openGroups[group.id]}
               onToggle={() => setOpenGroups((g) => ({ ...g, [group.id]: !g[group.id] }))}
               hasActiveChild={group.items.some((i) => i.key === activeTab)}
@@ -1050,6 +1079,7 @@ export default function SuperAdmin() {
                   onClick={item.onClick}
                   icon={item.icon}
                   iconColor={item.iconColor}
+                  stickerKey={item.stickerKey}
                   label={item.label}
                   active={activeTab === item.key}
                   expanded={expanded}
@@ -1067,6 +1097,7 @@ export default function SuperAdmin() {
               title={t('Clientes (Dueños)')}
               icon={Store}
               iconColor="#2DD4BF"
+              stickerKey="branches"
               isOpen={openGroups.businesses}
               onToggle={() => setOpenGroups((g) => ({ ...g, businesses: !g.businesses }))}
               expanded={expanded}
@@ -1125,6 +1156,7 @@ export default function SuperAdmin() {
               title={t('Más')}
               icon={MoreHorizontal}
               iconColor="#E2E8F0"
+              stickerKey="more"
               isOpen={openGroups.ops}
               onToggle={() => setOpenGroups((g) => ({ ...g, ops: !g.ops }))}
               expanded={expanded}
@@ -1136,6 +1168,7 @@ export default function SuperAdmin() {
                   onClick={item.onClick}
                   icon={item.icon}
                   iconColor={item.iconColor}
+                  stickerKey={item.stickerKey}
                   label={item.label}
                   expanded={expanded}
                   primaryColor={primaryColor}
