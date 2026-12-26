@@ -1055,7 +1055,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                       { k: 'minimal', label: t('Minimalista'), desc: t('Línea fina clásica') },
                       { k: 'filled', label: t('Color Relleno'), desc: t('Duotono vibrante') },
                       { k: 'badges', label: t('App-Badges'), desc: t('Estilo macOS') },
-                      { k: 'stickers', label: t('Stickers 3D'), desc: t('Ilustraciones 3D') },
+                      { k: 'stickers', label: t('Sólidos Pro'), desc: t('Estilo YouTube') },
                     ] as Array<{ k: SidebarIconStyle; label: string; desc: string }>
                   ).map((opt) => {
                     const selected = (branding.sidebar_icon_style || 'filled') === opt.k;

@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import { useAuthStore } from '../store/authStore';
 
 export type SidebarIconStyle = 'minimal' | 'filled' | 'badges' | 'stickers';
@@ -37,171 +36,84 @@ export type SidebarStickerKey =
   | 'ai';
 
 /**
- * Iconos 3D ejecutivos estilo Layered Glass (Stripe / Apple VisionOS / Raycast):
- * Cada icono combina una capa trasera con degradado cromático profundo + una capa frontal
- * de vidrio esmerilado con borde especular fino (0.85px) y detalles geométricos precisos.
- * Cero estética emoji: 100% software SaaS de alto nivel.
+ * Iconos sólidos de marca estilo YouTube (Flat Solid + recorte blanco puro):
+ * Silueta geométrica 100% plana en un solo color vibrante + detalles nítidos en blanco puro.
+ * Sin gradientes ruidosos, sin sombras borrosas y sin estética emoji.
  */
-function Sticker3DSvg({
+function BrandSolidSvg({
   stickerKey,
   size,
-  fallbackColor,
+  color,
 }: {
   stickerKey?: SidebarStickerKey;
   size: number;
-  fallbackColor: string;
+  color: string;
 }) {
-  const uid = useId().replace(/:/g, '');
-  const g1 = `${uid}a`;
-  const g2 = `${uid}b`;
-  const glass = `${uid}gl`;
-  const rim = `${uid}rm`;
-
   const common = {
     width: size,
     height: size,
-    viewBox: '0 0 32 32',
+    viewBox: '0 0 24 24',
     fill: 'none',
-    className:
-      'shrink-0 drop-shadow-[0_3px_6px_rgba(0,0,0,0.42)] transition-transform duration-200 group-hover:scale-105',
+    className: 'shrink-0 transition-transform duration-150 group-hover:scale-[1.04]',
   };
-
-  const sharedGlassDefs = (
-    <>
-      <linearGradient id={glass} x1="4" y1="3" x2="28" y2="29" gradientUnits="userSpaceOnUse">
-        <stop stopColor="white" stopOpacity="0.46" />
-        <stop offset="0.52" stopColor="white" stopOpacity="0.18" />
-        <stop offset="1" stopColor="white" stopOpacity="0.06" />
-      </linearGradient>
-      <linearGradient id={rim} x1="4" y1="3" x2="28" y2="29" gradientUnits="userSpaceOnUse">
-        <stop stopColor="white" stopOpacity="0.72" />
-        <stop offset="0.5" stopColor="white" stopOpacity="0.22" />
-        <stop offset="1" stopColor="white" stopOpacity="0.08" />
-      </linearGradient>
-    </>
-  );
 
   switch (stickerKey) {
     case 'home':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#38BDF8" />
-              <stop offset="1" stopColor="#1D4ED8" />
-            </linearGradient>
-          </defs>
-          {/* Back architectural prism */}
           <path
-            d="M15.1 4.2C15.6 3.8 16.4 3.8 16.9 4.2L27.5 12.9C28.2 13.5 28.5 14.3 28.5 15.2V24.5C28.5 26.4 27 28 25 28H11C9 28 7.5 26.4 7.5 24.5V15.2L15.1 4.2Z"
-            fill={`url(#${g1})`}
+            d="M11.15 3.15a1.3 1.3 0 0 1 1.7 0l8.3 7.1a1.2 1.2 0 0 1-.78 2.11H19.5v6.44A2.2 2.2 0 0 1 17.3 21H6.7a2.2 2.2 0 0 1-2.2-2.2v-6.44h-.87a1.2 1.2 0 0 1-.78-2.11l8.3-7.1Z"
+            fill={color}
           />
-          {/* Front frosted glass house card */}
-          <path
-            d="M13.2 7.2C13.8 6.7 14.6 6.7 15.2 7.2L24.2 14.6C24.7 15 25 15.6 25 16.3V24.5C25 26.4 23.4 28 21.5 28H7C5.1 28 3.5 26.4 3.5 24.5V16.3C3.5 15.6 3.8 15 4.3 14.6L13.2 7.2Z"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
-          />
-          <rect x="11.2" y="18.2" width="6.2" height="9.4" rx="2.2" fill="white" fillOpacity="0.88" />
+          <rect x="9.6" y="13.8" width="4.8" height="7.2" rx="1.4" fill="#FFFFFF" />
         </svg>
       );
 
     case 'analytics':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="6" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#34D399" />
-              <stop offset="1" stopColor="#047857" />
-            </linearGradient>
-            <linearGradient id={g2} x1="4" y1="12" x2="22" y2="28" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#2DD4BF" />
-              <stop offset="1" stopColor="#0F766E" />
-            </linearGradient>
-          </defs>
-          {/* Back elevated emerald tile */}
-          <rect x="9" y="4" width="19" height="20" rx="5.5" fill={`url(#${g1})`} />
-          {/* Front frosted glass analytics frame */}
-          <rect
-            x="4"
-            y="8.5"
-            width="21"
-            height="19.5"
-            rx="5.5"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
-          />
-          <rect x="8" y="19.2" width="3.2" height="5.4" rx="1.4" fill="white" fillOpacity="0.88" />
-          <rect x="13" y="15.4" width="3.2" height="9.2" rx="1.4" fill="white" fillOpacity="0.94" />
-          <rect x="18" y="11.8" width="3.2" height="12.8" rx="1.4" fill={`url(#${g2})`} stroke="white" strokeOpacity="0.55" strokeWidth="0.6" />
+          <rect x="2.5" y="3.5" width="19" height="17" rx="4.5" fill={color} />
+          <rect x="6.4" y="12.5" width="2.5" height="4.8" rx="1" fill="#FFFFFF" />
+          <rect x="10.75" y="9.5" width="2.5" height="7.8" rx="1" fill="#FFFFFF" />
+          <rect x="15.1" y="6.8" width="2.5" height="10.5" rx="1" fill="#FFFFFF" />
         </svg>
       );
 
     case 'bi_builder':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="4" y1="14" x2="28" y2="29" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#818CF8" />
-              <stop offset="1" stopColor="#4F46E5" />
-            </linearGradient>
-            <linearGradient id={g2} x1="4" y1="4" x2="28" y2="18" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#C084FC" />
-              <stop offset="1" stopColor="#7C3AED" />
-            </linearGradient>
-          </defs>
-          {/* Bottom isometric solid plate */}
-          <path d="M16 17.6L27.5 22.8L16 28L4.5 22.8L16 17.6Z" fill={`url(#${g1})`} />
-          {/* Middle bright violet plate */}
-          <path d="M16 11.2L27.5 16.4L16 21.6L4.5 16.4L16 11.2Z" fill={`url(#${g2})`} fillOpacity="0.92" />
-          {/* Top frosted glass prism */}
+          <path d="M12 2.8 21.5 7.6 12 12.4 2.5 7.6 12 2.8Z" fill={color} />
           <path
-            d="M16 4.5L27.5 9.8L16 15.1L4.5 9.8L16 4.5Z"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
+            d="M3.2 12 12 16.4 20.8 12"
+            stroke={color}
+            strokeWidth="2.3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
+          <path
+            d="M3.2 16.4 12 20.8 20.8 16.4"
+            stroke={color}
+            strokeWidth="2.3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="12" cy="7.6" r="1.5" fill="#FFFFFF" />
         </svg>
       );
 
     case 'pos':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="5" y1="4" x2="28" y2="26" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#FB923C" />
-              <stop offset="1" stopColor="#C2410C" />
-            </linearGradient>
-          </defs>
-          {/* Back terminal base */}
-          <rect x="8.5" y="4" width="19.5" height="19.5" rx="5.5" fill={`url(#${g1})`} />
-          {/* Front glass card */}
-          <rect
-            x="4"
-            y="8.5"
-            width="21"
-            height="19.5"
-            rx="5.5"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
-          />
-          {/* Minimalist precision shopping/checkout mark */}
+          <rect x="2.5" y="3.5" width="19" height="17" rx="4.5" fill={color} />
           <path
-            d="M8.2 13.8H10.6L12.3 20.4H19.4L21 15.2H11.6"
-            stroke="white"
-            strokeWidth="1.9"
+            d="M6.4 8.2h1.9l1.35 5.4h5.7l1.2-3.9H9.3"
+            stroke="#FFFFFF"
+            strokeWidth="1.75"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <circle cx="13.2" cy="23.4" r="1.4" fill="white" />
-          <circle cx="18.6" cy="23.4" r="1.4" fill="white" />
+          <circle cx="10.3" cy="16.2" r="1.15" fill="#FFFFFF" />
+          <circle cx="14.9" cy="16.2" r="1.15" fill="#FFFFFF" />
         </svg>
       );
 
@@ -209,276 +121,174 @@ function Sticker3DSvg({
     case 'products':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#60A5FA" />
-              <stop offset="1" stopColor="#1D4ED8" />
-            </linearGradient>
-            <linearGradient id={g2} x1="16" y1="10" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#38BDF8" />
-              <stop offset="1" stopColor="#0369A1" />
-            </linearGradient>
-          </defs>
-          {/* Isometric sapphire 3D cube with frosted glass top & front facet */}
-          <path d="M16 4L27 10.2V21.8L16 28L5 21.8V10.2L16 4Z" fill={`url(#${g1})`} />
-          <path d="M16 16L27 10.2V21.8L16 28V16Z" fill={`url(#${g2})`} />
           <path
-            d="M16 4L27 10.2L16 16.2L5 10.2L16 4Z"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.9"
+            d="M11.1 2.55a1.8 1.8 0 0 1 1.8 0l7.2 4.15a1.8 1.8 0 0 1 .9 1.56v7.48a1.8 1.8 0 0 1-.9 1.56l-7.2 4.15a1.8 1.8 0 0 1-1.8 0l-7.2-4.15a1.8 1.8 0 0 1-.9-1.56V8.26a1.8 1.8 0 0 1 .9-1.56l7.2-4.15Z"
+            fill={color}
           />
-          <path d="M16 16.2V28" stroke="white" strokeOpacity="0.42" strokeWidth="0.95" />
-          <path d="M10.8 7.2L21.2 13.1" stroke="white" strokeOpacity="0.72" strokeWidth="1.4" strokeLinecap="round" />
+          <path
+            d="M4.2 8.2 12 12.6l7.8-4.4M12 12.6v8.2"
+            stroke="#FFFFFF"
+            strokeWidth="1.65"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       );
 
     case 'search':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="5" y1="5" x2="27" y2="27" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#22D3EE" />
-              <stop offset="1" stopColor="#0284C7" />
-            </linearGradient>
-          </defs>
-          <path d="M21 21L27.2 27.2" stroke={`url(#${g1})`} strokeWidth="4.2" strokeLinecap="round" />
-          <circle cx="15.5" cy="14.5" r="9.5" fill={`url(#${g1})`} />
-          <circle
-            cx="13.5"
-            cy="13.5"
-            r="8.8"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="1.05"
-          />
-          <path d="M9.6 10.8C10.5 9.6 12 8.9 13.5 8.9" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeOpacity="0.88" />
+          <circle cx="11" cy="11" r="8.2" fill={color} />
+          <path d="M16.8 16.8 21.2 21.2" stroke={color} strokeWidth="3" strokeLinecap="round" />
+          <circle cx="11" cy="11" r="4.6" stroke="#FFFFFF" strokeWidth="1.8" />
+          <circle cx="11" cy="11" r="1.6" fill="#FFFFFF" />
         </svg>
       );
 
     case 'categories':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="4" y1="5" x2="28" y2="27" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#FBBF24" />
-              <stop offset="1" stopColor="#B45309" />
-            </linearGradient>
-          </defs>
-          {/* Back amber folder tab */}
           <path
-            d="M4.5 9.2C4.5 7.4 5.9 6 7.7 6H13.4L15.8 8.8H24.3C26.1 8.8 27.5 10.2 27.5 12V22.8C27.5 24.6 26.1 26 24.3 26H7.7C5.9 26 4.5 24.6 4.5 22.8V9.2Z"
-            fill={`url(#${g1})`}
+            d="M2.5 6.8A2.8 2.8 0 0 1 5.3 4h4.1c.7 0 1.35.33 1.77.88L12.3 6.3h6.4a2.8 2.8 0 0 1 2.8 2.8v8.1a2.8 2.8 0 0 1-2.8 2.8H5.3a2.8 2.8 0 0 1-2.8-2.8V6.8Z"
+            fill={color}
           />
-          {/* Front frosted glass folder panel */}
-          <rect
-            x="4.5"
-            y="12"
-            width="23"
-            height="14.8"
-            rx="4"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
-          />
-          <rect x="8.8" y="17.8" width="9.5" height="2.2" rx="1.1" fill="white" fillOpacity="0.88" />
+          <rect x="6.5" y="11" width="7.2" height="1.9" rx="0.95" fill="#FFFFFF" />
+          <rect x="6.5" y="14.4" width="11" height="1.9" rx="0.95" fill="#FFFFFF" />
         </svg>
       );
 
     case 'brands':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#F472B6" />
-              <stop offset="1" stopColor="#BE185D" />
-            </linearGradient>
-          </defs>
-          {/* Back diamond/tag layer */}
           <path
-            d="M8.5 5H17.2C18 5 18.8 5.3 19.3 5.9L27.4 14C28.6 15.2 28.6 17.1 27.4 18.2L20.2 25.4C19.1 26.6 17.2 26.6 16 25.4L7.9 17.3C7.3 16.8 7 16 7 15.2V6.5C7 5.7 7.7 5 8.5 5Z"
-            fill={`url(#${g1})`}
+            d="M3.5 5.6A2.1 2.1 0 0 1 5.6 3.5h5.7a2.1 2.1 0 0 1 1.48.61l7.6 7.6a2.1 2.1 0 0 1 0 2.97l-5.7 5.7a2.1 2.1 0 0 1-2.97 0l-7.6-7.6A2.1 2.1 0 0 1 3.5 11.3V5.6Z"
+            fill={color}
           />
-          {/* Front frosted tag */}
-          <path
-            d="M6.2 7.5H14.5C15.3 7.5 16.1 7.8 16.6 8.4L24.4 16.2C25.5 17.3 25.5 19.1 24.4 20.2L17.8 26.8C16.7 27.9 14.9 27.9 13.8 26.8L6 19C5.4 18.5 5.1 17.7 5.1 16.9V8.6C5.1 8 5.6 7.5 6.2 7.5Z"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
-          />
-          <circle cx="10.4" cy="12.8" r="2" fill="white" fillOpacity="0.92" />
+          <circle cx="8.2" cy="8.2" r="1.8" fill="#FFFFFF" />
         </svg>
       );
 
     case 'management':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="4" y1="6" x2="28" y2="27" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#F59E0B" />
-              <stop offset="1" stopColor="#B45309" />
-            </linearGradient>
-          </defs>
-          <path d="M11.8 9.5V7.6C11.8 6.4 12.7 5.5 13.9 5.5H18.1C19.3 5.5 20.2 6.4 20.2 7.6V9.5" stroke="#FBBF24" strokeWidth="2.2" strokeLinecap="round" />
-          <rect x="6" y="8.8" width="22" height="17" rx="4.8" fill={`url(#${g1})`} />
-          <rect
-            x="4"
-            y="11"
-            width="21.5"
-            height="16"
-            rx="4.8"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
+          <path
+            d="M8.5 7V5.6A2.1 2.1 0 0 1 10.6 3.5h2.8a2.1 2.1 0 0 1 2.1 2.1V7"
+            stroke={color}
+            strokeWidth="2.1"
+            strokeLinecap="round"
           />
-          <rect x="11.5" y="17.2" width="6.5" height="2.4" rx="1.2" fill="white" fillOpacity="0.92" />
+          <rect x="2.5" y="6.8" width="19" height="13.7" rx="3.4" fill={color} />
+          <rect x="9.3" y="11.6" width="5.4" height="2.4" rx="1.2" fill="#FFFFFF" />
         </svg>
       );
 
     case 'purchases':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="4" y1="5" x2="28" y2="27" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#FB7185" />
-              <stop offset="1" stopColor="#BE123C" />
-            </linearGradient>
-          </defs>
-          <rect x="8.5" y="4.5" width="19.5" height="19" rx="5.2" fill={`url(#${g1})`} />
-          <rect
-            x="4"
-            y="8.5"
-            width="21"
-            height="19"
-            rx="5.2"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
+          <path
+            d="M2.5 7.2A2.2 2.2 0 0 1 4.7 5h8.8A2.2 2.2 0 0 1 15.7 7.2v9.3H2.5V7.2Z"
+            fill={color}
           />
-          <path d="M9 17.2H20M15.6 13.2L19.8 17.2L15.6 21.2" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M15.7 8.5h3.2c.75 0 1.43.42 1.77 1.09l1.33 2.66V16.5h-6.3v-8Z"
+            fill={color}
+          />
+          <rect x="16.9" y="10" width="3.1" height="2.2" rx="0.7" fill="#FFFFFF" />
+          <circle cx="7.4" cy="17.2" r="2.6" fill={color} stroke="#0D1526" strokeWidth="1.2" />
+          <circle cx="7.4" cy="17.2" r="1" fill="#FFFFFF" />
+          <circle cx="17.8" cy="17.2" r="2.6" fill={color} stroke="#0D1526" strokeWidth="1.2" />
+          <circle cx="17.8" cy="17.2" r="1" fill="#FFFFFF" />
         </svg>
       );
 
     case 'customers':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="6" y1="4" x2="28" y2="27" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#34D399" />
-              <stop offset="1" stopColor="#047857" />
-            </linearGradient>
-          </defs>
-          {/* Back profile silhouette */}
-          <circle cx="20.8" cy="10.2" r="4.2" fill={`url(#${g1})`} />
-          <path d="M14.5 24.5C14.5 20.5 17.3 17.8 20.8 17.8C24.3 17.8 27.2 20.5 27.2 24.5C27.2 25.6 26.3 26.5 25.2 26.5H16.5C15.4 26.5 14.5 25.6 14.5 24.5Z" fill={`url(#${g1})`} />
-          {/* Front frosted glass profile */}
-          <circle cx="12.6" cy="11.2" r="4.6" fill={`url(#${glass})`} stroke={`url(#${rim})`} strokeWidth="0.95" />
+          <circle cx="12" cy="12" r="9.5" fill={color} />
+          <circle cx="12" cy="9.2" r="2.6" fill="#FFFFFF" />
           <path
-            d="M4.5 25.5C4.5 21 8.1 18.2 12.6 18.2C17.1 18.2 20.7 21 20.7 25.5C20.7 26.7 19.7 27.6 18.5 27.6H6.7C5.5 27.6 4.5 26.7 4.5 25.5Z"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
+            d="M7.3 16.7c.6-2.3 2.3-3.6 4.7-3.6s4.1 1.3 4.7 3.6a.9.9 0 0 1-.88 1.1H8.18a.9.9 0 0 1-.88-1.1Z"
+            fill="#FFFFFF"
           />
         </svg>
       );
 
     case 'quotes':
-    case 'fiscal':
-    case 'accounting': {
-      const c1 = stickerKey === 'fiscal' ? '#4ADE80' : stickerKey === 'accounting' ? '#C084FC' : '#818CF8';
-      const c2 = stickerKey === 'fiscal' ? '#15803D' : stickerKey === 'accounting' ? '#7E22CE' : '#4338CA';
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="7" y1="3" x2="27" y2="27" gradientUnits="userSpaceOnUse">
-              <stop stopColor={c1} />
-              <stop offset="1" stopColor={c2} />
-            </linearGradient>
-          </defs>
-          {/* Back sheet */}
-          <rect x="9.5" y="3.5" width="17" height="22" rx="4.2" fill={`url(#${g1})`} />
-          {/* Front frosted document card */}
-          <rect
-            x="5.5"
-            y="6.8"
-            width="17.5"
-            height="21.7"
-            rx="4.2"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
+          <path
+            d="M4.5 4.7A2.2 2.2 0 0 1 6.7 2.5h7.6L19.5 7.7v11.6a2.2 2.2 0 0 1-2.2 2.2H6.7a2.2 2.2 0 0 1-2.2-2.2V4.7Z"
+            fill={color}
           />
-          <rect x="9" y="12.2" width="10.5" height="2" rx="1" fill="white" fillOpacity="0.92" />
-          <rect x="9" y="16.5" width="8.2" height="2" rx="1" fill="white" fillOpacity="0.72" />
-          <rect x="9" y="20.8" width="5.5" height="2" rx="1" fill="white" fillOpacity="0.55" />
+          <rect x="7.8" y="9.8" width="8.4" height="1.8" rx="0.9" fill="#FFFFFF" />
+          <rect x="7.8" y="13.2" width="6.2" height="1.8" rx="0.9" fill="#FFFFFF" />
+          <rect x="7.8" y="16.6" width="4.4" height="1.8" rx="0.9" fill="#FFFFFF" />
         </svg>
       );
-    }
+
+    case 'fiscal':
+      return (
+        <svg {...common}>
+          <path
+            d="M4.5 4.7A2.2 2.2 0 0 1 6.7 2.5h7.6L19.5 7.7v11.6a2.2 2.2 0 0 1-2.2 2.2H6.7a2.2 2.2 0 0 1-2.2-2.2V4.7Z"
+            fill={color}
+          />
+          <path
+            d="M8.6 13.8 11 16.2 15.6 11.4"
+            stroke="#FFFFFF"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+
+    case 'accounting':
+      return (
+        <svg {...common}>
+          <rect x="3" y="3.5" width="18" height="17" rx="4.2" fill={color} />
+          <path
+            d="M12 7.2v9.6M14.3 9.4c0-.9-1-1.5-2.3-1.5s-2.3.6-2.3 1.5c0 2.1 4.6 1.2 4.6 3.6 0 1-1 1.6-2.3 1.6s-2.3-.6-2.3-1.6"
+            stroke="#FFFFFF"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
 
     case 'suppliers':
-    case 'branches': {
-      const c1 = stickerKey === 'branches' ? '#2DD4BF' : '#FBBF24';
-      const c2 = stickerKey === 'branches' ? '#0F766E' : '#C2410C';
+    case 'branches':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="6" y1="4" x2="28" y2="27" gradientUnits="userSpaceOnUse">
-              <stop stopColor={c1} />
-              <stop offset="1" stopColor={c2} />
-            </linearGradient>
-          </defs>
-          {/* Back architectural hub block */}
-          <rect x="9" y="4.5" width="18.5" height="21" rx="5" fill={`url(#${g1})`} />
-          {/* Front glass storefront tile */}
-          <rect
-            x="4.5"
-            y="8.5"
-            width="19.5"
-            height="19"
-            rx="5"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
+          <path
+            d="M4.4 4.2A1.6 1.6 0 0 1 5.9 3h12.2a1.6 1.6 0 0 1 1.5 1.2l1.4 4.4c.3 1-.4 2-1.5 2H4.5c-1.1 0-1.8-1-1.5-2l1.4-4.4Z"
+            fill={color}
           />
-          <rect x="8.5" y="13" width="11.5" height="2.4" rx="1.2" fill="white" fillOpacity="0.9" />
-          <rect x="8.5" y="17.8" width="4.8" height="6.2" rx="1.5" fill="white" fillOpacity="0.78" />
-          <rect x="15.2" y="17.8" width="4.8" height="3.8" rx="1.4" fill="white" fillOpacity="0.55" />
+          <path
+            d="M4.5 12h15v6.8A2.2 2.2 0 0 1 17.3 21H6.7a2.2 2.2 0 0 1-2.2-2.2V12Z"
+            fill={color}
+          />
+          <rect x="9.5" y="14.4" width="5" height="6.6" rx="1.2" fill="#FFFFFF" />
         </svg>
       );
-    }
 
     case 'returns':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#F87171" />
-              <stop offset="1" stopColor="#B91C1C" />
-            </linearGradient>
-          </defs>
-          <rect x="8.5" y="4.5" width="19" height="19" rx="5.5" fill={`url(#${g1})`} />
-          <rect
-            x="4.5"
-            y="8.5"
-            width="20"
-            height="19"
-            rx="5.5"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
+          <rect x="2.5" y="3.5" width="19" height="17" rx="4.5" fill={color} />
+          <path
+            d="M10.2 8.6 6.8 11.6l3.4 3"
+            stroke="#FFFFFF"
+            strokeWidth="1.95"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
-          <path d="M12.5 14L9 17.2L12.5 20.4" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M9.8 17.2H17.2C19.1 17.2 20.5 18.5 20.5 20.2C20.5 21.8 19.1 23 17.2 23H14.2" stroke="white" strokeWidth="2" strokeLinecap="round" />
+          <path
+            d="M7.5 11.6h6.4c1.7 0 2.9 1.1 2.9 2.55 0 1.45-1.2 2.55-2.9 2.55H11"
+            stroke="#FFFFFF"
+            strokeWidth="1.95"
+            strokeLinecap="round"
+          />
         </svg>
       );
 
@@ -486,49 +296,20 @@ function Sticker3DSvg({
     case 'fintech':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="4" y1="5" x2="28" y2="26" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#2DD4BF" />
-              <stop offset="1" stopColor="#0369A1" />
-            </linearGradient>
-          </defs>
-          {/* Back angled metallic card */}
-          <rect x="7.5" y="5.5" width="21" height="14.5" rx="3.8" fill={`url(#${g1})`} />
-          {/* Front frosted glass payment card */}
-          <rect
-            x="3.5"
-            y="10.5"
-            width="22"
-            height="15.5"
-            rx="4"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
-          />
-          <rect x="7" y="15.2" width="5.2" height="3.6" rx="1" fill="white" fillOpacity="0.9" />
-          <rect x="7" y="21.2" width="10" height="1.8" rx="0.9" fill="white" fillOpacity="0.58" />
+          <rect x="2.2" y="4.5" width="19.6" height="15" rx="3.8" fill={color} />
+          <rect x="2.2" y="8.2" width="19.6" height="2.4" fill="#FFFFFF" fillOpacity="0.92" />
+          <rect x="5.4" y="13.2" width="4.8" height="2.8" rx="0.9" fill="#FFFFFF" />
         </svg>
       );
 
     case 'map':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="6" y1="3" x2="26" y2="29" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#FB7185" />
-              <stop offset="1" stopColor="#BE123C" />
-            </linearGradient>
-          </defs>
-          {/* Back glass map card */}
-          <rect x="4" y="13" width="24" height="14.5" rx="4.5" fill={`url(#${glass})`} stroke={`url(#${rim})`} strokeWidth="0.9" />
-          {/* Floating precision 3D pin */}
           <path
-            d="M16 3.5C11.7 3.5 8.3 6.9 8.3 11.2C8.3 16.5 14.8 22.1 15.5 22.7C15.8 23 16.2 23 16.5 22.7C17.2 22.1 23.7 16.5 23.7 11.2C23.7 6.9 20.3 3.5 16 3.5Z"
-            fill={`url(#${g1})`}
+            d="M12 2.3C7.9 2.3 4.6 5.6 4.6 9.7c0 5.1 6.2 10.9 6.9 11.55a.75.75 0 0 0 1 0c.7-.65 6.9-6.45 6.9-11.55 0-4.1-3.3-7.4-7.4-7.4Z"
+            fill={color}
           />
-          <circle cx="16" cy="11.2" r="3" fill="white" fillOpacity="0.94" />
+          <circle cx="12" cy="9.6" r="2.8" fill="#FFFFFF" />
         </svg>
       );
 
@@ -536,21 +317,17 @@ function Sticker3DSvg({
     case 'security':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="6" y1="3" x2="26" y2="29" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#FB7185" />
-              <stop offset="1" stopColor="#9F1239" />
-            </linearGradient>
-          </defs>
-          <path d="M17.5 3.5L27 7.6V14.8C27 21 22.8 25.8 17.5 27.8C12.2 25.8 8 21 8 14.8V7.6L17.5 3.5Z" fill={`url(#${g1})`} />
           <path
-            d="M14.5 6L23.5 9.8V16.4C23.5 22.2 19.6 26.7 14.5 28.6C9.4 26.7 5.5 22.2 5.5 16.4V9.8L14.5 6Z"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
+            d="M12 2.4 20 5.7v5.7c0 5-3.4 8.9-8 10.4-4.6-1.5-8-5.4-8-10.4V5.7L12 2.4Z"
+            fill={color}
           />
-          <path d="M11.2 17.2L13.5 19.5L18.2 14.6" stroke="white" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M8.7 12.1 11 14.4 15.5 9.8"
+            stroke="#FFFFFF"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       );
 
@@ -558,53 +335,25 @@ function Sticker3DSvg({
     case 'plans':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="5" y1="4" x2="27" y2="27" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#A78BFA" />
-              <stop offset="1" stopColor="#5B21B6" />
-            </linearGradient>
-          </defs>
-          <rect x="8.5" y="4.5" width="19.5" height="19.5" rx="5.5" fill={`url(#${g1})`} />
-          <rect
-            x="4"
-            y="8.5"
-            width="21"
-            height="19.5"
-            rx="5.5"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
+          <rect x="2.5" y="3.5" width="19" height="17" rx="4.5" fill={color} />
+          <path
+            d="M6.8 9.4h10.4M6.8 14.6h10.4"
+            stroke="#FFFFFF"
+            strokeWidth="1.75"
+            strokeLinecap="round"
           />
-          <path d="M8.5 15H20.5M8.5 21H20.5" stroke="white" strokeOpacity="0.6" strokeWidth="1.9" strokeLinecap="round" />
-          <circle cx="12.5" cy="15" r="2.2" fill="white" />
-          <circle cx="17" cy="21" r="2.2" fill="white" />
+          <circle cx="10.2" cy="9.4" r="1.8" fill="#FFFFFF" />
+          <circle cx="14.2" cy="14.6" r="1.8" fill="#FFFFFF" />
         </svg>
       );
 
     case 'sessions':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="4" y1="5" x2="24" y2="22" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#38BDF8" />
-              <stop offset="1" stopColor="#0369A1" />
-            </linearGradient>
-          </defs>
-          <rect x="3.5" y="6" width="19.5" height="14" rx="3.8" fill={`url(#${g1})`} />
-          <rect x="9.5" y="21.5" width="7.5" height="2.2" rx="1.1" fill="#38BDF8" fillOpacity="0.7" />
-          <rect
-            x="17.5"
-            y="12"
-            width="11"
-            height="15.5"
-            rx="3.2"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
-          />
-          <rect x="21" y="24" width="4" height="1.4" rx="0.7" fill="white" fillOpacity="0.88" />
+          <rect x="2.4" y="4.2" width="14.6" height="11" rx="2.6" fill={color} />
+          <rect x="6.8" y="16.6" width="5.8" height="2" rx="1" fill={color} />
+          <rect x="13.8" y="9" width="7.8" height="11.2" rx="2.1" fill={color} stroke="#0D1526" strokeWidth="1.2" />
+          <circle cx="17.7" cy="17.8" r="0.9" fill="#FFFFFF" />
         </svg>
       );
 
@@ -612,42 +361,21 @@ function Sticker3DSvg({
     case 'system':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="5" y1="4" x2="27" y2="28" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#FBBF24" />
-              <stop offset="1" stopColor="#B45309" />
-            </linearGradient>
-          </defs>
-          <circle cx="18" cy="14" r="9.5" fill={`url(#${g1})`} />
-          <circle
-            cx="14.2"
-            cy="17.5"
-            r="9.8"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
+          <path
+            d="M10.4 2.8a1.6 1.6 0 0 1 3.2 0l.35 1.45a7.2 7.2 0 0 1 1.7.7l1.28-.76a1.6 1.6 0 0 1 2.26 2.26l-.76 1.28c.3.53.54 1.1.7 1.7l1.45.35a1.6 1.6 0 0 1 0 3.2l-1.45.35a7.2 7.2 0 0 1-.7 1.7l.76 1.28a1.6 1.6 0 0 1-2.26 2.26l-1.28-.76a7.2 7.2 0 0 1-1.7.7l-.35 1.45a1.6 1.6 0 0 1-3.2 0l-.35-1.45a7.2 7.2 0 0 1-1.7-.7l-1.28.76a1.6 1.6 0 0 1-2.26-2.26l.76-1.28a7.2 7.2 0 0 1-.7-1.7l-1.45-.35a1.6 1.6 0 0 1 0-3.2l1.45-.35a7.2 7.2 0 0 1 .7-1.7l-.76-1.28a1.6 1.6 0 0 1 2.26-2.26l1.28.76a7.2 7.2 0 0 1 1.7-.7L10.4 2.8Z"
+            fill={color}
           />
-          <circle cx="14.2" cy="17.5" r="3.4" fill="white" fillOpacity="0.92" />
+          <circle cx="12" cy="12" r="3.1" fill="#FFFFFF" />
         </svg>
       );
 
     case 'ai':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#C084FC" />
-              <stop offset="0.55" stopColor="#6366F1" />
-              <stop offset="1" stopColor="#0284C7" />
-            </linearGradient>
-          </defs>
-          <rect x="5" y="5" width="22" height="22" rx="7" fill={`url(#${g1})`} />
+          <rect x="2.5" y="3.5" width="19" height="17" rx="4.5" fill={color} />
           <path
-            d="M16 7.5L18.4 13.6L24.5 16L18.4 18.4L16 24.5L13.6 18.4L7.5 16L13.6 13.6L16 7.5Z"
-            fill="white"
-            fillOpacity="0.94"
+            d="M12 6.3 13.6 10.4 17.7 12 13.6 13.6 12 17.7 10.4 13.6 6.3 12 10.4 10.4 12 6.3Z"
+            fill="#FFFFFF"
           />
         </svg>
       );
@@ -655,51 +383,31 @@ function Sticker3DSvg({
     case 'audit':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#FB7185" />
-              <stop offset="1" stopColor="#BE123C" />
-            </linearGradient>
-          </defs>
-          <rect x="8.5" y="4.5" width="19" height="19" rx="5.5" fill={`url(#${g1})`} />
-          <rect
-            x="4.5"
-            y="8.5"
-            width="20"
-            height="19"
-            rx="5.5"
-            fill={`url(#${glass})`}
-            stroke={`url(#${rim})`}
-            strokeWidth="0.95"
+          <rect x="2.5" y="3.5" width="19" height="17" rx="4.5" fill={color} />
+          <path
+            d="M5.8 12.2h2.7l1.8-3.8 2.6 7.2 1.8-3.4h3.5"
+            stroke="#FFFFFF"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
-          <path d="M8 18H11.2L13.2 13.8L16 21.6L18 18H21" stroke="white" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
 
     case 'more':
       return (
         <svg {...common}>
-          <defs>
-            {sharedGlassDefs}
-            <linearGradient id={g1} x1="4" y1="8" x2="28" y2="24" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#94A3B8" />
-              <stop offset="1" stopColor="#334155" />
-            </linearGradient>
-          </defs>
-          <rect x="4" y="9" width="24" height="14" rx="7" fill={`url(#${glass})`} stroke={`url(#${rim})`} strokeWidth="0.95" />
-          <circle cx="10.2" cy="16" r="2" fill="white" fillOpacity="0.9" />
-          <circle cx="16" cy="16" r="2" fill="white" fillOpacity="0.9" />
-          <circle cx="21.8" cy="16" r="2" fill="white" fillOpacity="0.9" />
+          <circle cx="6.2" cy="12" r="2.1" fill="#FFFFFF" />
+          <circle cx="12" cy="12" r="2.1" fill="#FFFFFF" />
+          <circle cx="17.8" cy="12" r="2.1" fill="#FFFFFF" />
         </svg>
       );
 
     default:
       return (
         <svg {...common}>
-          <defs>{sharedGlassDefs}</defs>
-          <rect x="8" y="4.5" width="19" height="19" rx="5.5" fill={fallbackColor} />
-          <rect x="4.5" y="8.5" width="19.5" height="19" rx="5.5" fill={`url(#${glass})`} stroke={`url(#${rim})`} strokeWidth="0.95" />
+          <circle cx="12" cy="12" r="9" fill={color} />
+          <circle cx="12" cy="12" r="3.2" fill="#FFFFFF" />
         </svg>
       );
   }
@@ -759,8 +467,8 @@ export function SidebarIconGraphic({
   }
 
   if (mode === 'stickers') {
-    const stickerSize = compact ? 22 : 24;
-    return <Sticker3DSvg stickerKey={stickerKey} size={stickerSize} fallbackColor={color} />;
+    const brandSize = compact ? 19 : 21;
+    return <BrandSolidSvg stickerKey={stickerKey} size={brandSize} color={color} />;
   }
 
   // Default: 'filled' (duotone colored icon)
