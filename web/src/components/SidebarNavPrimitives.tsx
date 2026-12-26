@@ -114,6 +114,18 @@ export function SidebarBrandHeader({
 }
 
 /**
+ * Actualiza las coordenadas del foco luminoso estilo YouTube (--mx, --my)
+ * para que el brillo siga suavemente al cursor dentro de cada cápsula del sidebar.
+ */
+function handleSpotlightMove(e: React.MouseEvent<HTMLElement>) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const x = Math.round(e.clientX - rect.left);
+  const y = Math.round(e.clientY - rect.top);
+  e.currentTarget.style.setProperty('--mx', `${x}px`);
+  e.currentTarget.style.setProperty('--my', `${y}px`);
+}
+
+/**
  * Ítem tipo cápsula (pill) — funciona tanto con react-router Link (`to`) como botón (`onClick`).
  * Si se renderiza dentro de un Flyout flotante (`inFlyout`), siempre muestra etiqueta completa
  * y cierra el flyout al seleccionarse (a menos que `keepFlyoutOpen` sea true).
@@ -122,6 +134,7 @@ export function SidebarPillItem({
   to,
   onClick,
   icon: Icon,
+  iconColor,
   avatar,
   label,
   active = false,
@@ -136,6 +149,7 @@ export function SidebarPillItem({
   to?: string;
   onClick?: () => void;
   icon?: any;
+  iconColor?: string;
   avatar?: React.ReactNode;
   label: string;
   active?: boolean;
@@ -150,6 +164,7 @@ export function SidebarPillItem({
   const { t } = useTranslation();
   const { inFlyout, closeFlyout } = useContext(SidebarFlyoutContext);
   const effectiveExpanded = expanded || inFlyout;
+  const resolvedIconColor = iconColor || primaryColor;
 
   const handleClick = () => {
     onClick?.();
@@ -159,24 +174,25 @@ export function SidebarPillItem({
   };
 
   const baseClass = effectiveExpanded
-    ? `group w-full flex items-center justify-between gap-2.5 px-3 ${
-        compact ? 'py-[7px]' : 'py-[9px]'
-      } rounded-full text-[13.5px] transition-colors duration-150 cursor-pointer ${
+    ? `yt-sidebar-pill group w-full flex items-center justify-between gap-2.5 px-3 ${
+        compact ? 'py-[7.5px]' : 'py-[9px]'
+      } rounded-full text-[13.5px] cursor-pointer ${
         active
-          ? 'bg-white/[0.13] text-white font-semibold'
-          : 'text-slate-200/90 hover:bg-white/[0.08] hover:text-white font-normal'
+          ? 'text-white font-semibold'
+          : 'text-slate-200/90 hover:text-white font-normal'
       }`
-    : `w-11 h-11 mx-auto rounded-full flex items-center justify-center transition-colors duration-150 cursor-pointer relative ${
+    : `yt-sidebar-pill group w-11 h-11 mx-auto rounded-full flex items-center justify-center cursor-pointer relative ${
         active
-          ? 'bg-white/[0.15] text-white'
-          : 'text-slate-300 hover:bg-white/[0.09] hover:text-white'
+          ? 'text-white'
+          : 'text-slate-300 hover:text-white'
       }`;
 
-  const activeStyle: React.CSSProperties | undefined = active
-    ? {
-        backgroundColor: `color-mix(in srgb, ${primaryColor} 22%, rgba(255,255,255,0.09))`,
-        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.16), inset 0 0 0 1px color-mix(in srgb, ${primaryColor} 38%, rgba(255,255,255,0.1))`,
-      }
+  const pillStyle = {
+    '--pill-accent': resolvedIconColor,
+  } as React.CSSProperties;
+
+  const iconStyle: React.CSSProperties | undefined = iconColor
+    ? { color: iconColor }
     : undefined;
 
   const content = effectiveExpanded ? (
@@ -187,9 +203,10 @@ export function SidebarPillItem({
         ) : Icon ? (
           <Icon
             size={compact ? 18 : 20}
-            strokeWidth={active ? 2.2 : 1.75}
-            className={`shrink-0 transition-colors ${
-              active ? 'text-white' : 'text-slate-200/85 group-hover:text-white'
+            strokeWidth={active ? 2.25 : 1.95}
+            style={iconStyle}
+            className={`yt-sidebar-icon shrink-0 ${
+              iconColor ? '' : active ? 'text-white' : 'text-slate-200/85 group-hover:text-white'
             }`}
           />
         ) : null}
@@ -220,7 +237,12 @@ export function SidebarPillItem({
       {avatar ? (
         avatar
       ) : Icon ? (
-        <Icon size={20} strokeWidth={active ? 2.2 : 1.8} />
+        <Icon
+          size={20}
+          strokeWidth={active ? 2.25 : 1.95}
+          style={iconStyle}
+          className="yt-sidebar-icon"
+        />
       ) : null}
       {dotColor && (
         <span
@@ -236,10 +258,12 @@ export function SidebarPillItem({
       <Link
         to={to}
         onClick={handleClick}
+        onMouseMove={handleSpotlightMove}
+        data-active={active ? 'true' : undefined}
         data-tooltip={!effectiveExpanded ? label : undefined}
         data-tooltip-placement={!effectiveExpanded ? 'right' : undefined}
         className={baseClass}
-        style={activeStyle}
+        style={pillStyle}
       >
         {content}
       </Link>
@@ -250,10 +274,12 @@ export function SidebarPillItem({
     <button
       type="button"
       onClick={handleClick}
+      onMouseMove={handleSpotlightMove}
+      data-active={active ? 'true' : undefined}
       data-tooltip={!effectiveExpanded ? label : undefined}
       data-tooltip-placement={!effectiveExpanded ? 'right' : undefined}
       className={baseClass}
-      style={activeStyle}
+      style={pillStyle}
     >
       {content}
     </button>
@@ -269,6 +295,7 @@ export function SidebarPillItem({
 export function SidebarTreeGroup({
   title,
   icon: Icon,
+  iconColor,
   isOpen,
   onToggle,
   hasActiveChild = false,
@@ -278,6 +305,7 @@ export function SidebarTreeGroup({
 }: {
   title: string;
   icon: any;
+  iconColor?: string;
   isOpen: boolean;
   onToggle: () => void;
   hasActiveChild?: boolean;
@@ -285,6 +313,7 @@ export function SidebarTreeGroup({
   primaryColor: string;
   children: React.ReactNode;
 }) {
+  const resolvedIconColor = iconColor || primaryColor;
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const flyoutRef = useRef<HTMLDivElement | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -370,28 +399,28 @@ export function SidebarTreeGroup({
           type="button"
           onMouseEnter={computeAndOpenFlyout}
           onMouseLeave={scheduleCloseFlyout}
+          onMouseMove={handleSpotlightMove}
           onClick={() => (flyoutOpen ? closeImmediately() : computeAndOpenFlyout())}
           aria-label={title}
           aria-expanded={flyoutOpen}
-          className={`w-11 h-11 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer relative ${
+          data-active={highlighted ? 'true' : undefined}
+          className={`yt-sidebar-pill group w-11 h-11 rounded-full flex items-center justify-center cursor-pointer relative ${
             highlighted
-              ? 'bg-white/[0.16] text-white'
-              : 'text-slate-300 hover:bg-white/[0.09] hover:text-white'
+              ? 'text-white'
+              : 'text-slate-300 hover:text-white'
           }`}
-          style={
-            highlighted
-              ? {
-                  backgroundColor: `color-mix(in srgb, ${primaryColor} 24%, rgba(255,255,255,0.1))`,
-                  boxShadow: `inset 0 1px 0 rgba(255,255,255,0.18), inset 0 0 0 1px color-mix(in srgb, ${primaryColor} 40%, rgba(255,255,255,0.12))`,
-                }
-              : undefined
-          }
+          style={{ '--pill-accent': resolvedIconColor } as React.CSSProperties}
         >
-          <Icon size={20} strokeWidth={highlighted ? 2.15 : 1.8} />
+          <Icon
+            size={20}
+            strokeWidth={highlighted ? 2.2 : 1.95}
+            style={iconColor ? { color: iconColor } : undefined}
+            className="yt-sidebar-icon"
+          />
           {hasActiveChild && (
             <span
               className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full"
-              style={{ backgroundColor: '#38BDF8' }}
+              style={{ backgroundColor: resolvedIconColor }}
             />
           )}
         </button>
@@ -415,7 +444,11 @@ export function SidebarTreeGroup({
                 <span className="text-[14px] font-bold text-white tracking-tight truncate">
                   {title}
                 </span>
-                <Icon size={15} className="text-slate-400 shrink-0" />
+                <Icon
+                  size={15}
+                  style={iconColor ? { color: iconColor } : undefined}
+                  className={iconColor ? 'shrink-0' : 'text-slate-400 shrink-0'}
+                />
               </div>
               <SidebarFlyoutContext.Provider value={{ inFlyout: true, closeFlyout: closeImmediately }}>
                 <div className="max-h-[65vh] overflow-y-auto sidebar-scroll space-y-0.5 pr-0.5">
@@ -434,13 +467,18 @@ export function SidebarTreeGroup({
       <button
         type="button"
         onClick={onToggle}
-        className="group w-full flex items-center justify-between gap-2 px-3 py-2 rounded-full text-[14px] font-medium text-slate-100 hover:bg-white/[0.08] transition-colors cursor-pointer"
+        onMouseMove={handleSpotlightMove}
+        style={{ '--pill-accent': resolvedIconColor } as React.CSSProperties}
+        className="yt-sidebar-pill group w-full flex items-center justify-between gap-2 px-3 py-2 rounded-full text-[14px] font-medium text-slate-100 cursor-pointer"
       >
         <span className="flex items-center gap-3.5 min-w-0">
           <Icon
             size={20}
-            strokeWidth={1.8}
-            className="shrink-0 text-slate-200/90 group-hover:text-white transition-colors"
+            strokeWidth={1.95}
+            style={iconColor ? { color: iconColor } : undefined}
+            className={`yt-sidebar-icon shrink-0 ${
+              iconColor ? '' : 'text-slate-200/90 group-hover:text-white'
+            }`}
           />
           <span className="truncate">{title}</span>
         </span>
@@ -448,7 +486,7 @@ export function SidebarTreeGroup({
           {hasActiveChild && !isOpen && (
             <span
               className="w-1.5 h-1.5 rounded-full"
-              style={{ backgroundColor: primaryColor }}
+              style={{ backgroundColor: resolvedIconColor }}
             />
           )}
           {isOpen ? <ChevronUp size={16} strokeWidth={1.9} /> : <ChevronDown size={16} strokeWidth={1.9} />}
