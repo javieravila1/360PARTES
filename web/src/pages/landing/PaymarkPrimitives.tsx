@@ -31,7 +31,7 @@ export const REAL_SYSTEM_SCREENS: RealSystemScreenItem[] = [
     badge: 'Dashboard Financiero en Vivo',
     title: 'Ventas, balance neto, utilidad por lote y alertas críticas',
     subtitle: 'Visualiza tu operación diaria y mensual con gráficas comparativas de ingresos vs. ganancias reales.',
-    image: '/images/ui-analytics.webp?v=1',
+    image: '/images/ui-analytics.webp?v=2',
   },
   {
     id: 'pos',
@@ -39,7 +39,7 @@ export const REAL_SYSTEM_SCREENS: RealSystemScreenItem[] = [
     badge: 'POS Omnicanal + Offline',
     title: 'Mostrador ultrarrápido con combos, lotes y pagos integrados',
     subtitle: 'Atajos de teclado (F2/F8/F12), listas de precios automáticas, cupones y seguimiento paso a paso.',
-    image: '/images/ui-pos.webp?v=1',
+    image: '/images/ui-pos.webp?v=2',
   },
   {
     id: 'inventory',
@@ -47,7 +47,7 @@ export const REAL_SYSTEM_SCREENS: RealSystemScreenItem[] = [
     badge: 'Catálogo Multi-Bodega',
     title: 'Stock en tiempo real, alertas mínimas y códigos de barras',
     subtitle: 'Controla referencias, marcas, categorías, precios por tarifa e importación masiva desde Excel.',
-    image: '/images/ui-inventory.webp?v=1',
+    image: '/images/ui-inventory.webp?v=2',
   },
   {
     id: 'bi-builder',
@@ -55,7 +55,7 @@ export const REAL_SYSTEM_SCREENS: RealSystemScreenItem[] = [
     badge: 'Reportes Personalizados',
     title: 'Arma tus propias gráficas y tablas cruzadas en un clic',
     subtitle: 'Cruza ventas, inventario o gastos por categoría, marca o vendedor y guarda tus reportes favoritos.',
-    image: '/images/ui-bi-builder.webp?v=1',
+    image: '/images/ui-bi-builder.webp?v=2',
   },
   {
     id: 'kanban',
@@ -63,7 +63,7 @@ export const REAL_SYSTEM_SCREENS: RealSystemScreenItem[] = [
     badge: 'Pipeline Kanban Comercial',
     title: 'Cotizaciones, órdenes, remisiones y garantías convertibles a POS',
     subtitle: 'Arrastra o cambia etapas personalizadas, notifica por WhatsApp y factura en un solo clic.',
-    image: '/images/ui-kanban.webp?v=1',
+    image: '/images/ui-kanban.webp?v=2',
   },
   {
     id: 'map',
@@ -71,7 +71,7 @@ export const REAL_SYSTEM_SCREENS: RealSystemScreenItem[] = [
     badge: 'Georreferenciación y Cobertura',
     title: 'Ubica tus sucursales y busca stock disponible por cercanía',
     subtitle: 'Consulta existencias en otras bodegas ordenadas por distancia real sobre OpenStreetMap.',
-    image: '/images/ui-map.webp?v=1',
+    image: '/images/ui-map.webp?v=2',
   },
 ];
 
@@ -199,7 +199,7 @@ export function BlurReveal({
 }
 
 /* ============================================================================
-   3. HERO 3-SCREEN REAL SYSTEM FAN (CAPTURAS REALES DE DEMOQA + 3D PARALLAX + SHEEN)
+   3. HERO 3D COVERFLOW CAROUSEL (ARRASTRABLE / DESLIZABLE SIN BOTONES + AUTO-GIRO)
 ============================================================================ */
 export function HeroThreeCardFan({
   scrollY = 0,
@@ -210,24 +210,105 @@ export function HeroThreeCardFan({
   compact?: boolean;
   onSelectScreen?: (screenId: string) => void;
 }) {
+  const [activeIdx, setActiveIdx] = useState(0);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const [hovered, setHovered] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [dragOffset, setDragOffset] = useState(0);
+
+  const dragStartXRef = useRef<number | null>(null);
+  const didDragRef = useRef(false);
+  const wheelLockRef = useRef(0);
+
+  const total = REAL_SYSTEM_SCREENS.length;
   const spread = Math.min(34, scrollY * 0.055);
   const lift = Math.min(24, scrollY * 0.035);
 
-  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  const stepSlide = (delta: number) => {
+    setActiveIdx((i) => (i + delta + total) % total);
+  };
+
+  // Auto-rotación fluida tipo carrusel sin botones (se pausa al pasar el mouse o arrastrar)
+  useEffect(() => {
+    if (hovered || dragging) return;
+    const id = window.setInterval(() => {
+      setActiveIdx((i) => (i + 1) % total);
+    }, 4600);
+    return () => window.clearInterval(id);
+  }, [hovered, dragging, total]);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    dragStartXRef.current = e.clientX;
+    didDragRef.current = false;
+    setDragging(true);
+    setDragOffset(0);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if unsupported
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (dragStartXRef.current !== null) {
+      const dx = e.clientX - dragStartXRef.current;
+      if (Math.abs(dx) > 6) didDragRef.current = true;
+      setDragOffset(Math.max(-220, Math.min(220, dx)));
+      return;
+    }
     if (compact) return;
     const r = e.currentTarget.getBoundingClientRect();
     const nx = (e.clientX - r.left) / r.width - 0.5;
     const ny = (e.clientY - r.top) / r.height - 0.5;
-    setTilt({ rx: -ny * 5.5, ry: nx * 7.5 });
+    setTilt({ rx: -ny * 4.5, ry: nx * 6.5 });
+  };
+
+  const finishDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (dragStartXRef.current === null) return;
+    const dx = e.clientX - dragStartXRef.current;
+    dragStartXRef.current = null;
+    setDragging(false);
+    setDragOffset(0);
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+    if (dx <= -48) {
+      stepSlide(1);
+    } else if (dx >= 48) {
+      stepSlide(-1);
+    }
+    window.setTimeout(() => {
+      didDragRef.current = false;
+    }, 80);
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 18) return;
+    const now = Date.now();
+    if (now - wheelLockRef.current < 420) return;
+    wheelLockRef.current = now;
+    stepSlide(e.deltaX > 0 ? 1 : -1);
   };
 
   return (
     <div
-      onMouseMove={handleMove}
-      onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
-      style={{ perspective: '1600px' }}
-      className={`relative mx-auto w-full ${
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={finishDrag}
+      onPointerCancel={finishDrag}
+      onWheel={handleWheel}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => {
+        setHovered(false);
+        setTilt({ rx: 0, ry: 0 });
+      }}
+      style={{ perspective: '1650px' }}
+      className={`relative mx-auto w-full touch-pan-y ${
+        dragging ? 'cursor-grabbing' : 'cursor-grab'
+      } ${
         compact
           ? 'max-w-[840px] h-[220px] sm:h-[270px]'
           : 'max-w-[1140px] h-[270px] sm:h-[400px] lg:h-[470px]'
@@ -236,82 +317,118 @@ export function HeroThreeCardFan({
       <div
         className="relative w-full h-full flex items-end justify-center transition-transform duration-300 ease-out"
         style={{
-          transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+          transform: dragging
+            ? 'rotateX(0deg) rotateY(0deg)'
+            : `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
           transformStyle: 'preserve-3d',
         }}
       >
-        {/* PANTALLA REAL IZQUIERDA: PUNTO DE VENTA */}
-        <button
-          type="button"
-          data-no-auto-icon="true"
-          onClick={() => onSelectScreen?.('pos')}
-          className="hidden sm:block absolute left-0 bottom-5 w-[47%] aspect-[16/10] rounded-[18px] overflow-hidden bg-[#0A101C] border border-white/[0.10] shadow-[0_30px_80px_rgba(0,0,0,0.85)] opacity-75 hover:opacity-100 hover:z-30 transition-all duration-500 cursor-pointer group"
-          style={{
-            transform: `translate3d(${-spread * 0.55}px, ${spread * 0.25}px, -40px) rotateY(11deg)`,
-          }}
-        >
-          <img
-            src="/images/ui-pos.webp?v=1"
-            alt="Punto de Venta real 360PARTES"
-            className="w-full h-full object-cover object-left-top group-hover:scale-[1.03] transition-transform duration-700"
-          />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-[#080B12]/70 via-transparent to-transparent" />
-          <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-[#080B12]/80 border border-white/15 text-[11px] font-medium text-blue-100 backdrop-blur-md">
-            Punto de Venta POS
-          </span>
-        </button>
+        {REAL_SYSTEM_SCREENS.map((screen, idx) => {
+          // Distancia circular relativa respecto a la tarjeta central (-2, -1, 0, +1, +2)
+          let rel = idx - activeIdx;
+          if (rel > total / 2) rel -= total;
+          if (rel < -total / 2) rel += total;
 
-        {/* PANTALLA REAL DERECHA: INVENTARIO / CONSTRUCTOR BI */}
-        <button
-          type="button"
-          data-no-auto-icon="true"
-          onClick={() => onSelectScreen?.('bi-builder')}
-          className="hidden sm:block absolute right-0 bottom-5 w-[47%] aspect-[16/10] rounded-[18px] overflow-hidden bg-[#0A101C] border border-white/[0.10] shadow-[0_30px_80px_rgba(0,0,0,0.85)] opacity-75 hover:opacity-100 hover:z-30 transition-all duration-500 cursor-pointer group"
-          style={{
-            transform: `translate3d(${spread * 0.55}px, ${spread * 0.25}px, -40px) rotateY(-11deg)`,
-          }}
-        >
-          <img
-            src="/images/ui-bi-builder.webp?v=1"
-            alt="Constructor Visual BI real 360PARTES"
-            className="w-full h-full object-cover object-left-top group-hover:scale-[1.03] transition-transform duration-700"
-          />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-tl from-[#080B12]/70 via-transparent to-transparent" />
-          <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-[#080B12]/80 border border-white/15 text-[11px] font-medium text-blue-100 backdrop-blur-md">
-            Constructor Visual BI
-          </span>
-        </button>
+          const isCenter = rel === 0;
+          const isLeft = rel === -1;
+          const isRight = rel === 1;
+          const isVisible = isCenter || isLeft || isRight;
 
-        {/* PANTALLA REAL PROTAGONISTA CENTRAL: ANALÍTICA BI */}
-        <div
-          onClick={() => onSelectScreen?.('analytics')}
-          className={`relative z-20 w-[96%] sm:w-[68%] aspect-[16/10] rounded-[22px] p-2 bg-gradient-to-b from-blue-300/[0.18] via-[#0E1729]/90 to-[#080B12] shadow-[0_42px_110px_-14px_rgba(0,0,0,0.95),0_0_95px_-28px_rgba(37,99,235,0.6)] overflow-hidden transition-transform duration-200 ${
-            onSelectScreen ? 'cursor-pointer group' : ''
-          }`}
-          style={{
-            transform: `translate3d(0, ${-lift * 0.45}px, 20px)`,
-          }}
-        >
-          <div className="relative w-full h-full rounded-[16px] overflow-hidden bg-[#071121] border border-white/[0.08]">
-            <img
-              src="/images/ui-analytics.webp?v=1"
-              alt="Analítica BI y Finanzas real de 360PARTES"
-              className="w-full h-full object-cover object-left-top group-hover:scale-[1.02] transition-transform duration-700"
-            />
-            {/* Barrido de luz especular diagonal animado */}
+          const dragPx = dragging ? dragOffset * (isCenter ? 0.45 : 0.32) : 0;
+
+          let transform = `translate3d(${rel * 52}%, 20px, -160px) scale(0.76)`;
+          let opacity = 0;
+          let zIndex = 5;
+
+          if (isCenter) {
+            transform = `translate3d(${dragPx}px, ${-lift * 0.45}px, 24px) scale(1)`;
+            opacity = 1;
+            zIndex = 25;
+          } else if (isLeft) {
+            transform = `translate3d(calc(-54% + ${-spread * 0.5 + dragPx}px), ${
+              12 + spread * 0.2
+            }px, -55px) rotateY(12deg) scale(0.82)`;
+            opacity = 0.72;
+            zIndex = 15;
+          } else if (isRight) {
+            transform = `translate3d(calc(54% + ${spread * 0.5 + dragPx}px), ${
+              12 + spread * 0.2
+            }px, -55px) rotateY(-12deg) scale(0.82)`;
+            opacity = 0.72;
+            zIndex = 15;
+          }
+
+          return (
             <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/[0.16] to-transparent animate-pm-sheen"
-            />
-            {/* Badge sutil en esquina superior derecha */}
-            {!compact && (
-              <div className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#080B12]/80 border border-blue-400/30 backdrop-blur-md text-[11px] font-medium text-blue-100">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8] animate-pulse" />
-                Interfaz real · Entorno demo
+              key={screen.id}
+              onClick={() => {
+                if (didDragRef.current) return;
+                if (isLeft) {
+                  stepSlide(-1);
+                } else if (isRight) {
+                  stepSlide(1);
+                } else if (isCenter) {
+                  onSelectScreen?.(screen.id);
+                }
+              }}
+              style={{
+                transform,
+                opacity,
+                zIndex,
+                pointerEvents: isVisible ? 'auto' : 'none',
+              }}
+              className={`absolute bottom-3 ${
+                isCenter
+                  ? 'w-[96%] sm:w-[68%] rounded-[22px] p-2 bg-gradient-to-b from-blue-300/[0.18] via-[#0E1729]/90 to-[#080B12] shadow-[0_42px_110px_-14px_rgba(0,0,0,0.95),0_0_95px_-28px_rgba(37,99,235,0.6)]'
+                  : 'hidden sm:block w-[56%] rounded-[20px] p-1 bg-[#0A101C]/90 shadow-[0_30px_80px_rgba(0,0,0,0.85)] hover:opacity-95'
+              } aspect-[16/10] overflow-hidden ${
+                dragging
+                  ? 'transition-none'
+                  : 'transition-all duration-700 cubic-bezier(0.22,1,0.36,1)'
+              } group`}
+            >
+              <div className="relative w-full h-full rounded-[16px] overflow-hidden bg-[#071121] border border-white/[0.08]">
+                <img
+                  src={screen.image}
+                  alt={`${screen.label} real de 360PARTES`}
+                  draggable={false}
+                  className="w-full h-full object-cover object-left-top pointer-events-none select-none transition-transform duration-700 group-hover:scale-[1.02]"
+                />
+                {isCenter && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/[0.14] to-transparent animate-pm-sheen"
+                  />
+                )}
+                {!isCenter && (
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-0 ${
+                      isLeft
+                        ? 'bg-gradient-to-tr from-[#080B12]/72 via-transparent to-transparent'
+                        : 'bg-gradient-to-tl from-[#080B12]/72 via-transparent to-transparent'
+                    }`}
+                  />
+                )}
+                {!compact && isCenter && (
+                  <div className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#080B12]/80 border border-blue-400/30 backdrop-blur-md text-[11px] font-medium text-blue-100">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8] animate-pulse" />
+                    {screen.label} · Entorno demo
+                  </div>
+                )}
+                {!isCenter && (
+                  <span
+                    className={`absolute bottom-3 ${
+                      isLeft ? 'left-3' : 'right-3'
+                    } px-2.5 py-1 rounded-full bg-[#080B12]/80 border border-white/15 text-[11px] font-medium text-blue-100 backdrop-blur-md`}
+                  >
+                    {screen.label}
+                  </span>
+                )}
               </div>
-            )}
-          </div>
-        </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Fusión orgánica inferior hacia el fondo #080B12 */}

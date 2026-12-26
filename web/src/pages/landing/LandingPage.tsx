@@ -222,17 +222,17 @@ export default function LandingPage() {
       data-landing-root="true"
       className="font-landing min-h-screen bg-[#080B12] text-white antialiased selection:bg-[#2563EB]/35 selection:text-white overflow-x-clip"
     >
-      {/* ==================== 1. NAVBAR FLOTANTE (TRANSPARENTE -> MORPHING PILL AL HACER SCROLL) ==================== */}
+      {/* ==================== 1. NAVBAR FLOTANTE (TRANSPARENTE -> MORPHING PILL SIN DESTELLOS DE BORDE) ==================== */}
       <header
-        className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
+        className={`fixed top-0 inset-x-0 z-40 transition-[padding] duration-300 ease-out ${
           scrolled ? 'pt-3 px-4' : 'pt-6 md:pt-8 px-4'
         }`}
       >
         <div
-          className={`mx-auto transition-all duration-300 flex items-center justify-between gap-4 ${
+          className={`mx-auto rounded-full border flex items-center justify-between gap-4 transition-[max-width,height,padding,background-color,border-color,box-shadow,backdrop-filter] duration-300 ease-out ${
             scrolled
-              ? 'max-w-[1120px] h-[60px] rounded-full bg-[#0C1220]/82 backdrop-blur-xl border border-white/[0.10] shadow-[0_20px_50px_-14px_rgba(0,0,0,0.8)] px-5'
-              : `${CONTAINER} h-[48px]`
+              ? 'max-w-[1120px] h-[60px] bg-[#0C1220]/82 backdrop-blur-xl border-white/[0.08] shadow-[0_20px_50px_-14px_rgba(0,0,0,0.8)] px-5'
+              : 'max-w-[1262px] h-[48px] bg-[#0C1220]/0 border-white/0 shadow-none px-4 md:px-5 lg:px-10'
           }`}
         >
           <a
