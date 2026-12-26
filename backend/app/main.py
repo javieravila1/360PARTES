@@ -211,10 +211,23 @@ from starlette.requests import Request
 from starlette.responses import Response
 import asyncio
 
+NON_MUTATING_BROADCAST_PREFIXES = (
+    "/api/v1/ai/chat",
+    "/api/v1/reports-bi/run",
+    "/api/v1/auth/",
+    "/api/v1/settings/verify-approval-pin",
+    "/api/v1/telemetry/",
+)
+
 class BroadcastMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         response = await call_next(request)
-        if request.method in ["POST", "PUT", "PATCH", "DELETE"] and 200 <= response.status_code < 300:
+        req_path = request.url.path or ""
+        if (
+            request.method in ["POST", "PUT", "PATCH", "DELETE"]
+            and 200 <= response.status_code < 300
+            and not any(req_path.startswith(p) for p in NON_MUTATING_BROADCAST_PREFIXES)
+        ):
             business_id = request.headers.get("x-business-id", "all")
             asyncio.create_task(manager.broadcast(business_id))
         return response
