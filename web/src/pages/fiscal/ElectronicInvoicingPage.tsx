@@ -453,13 +453,13 @@ export default function ElectronicInvoicingPage({
       <div className="flex flex-wrap gap-2">
         {(canConfigure
           ? ([
-              ['config', `Conexión DIAN / Factus (${config?.provider_mode || 'NONE'})`, ShieldCheck],
-              ['resolutions', `Resoluciones y Rangos (${resolutions.length})`, Building2],
-              ['documents', `Monitor de Documentos (${documents.length})`, FileText],
+              ['config', `${t('Conexión DIAN / Factus')} (${config?.provider_mode || 'NONE'})`, ShieldCheck],
+              ['resolutions', `${t('Resoluciones y Rangos')} (${resolutions.length})`, Building2],
+              ['documents', `${t('Monitor de Documentos')} (${documents.length})`, FileText],
             ] as const)
           : ([
-              ['documents', `Monitor de Documentos (${documents.length})`, FileText],
-              ['resolutions', `Resoluciones Activas (${resolutions.length})`, Building2],
+              ['documents', `${t('Monitor de Documentos')} (${documents.length})`, FileText],
+              ['resolutions', `${t('Resoluciones Activas')} (${resolutions.length})`, Building2],
             ] as const)
         ).map(([k, label, Icon]) => (
           <button

@@ -453,8 +453,8 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
                       onClick={() => applyPreset(pr)}
                       className="text-left p-2.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-slate-400 transition cursor-pointer"
                     >
-                      <div className="text-xs font-semibold">{pr.label}</div>
-                      <div className="text-[10.5px] text-slate-500 mt-0.5 line-clamp-2">{pr.description}</div>
+                      <div className="text-xs font-semibold">{t(pr.label)}</div>
+                      <div className="text-[10.5px] text-slate-500 mt-0.5 line-clamp-2">{t(pr.description)}</div>
                     </button>
                   ))}
                   {customTemplates.map((tpl) => (
@@ -608,8 +608,8 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
                       }`}
                     >
                       <div>
-                        <div className="text-xs font-semibold">{m.label}</div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">{m.description}</div>
+                        <div className="text-xs font-semibold">{t(m.label)}</div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">{t(m.description)}</div>
                       </div>
                       <input
                         type="checkbox"
@@ -631,7 +631,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
                     className="p-3 rounded-lg border border-slate-200 dark:border-slate-700 space-y-2"
                   >
                     <div className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                      {res.label}
+                      {t(res.label)}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {res.actions.map((act) => {
@@ -650,7 +650,7 @@ export default function StaffManagementSection({ onClose }: { onClose?: () => vo
                               checked={ok}
                               onChange={() => togglePermission(res.resource, act.key)}
                             />
-                            {act.label}
+                            {t(act.label)}
                           </label>
                         );
                       })}

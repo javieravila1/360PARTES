@@ -1471,9 +1471,9 @@ export default function OperationalSettingsPanel() {
             <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-700 pb-3">
               {(
                 [
-                  ['products', `Productos (${(settings.custom_fields_schema || []).length})`],
-                  ['customers', `Clientes (${(settings.customer_custom_fields_schema || []).length})`],
-                  ['sales', `Ventas / POS (${(settings.sale_custom_fields_schema || []).length})`],
+                  ['products', `${t('Productos')} (${(settings.custom_fields_schema || []).length})`],
+                  ['customers', `${t('Clientes')} (${(settings.customer_custom_fields_schema || []).length})`],
+                  ['sales', `${t('Ventas / POS')} (${(settings.sale_custom_fields_schema || []).length})`],
                 ] as const
               ).map(([ek, lbl]) => (
                 <button

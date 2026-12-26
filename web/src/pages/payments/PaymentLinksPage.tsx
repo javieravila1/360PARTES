@@ -148,10 +148,10 @@ export default function PaymentLinksPage() {
       });
       toast.success(
         data.fulfillment?.invoice_number
-          ? `Pago confirmado · Venta ${data.fulfillment.invoice_number} registrada automáticamente.`
+          ? t('Pago confirmado · Venta {{v0}} registrada automáticamente.', { v0: data.fulfillment.invoice_number })
           : data.fulfillment?.purchase_number
-          ? `Pago confirmado · Compra ${data.fulfillment.purchase_number} registrada automáticamente.`
-          : 'Pago confirmado y conciliado.'
+          ? t('Pago confirmado · Compra {{v0}} registrada automáticamente.', { v0: data.fulfillment.purchase_number })
+          : t('Pago confirmado y conciliado.')
       );
       loadData();
     } catch (err: any) {
@@ -262,9 +262,9 @@ export default function PaymentLinksPage() {
       <div className="flex gap-2">
         {(
           [
-            ['links', `Links y QR (${links.length})`, Link2],
-            ['gateways', `Pasarelas (${gateways.length})`, ShieldCheck],
-            ['transactions', `Transacciones (${transactions.length})`, CreditCard],
+            ['links', `${t('Links y QR')} (${links.length})`, Link2],
+            ['gateways', `${t('Pasarelas')} (${gateways.length})`, ShieldCheck],
+            ['transactions', `${t('Transacciones')} (${transactions.length})`, CreditCard],
           ] as const
         ).map(([k, label, Icon]) => (
           <button

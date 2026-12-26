@@ -16,6 +16,7 @@ import { toast } from 'react-toastify';
 import apiClient from '../api/client';
 import TablePagination from './TablePagination';
 import { useTranslation } from 'react-i18next';
+import i18n from '../i18n/i18n';
 
 export interface ActiveSessionItem {
   id: string;
@@ -72,18 +73,18 @@ function formatDateTimeCo(iso?: string | null): string {
 }
 
 function formatRelativeTime(iso?: string | null): string {
-  if (!iso) return 'reciente';
+  if (!iso) return i18n.t('reciente');
   try {
     const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-    if (diffSec < 60) return 'hace unos segundos';
+    if (diffSec < 60) return i18n.t('hace unos segundos');
     const min = Math.floor(diffSec / 60);
-    if (min < 60) return `hace ${min} min`;
+    if (min < 60) return i18n.t('hace {{v0}} min', { v0: min });
     const hrs = Math.floor(min / 60);
-    if (hrs < 24) return `hace ${hrs} h`;
+    if (hrs < 24) return i18n.t('hace {{v0}} h', { v0: hrs });
     const days = Math.floor(hrs / 24);
-    return `hace ${days} día${days === 1 ? '' : 's'}`;
+    return days === 1 ? i18n.t('hace 1 día') : i18n.t('hace {{v0}} días', { v0: days });
   } catch {
-    return 'reciente';
+    return i18n.t('reciente');
   }
 }
 

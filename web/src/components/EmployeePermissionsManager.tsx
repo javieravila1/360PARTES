@@ -255,7 +255,7 @@ export default function EmployeePermissionsManager() {
         setClearSupervisorPin(false);
         toast.success(
           applyToAllExisting
-            ? `Política guardada y aplicada a ${res.data?.applied_count ?? 0} empleado(s).`
+            ? t('Política guardada y aplicada a {{v0}} empleado(s).', { v0: res.data?.applied_count ?? 0 })
             : t('Política de permisos y control operativo guardada correctamente.')
         );
       } else {
@@ -503,12 +503,12 @@ export default function EmployeePermissionsManager() {
             <button
               key={pr.key}
               type="button"
-              onClick={() => applyTemplate(pr.label, pr.enabled_modules, pr.permissions_matrix)}
+              onClick={() => applyTemplate(t(pr.label), pr.enabled_modules, pr.permissions_matrix)}
               className="text-left p-3 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white/80 dark:bg-white/[0.03] hover:border-sky-500/50 transition cursor-pointer"
             >
-              <div className="text-xs font-semibold text-slate-900 dark:text-white">{pr.label}</div>
+              <div className="text-xs font-semibold text-slate-900 dark:text-white">{t(pr.label)}</div>
               <div className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
-                {pr.description}
+                {t(pr.description)}
               </div>
             </button>
           ))}
@@ -761,7 +761,7 @@ export default function EmployeePermissionsManager() {
         <div className="space-y-4">
           {Object.entries(groupedModules).map(([cat, list]) => (
             <div key={cat} className="space-y-2">
-              <div className="text-[11px] font-semibold uppercase tracking-widest text-slate-500">{cat}</div>
+              <div className="text-[11px] font-semibold uppercase tracking-widest text-slate-500">{t(cat)}</div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 {list.map((m) => {
                   const enabled = Boolean(modulesMap[m.key]);
@@ -776,10 +776,10 @@ export default function EmployeePermissionsManager() {
                     >
                       <div className="min-w-0">
                         <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
-                          {m.label}
+                          {t(m.label)}
                         </div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                          {m.description}
+                          {t(m.description)}
                         </div>
                       </div>
                       <input
@@ -822,7 +822,7 @@ export default function EmployeePermissionsManager() {
               return (
                 <tr key={res.resource} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                   <td className="px-4 py-3 font-medium whitespace-nowrap text-xs sm:text-sm">
-                    {res.label}
+                    {t(res.label)}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-2">
@@ -841,7 +841,7 @@ export default function EmployeePermissionsManager() {
                             }`}
                           >
                             {ok ? <Check size={12} /> : <Lock size={11} />}
-                            {act.label}
+                            {t(act.label)}
                           </button>
                         );
                       })}

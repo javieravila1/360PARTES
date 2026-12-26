@@ -40,11 +40,11 @@ export default function GeoMapPage() {
         const { data } = await apiClient.get('/geo/my-location');
         if (data?.latitude != null && data?.longitude != null) {
           setCoords({ lat: Number(data.latitude), lng: Number(data.longitude) });
-          setLocationLabel(data.city ? `${data.city} (ubicación aproximada por red)` : 'Ubicación aproximada por red');
+          setLocationLabel(data.city ? `${data.city} (${t('ubicación aproximada por red')})` : t('Ubicación aproximada por red'));
           if (!silent) {
             toast.info(
               data.city
-                ? `Ubicación detectada por red: ${data.city}. Puedes afinar el pin haciendo clic en el mapa.`
+                ? t('Ubicación detectada por red: {{v0}}. Puedes afinar el pin haciendo clic en el mapa.', { v0: data.city })
                 : t('Ubicación aproximada detectada. Puedes hacer clic en el mapa para ajustar el pin.')
             );
           }

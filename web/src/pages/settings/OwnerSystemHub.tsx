@@ -699,7 +699,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
         <div className="space-y-5">
           {Object.entries(groupedModules).map(([cat, list]) => (
             <div key={cat} className="space-y-2.5">
-              <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-500">{cat}</h3>
+              <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-500">{t(cat)}</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {list.map((m) => {
                   const enabled = m.key === 'ai_copilot'
@@ -713,8 +713,8 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="text-sm font-semibold truncate">{m.label}</div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">{m.description}</p>
+                        <div className="text-sm font-semibold truncate">{t(m.label)}</div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">{t(m.description)}</p>
                       </div>
                       <span
                         className={`erp-badge shrink-0 ${
@@ -783,7 +783,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                 <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
                   {data.catalogs.permissions.map((res) => (
                     <tr key={res.resource} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                      <td className="px-4 py-3 font-medium whitespace-nowrap">{res.label}</td>
+                      <td className="px-4 py-3 font-medium whitespace-nowrap">{t(res.label)}</td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-2">
                           {res.actions.map((act) => {
@@ -798,7 +798,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                                 }`}
                               >
                                 {ok ? <Check size={12} /> : <Lock size={11} />}
-                                {act.label}
+                                {t(act.label)}
                               </span>
                             );
                           })}
@@ -890,7 +890,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
                         <Check size={14} style={{ color: p.primary_color }} className="shrink-0" />
                       )}
                     </div>
-                    <div className="text-xs font-medium leading-tight">{p.label}</div>
+                    <div className="text-xs font-medium leading-tight">{t(p.label)}</div>
                   </button>
                 );
               })}

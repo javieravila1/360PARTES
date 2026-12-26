@@ -1085,7 +1085,7 @@ export default function SuperAdmin() {
                   label={
                     showAllSidebarBiz
                       ? t('Mostrar menos')
-                      : `Mostrar más (${filteredSidebarOwners.length - 6})`
+                      : `${t('Mostrar más')} (${filteredSidebarOwners.length - 6})`
                   }
                   expanded={expanded}
                   primaryColor={primaryColor}
@@ -2154,7 +2154,7 @@ export default function SuperAdmin() {
         onClose={() => setShowOwnerModal(false)}
         title={
           editingOwner
-            ? `Configurar Dueño: ${editingOwner.first_name} ${editingOwner.last_name}`
+            ? `${t('Configurar Dueño')}: ${editingOwner.first_name} ${editingOwner.last_name}`
             : t('Registrar Nuevo Dueño (Tenant)')
         }
         subtitle={t('Personaliza la identidad visual, habilita/bloquea módulos y define la matriz granular de permisos')}
@@ -2888,7 +2888,7 @@ export default function SuperAdmin() {
 
                     {Object.entries(modulesByCategory).map(([category, mods]) => (
                       <div key={category} className="space-y-2">
-                        <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-400">{category}</h4>
+                        <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-400">{t(category)}</h4>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                           {mods.map((m) => {
                             const enabled = Boolean(ownerForm.enabled_modules[m.key]);
@@ -2902,8 +2902,8 @@ export default function SuperAdmin() {
                                 }`}
                               >
                                 <div className="min-w-0">
-                                  <p className="text-xs font-bold text-slate-800 dark:text-slate-100">{m.label}</p>
-                                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{m.description}</p>
+                                  <p className="text-xs font-bold text-slate-800 dark:text-slate-100">{t(m.label)}</p>
+                                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{t(m.description)}</p>
                                 </div>
                                 <input
                                   type="checkbox"
@@ -2969,7 +2969,7 @@ export default function SuperAdmin() {
                                 className="border-b border-slate-100 dark:border-slate-700/70 last:border-0"
                               >
                                 <td className="px-4 py-3 font-bold text-xs text-slate-800 dark:text-slate-100 whitespace-nowrap">
-                                  {res.label}
+                                  {t(res.label)}
                                 </td>
                                 <td className="px-4 py-3">
                                   <div className="flex flex-wrap gap-2">
@@ -2987,7 +2987,7 @@ export default function SuperAdmin() {
                                           }`}
                                         >
                                           {checked ? <CheckSquare size={13} /> : <Square size={13} />}
-                                          {act.label}
+                                          {t(act.label)}
                                         </button>
                                       );
                                     })}
