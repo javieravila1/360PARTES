@@ -84,12 +84,12 @@ interface VideoChapter {
 }
 
 const VIDEO_CHAPTERS: VideoChapter[] = [
-  { num: '01', label: 'Analítica BI', time: 3.6 },
-  { num: '02', label: 'POS Offline', time: 9.1 },
-  { num: '03', label: 'Inventario', time: 14.6 },
-  { num: '04', label: 'Constructor BI', time: 20.1 },
-  { num: '05', label: 'Cotizaciones', time: 25.6 },
-  { num: '06', label: 'Mapa & B2B', time: 31.1 },
+  { num: '01', label: 'Analítica BI', time: 2.4 },
+  { num: '02', label: 'POS Offline', time: 9.9 },
+  { num: '03', label: 'Inventario', time: 17.5 },
+  { num: '04', label: 'Constructor BI', time: 23.7 },
+  { num: '05', label: 'Cotizaciones', time: 30.9 },
+  { num: '06', label: 'Mapa & Sedes', time: 38.3 },
 ];
 
 function toYouTubeEmbedUrl(url: string | null | undefined): string | null {
@@ -177,14 +177,14 @@ export function ProductDemoVideoSection({
       <div className="relative z-10 max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-10">
         <SlideReveal direction="left" className="text-center max-w-[780px] mx-auto mb-9 md:mb-11">
           <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.08] border border-blue-300/25 text-[11.5px] font-mono uppercase tracking-[0.15em] text-[#93C5FD]">
-            <Sparkles size={12} /> Demo oficial · Sistema completo en 40 segundos
+            <Sparkles size={12} /> Demo real grabada en vivo · Full HD 1080p
           </span>
           <h2 className="font-landing mt-4 text-[30px] sm:text-[40px] lg:text-[44px] font-medium tracking-[-0.02em] leading-[1.1] text-white">
             El único POS y ERP que no te deja tirado en horas pico
           </h2>
           <p className="mt-3 text-[15px] sm:text-[17px] text-blue-100/75 leading-[1.55]">
             Olvídate del software lento, cierres que se descuadran y ventas perdidas sin internet.
-            Mira cómo opera todo tu negocio desde una sola plataforma.
+            Mira el sistema real operando de principio a fin.
           </p>
         </SlideReveal>
 
@@ -203,8 +203,8 @@ export function ProductDemoVideoSection({
                 <>
                   <video
                     ref={videoRef}
-                    src="/videos/360partes-demo.mp4?v=1"
-                    poster="/images/demo-video-poster.webp?v=1"
+                    src="/videos/360partes-demo.mp4?v=2"
+                    poster="/images/demo-video-poster.webp?v=2"
                     controls={hasStarted}
                     playsInline
                     preload="metadata"
@@ -225,8 +225,8 @@ export function ProductDemoVideoSection({
                         <span className="absolute inset-0 rounded-full bg-[#38BDF8]/40 animate-ping opacity-45" />
                         <Play size={34} className="ml-1 fill-white relative z-10" />
                       </span>
-                      <span className="mt-4 px-4 py-1.5 rounded-full bg-[#080B12]/80 backdrop-blur-md border border-white/15 text-[13px] font-medium text-white">
-                        Ver recorrido completo · 0:40
+                      <span className="mt-4 px-4 py-1.5 rounded-full bg-[#080B12]/85 backdrop-blur-md border border-white/15 text-[13px] font-medium text-white">
+                        Ver recorrido en vivo · 0:46 · 1080p
                       </span>
                     </button>
                   )}
