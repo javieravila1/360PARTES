@@ -30,7 +30,7 @@ MODULES_CATALOG = [
     {"key": "returns", "label": "Devoluciones", "category": "Gestión", "description": "Reversión parcial o total de ventas con retorno al stock", "default": True},
     {"key": "staff", "label": "Encargados y Permisos", "category": "Equipo", "description": "Creación y parametrización de módulos y permisos para encargados", "default": True},
     {"key": "consolidated_report", "label": "Informe General Consolidado", "category": "Reportes", "description": "Reporte consolidado multi-negocio con exportación Excel/PDF", "default": True},
-    {"key": "backups", "label": "Copias de Seguridad (.dump)", "category": "Sistema", "description": "Generación y descarga manual de respaldos de base de datos", "default": True},
+    {"key": "backups", "label": "Copias de Seguridad (.dump)", "category": "Sistema", "description": "Generación y descarga manual de respaldos de base de datos", "default": False},
     {"key": "spare_parts_fields", "label": "Campos de Repuestos (OEM/Modelo)", "category": "Personalización", "description": "Campos especializados de repuestos automotrices/moto", "default": True},
     {"key": "online_payments", "label": "Pasarelas y Links de Pago Online", "category": "Pagos y Comercio", "description": "Cobro omnicanal (Wompi, Mercado Pago, Stripe, PSE, Nequi, Bre-B) y auto-registro de ventas/compras", "default": False},
     {"key": "electronic_invoicing", "label": "Facturación Electrónica (DIAN / Factus)", "category": "Gobierno y Fiscal", "description": "Emisión de facturas electrónicas, notas crédito y documentos soporte (DIAN Directo UBL 2.1 o Factus API)", "default": False},

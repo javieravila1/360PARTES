@@ -321,10 +321,72 @@ async def global_unhandled_exception_handler(request: Request, exc: Exception):
 
 @app.websocket("/api/v1/ws")
 async def websocket_endpoint(websocket: WebSocket):
-    await manager.connect(websocket)
+    """
+    WebSocket autenticado por JWT (cookie HttpOnly `access_token` o query `?token=`)
+    con aislamiento multi-tenant por `business_id`.
+    """
+    import uuid as _uuid
+    from jose import jwt as _jwt, JWTError as _JWTError
+    from sqlalchemy import select as _select
+    from app.core.database import AsyncSessionLocal
+    from app.infrastructure.database.models.user import User as _User, UserRoleGlobal as _Role
+    from app.infrastructure.database.models.business_user import BusinessUser as _BU
+    from app.infrastructure.database.models.user_session import UserSession as _US
+
+    raw_token = websocket.cookies.get("access_token") or websocket.query_params.get("token") or ""
+    if raw_token.lower().startswith("bearer "):
+        raw_token = raw_token[7:].strip()
+    if not raw_token:
+        await websocket.close(code=1008)
+        return
+
+    allowed_ids: set[str] | None = set()
+    try:
+        payload = _jwt.decode(raw_token, settings.JWT_SECRET, algorithms=["HS256"])
+        sub = payload.get("sub")
+        sid = payload.get("sid")
+        if not sub:
+            await websocket.close(code=1008)
+            return
+        user_uuid = _uuid.UUID(str(sub))
+        async with AsyncSessionLocal() as db:
+            user = (await db.execute(_select(_User).where(_User.id == user_uuid))).scalar_one_or_none()
+            if not user or not user.is_active:
+                await websocket.close(code=1008)
+                return
+            if sid:
+                try:
+                    sess = (
+                        await db.execute(
+                            _select(_US).where(_US.id == _uuid.UUID(str(sid)), _US.user_id == user.id)
+                        )
+                    ).scalar_one_or_none()
+                    if sess is not None and not sess.is_active:
+                        await websocket.close(code=1008)
+                        return
+                except ValueError:
+                    await websocket.close(code=1008)
+                    return
+            if user.global_role == _Role.SUPERADMIN:
+                allowed_ids = None
+            else:
+                rows = (
+                    await db.execute(_select(_BU.business_id).where(_BU.user_id == user.id))
+                ).scalars().all()
+                allowed_ids = {str(bid) for bid in rows}
+    except (_JWTError, ValueError):
+        await websocket.close(code=1008)
+        return
+    except Exception:
+        await websocket.close(code=1011)
+        return
+
+    connected = await manager.connect(websocket, allowed_business_ids=allowed_ids)
+    if not connected:
+        return
     try:
         while True:
-            data = await websocket.receive_text()
+            await websocket.receive_text()
     except WebSocketDisconnect:
         manager.disconnect(websocket)
 
@@ -339,64 +401,70 @@ def health_check():
 import subprocess
 import datetime
 import urllib.parse
-import os
+import logging
 from fastapi import BackgroundTasks, Depends
 from fastapi.responses import FileResponse
-from app.infrastructure.web.api.deps import require_owner_or_admin, require_access
+from app.infrastructure.web.api.deps import require_superadmin
 from app.infrastructure.database.models.user import User
+
+_sec_logger = logging.getLogger("360partes.security")
 
 @app.post("/api/v1/system/backup")
 async def create_backup(
     background_tasks: BackgroundTasks,
-    current_user: User = Depends(require_owner_or_admin),
-    _perm: User = Depends(require_access("backups", "system", "backup")),
+    _superadmin: User = Depends(require_superadmin),
 ):
+    """
+    Respaldo completo PostgreSQL (.dump) — estrictamente reservado para SuperAdmin
+    para impedir cualquier fuga de datos entre tenants en la base compartida.
+    """
     try:
-        # postgresql+asyncpg://user:password@host:port/dbname
         db_url_parsed = urllib.parse.urlparse(settings.DATABASE_URL)
         user = db_url_parsed.username or "postgres"
         password = db_url_parsed.password
         host = db_url_parsed.hostname or "localhost"
         port = db_url_parsed.port or 5432
         dbname = db_url_parsed.path.lstrip('/')
-        
-        # Save to /tmp to avoid permission issues and clutter
+
         filename = f"/tmp/{dbname}_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}.dump"
-        
+
         env = os.environ.copy()
         if password:
             env["PGPASSWORD"] = password
-            
+
         cmd = [
-            "pg_dump", 
-            "-U", user, 
+            "pg_dump",
+            "-U", user,
             "-h", host,
             "-p", str(port),
-            "-Fc", 
-            "--create", 
-            dbname, 
-            "-f", filename
+            "-Fc",
+            "--create",
+            dbname,
+            "-f", filename,
         ]
-        
+
         await asyncio.to_thread(subprocess.run, cmd, env=env, check=True, capture_output=True)
-        
-        # Optionally schedule a background task to delete the file after some time, or let container restart handle it
+
         def cleanup_file():
             import time
-            time.sleep(300) # wait 5 minutes before deleting
+            time.sleep(300)
             try:
                 os.remove(filename)
-            except:
+            except Exception:
                 pass
-                
+
         background_tasks.add_task(cleanup_file)
-        
+
         return FileResponse(
             path=filename,
             media_type="application/octet-stream",
-            filename=os.path.basename(filename)
+            filename=os.path.basename(filename),
         )
-    except Exception as e:
+    except Exception:
+        _sec_logger.exception("Error generating PostgreSQL backup")
         from fastapi.responses import JSONResponse
-        return JSONResponse(status_code=500, content={"success": False, "error": str(e)})
+        return JSONResponse(
+            status_code=500,
+            content={"success": False, "detail": "No se pudo generar el respaldo de base de datos."},
+        )
 

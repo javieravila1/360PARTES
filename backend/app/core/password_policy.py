@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import re
+import secrets
+import string
 from typing import Optional
 import uuid
 
@@ -12,7 +14,26 @@ from app.infrastructure.database.models.password_history import PasswordHistory
 from app.infrastructure.database.models.user import User
 
 PRIVACY_POLICY_VERSION = "2026.1"
-GENERIC_OWNER_PASSWORD = "360Partes.2026*"
+
+
+def generate_temp_password(length: int = 14) -> str:
+    """
+    Genera una contraseña temporal criptográficamente aleatoria que cumple
+    con toda la política de seguridad (mayúscula, minúscula, dígito y símbolo).
+    """
+    length = max(12, length)
+    symbols = "!@#$%*+-=?"
+    required = [
+        secrets.choice(string.ascii_uppercase),
+        secrets.choice(string.ascii_lowercase),
+        secrets.choice(string.digits),
+        secrets.choice(symbols),
+    ]
+    alphabet = string.ascii_letters + string.digits + symbols
+    rest = [secrets.choice(alphabet) for _ in range(length - len(required))]
+    chars = required + rest
+    secrets.SystemRandom().shuffle(chars)
+    return "".join(chars)
 
 
 def validate_password_strength(password: str) -> Optional[str]:

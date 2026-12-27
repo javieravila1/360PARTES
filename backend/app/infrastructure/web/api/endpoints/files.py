@@ -1,3 +1,4 @@
+import logging
 import mimetypes
 from typing import Dict
 import uuid
@@ -15,6 +16,7 @@ from app.infrastructure.services.storage_service import StorageService
 
 router = APIRouter()
 storage_service = StorageService()
+_files_logger = logging.getLogger("360partes.files")
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
 
@@ -75,8 +77,9 @@ async def upload_file(
         raise HTTPException(status_code=400, detail=str(ve))
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error subiendo archivo: {str(e)}")
+    except Exception:
+        _files_logger.exception("Error subiendo archivo")
+        raise HTTPException(status_code=500, detail="Error interno al subir el archivo.")
 
 
 @router.post("/upload-logo", response_model=Dict[str, str])
@@ -109,8 +112,9 @@ async def upload_brand_logo(
         raise HTTPException(status_code=400, detail=str(ve))
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error subiendo logo: {str(e)}")
+    except Exception:
+        _files_logger.exception("Error subiendo logo")
+        raise HTTPException(status_code=500, detail="Error interno al subir el logo.")
 
 
 EXT_TO_MIME = {

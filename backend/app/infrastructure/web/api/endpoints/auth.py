@@ -839,17 +839,32 @@ async def change_email(
 
 @router.post("/forgot-password")
 async def forgot_password(
+    request: Request,
     data: ForgotPassword,
     db: AsyncSession = Depends(get_db)
 ):
-    stmt = select(User).where(func.lower(User.email) == data.email.strip().lower())
+    from app.core.rate_limit import check_rate_limit
+    import secrets as _secrets
+
+    ip = _client_ip(request)
+    email_norm = data.email.strip().lower()
+    ok_ip, retry_ip = check_rate_limit("forgot_ip", ip, max_requests=8, window_seconds=900)
+    ok_em, retry_em = check_rate_limit("forgot_email", email_norm, max_requests=4, window_seconds=900)
+    if not ok_ip or not ok_em:
+        retry = max(retry_ip, retry_em)
+        raise HTTPException(
+            status_code=429,
+            detail=f"Demasiadas solicitudes de recuperación. Intenta nuevamente en {max(1, retry // 60)} minuto(s).",
+        )
+
+    stmt = select(User).where(func.lower(User.email) == email_norm)
     result = await db.execute(stmt)
     user = result.scalar_one_or_none()
 
     if not user:
         return {"message": "Si el correo está registrado, se ha enviado un PIN."}
 
-    pin = ''.join(random.choices(string.digits, k=6))
+    pin = "".join(str(_secrets.randbelow(10)) for _ in range(6))
     user.reset_password_pin = pin
     user.reset_password_expires = datetime.now(timezone.utc) + timedelta(minutes=15)
 
@@ -888,17 +903,31 @@ async def forgot_password(
 
 @router.post("/reset-password")
 async def reset_password(
+    request: Request,
     data: ResetPassword,
     db: AsyncSession = Depends(get_db)
 ):
-    stmt = select(User).where(func.lower(User.email) == data.email.strip().lower())
+    import hmac as _hmac
+    from app.core.rate_limit import check_rate_limit, reset_rate_limit
+
+    ip = _client_ip(request)
+    email_norm = data.email.strip().lower()
+    ok_ip, _ = check_rate_limit("reset_ip", ip, max_requests=15, window_seconds=900)
+    ok_em, _ = check_rate_limit("reset_email", email_norm, max_requests=5, window_seconds=900)
+    if not ok_ip or not ok_em:
+        raise HTTPException(
+            status_code=429,
+            detail="Demasiados intentos fallidos. Solicita un nuevo PIN más tarde.",
+        )
+
+    stmt = select(User).where(func.lower(User.email) == email_norm)
     result = await db.execute(stmt)
     user = result.scalar_one_or_none()
 
     if not user:
         raise HTTPException(status_code=400, detail="PIN incorrecto o expirado")
 
-    if not user.reset_password_pin or user.reset_password_pin != data.pin:
+    if not user.reset_password_pin or not _hmac.compare_digest(str(user.reset_password_pin), str(data.pin).strip()):
         raise HTTPException(status_code=400, detail="PIN incorrecto o expirado")
 
     if not user.reset_password_expires or user.reset_password_expires < datetime.now(timezone.utc):
@@ -920,6 +949,7 @@ async def reset_password(
     user.reset_password_pin = None
     user.reset_password_expires = None
     await record_password_history(db, user.id, new_hash)
+    reset_rate_limit("reset_email", email_norm)
 
     db.add(user)
     await db.commit()

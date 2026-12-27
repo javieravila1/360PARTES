@@ -12,7 +12,7 @@ from sqlalchemy.orm import selectinload
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_password_hash
-from app.core.password_policy import GENERIC_OWNER_PASSWORD, record_password_history
+from app.core.password_policy import generate_temp_password, record_password_history
 from app.core.permissions import (
     MODULES_CATALOG,
     PERMISSIONS_CATALOG,
@@ -352,7 +352,7 @@ async def create_owner(
     if dup:
         raise HTTPException(status_code=400, detail="Ya existe una cuenta registrada con ese correo electrónico")
 
-    temp_password = (payload.password or "").strip() or GENERIC_OWNER_PASSWORD
+    temp_password = (payload.password or "").strip() or generate_temp_password()
     initial_hash = get_password_hash(temp_password)
     owner = User(
         email=normalized_email,

@@ -5,31 +5,44 @@ from fastapi import WebSocket
 
 class ConnectionManager:
     """
-    Gestor WebSocket multi-worker sincronizado mediante PostgreSQL LISTEN/NOTIFY.
-    Garantiza entregas en tiempo real entre todos los workers Uvicorn sin requerir Redis.
+    Gestor WebSocket multi-worker sincronizado mediante PostgreSQL LISTEN/NOTIFY
+    con aislamiento estricto por tenant/negocio.
     """
 
     CHANNEL = "ws_broadcast"
+    MAX_CONNECTIONS = 1000
 
     def __init__(self):
-        self.active_connections: list[WebSocket] = []
+        # Mapa websocket -> conjunto de business_id permitidos (None = SuperAdmin, recibe todo)
+        self.active_connections: dict[WebSocket, Optional[set[str]]] = {}
         self._listener_task: Optional[asyncio.Task] = None
         self._pg_conn = None
         self._running = False
 
-    async def connect(self, websocket: WebSocket):
+    async def connect(
+        self,
+        websocket: WebSocket,
+        allowed_business_ids: Optional[set[str]] = None,
+    ) -> bool:
+        if len(self.active_connections) >= self.MAX_CONNECTIONS:
+            await websocket.close(code=1013)
+            return False
         await websocket.accept()
-        self.active_connections.append(websocket)
+        self.active_connections[websocket] = allowed_business_ids
+        return True
 
     def disconnect(self, websocket: WebSocket):
-        if websocket in self.active_connections:
-            self.active_connections.remove(websocket)
+        self.active_connections.pop(websocket, None)
 
     async def broadcast_local(self, message: str):
         stale: list[WebSocket] = []
-        for connection in list(self.active_connections):
+        msg_str = str(message)
+        for connection, allowed_ids in list(self.active_connections.items()):
+            # Aislamiento multi-tenant: solo enviar eventos del negocio autorizado (o SuperAdmin)
+            if allowed_ids is not None and msg_str != "all" and msg_str not in allowed_ids:
+                continue
             try:
-                await connection.send_text(message)
+                await connection.send_text(msg_str)
             except Exception:
                 stale.append(connection)
         for conn in stale:

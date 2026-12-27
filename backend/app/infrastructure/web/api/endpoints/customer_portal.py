@@ -1,10 +1,12 @@
 from datetime import datetime, timedelta, timezone
 import hashlib
+import hmac
+import html as _html
 import secrets
 from typing import Any, Optional
 import uuid
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from jose import JWTError, jwt
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, func, or_, select
@@ -15,6 +17,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.email import send_branded_html_email
 from app.core.permissions import check_module_enabled, serialize_tenant_config
+from app.core.rate_limit import check_rate_limit, reset_rate_limit
 from app.core.subdomains import extract_subdomain_from_host
 from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.business_user import BusinessRole, BusinessUser
@@ -132,16 +135,41 @@ async def get_portal_branding(
     }
 
 
+def _portal_client_ip(request: Request) -> str:
+    return (
+        request.headers.get("cf-connecting-ip")
+        or (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+        or (request.client.host if request.client else "unknown")
+    )
+
+
+MAX_PORTAL_OTP_ATTEMPTS = 5
+
+
 @router.post("/request-otp")
 async def request_portal_otp(
+    request: Request,
     payload: PortalOtpRequest,
     host: Optional[str] = Header(default=None, alias="Host"),
     db: AsyncSession = Depends(get_db),
 ):
-    cfg, biz_ids = await _resolve_portal_tenant(db, payload.slug, host)
+    ip = _portal_client_ip(request)
     ident = payload.identifier.strip()
+    ok_ip, retry_ip = check_rate_limit("portal_otp_req_ip", ip, max_requests=10, window_seconds=900)
+    ok_id, retry_id = check_rate_limit(
+        "portal_otp_req_id", f"{payload.slug or host or ''}:{ident.lower()}", max_requests=4, window_seconds=900
+    )
+    if not ok_ip or not ok_id:
+        retry = max(retry_ip, retry_id)
+        raise HTTPException(
+            status_code=429,
+            detail=f"Demasiadas solicitudes de código. Intenta nuevamente en {max(1, retry // 60)} minuto(s).",
+        )
+
+    cfg, biz_ids = await _resolve_portal_tenant(db, payload.slug, host)
+    generic_msg = "Si el cliente está registrado con correo, enviamos un PIN de 6 dígitos."
     if not biz_ids:
-        return {"ok": True, "message": "Si el cliente está registrado con correo, enviamos un PIN de 6 dígitos."}
+        return {"ok": True, "message": generic_msg}
 
     cust = (
         await db.execute(
@@ -159,25 +187,28 @@ async def request_portal_otp(
     ).scalar_one_or_none()
 
     if not cust or not cust.email:
-        return {"ok": True, "message": "Si el cliente está registrado con correo, enviamos un PIN de 6 dígitos."}
+        return {"ok": True, "message": generic_msg}
 
     pin = "".join(str(secrets.randbelow(10)) for _ in range(6))
     attrs = dict(cust.custom_attributes or {})
     attrs["_portal_otp"] = {
         "hash": _hash_otp(pin),
         "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat(),
+        "attempts": 0,
     }
     cust.custom_attributes = attrs
     await db.commit()
 
     brand_name = cfg.brand_name or "360PARTES"
-    primary = cfg.primary_color or "#0F4C81"
+    safe_brand = _html.escape(brand_name)
+    safe_cust = _html.escape(cust.name or "Cliente")
+    primary = _html.escape(cfg.primary_color or "#0F4C81")
     html = (
         f'<div style="font-family:Segoe UI,Arial,sans-serif;max-width:520px;margin:0 auto;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">'
         f'<div style="background:{primary};color:#ffffff;padding:20px 24px;">'
-        f'<h2 style="margin:0;font-size:18px;">{brand_name} · Portal de Clientes</h2></div>'
+        f'<h2 style="margin:0;font-size:18px;">{safe_brand} · Portal de Clientes</h2></div>'
         f'<div style="padding:22px 24px;color:#0f172a;font-size:14px;">'
-        f"<p>Hola <strong>{cust.name}</strong>,</p>"
+        f"<p>Hola <strong>{safe_cust}</strong>,</p>"
         f"<p>Usa este código de acceso de un solo uso para consultar tus facturas, puntos, órdenes y saldos:</p>"
         f'<div style="text-align:center;margin:20px 0;"><span style="display:inline-block;font-size:28px;font-weight:800;letter-spacing:8px;color:{primary};background:#f1f5f9;padding:12px 22px;border-radius:10px;">{pin}</span></div>'
         f'<p style="font-size:12px;color:#64748b;">Válido por 15 minutos. Si no solicitaste este acceso, ignora este mensaje.</p>'
@@ -192,22 +223,26 @@ async def request_portal_otp(
         tenant_smtp_config=cfg.smtp_config,
         raise_on_error=False,
     )
-    masked = cust.email[:2] + "***@" + cust.email.split("@")[-1] if "@" in cust.email else ""
     return {
         "ok": True,
-        "masked_email": masked,
-        "message": f"Enviamos un PIN de 6 dígitos al correo registrado ({masked}).",
+        "message": generic_msg,
     }
 
 
 @router.post("/verify-otp")
 async def verify_portal_otp(
+    request: Request,
     payload: PortalOtpVerify,
     host: Optional[str] = Header(default=None, alias="Host"),
     db: AsyncSession = Depends(get_db),
 ):
-    cfg, biz_ids = await _resolve_portal_tenant(db, payload.slug, host)
+    ip = _portal_client_ip(request)
     ident = payload.identifier.strip()
+    ok_ip, _ = check_rate_limit("portal_otp_verify_ip", ip, max_requests=20, window_seconds=900)
+    if not ok_ip:
+        raise HTTPException(status_code=429, detail="Demasiados intentos de verificación. Intenta más tarde.")
+
+    cfg, biz_ids = await _resolve_portal_tenant(db, payload.slug, host)
     cust = (
         await db.execute(
             select(Customer)
@@ -238,14 +273,33 @@ async def verify_portal_otp(
         raise HTTPException(status_code=401, detail="Código expirado. Solicita uno nuevo.")
 
     if datetime.now(timezone.utc) > exp_dt:
+        attrs.pop("_portal_otp", None)
+        cust.custom_attributes = attrs
+        await db.commit()
         raise HTTPException(status_code=401, detail="El código expiró. Solicita uno nuevo.")
 
-    if otp_meta.get("hash") != _hash_otp(payload.pin.strip()):
+    expected_hash = str(otp_meta.get("hash") or "")
+    provided_hash = _hash_otp(payload.pin.strip())
+    if not expected_hash or not hmac.compare_digest(expected_hash, provided_hash):
+        attempts = int(otp_meta.get("attempts") or 0) + 1
+        if attempts >= MAX_PORTAL_OTP_ATTEMPTS:
+            attrs.pop("_portal_otp", None)
+            cust.custom_attributes = attrs
+            await db.commit()
+            raise HTTPException(
+                status_code=429,
+                detail="Código bloqueado por demasiados intentos fallidos. Solicita un nuevo PIN.",
+            )
+        otp_meta["attempts"] = attempts
+        attrs["_portal_otp"] = otp_meta
+        cust.custom_attributes = attrs
+        await db.commit()
         raise HTTPException(status_code=401, detail="Código incorrecto.")
 
     attrs.pop("_portal_otp", None)
     cust.custom_attributes = attrs
     await db.commit()
+    reset_rate_limit("portal_otp_req_id", f"{payload.slug or host or ''}:{ident.lower()}")
 
     token = _create_portal_jwt(str(cust.id), str(cust.business_id), str(cfg.owner_id))
     return {"access_token": token, "token_type": "bearer"}
