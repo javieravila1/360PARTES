@@ -325,8 +325,8 @@ export default function SelfServeSignup() {
   const bgPhotoUrl = design.background_image_url || '/images/auth-bg.webp';
 
   const inputClass = isDark
-    ? 'w-full px-3.5 py-2.5 rounded-lg bg-slate-900/90 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition'
-    : 'w-full px-3.5 py-2.5 rounded-lg bg-white border border-[#CBD5E1] text-sm text-[#0B1F3A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition';
+    ? 'w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition'
+    : 'w-full px-4 py-2.5 rounded-xl bg-white border border-[#CBD5E1] text-sm text-[#0B1F3A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition';
 
   const labelClass = `block text-[11px] font-mono-num uppercase tracking-[0.11em] font-semibold mb-1.5 ${
     isDark ? 'text-slate-400' : 'text-[#475569]'
@@ -555,7 +555,7 @@ export default function SelfServeSignup() {
 
           <Link
             to="/"
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full border text-xs font-semibold transition ${
               isDarkHero
                 ? 'bg-white/10 hover:bg-white/20 border-white/20 text-white'
                 : 'bg-white hover:bg-[#F4F8FF] border-[#C4D7F2] text-[#0B1F3A]'
@@ -568,7 +568,7 @@ export default function SelfServeSignup() {
         {/* Composición editorial central + Resumen vivo del plan */}
         <div className="relative z-10 max-w-xl space-y-6">
           <div
-            className={`inline-flex items-center gap-2 px-3 py-1 rounded-md border text-[11px] font-mono-num uppercase tracking-[0.14em] ${
+            className={`inline-flex items-center gap-2 px-3.5 py-1 rounded-full border text-[11px] font-mono-num uppercase tracking-[0.14em] ${
               isDarkHero
                 ? 'bg-white/10 border-white/20 text-white/90'
                 : 'bg-white border-[#D3E2F7] text-[#52555E]'
@@ -597,7 +597,7 @@ export default function SelfServeSignup() {
 
           {selectedPlan ? (
             <div
-              className={`rounded-xl border p-5 space-y-3 ${
+              className={`rounded-2xl border p-5 space-y-3 ${
                 isDarkHero
                   ? 'bg-white/[0.08] border-white/15 backdrop-blur-sm'
                   : 'bg-white border-[#D3E2F7] shadow-xs'
@@ -719,13 +719,13 @@ export default function SelfServeSignup() {
           </Link>
         </div>
 
-        {/* TARJETA CUADRADA (~475px x ~520px, esquinas limpias rounded-xl) */}
+        {/* TARJETA PROPORCIÓN CUADRADA CON ESQUINAS REDONDEADAS (ESTILO LOGIN.TSX) */}
         <div
           style={{
             backgroundColor: cardBg,
             borderColor: cardBorderColor,
           }}
-          className={`relative w-full max-w-[475px] min-h-[520px] rounded-xl p-6 sm:p-7 border shadow-[0_20px_50px_-24px_rgba(11,31,58,0.24)] flex flex-col justify-between gap-5 animate-modal-in ${cardTextClass}`}
+          className={`relative w-full max-w-[475px] min-h-[520px] rounded-[24px] p-6 sm:p-7 border shadow-[0_24px_60px_-24px_rgba(11,31,58,0.28)] flex flex-col justify-between gap-5 animate-modal-in ${cardTextClass}`}
         >
           {/* Cabecera + Stepper 5 pasos (Plan -> Titular -> Negocio -> Pago -> Listo) */}
           <div className="space-y-4">
@@ -763,7 +763,7 @@ export default function SelfServeSignup() {
 
             <nav
               aria-label={t('Pasos del proceso')}
-              className={`px-2.5 py-2 rounded-lg border ${
+              className={`px-3 py-2.5 rounded-2xl border ${
                 isDark ? 'bg-slate-900/70 border-slate-800' : 'bg-[#F8FAFC] border-[#E2E8F0]'
               }`}
             >
@@ -786,7 +786,7 @@ export default function SelfServeSignup() {
                         }`}
                       >
                         <span
-                          className={`w-5 h-5 rounded shrink-0 flex items-center justify-center font-mono-num text-[10px] font-bold transition ${
+                          className={`w-5 h-5 rounded-full shrink-0 flex items-center justify-center font-mono-num text-[10px] font-bold transition ${
                             isCompleted
                               ? 'bg-emerald-600 text-white'
                               : isActive
@@ -849,7 +849,7 @@ export default function SelfServeSignup() {
             <div className="flex-1 flex flex-col justify-between gap-4">
               <div className="space-y-3.5">
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-emerald-500/12 border border-emerald-500/25 text-emerald-600 flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-full bg-emerald-500/12 border border-emerald-500/25 text-emerald-600 flex items-center justify-center shrink-0">
                     <CheckCircle2 size={22} />
                   </div>
                   <div className="min-w-0">
@@ -865,7 +865,7 @@ export default function SelfServeSignup() {
                 </div>
 
                 <div
-                  className={`rounded-lg border p-4 space-y-2 text-xs ${
+                  className={`rounded-2xl border p-4 space-y-2 text-xs ${
                     isDark ? 'bg-slate-900/70 border-slate-700' : 'bg-[#F8FAFC] border-[#E2E8F0]'
                   }`}
                 >
@@ -906,7 +906,7 @@ export default function SelfServeSignup() {
                 <a
                   href={intentData.access_url}
                   style={{ backgroundColor: brandPrimary }}
-                  className="w-full py-3 px-4 rounded-lg hover:brightness-110 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
+                  className="w-full py-3 px-4 rounded-full hover:brightness-110 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
                 >
                   {t('Ir a Iniciar Sesión')} <ArrowRight size={15} />
                 </a>
@@ -925,7 +925,7 @@ export default function SelfServeSignup() {
             <div className="flex-1 flex flex-col justify-between gap-4">
               <div className="space-y-3.5">
                 <div
-                  className={`rounded-lg border p-4 space-y-2.5 text-xs ${
+                  className={`rounded-2xl border p-4 space-y-2.5 text-xs ${
                     isDark ? 'bg-slate-900/70 border-slate-700' : 'bg-[#F8FAFC] border-[#E2E8F0]'
                   }`}
                 >
@@ -966,7 +966,7 @@ export default function SelfServeSignup() {
                     target={intentData.wompi_checkout_mode === 'web_checkout' ? '_self' : '_blank'}
                     rel="noopener noreferrer"
                     style={{ backgroundColor: brandPrimary }}
-                    className="w-full py-3 px-4 rounded-lg hover:brightness-110 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition"
+                    className="w-full py-3 px-5 rounded-full hover:brightness-110 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition"
                   >
                     <CreditCard size={16} />
                     <span>
@@ -977,14 +977,14 @@ export default function SelfServeSignup() {
                     <ExternalLink size={13} />
                   </a>
                 ) : (
-                  <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                  <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
                     {t('Pasarela de pago en mantenimiento. Contáctanos por WhatsApp para activar tu cuenta.')}
                   </div>
                 )}
 
                 {/* Estado en tiempo real esperando aprobación Wompi */}
                 <div
-                  className={`rounded-lg border px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs ${
+                  className={`rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs ${
                     isDark
                       ? 'bg-sky-950/30 border-sky-800/60 text-sky-200'
                       : 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1E3A8A]'
@@ -1010,7 +1010,7 @@ export default function SelfServeSignup() {
 
                 {/* Validación opcional por ID de transacción Wompi */}
                 <div
-                  className={`rounded-lg border px-3 py-2 text-xs ${
+                  className={`rounded-2xl border px-3.5 py-2.5 text-xs ${
                     isDark ? 'bg-slate-900/40 border-slate-800' : 'bg-white border-[#E2E8F0]'
                   }`}
                 >
@@ -1042,7 +1042,7 @@ export default function SelfServeSignup() {
                         disabled={verifyingTx || !manualTxId.trim()}
                         onClick={() => void handleVerifyPaymentNow(manualTxId)}
                         style={{ backgroundColor: brandPrimary }}
-                        className="px-3 py-1.5 rounded-lg text-white text-xs font-semibold disabled:opacity-50 cursor-pointer shrink-0"
+                        className="px-3.5 py-1.5 rounded-full text-white text-xs font-semibold disabled:opacity-50 cursor-pointer shrink-0"
                       >
                         {t('Validar')}
                       </button>
@@ -1087,7 +1087,7 @@ export default function SelfServeSignup() {
                         {t('Elige tu plan')}
                       </span>
                       <div
-                        className={`inline-flex rounded-lg p-0.5 border ${
+                        className={`inline-flex rounded-full p-0.5 border ${
                           isDark ? 'bg-slate-900 border-slate-700' : 'bg-[#F1F5F9] border-[#E2E8F0]'
                         }`}
                       >
@@ -1095,7 +1095,7 @@ export default function SelfServeSignup() {
                           type="button"
                           data-no-auto-icon="true"
                           onClick={() => setBillingCycle('MONTHLY')}
-                          className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
+                          className={`px-3 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer ${
                             billingCycle === 'MONTHLY'
                               ? isDark
                                 ? 'bg-slate-800 text-white'
@@ -1109,7 +1109,7 @@ export default function SelfServeSignup() {
                           type="button"
                           data-no-auto-icon="true"
                           onClick={() => setBillingCycle('ANNUAL')}
-                          className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer inline-flex items-center gap-1 ${
+                          className={`px-3 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer inline-flex items-center gap-1 ${
                             billingCycle === 'ANNUAL'
                               ? isDark
                                 ? 'bg-slate-800 text-sky-400'
@@ -1118,7 +1118,7 @@ export default function SelfServeSignup() {
                           }`}
                         >
                           {t('Anual')}
-                          <span className="text-[9.5px] px-1 rounded bg-emerald-500/15 text-emerald-600">
+                          <span className="text-[9.5px] px-1.5 rounded-full bg-emerald-500/15 text-emerald-600">
                             -17%
                           </span>
                         </button>
@@ -1146,7 +1146,7 @@ export default function SelfServeSignup() {
                                   }
                                 : undefined
                             }
-                            className={`w-full text-left rounded-lg px-3.5 py-3 border transition cursor-pointer ${
+                            className={`w-full text-left rounded-2xl px-4 py-3 border transition cursor-pointer ${
                               isSelected
                                 ? 'shadow-2xs'
                                 : isDark
@@ -1157,7 +1157,7 @@ export default function SelfServeSignup() {
                             <div className="flex items-center justify-between gap-3">
                               <div className="flex items-start gap-2.5 min-w-0">
                                 <span
-                                  className={`mt-0.5 w-4 h-4 rounded-sm border flex items-center justify-center shrink-0 ${
+                                  className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
                                     isSelected
                                       ? 'text-white border-transparent'
                                       : isDark
@@ -1166,7 +1166,7 @@ export default function SelfServeSignup() {
                                   }`}
                                   style={isSelected ? { backgroundColor: brandPrimary } : undefined}
                                 >
-                                  {isSelected && <Check size={11} strokeWidth={3} />}
+                                  {isSelected && <Check size={10} strokeWidth={3} />}
                                 </span>
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -1176,7 +1176,7 @@ export default function SelfServeSignup() {
                                     {p.code === 'PRO' && (
                                       <span
                                         style={{ backgroundColor: brandPrimary }}
-                                        className="px-1.5 py-0.5 rounded text-[9.5px] font-semibold text-white uppercase tracking-wide"
+                                        className="px-2 py-0.5 rounded-full text-[9.5px] font-semibold text-white uppercase tracking-wide"
                                       >
                                         {t('Popular')}
                                       </span>
@@ -1354,7 +1354,7 @@ export default function SelfServeSignup() {
                     <div>
                       <label className={labelClass}>{t('Subdominio propio')} *</label>
                       <div
-                        className={`flex items-center rounded-lg border overflow-hidden focus-within:ring-2 ${
+                        className={`flex items-center rounded-xl border overflow-hidden focus-within:ring-2 ${
                           isDark
                             ? 'bg-slate-900 border-slate-700 focus-within:border-sky-500 focus-within:ring-sky-500/20'
                             : 'bg-white border-[#CBD5E1] focus-within:border-[#1D4ED8] focus-within:ring-[#1D4ED8]/15'
@@ -1413,7 +1413,7 @@ export default function SelfServeSignup() {
                             data-no-auto-icon="true"
                             onClick={() => setPrimaryColor(c.hex)}
                             title={c.label}
-                            className={`w-5 h-5 rounded border flex items-center justify-center transition cursor-pointer ${
+                            className={`w-6 h-6 rounded-full border flex items-center justify-center transition cursor-pointer ${
                               primaryColor.toLowerCase() === c.hex.toLowerCase()
                                 ? 'border-[#0B1F3A] scale-110 ring-2 ring-offset-1 ring-slate-300'
                                 : 'border-white/70 hover:scale-105'
@@ -1483,7 +1483,7 @@ export default function SelfServeSignup() {
                       type="button"
                       data-no-auto-icon="true"
                       onClick={() => setStep((s) => Math.max(0, s - 1))}
-                      className={`px-4 py-2.5 rounded-lg border font-semibold text-xs inline-flex items-center gap-1.5 transition cursor-pointer ${
+                      className={`px-4 py-2.5 rounded-full border font-semibold text-xs inline-flex items-center gap-1.5 transition cursor-pointer ${
                         isDark
                           ? 'border-slate-700 hover:bg-slate-800 text-slate-200'
                           : 'border-[#CBD5E1] hover:bg-slate-50 text-[#0B1F3A]'
@@ -1500,8 +1500,11 @@ export default function SelfServeSignup() {
                   <button
                     type="submit"
                     disabled={creatingIntent}
-                    style={{ backgroundColor: brandPrimary }}
-                    className="px-5 py-2.5 rounded-lg hover:brightness-110 text-white font-semibold text-sm inline-flex items-center gap-1.5 disabled:opacity-55 transition cursor-pointer"
+                    style={{
+                      backgroundColor: brandPrimary,
+                      boxShadow: `0 10px 24px -10px color-mix(in srgb, ${brandPrimary} 65%, transparent)`,
+                    }}
+                    className="px-6 py-2.5 rounded-full hover:brightness-110 text-white font-semibold text-sm inline-flex items-center gap-1.5 disabled:opacity-55 transition cursor-pointer"
                   >
                     {creatingIntent ? (
                       <>
