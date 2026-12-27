@@ -4,6 +4,8 @@ import {
   BarChart3,
   Building2,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Maximize2,
   Package,
   Pause,
@@ -539,121 +541,229 @@ export function RealSystemGallery({
   }, [playing]);
 
   const current = REAL_SYSTEM_SCREENS[activeIdx];
+  const handlePrev = () =>
+    setActiveIdx((i) => (i - 1 + REAL_SYSTEM_SCREENS.length) % REAL_SYSTEM_SCREENS.length);
+  const handleNext = () =>
+    setActiveIdx((i) => (i + 1) % REAL_SYSTEM_SCREENS.length);
 
   return (
-    <section id="pantallas" className="py-16 md:py-24 bg-[#080B12] relative overflow-hidden">
+    <section
+      id="pantallas"
+      className="scroll-mt-20 py-14 lg:py-20 bg-[#080B12] relative overflow-hidden"
+    >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 w-[900px] h-[420px] rounded-full bg-[#2563EB]/[0.15] blur-[140px]"
+        className="pointer-events-none absolute top-1/2 left-[60%] -translate-x-1/2 -translate-y-1/2 w-[960px] h-[460px] rounded-full bg-[#2563EB]/[0.14] blur-[150px]"
       />
 
-      <div className="relative z-10 max-w-[1262px] mx-auto px-4 md:px-5 lg:px-10">
-        <BlurReveal className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
-          <div className="max-w-[650px] space-y-2.5">
-            <span className="inline-block text-[12px] font-mono uppercase tracking-[0.16em] text-[#60A5FA]">
-              Pantallas reales del software
-            </span>
-            <h2 className="font-landing text-[34px] sm:text-[44px] lg:text-[48px] font-medium tracking-[-0.02em] leading-[1.08] text-white">
-              Así se ve 360PARTES operando en vivo
-            </h2>
-          </div>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              data-no-auto-icon="true"
-              onClick={() => setPlaying((v) => !v)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.10] text-[13px] font-medium text-blue-100 transition cursor-pointer"
-            >
-              {playing ? <Pause size={13} /> : <Play size={13} />}
-              {playing ? 'Pausar recorrido' : 'Reanudar'}
-            </button>
-            <button
-              type="button"
-              data-no-auto-icon="true"
-              onClick={() => onOpenLightbox(current.id)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2563EB] hover:bg-[#3B82F6] text-[13px] font-medium text-white transition cursor-pointer"
-            >
-              <Maximize2 size={13} /> Pantalla completa
-            </button>
-          </div>
-        </BlurReveal>
-
-        {/* Contenedor principal con animación de entrada + barra de progreso */}
-        <BlurReveal delay={80}>
-          <div className="rounded-[28px] bg-[#0E1420] border border-white/[0.08] p-4 sm:p-6 shadow-[0_36px_100px_-24px_rgba(0,0,0,0.9)]">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 px-1">
-              <div>
-                <div className="text-[12px] font-mono text-[#60A5FA]">{current.badge}</div>
-                <h3 className="text-[20px] sm:text-[23px] font-medium tracking-[-0.015em] text-white mt-0.5">
-                  {current.title}
-                </h3>
-                <p className="text-[14px] text-[#9BA5B8] mt-0.5">{current.subtitle}</p>
+      <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
+        <BlurReveal>
+          <div className="grid grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)] gap-5 xl:gap-7 items-stretch">
+            {/* COLUMNA IZQUIERDA: Encabezado + selector vertical de módulos + controles */}
+            <div className="flex flex-col justify-between gap-4 min-w-0">
+              <div className="space-y-2">
+                <span className="inline-block text-[11px] font-mono uppercase tracking-[0.16em] text-[#60A5FA]">
+                  Pantallas reales del software
+                </span>
+                <h2 className="font-landing text-[28px] sm:text-[34px] lg:text-[32px] xl:text-[36px] font-medium tracking-[-0.02em] leading-[1.08] text-white">
+                  Así se ve 360PARTES operando en vivo
+                </h2>
               </div>
-              <div className="text-[12px] font-mono text-white/45 shrink-0">
-                0{activeIdx + 1} / 0{REAL_SYSTEM_SCREENS.length}
+
+              {/* Lista interactiva de pantallas en escritorio */}
+              <div className="hidden lg:flex flex-col gap-2 my-auto">
+                {REAL_SYSTEM_SCREENS.map((scr, idx) => {
+                  const isActive = idx === activeIdx;
+                  return (
+                    <button
+                      key={scr.id}
+                      type="button"
+                      data-no-auto-icon="true"
+                      onClick={() => setActiveIdx(idx)}
+                      className={`group relative w-full text-left rounded-2xl border px-3 py-2.5 transition-all duration-300 cursor-pointer overflow-hidden ${
+                        isActive
+                          ? 'bg-[#121C30] border-[#38BDF8]/55 shadow-[0_14px_34px_-14px_rgba(56,189,248,0.4)]'
+                          : 'bg-white/[0.02] border-white/[0.06] hover:bg-white/[0.05] hover:border-white/[0.15]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-14 h-9 rounded-lg overflow-hidden shrink-0 border bg-[#071121] transition ${
+                            isActive
+                              ? 'border-[#38BDF8]/60'
+                              : 'border-white/[0.08] opacity-75 group-hover:opacity-100'
+                          }`}
+                        >
+                          <img
+                            src={scr.image}
+                            alt={scr.label}
+                            loading="lazy"
+                            className="w-full h-full object-cover object-left-top"
+                          />
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`text-[14px] font-medium truncate transition ${
+                                isActive ? 'text-white' : 'text-white/75 group-hover:text-white'
+                              }`}
+                            >
+                              {scr.label}
+                            </span>
+                            <span
+                              className={`text-[11px] font-mono shrink-0 ${
+                                isActive ? 'text-[#60A5FA]' : 'text-white/35'
+                              }`}
+                            >
+                              0{idx + 1}
+                            </span>
+                          </div>
+                          {isActive ? (
+                            <p className="text-[12px] leading-[1.4] text-[#9BA5B8] mt-1 line-clamp-2">
+                              {scr.subtitle}
+                            </p>
+                          ) : (
+                            <p className="text-[11px] text-white/40 truncate mt-0.5">{scr.badge}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      {isActive && (
+                        <div className="absolute inset-x-0 bottom-0 h-[2.5px] bg-white/10">
+                          <div
+                            key={`${scr.id}-${playing}`}
+                            className={`h-full bg-gradient-to-r from-[#2563EB] to-[#38BDF8] ${
+                              playing ? 'animate-pm-bar-fill' : 'w-full'
+                            }`}
+                          />
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
-            </div>
 
-            {/* Marco de captura real 16:10 con crossfade + zoom suave */}
-            <div
-              onClick={() => onOpenLightbox(current.id)}
-              className="relative aspect-[16/10] w-full rounded-[18px] overflow-hidden bg-[#071121] border border-blue-400/20 cursor-pointer group"
-            >
-              <img
-                key={current.id}
-                src={current.image}
-                alt={current.title}
-                className="w-full h-full object-cover object-left-top animate-pm-screen-enter group-hover:scale-[1.015] transition-transform duration-700"
-              />
-              {/* Degradado inferior sutil para fundir con el marco oscuro */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#071121]/85 via-transparent to-transparent"
-              />
-            </div>
+              {/* Selector compacto horizontal para móvil / tablet */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 lg:hidden">
+                {REAL_SYSTEM_SCREENS.map((scr, idx) => {
+                  const isActive = idx === activeIdx;
+                  return (
+                    <button
+                      key={scr.id}
+                      type="button"
+                      data-no-auto-icon="true"
+                      onClick={() => setActiveIdx(idx)}
+                      className={`relative text-left rounded-xl px-3 py-2 border transition cursor-pointer overflow-hidden ${
+                        isActive
+                          ? 'bg-[#121C30] border-[#38BDF8]/60 text-white'
+                          : 'bg-white/[0.03] border-white/[0.08] text-white/65 hover:text-white'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-[12px] font-medium truncate">{scr.label}</span>
+                        <span className="text-[10px] font-mono text-[#60A5FA]/80">0{idx + 1}</span>
+                      </div>
+                      {isActive && (
+                        <div className="absolute inset-x-0 bottom-0 h-[2px] bg-white/10">
+                          <div
+                            key={`${scr.id}-${playing}-m`}
+                            className={`h-full bg-gradient-to-r from-[#2563EB] to-[#38BDF8] ${
+                              playing ? 'animate-pm-bar-fill' : 'w-full'
+                            }`}
+                          />
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
 
-            {/* Dock de 6 miniaturas reales interactivas con barra de progreso animada */}
-            <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-              {REAL_SYSTEM_SCREENS.map((scr, idx) => {
-                const isActive = idx === activeIdx;
-                return (
+              {/* Barra inferior de controles */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex items-center gap-1.5">
                   <button
-                    key={scr.id}
                     type="button"
                     data-no-auto-icon="true"
-                    onClick={() => setActiveIdx(idx)}
-                    className={`relative text-left rounded-xl overflow-hidden border transition-all duration-300 cursor-pointer ${
-                      isActive
-                        ? 'border-[#38BDF8]/70 bg-[#131E33] shadow-[0_10px_28px_-10px_rgba(56,189,248,0.5)] -translate-y-0.5'
-                        : 'border-white/[0.07] bg-white/[0.02] opacity-65 hover:opacity-100 hover:border-white/20'
-                    }`}
+                    onClick={() => setPlaying((v) => !v)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.10] text-[12px] font-medium text-blue-100 transition cursor-pointer"
                   >
-                    <div className="aspect-[16/10] overflow-hidden bg-[#071121]">
-                      <img
-                        src={scr.image}
-                        alt={scr.label}
-                        loading="lazy"
-                        className="w-full h-full object-cover object-left-top"
-                      />
-                    </div>
-                    <div className="px-2.5 py-2">
-                      <div className="text-[12px] font-medium text-white truncate">{scr.label}</div>
-                    </div>
-                    {/* Barra de progreso en la miniatura activa */}
-                    {isActive && (
-                      <div className="absolute inset-x-0 bottom-0 h-[2.5px] bg-white/10">
-                        <div
-                          key={`${scr.id}-${playing}`}
-                          className={`h-full bg-gradient-to-r from-[#2563EB] to-[#38BDF8] ${
-                            playing ? 'animate-pm-bar-fill' : 'w-full'
-                          }`}
-                        />
-                      </div>
-                    )}
+                    {playing ? <Pause size={12} /> : <Play size={12} />}
+                    {playing ? 'Pausar' : 'Reanudar'}
                   </button>
-                );
-              })}
+                  <button
+                    type="button"
+                    data-no-auto-icon="true"
+                    aria-label="Pantalla anterior"
+                    onClick={handlePrev}
+                    className="w-8 h-8 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/[0.10] text-blue-100 inline-flex items-center justify-center transition cursor-pointer"
+                  >
+                    <ChevronLeft size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    data-no-auto-icon="true"
+                    aria-label="Siguiente pantalla"
+                    onClick={handleNext}
+                    className="w-8 h-8 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/[0.10] text-blue-100 inline-flex items-center justify-center transition cursor-pointer"
+                  >
+                    <ChevronRight size={14} />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  data-no-auto-icon="true"
+                  onClick={() => onOpenLightbox(current.id)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#2563EB] hover:bg-[#3B82F6] text-[12px] font-medium text-white transition cursor-pointer shadow-[0_8px_24px_-8px_rgba(37,99,235,0.75)]"
+                >
+                  <Maximize2 size={12} /> Pantalla completa
+                </button>
+              </div>
+            </div>
+
+            {/* COLUMNA DERECHA: Escenario panorámico amplio con captura en vivo */}
+            <div className="min-w-0 rounded-[24px] bg-[#0E1420] border border-white/[0.09] p-2.5 sm:p-3.5 shadow-[0_36px_100px_-24px_rgba(0,0,0,0.9)] flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-3 px-2 pb-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-2 h-2 rounded-full bg-[#38BDF8] shadow-[0_0_10px_#38BDF8] shrink-0" />
+                  <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#60A5FA] shrink-0">
+                    {current.badge}
+                  </span>
+                  <span className="text-white/25 hidden sm:inline">·</span>
+                  <h3 className="text-[13px] sm:text-[14px] font-medium text-white truncate hidden sm:block">
+                    {current.title}
+                  </h3>
+                </div>
+                <span className="text-[12px] font-mono text-white/45 shrink-0">
+                  0{activeIdx + 1} / 0{REAL_SYSTEM_SCREENS.length}
+                </span>
+              </div>
+
+              <div
+                onClick={() => onOpenLightbox(current.id)}
+                className="relative aspect-[16/10] w-full rounded-[16px] overflow-hidden bg-[#071121] border border-blue-400/20 cursor-pointer group"
+              >
+                <img
+                  key={current.id}
+                  src={current.image}
+                  alt={current.title}
+                  className="w-full h-full object-cover object-left-top animate-pm-screen-enter group-hover:scale-[1.012] transition-transform duration-700"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#071121]/80 via-transparent to-transparent"
+                />
+                <div className="pointer-events-none absolute right-3.5 bottom-3.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#080B12]/80 backdrop-blur-md border border-white/15 text-[11px] font-medium text-white/90 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                  <Maximize2 size={11} /> Ampliar vista
+                </div>
+              </div>
+
+              {/* Descripción visible solo en móvil/tablet debajo de la captura */}
+              <div className="mt-2.5 px-1.5 lg:hidden">
+                <div className="text-[14px] font-medium text-white">{current.title}</div>
+                <p className="text-[12px] text-[#9BA5B8] mt-0.5">{current.subtitle}</p>
+              </div>
             </div>
           </div>
         </BlurReveal>
