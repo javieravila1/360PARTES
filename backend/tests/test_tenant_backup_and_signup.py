@@ -137,8 +137,8 @@ def test_public_signup_slug_validation_blocks_reserved_and_invalid():
     assert _validate_slug_syntax(_normalize_slug("AutoPartes-Norte")) is None
 
 
-def test_public_signup_enforces_rate_limit_terms_and_temp_password():
-    src = (
+def test_public_signup_enforces_payment_before_credentials():
+    signup_src = (
         Path(__file__).resolve().parents[1]
         / "app"
         / "infrastructure"
@@ -147,14 +147,32 @@ def test_public_signup_enforces_rate_limit_terms_and_temp_password():
         / "endpoints"
         / "public_signup.py"
     ).read_text(encoding="utf-8")
-    tree = ast.parse(src)
-    assert any(
-        isinstance(n, ast.AsyncFunctionDef) and n.name == "self_serve_register_owner"
-        for n in ast.walk(tree)
-    )
-    assert "check_rate_limit" in src
-    assert "accept_terms" in src and "accept_privacy" in src
-    assert "generate_temp_password" in src
-    assert "send_welcome_credentials_email" in src
-    # Nunca devolver la contraseña temporal en el body HTTP
-    assert '"temporary_password":' not in src
+    prov_src = (
+        Path(__file__).resolve().parents[1]
+        / "app"
+        / "infrastructure"
+        / "services"
+        / "signup_provisioning.py"
+    ).read_text(encoding="utf-8")
+    webhook_src = (
+        Path(__file__).resolve().parents[1]
+        / "app"
+        / "infrastructure"
+        / "web"
+        / "api"
+        / "endpoints"
+        / "billing_webhooks.py"
+    ).read_text(encoding="utf-8")
+
+    tree = ast.parse(signup_src)
+    fn_names = {n.name for n in ast.walk(tree) if isinstance(n, ast.AsyncFunctionDef)}
+    assert "create_signup_payment_intent" in fn_names
+    assert "get_signup_intent_status" in fn_names
+    assert "check_rate_limit" in signup_src
+    assert "accept_terms" in signup_src and "accept_privacy" in signup_src
+    assert "PENDING_PAYMENT" in signup_src
+    assert '"temporary_password":' not in signup_src
+
+    assert "generate_temp_password" in prov_src
+    assert "send_welcome_credentials_email" in prov_src
+    assert "complete_signup_intent" in webhook_src

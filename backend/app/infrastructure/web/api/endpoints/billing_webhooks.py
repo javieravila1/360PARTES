@@ -17,7 +17,12 @@ from app.core.billing import (
 )
 from app.core.database import get_db
 from app.core.secrets import decrypt_secret
-from app.infrastructure.database.models.saas_platform import Notification, SaasBillingEvent
+from app.infrastructure.database.models.saas_platform import (
+    Notification,
+    SaasBillingEvent,
+    SaasSignupIntent,
+)
+from app.infrastructure.services.signup_provisioning import complete_signup_intent
 from app.infrastructure.database.models.system_setting import SystemSetting
 from app.infrastructure.database.models.tenant_config import TenantConfig
 from app.infrastructure.database.models.user import User, UserRoleGlobal
@@ -94,6 +99,54 @@ async def wompi_saas_subscription_webhook(
             "event_id": str(existing_evt.id),
             "event_status": existing_evt.status,
         }
+
+    # 0. Verificar si el pago corresponde a una solicitud de registro autoservicio (SaasSignupIntent)
+    signup_intent: Optional[SaasSignupIntent] = None
+    now_utc = datetime.now(timezone.utc)
+    if tx_reference and tx_reference.upper().startswith("SIGNUP:"):
+        signup_intent = (
+            await db.execute(
+                select(SaasSignupIntent).where(
+                    SaasSignupIntent.reference == tx_reference,
+                    SaasSignupIntent.status == "PENDING_PAYMENT",
+                )
+            )
+        ).scalar_one_or_none()
+
+    if signup_intent is None and payer_email:
+        # Solo asociar por correo si aún no existe un dueño registrado con ese correo
+        existing_owner_check = (
+            await db.execute(
+                select(User.id).where(
+                    func.lower(User.email) == payer_email,
+                    User.global_role != UserRoleGlobal.SUPERADMIN,
+                )
+            )
+        ).scalar_one_or_none()
+        if existing_owner_check is None:
+            candidate = (
+                await db.execute(
+                    select(SaasSignupIntent)
+                    .where(
+                        SaasSignupIntent.status == "PENDING_PAYMENT",
+                        func.lower(SaasSignupIntent.email) == payer_email,
+                        SaasSignupIntent.expires_at >= now_utc,
+                    )
+                    .order_by(SaasSignupIntent.created_at.desc())
+                )
+            ).scalars().first()
+            if candidate and amount_cop >= int(candidate.expected_amount_cop * 0.95):
+                signup_intent = candidate
+
+    if signup_intent is not None:
+        result = await complete_signup_intent(
+            db,
+            signup_intent,
+            wompi_tx_id=tx_id,
+            amount_cop=amount_cop,
+            raw_payload=tx,
+        )
+        return {"status": "signup_completed", **result}
 
     # 1. Identificar dueño: primero por referencia estructurada SAAS:<uuid>:<scope>:<days>, luego por correo
     parsed_ref = parse_saas_reference(tx_reference)

@@ -100,3 +100,43 @@ class ErrorLog(BaseModel):
     ip_address: Mapped[str | None] = mapped_column(String(80), nullable=True)
     is_resolved: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class SaasSignupIntent(BaseModel):
+    """
+    Intención de registro autoservicio pendiente de pago en Wompi.
+    La cuenta Owner, TenantConfig y credenciales solo se crean y envían cuando Wompi aprueba el pago.
+    """
+
+    __tablename__ = "saas_signup_intents"
+
+    reference: Mapped[str] = mapped_column(String(80), unique=True, index=True)
+    status: Mapped[str] = mapped_column(String(24), default="PENDING_PAYMENT", index=True)  # PENDING_PAYMENT | COMPLETED | EXPIRED
+
+    plan_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("saas_plans.id", ondelete="SET NULL"), nullable=True
+    )
+    plan_code: Mapped[str] = mapped_column(String(40))
+    plan_name: Mapped[str] = mapped_column(String(120))
+    billing_cycle: Mapped[str] = mapped_column(String(16), default="MONTHLY")  # MONTHLY | ANNUAL
+    expected_amount_cop: Mapped[int] = mapped_column(Integer, default=0)
+
+    first_name: Mapped[str] = mapped_column(String(80))
+    last_name: Mapped[str] = mapped_column(String(80))
+    email: Mapped[str] = mapped_column(String(180), index=True)
+    phone: Mapped[str] = mapped_column(String(40))
+    brand_name: Mapped[str] = mapped_column(String(120))
+    initial_business_name: Mapped[str] = mapped_column(String(120))
+    slug: Mapped[str] = mapped_column(String(60), index=True)
+    industry_type: Mapped[str] = mapped_column(String(40), default="REPUESTOS")
+    currency: Mapped[str] = mapped_column(String(8), default="COP")
+    city: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    primary_color: Mapped[str] = mapped_column(String(20), default="#1D4ED8")
+
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    wompi_tx_id: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
+    email_sent: Mapped[bool] = mapped_column(Boolean, default=False)

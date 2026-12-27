@@ -1,53 +1,44 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import hashlib
 import logging
 import re
 from typing import Any, Optional
+import urllib.parse
+import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+import httpx
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.billing import TERMS_OF_SERVICE_VERSION, infer_renewal_days
 from app.core.database import get_db
-from app.core.email import send_welcome_credentials_email
-from app.core.password_policy import (
-    PRIVACY_POLICY_VERSION,
-    generate_temp_password,
-    record_password_history,
-)
-from app.core.permissions import (
-    INDUSTRY_PRESETS,
-    MODULES_CATALOG,
-    merge_modules,
-    merge_permissions,
-)
+from app.core.permissions import INDUSTRY_PRESETS, MODULES_CATALOG
 from app.core.rate_limit import check_rate_limit
-from app.core.security import get_password_hash
+from app.core.secrets import decrypt_secret
 from app.core.subdomains import (
-    RESERVED_SUBDOMAINS,
+    ROOT_DOMAIN,
     normalize_tenant_slug as _normalize_slug,
     validate_tenant_slug as _validate_slug_syntax,
 )
-from app.infrastructure.database.models.business import Business
-from app.infrastructure.database.models.business_user import BusinessRole, BusinessUser
 from app.infrastructure.database.models.saas_platform import (
-    Notification,
     SaasBillingEvent,
     SaasPlan,
+    SaasSignupIntent,
 )
 from app.infrastructure.database.models.system_setting import SystemSetting
 from app.infrastructure.database.models.tenant_config import TenantConfig
-from app.infrastructure.database.models.user import User, UserRoleGlobal
+from app.infrastructure.database.models.user import User
+from app.infrastructure.services.signup_provisioning import complete_signup_intent
 
 router = APIRouter()
 _logger = logging.getLogger("360partes.public_signup")
 
-SELF_SERVE_TRIAL_DAYS = 14
 ANNUAL_MONTHS_CHARGED = 10  # 2 meses gratis pagando anual
-ROOT_PUBLIC_DOMAIN = "360partes.cloud"
+SIGNUP_INTENT_TTL_HOURS = 24
+ROOT_PUBLIC_DOMAIN = ROOT_DOMAIN
 
 _MODULE_LABEL_MAP: dict[str, str] = {
     m["key"]: m["label"] for m in MODULES_CATALOG
@@ -67,12 +58,65 @@ async def _load_platform_billing_settings(db: AsyncSession) -> dict[str, str]:
         await db.execute(
             select(SystemSetting).where(
                 SystemSetting.key.in_(
-                    ["saas_wompi_url", "saas_whatsapp", "saas_bre_b_key", "saas_bank_instructions"]
+                    [
+                        "saas_wompi_url",
+                        "saas_wompi_public_key",
+                        "saas_wompi_integrity_secret",
+                        "saas_whatsapp",
+                        "saas_bre_b_key",
+                        "saas_bank_instructions",
+                    ]
                 )
             )
         )
     ).scalars().all()
-    return {r.key: (r.value or "").strip() for r in rows}
+    out: dict[str, str] = {}
+    for r in rows:
+        raw = (r.value or "").strip()
+        if r.key == "saas_wompi_integrity_secret" and raw:
+            out[r.key] = (decrypt_secret(raw) or raw).strip()
+        else:
+            out[r.key] = raw
+    return out
+
+
+def build_wompi_checkout_url(
+    *,
+    intent: SaasSignupIntent,
+    plan_payment_url: Optional[str],
+    settings_map: dict[str, str],
+) -> tuple[Optional[str], str]:
+    """
+    Construye la URL de pago de Wompi para el paso de pago en medio del registro:
+    - Modo 'web_checkout': si existen saas_wompi_public_key + saas_wompi_integrity_secret,
+      abre el Wompi Web Checkout oficial con monto exacto, referencia SIGNUP:<id>, firma SHA-256
+      y retorno automático a https://360partes.cloud/registro?intent=<id>.
+    - Modo 'payment_link': usa el link Wompi del plan o el global saas_wompi_url.
+    """
+    pub_key = settings_map.get("saas_wompi_public_key", "").strip()
+    integrity_secret = settings_map.get("saas_wompi_integrity_secret", "").strip()
+    amount_cents = int(intent.expected_amount_cop or 0) * 100
+
+    if pub_key and integrity_secret and amount_cents > 0:
+        sig_payload = f"{intent.reference}{amount_cents}COP{integrity_secret}"
+        integrity_hash = hashlib.sha256(sig_payload.encode("utf-8")).hexdigest()
+        redirect_url = f"https://{ROOT_PUBLIC_DOMAIN}/registro?intent={intent.id}"
+        params = {
+            "public-key": pub_key,
+            "currency": "COP",
+            "amount-in-cents": str(amount_cents),
+            "reference": intent.reference,
+            "signature:integrity": integrity_hash,
+            "redirect-url": redirect_url,
+            "customer-data:email": intent.email,
+            "customer-data:full-name": f"{intent.first_name} {intent.last_name}".strip(),
+        }
+        return f"https://checkout.wompi.co/p/?{urllib.parse.urlencode(params)}", "web_checkout"
+
+    base_link = (plan_payment_url or "").strip() or settings_map.get("saas_wompi_url", "").strip()
+    if not base_link:
+        return None, "none"
+    return base_link, "payment_link"
 
 
 def _serialize_public_plan(plan: SaasPlan, fallback_wompi_url: str) -> dict[str, Any]:
@@ -99,11 +143,40 @@ def _serialize_public_plan(plan: SaasPlan, fallback_wompi_url: str) -> dict[str,
     }
 
 
+def _serialize_intent_response(
+    intent: SaasSignupIntent,
+    checkout_url: Optional[str],
+    checkout_mode: str,
+    support_whatsapp: str,
+) -> dict[str, Any]:
+    access_url = f"https://{intent.slug}.{ROOT_PUBLIC_DOMAIN}/login"
+    return {
+        "intent_id": str(intent.id),
+        "reference": intent.reference,
+        "status": intent.status,
+        "plan_code": intent.plan_code,
+        "plan_name": intent.plan_name,
+        "billing_cycle": intent.billing_cycle,
+        "expected_amount_cop": int(intent.expected_amount_cop or 0),
+        "email": intent.email,
+        "brand_name": intent.brand_name,
+        "slug": intent.slug,
+        "access_url": access_url,
+        "email_sent": bool(intent.email_sent),
+        "wompi_tx_id": intent.wompi_tx_id,
+        "wompi_checkout_url": checkout_url,
+        "wompi_checkout_mode": checkout_mode,
+        "support_whatsapp": support_whatsapp,
+        "expires_at": intent.expires_at.isoformat() if intent.expires_at else None,
+        "completed_at": intent.completed_at.isoformat() if intent.completed_at else None,
+    }
+
+
 @router.get("/plans")
 async def list_public_signup_plans(
     db: AsyncSession = Depends(get_db),
 ):
-    """Catálogo público de planes SaaS activos, industrias y opciones de suscripción."""
+    """Catálogo público de planes SaaS activos, industrias y configuración de cobro."""
     settings_map = await _load_platform_billing_settings(db)
     fallback_wompi = settings_map.get("saas_wompi_url", "")
     plans = (
@@ -115,9 +188,12 @@ async def list_public_signup_plans(
     ).scalars().all()
 
     return {
-        "trial_days": SELF_SERVE_TRIAL_DAYS,
         "annual_months_charged": ANNUAL_MONTHS_CHARGED,
         "wompi_url": fallback_wompi or None,
+        "has_embedded_checkout": bool(
+            settings_map.get("saas_wompi_public_key")
+            and settings_map.get("saas_wompi_integrity_secret")
+        ),
         "support_whatsapp": settings_map.get("saas_whatsapp") or "573103690094",
         "root_domain": ROOT_PUBLIC_DOMAIN,
         "plans": [_serialize_public_plan(p, fallback_wompi) for p in plans],
@@ -174,7 +250,7 @@ async def check_public_slug_availability(
     }
 
 
-class SelfServeRegisterPayload(BaseModel):
+class SignupIntentPayload(BaseModel):
     plan_code: str = Field(..., min_length=2, max_length=40)
     billing_cycle: str = Field(default="MONTHLY", pattern="^(MONTHLY|ANNUAL)$")
     first_name: str = Field(..., min_length=2, max_length=80)
@@ -188,40 +264,36 @@ class SelfServeRegisterPayload(BaseModel):
     currency: str = Field(default="COP", max_length=8)
     city: Optional[str] = Field(default=None, max_length=100)
     primary_color: Optional[str] = Field(default="#1D4ED8", max_length=20)
-    wompi_reference: Optional[str] = Field(default=None, max_length=120)
     accept_terms: bool = False
     accept_privacy: bool = False
 
 
-@router.post("/register", status_code=status.HTTP_201_CREATED)
-async def self_serve_register_owner(
-    payload: SelfServeRegisterPayload,
+@router.post("/intent", status_code=status.HTTP_201_CREATED)
+async def create_signup_payment_intent(
+    payload: SignupIntentPayload,
     request: Request,
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Registro autoservicio completo para nuevos dueños:
-    1) Valida plan activo, correo único, subdominio disponible y términos aceptados.
-    2) Crea cuenta Owner + TenantConfig con los módulos/límites del plan + Sede inicial.
-    3) Concilia automáticamente si ya existe un pago Wompi aprobado en las últimas 48h con ese correo/ref;
-       de lo contrario otorga acceso inmediato en prueba gratuita (14 días).
-    4) Genera contraseña temporal segura y la envía al correo registrado.
+    Crea una solicitud de registro pendiente de pago (`SaasSignupIntent`) para el Paso de Pago
+    en medio del formulario. La cuenta y credenciales se crean y envían automáticamente
+    apenas Wompi apruebe el pago.
     """
     ip = _client_ip(request)
     normalized_email = payload.email.strip().lower()
 
-    allowed_ip, retry_ip = check_rate_limit("self_serve_register_ip", ip, max_requests=5, window_seconds=3600)
+    allowed_ip, retry_ip = check_rate_limit("signup_intent_ip", ip, max_requests=10, window_seconds=3600)
     if not allowed_ip:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Has realizado demasiados intentos de registro desde esta red. Intenta más tarde.",
             headers={"Retry-After": str(retry_ip)},
         )
-    allowed_mail, retry_mail = check_rate_limit("self_serve_register_email", normalized_email, max_requests=3, window_seconds=3600)
+    allowed_mail, retry_mail = check_rate_limit("signup_intent_email", normalized_email, max_requests=6, window_seconds=3600)
     if not allowed_mail:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Ya se intentó registrar este correo recientemente. Revisa tu bandeja o intenta más tarde.",
+            detail="Ya hay intentos recientes con este correo. Completa tu pago o intenta más tarde.",
             headers={"Retry-After": str(retry_mail)},
         )
 
@@ -242,7 +314,7 @@ async def self_serve_register_owner(
     if not plan:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="El plan seleccionado no está disponible. Elige un plan activo.",
+            detail="El plan seleccionado no está disponible.",
         )
 
     clean_slug = _normalize_slug(payload.slug)
@@ -268,232 +340,206 @@ async def self_serve_register_owner(
             detail=f"El subdominio '{clean_slug}.{ROOT_PUBLIC_DOMAIN}' ya fue tomado. Elige otro.",
         )
 
-    settings_map = await _load_platform_billing_settings(db)
-    fallback_wompi = settings_map.get("saas_wompi_url", "")
-    support_whatsapp = settings_map.get("saas_whatsapp") or "573103690094"
-
-    now = datetime.now(timezone.utc)
-    temp_password = generate_temp_password(14)
-    pwd_hash = get_password_hash(temp_password)
-
-    owner = User(
-        email=normalized_email,
-        hashed_password=pwd_hash,
-        first_name=payload.first_name.strip(),
-        last_name=payload.last_name.strip(),
-        phone=payload.phone.strip(),
-        is_active=True,
-        global_role=UserRoleGlobal.USER,
-        must_change_password=True,
-        privacy_policy_accepted_at=now,
-        privacy_policy_version=f"{PRIVACY_POLICY_VERSION}|TOS:{TERMS_OF_SERVICE_VERSION}",
+    monthly_price = int(float(plan.monthly_price or 0))
+    expected_amount = (
+        monthly_price * ANNUAL_MONTHS_CHARGED
+        if payload.billing_cycle == "ANNUAL"
+        else monthly_price
     )
-    db.add(owner)
-    await db.flush()
-    await record_password_history(db, owner.id, pwd_hash)
-
-    # Resolver terminología según industria elegida
-    industry_key = (payload.industry_type or "REPUESTOS").strip().upper()
-    ind_preset = next((i for i in INDUSTRY_PRESETS if i["key"] == industry_key), None)
-    if not ind_preset:
-        industry_key = "GENERAL"
-        ind_preset = next((i for i in INDUSTRY_PRESETS if i["key"] == "GENERAL"), {})
 
     color_clean = (payload.primary_color or "#1D4ED8").strip()
     if not re.match(r"^#[0-9a-fA-F]{6}$", color_clean):
         color_clean = "#1D4ED8"
 
-    plan_mods = plan.enabled_modules if isinstance(plan.enabled_modules, dict) else {}
-    plan_perms = plan.permissions_matrix if isinstance(plan.permissions_matrix, dict) else {}
-    monthly_price = int(float(plan.monthly_price or 0))
-    payment_url = (plan.payment_url or "").strip() or fallback_wompi or None
-
-    # Buscar si ya llegó un pago Wompi aprobado sin asignar en las últimas 48h para este correo/referencia
-    cutoff = now - timedelta(hours=48)
-    unmatched_evt = None
-    wompi_ref_clean = (payload.wompi_reference or "").strip()
-    if wompi_ref_clean:
-        unmatched_evt = (
-            await db.execute(
-                select(SaasBillingEvent)
-                .where(
-                    SaasBillingEvent.status == "UNMATCHED",
-                    SaasBillingEvent.created_at >= cutoff,
-                    (SaasBillingEvent.external_tx_id == wompi_ref_clean)
-                    | (SaasBillingEvent.reference == wompi_ref_clean),
-                )
-                .order_by(SaasBillingEvent.created_at.desc())
-            )
-        ).scalars().first()
-
-    if unmatched_evt is None:
-        unmatched_evt = (
-            await db.execute(
-                select(SaasBillingEvent)
-                .where(
-                    SaasBillingEvent.status == "UNMATCHED",
-                    func.lower(SaasBillingEvent.payer_email) == normalized_email,
-                    SaasBillingEvent.created_at >= cutoff,
-                )
-                .order_by(SaasBillingEvent.created_at.desc())
-            )
-        ).scalars().first()
-
-    if unmatched_evt is not None:
-        days_granted = infer_renewal_days(
-            amount_cop=int(unmatched_evt.amount_cop or 0),
-            monthly_price_cop=monthly_price,
-            explicit_days=None,
-            billing_cycle=payload.billing_cycle,
-        )
-        plan_status = "active"
-        plan_expires_at = now + timedelta(days=days_granted)
-        status_label = f"Suscripción Activa (pago Wompi confirmado · {days_granted} días)"
-        unmatched_evt.owner_id = owner.id
-        unmatched_evt.status = "APPLIED"
-        unmatched_evt.days_added = days_granted
-        unmatched_evt.new_expires_at = plan_expires_at
-        unmatched_evt.notes = f"Conciliado automáticamente durante registro autoservicio de {normalized_email}."
-    else:
-        plan_status = "trial"
-        plan_expires_at = now + timedelta(days=SELF_SERVE_TRIAL_DAYS)
-        status_label = f"Prueba Gratuita Activa ({SELF_SERVE_TRIAL_DAYS} días sin compromiso)"
-
-    ai_limit = int(plan.ai_monthly_limit or 0)
-    ai_enabled = bool(plan_mods.get("ai_copilot")) and ai_limit > 0
-
-    cfg = TenantConfig(
-        owner_id=owner.id,
-        slug=clean_slug,
+    now = datetime.now(timezone.utc)
+    intent_id = uuid.uuid4()
+    intent = SaasSignupIntent(
+        id=intent_id,
+        reference=f"SIGNUP:{intent_id}",
+        status="PENDING_PAYMENT",
         plan_id=plan.id,
-        billing_model="SAAS_SUBSCRIPTION",
+        plan_code=plan.code,
+        plan_name=plan.name,
         billing_cycle=payload.billing_cycle,
-        plan_status=plan_status,
-        plan_expires_at=plan_expires_at,
-        plan_grace_days=5,
-        plan_monthly_price=monthly_price,
-        billing_payment_url=payment_url,
-        billing_notes=(
-            f"Registro autoservicio · Plan {plan.name} ({payload.billing_cycle})"
-            + (f" · Ref Wompi: {wompi_ref_clean}" if wompi_ref_clean else "")
-        ),
+        expected_amount_cop=expected_amount,
+        first_name=payload.first_name.strip(),
+        last_name=payload.last_name.strip(),
+        email=normalized_email,
+        phone=payload.phone.strip(),
         brand_name=payload.brand_name.strip(),
-        brand_subtitle=f"Gestión comercial · {payload.city.strip()}" if payload.city and payload.city.strip() else "Gestión comercial en la nube",
-        primary_color=color_clean,
-        industry_type=industry_key,
-        item_label_singular=ind_preset.get("item_label_singular", "Producto"),
-        item_label_plural=ind_preset.get("item_label_plural", "Productos"),
-        business_label_singular=ind_preset.get("business_label_singular", "Sede"),
-        business_label_plural=ind_preset.get("business_label_plural", "Sedes"),
-        enabled_modules=merge_modules(plan_mods),
-        permissions_matrix=merge_permissions(plan_perms),
-        max_businesses=plan.max_businesses if plan.max_businesses and plan.max_businesses > 0 else None,
-        max_staff=plan.max_staff if plan.max_staff and plan.max_staff > 0 else None,
-        ai_subscription_status="active" if (ai_enabled and plan_status == "active") else ("trial" if ai_enabled else "inactive"),
-        ai_subscription_expires_at=plan_expires_at if ai_enabled else None,
-        ai_monthly_message_limit=ai_limit if ai_enabled else 0,
-    )
-    db.add(cfg)
-
-    biz = Business(
-        name=payload.initial_business_name.strip(),
+        initial_business_name=payload.initial_business_name.strip(),
+        slug=clean_slug,
+        industry_type=(payload.industry_type or "REPUESTOS").strip().upper(),
         currency=(payload.currency or plan.currency or "COP").strip().upper()[:8],
-        formatted_address=payload.city.strip() if payload.city and payload.city.strip() else None,
-        is_active=True,
+        city=payload.city.strip() if payload.city and payload.city.strip() else None,
+        primary_color=color_clean,
+        expires_at=now + timedelta(hours=SIGNUP_INTENT_TTL_HOURS),
     )
-    db.add(biz)
+    db.add(intent)
     await db.flush()
-    db.add(BusinessUser(user_id=owner.id, business_id=biz.id, role=BusinessRole.OWNER))
 
-    # Notificación de bienvenida al dueño
-    db.add(
-        Notification(
-            user_id=owner.id,
-            business_id=biz.id,
-            category="SYSTEM",
-            severity="success",
-            title=f"¡Bienvenido a 360PARTES, {owner.first_name}!",
-            message=(
-                f"Tu espacio '{cfg.brand_name}' ({clean_slug}.{ROOT_PUBLIC_DOMAIN}) fue creado con el {plan.name}. "
-                "Ya puedes cargar tus productos, personalizar tu marca o conectar tu facturación."
-            ),
-            link_url="/mi-plan",
-        )
-    )
+    settings_map = await _load_platform_billing_settings(db)
+    support_whatsapp = settings_map.get("saas_whatsapp") or "573103690094"
 
-    # Notificar en tiempo real a todos los SuperAdmins
-    superadmins = (
+    # Si ya llegó un pago Wompi aprobado sin asignar para este correo en las últimas 24h con monto suficiente, activar ya
+    cutoff = now - timedelta(hours=24)
+    unmatched_evt = (
         await db.execute(
-            select(User.id).where(User.global_role == UserRoleGlobal.SUPERADMIN, User.is_active == True)
+            select(SaasBillingEvent)
+            .where(
+                SaasBillingEvent.status == "UNMATCHED",
+                func.lower(SaasBillingEvent.payer_email) == normalized_email,
+                SaasBillingEvent.created_at >= cutoff,
+            )
+            .order_by(SaasBillingEvent.created_at.desc())
         )
-    ).scalars().all()
-    for sa_id in superadmins:
-        db.add(
-            Notification(
-                user_id=sa_id,
-                category="BILLING",
-                severity="success",
-                title=f"Nuevo registro autoservicio · {cfg.brand_name}",
-                message=(
-                    f"{owner.first_name} {owner.last_name} ({normalized_email} · {owner.phone}) "
-                    f"se registró en {plan.name} ({payload.billing_cycle}) — estado: {plan_status.upper()} — "
-                    f"subdominio: {clean_slug}.{ROOT_PUBLIC_DOMAIN}."
-                ),
-                link_url="/superadmin",
-                payload={
-                    "owner_id": str(owner.id),
-                    "plan_code": plan.code,
-                    "plan_status": plan_status,
-                    "slug": clean_slug,
-                },
+    ).scalars().first()
+
+    if unmatched_evt and int(unmatched_evt.amount_cop or 0) >= int(expected_amount * 0.95):
+        await complete_signup_intent(
+            db,
+            intent,
+            wompi_tx_id=unmatched_evt.external_tx_id or f"EV-{unmatched_evt.id}",
+            amount_cop=int(unmatched_evt.amount_cop or expected_amount),
+            raw_payload=unmatched_evt.raw_payload,
+            existing_billing_event=unmatched_evt,
+        )
+    else:
+        await db.commit()
+
+    await db.refresh(intent)
+    checkout_url, checkout_mode = build_wompi_checkout_url(
+        intent=intent,
+        plan_payment_url=plan.payment_url,
+        settings_map=settings_map,
+    )
+    return _serialize_intent_response(intent, checkout_url, checkout_mode, support_whatsapp)
+
+
+async def _verify_wompi_transaction_live(
+    db: AsyncSession,
+    intent: SaasSignupIntent,
+    tx_id: str,
+    settings_map: dict[str, str],
+) -> tuple[bool, str]:
+    """
+    Consulta directamente la API oficial de Wompi para validar una transacción por ID
+    (útil si el cliente regresa desde el checkout o pega su ID de pago antes de que llegue el webhook).
+    """
+    clean_tx = (tx_id or "").strip()
+    if not clean_tx or len(clean_tx) < 6 or len(clean_tx) > 120:
+        return False, "ID de transacción Wompi inválido."
+
+    pub_key = settings_map.get("saas_wompi_public_key", "")
+    is_sandbox = pub_key.startswith("pub_test_")
+    base_api = "https://sandbox.wompi.co/v1" if is_sandbox else "https://production.wompi.co/v1"
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(f"{base_api}/transactions/{urllib.parse.quote(clean_tx)}")
+    except Exception:
+        return False, "No pudimos consultar a Wompi en este momento. Intenta de nuevo en unos segundos."
+
+    if resp.status_code != 200:
+        return False, "No encontramos esa transacción en Wompi todavía."
+
+    body = resp.json()
+    tx = body.get("data") if isinstance(body, dict) else None
+    if not isinstance(tx, dict):
+        return False, "Respuesta inesperada de Wompi."
+
+    tx_status = str(tx.get("status") or "").upper()
+    if tx_status != "APPROVED":
+        return False, f"La transacción está en estado {tx_status or 'PENDIENTE'}. Debe estar aprobada."
+
+    amount_cop = int(tx.get("amount_in_cents") or 0) // 100
+    min_required = int(int(intent.expected_amount_cop or 0) * 0.95)
+    if amount_cop < min_required:
+        return (
+            False,
+            f"El monto pagado (${amount_cop:,} COP) es menor al valor del plan (${intent.expected_amount_cop:,} COP).",
+        )
+
+    # Validar pertenencia: referencia exacta SIGNUP:<id> o correo coincidente, y evitar reusar un tx_id ya usado
+    dup_ev = (
+        await db.execute(
+            select(SaasBillingEvent).where(
+                SaasBillingEvent.external_tx_id == clean_tx,
+                SaasBillingEvent.status == "APPLIED",
             )
         )
+    ).scalar_one_or_none()
+    if dup_ev and dup_ev.owner_id and dup_ev.owner_id != intent.owner_id:
+        return False, "Esa transacción Wompi ya fue aplicada a otra cuenta."
 
-    await db.commit()
+    tx_ref = str(tx.get("reference") or "").strip()
+    tx_email = str(tx.get("customer_email") or "").strip().lower()
+    if tx_ref != intent.reference and tx_email != (intent.email or "").strip().lower():
+        return (
+            False,
+            "El correo de pago en Wompi no coincide con el correo de tu registro. Usa el mismo correo o contáctanos por WhatsApp.",
+        )
 
-    access_url = f"https://{clean_slug}.{ROOT_PUBLIC_DOMAIN}/login"
-    expires_label = plan_expires_at.strftime("%Y-%m-%d")
-
-    mail_res = await send_welcome_credentials_email(
-        to_email=normalized_email,
-        owner_name=f"{owner.first_name} {owner.last_name}".strip(),
-        brand_name=cfg.brand_name,
-        plan_name=plan.name,
-        access_url=access_url,
-        temporary_password=temp_password,
-        plan_status_label=status_label,
-        expires_label=expires_label,
-        support_whatsapp=support_whatsapp,
-        primary_color=color_clean,
+    await complete_signup_intent(
+        db,
+        intent,
+        wompi_tx_id=clean_tx,
+        amount_cop=amount_cop,
+        raw_payload=tx,
     )
+    return True, "Pago confirmado y credenciales enviadas."
 
-    _logger.info(
-        "Self-serve owner registered: email=%s slug=%s plan=%s status=%s email_sent=%s",
-        normalized_email,
-        clean_slug,
-        plan.code,
-        plan_status,
-        mail_res.get("sent"),
+
+@router.get("/intent/{intent_id}/status")
+async def get_signup_intent_status(
+    intent_id: uuid.UUID,
+    request: Request,
+    wompi_tx_id: Optional[str] = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+):
+    """Polling en tiempo real del Paso de Pago para detectar aprobación Wompi y avanzar al paso final."""
+    ip = _client_ip(request)
+    allowed, retry = check_rate_limit("signup_status", ip, max_requests=120, window_seconds=60)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Demasiadas consultas de estado.",
+            headers={"Retry-After": str(retry)},
+        )
+
+    intent = await db.get(SaasSignupIntent, intent_id)
+    if not intent:
+        raise HTTPException(status_code=404, detail="Solicitud de registro no encontrada.")
+
+    now = datetime.now(timezone.utc)
+    settings_map = await _load_platform_billing_settings(db)
+    support_whatsapp = settings_map.get("saas_whatsapp") or "573103690094"
+
+    if intent.status == "PENDING_PAYMENT" and intent.expires_at:
+        exp = intent.expires_at if intent.expires_at.tzinfo else intent.expires_at.replace(tzinfo=timezone.utc)
+        if now > exp:
+            intent.status = "EXPIRED"
+            await db.commit()
+
+    verify_message: Optional[str] = None
+    if intent.status == "PENDING_PAYMENT" and wompi_tx_id:
+        ok, msg = await _verify_wompi_transaction_live(db, intent, wompi_tx_id, settings_map)
+        verify_message = msg
+        if ok:
+            await db.refresh(intent)
+
+    plan_payment_url = None
+    if intent.plan_id:
+        plan = await db.get(SaasPlan, intent.plan_id)
+        if plan:
+            plan_payment_url = plan.payment_url
+
+    checkout_url, checkout_mode = build_wompi_checkout_url(
+        intent=intent,
+        plan_payment_url=plan_payment_url,
+        settings_map=settings_map,
     )
-
-    return {
-        "ok": True,
-        "owner_id": str(owner.id),
-        "email": normalized_email,
-        "brand_name": cfg.brand_name,
-        "slug": clean_slug,
-        "access_url": access_url,
-        "plan_code": plan.code,
-        "plan_name": plan.name,
-        "billing_cycle": payload.billing_cycle,
-        "plan_status": plan_status,
-        "plan_expires_at": plan_expires_at.isoformat(),
-        "payment_url": payment_url,
-        "email_sent": bool(mail_res.get("sent")),
-        "support_whatsapp": support_whatsapp,
-        "message": (
-            "¡Cuenta creada con éxito! Hemos enviado tus credenciales de acceso a tu correo electrónico."
-            if mail_res.get("sent")
-            else "Cuenta creada con éxito. No pudimos enviar el correo automáticamente; contáctanos por WhatsApp para recibir tu clave temporal."
-        ),
-    }
+    data = _serialize_intent_response(intent, checkout_url, checkout_mode, support_whatsapp)
+    if verify_message:
+        data["verify_message"] = verify_message
+    return data
