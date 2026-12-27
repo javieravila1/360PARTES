@@ -21,6 +21,13 @@ import {
   RealSystemGallery,
   RollingPillButton,
 } from './PaymarkPrimitives';
+import {
+  FALLBACK_SHOWCASE_BUSINESSES,
+  ProductDemoVideoSection,
+  SlideReveal,
+  TrustedBusinessesSection,
+  type ShowcaseBusinessItem,
+} from './LandingShowcaseSections';
 const ModularCubeShowcase = lazy(() => import('./Modular360Cube'));
 import { captureUtmParams, formatUtmTag, type UtmAttribution } from '../../utils/routes';
 
@@ -33,9 +40,10 @@ const WHATSAPP_BASE =
 const CONTAINER = 'max-w-[1262px] mx-auto px-4 md:px-5 lg:px-10';
 
 const NAV_LINKS = [
+  { id: 'demo', label: 'Demo' },
+  { id: 'clientes', label: 'Clientes' },
   { id: 'sistema', label: 'Sistema' },
   { id: 'pantallas', label: 'Pantallas' },
-  { id: 'modulos', label: 'Módulos' },
   { id: 'planes', label: 'Planes' },
   { id: 'faq', label: 'Preguntas' },
 ];
@@ -235,6 +243,11 @@ export default function LandingPage() {
   const [utmAttribution, setUtmAttribution] = useState<UtmAttribution | null>(null);
   const [billingCycle, setBillingCycle] = useState<'MONTHLY' | 'ANNUAL'>('MONTHLY');
   const [livePlans, setLivePlans] = useState<LandingPlanCard[]>(FALLBACK_PLANS);
+  const [showcaseBusinesses, setShowcaseBusinesses] = useState<ShowcaseBusinessItem[]>(
+    FALLBACK_SHOWCASE_BUSINESSES
+  );
+  const [totalBusinesses, setTotalBusinesses] = useState<number>(FALLBACK_SHOWCASE_BUSINESSES.length);
+  const [demoVideoUrl, setDemoVideoUrl] = useState<string | null>(null);
 
   useEffect(() => {
     setUtmAttribution(captureUtmParams(window.location.search));
@@ -243,6 +256,21 @@ export default function LandingPage() {
       .then((res) => {
         if (Array.isArray(res.data?.plans) && res.data.plans.length > 0) {
           setLivePlans(res.data.plans);
+        }
+      })
+      .catch(() => {});
+
+    apiClient
+      .get('/public/signup/showcase')
+      .then((res) => {
+        if (Array.isArray(res.data?.businesses) && res.data.businesses.length > 0) {
+          setShowcaseBusinesses(res.data.businesses);
+        }
+        if (typeof res.data?.total_businesses === 'number' && res.data.total_businesses > 0) {
+          setTotalBusinesses(res.data.total_businesses);
+        }
+        if (typeof res.data?.demo_video_url === 'string' && res.data.demo_video_url.trim()) {
+          setDemoVideoUrl(res.data.demo_video_url.trim());
         }
       })
       .catch(() => {});
@@ -456,21 +484,21 @@ export default function LandingPage() {
         />
 
         <div className={`relative z-10 ${CONTAINER} text-center`}>
-          <BlurReveal>
+          <SlideReveal immediate direction="left" distance={110}>
             <h1 className="font-landing text-[42px] sm:text-[58px] lg:text-[70px] font-medium tracking-[-0.025em] leading-[1.06] text-white max-w-[820px] mx-auto">
-              Software Inteligente para el Futuro de tu Negocio
+              Software Inteligente para el{' '}
+              <span className="bg-gradient-to-r from-[#60A5FA] via-[#93C5FD] to-[#FBBF24] bg-clip-text text-transparent">
+                Futuro
+              </span>{' '}
+              de tu Negocio
             </h1>
-          </BlurReveal>
 
-          <BlurReveal delay={80}>
             <p className="mt-5 text-[16px] sm:text-[18px] text-[#9BA5B8] max-w-[600px] mx-auto leading-[1.55]">
               Controla tu punto de venta offline, inventario multi-bodega, facturación DIAN y portal
               B2B desde una sola plataforma en la nube.
             </p>
-          </BlurReveal>
 
-          {/* Barra de acción glassmorphic: lleva directo al alta autoservicio */}
-          <BlurReveal delay={140}>
+            {/* Barra de acción glassmorphic: lleva directo al alta autoservicio */}
             <form
               onSubmit={handleHeroStart}
               className="mt-8 mx-auto max-w-[492px] h-[58px] rounded-full bg-white/[0.08] border border-white/[0.12] backdrop-blur-xl pl-5 pr-[5px] flex items-center gap-2 shadow-[0_20px_50px_-18px_rgba(0,0,0,0.75)]"
@@ -492,12 +520,12 @@ export default function LandingPage() {
             <p className="mt-3 text-[12.5px] text-[#9BA5B8]">
               Suscríbete en línea con Wompi y recibe tus credenciales al instante en tu correo sin necesidad de llamarnos.
             </p>
-          </BlurReveal>
+          </SlideReveal>
 
-          {/* Abanico 3D de 3 pantallas reales del sistema emergiendo del fondo */}
-          <BlurReveal delay={200} className="mt-12 sm:mt-14">
+          {/* Abanico 3D de pantallas reales deslizándose desde la derecha en convergencia */}
+          <SlideReveal immediate direction="right" distance={110} delay={90} className="mt-12 sm:mt-14">
             <HeroThreeCardFan scrollY={scrollY} onSelectScreen={openDemo} />
-          </BlurReveal>
+          </SlideReveal>
         </div>
       </section>
 
@@ -527,7 +555,16 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ==================== 3B. CUBO MODULAR 3D PBR INTERACTIVO 360PARTES (ESTILO RESEND) ==================== */}
+      {/* ==================== 3A. VIDEO DEMOSTRATIVO DEL SISTEMA COMPLETO ==================== */}
+      <ProductDemoVideoSection demoVideoUrl={demoVideoUrl} />
+
+      {/* ==================== 3B. NEGOCIOS Y EMPRESAS QUE USAN 360PARTES ==================== */}
+      <TrustedBusinessesSection
+        businesses={showcaseBusinesses}
+        totalBusinesses={totalBusinesses}
+      />
+
+      {/* ==================== 3C. CUBO MODULAR 3D PBR INTERACTIVO 360PARTES (ESTILO RESEND) ==================== */}
       <Suspense fallback={<div className="h-[520px] bg-[#06080D]" />}>
         <ModularCubeShowcase />
       </Suspense>
@@ -560,7 +597,7 @@ export default function LandingPage() {
 
                 <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-7 sm:p-10 lg:p-12 min-h-[500px] lg:min-h-[545px]">
                   {/* Columna izquierda */}
-                  <div className="lg:col-span-5 space-y-5">
+                  <SlideReveal direction="left" distance={72} className="lg:col-span-5 space-y-5">
                     <span className="inline-block text-[12px] font-mono tracking-widest uppercase text-[#60A5FA]/80">
                       0{idx + 1} · 360PARTES
                     </span>
@@ -574,10 +611,10 @@ export default function LandingPage() {
                         onClick={() => openDemo(feat.screenId)}
                       />
                     </div>
-                  </div>
+                  </SlideReveal>
 
                   {/* Columna derecha: Fotografía documental con animación Ken Burns + Widget UI flotante */}
-                  <div className="lg:col-span-7 relative flex justify-end group">
+                  <SlideReveal direction="right" distance={72} delay={80} className="lg:col-span-7 relative flex justify-end group">
                     <div className="relative w-full lg:w-[90%] h-[300px] sm:h-[380px] lg:h-[440px] rounded-[22px] overflow-hidden bg-[#0A101C]">
                       <img
                         src={feat.image}
@@ -671,7 +708,7 @@ export default function LandingPage() {
                         </div>
                       </div>
                     )}
-                  </div>
+                  </SlideReveal>
                 </div>
               </div>
             ))}

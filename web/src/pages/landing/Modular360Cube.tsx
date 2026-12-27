@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { BlurReveal, RollingPillButton } from './PaymarkPrimitives';
+import { RollingPillButton } from './PaymarkPrimitives';
+import { SlideReveal } from './LandingShowcaseSections';
 
 type Axis = 'x' | 'y' | 'z';
 type ModuleGroup = 'pos' | 'fiscal' | 'bi' | 'multi';
@@ -602,7 +603,7 @@ export function ModularCubeShowcase() {
       <div className="relative z-10 max-w-[1262px] mx-auto px-4 md:px-5 lg:px-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-center">
           {/* Izquierda: Editorial sobrio y minimalista estilo Resend */}
-          <BlurReveal className="lg:col-span-6 space-y-6">
+          <SlideReveal direction="left" distance={84} className="lg:col-span-6 space-y-6">
             <div className="text-[12px] font-mono uppercase tracking-[0.18em] text-white/45">
               Arquitectura Modular · 360PARTES
             </div>
@@ -648,12 +649,12 @@ export function ModularCubeShowcase() {
                 Arrastra el cubo para rotarlo en 360°
               </span>
             </div>
-          </BlurReveal>
+          </SlideReveal>
 
           {/* Derecha: Cubo PBR 3D WebGL real con materiales físicos de estudio */}
-          <BlurReveal delay={100} className="lg:col-span-6 relative">
+          <SlideReveal direction="right" distance={84} delay={90} className="lg:col-span-6 relative">
             <PBRCubeViewport triggerSignal={triggerSignal} />
-          </BlurReveal>
+          </SlideReveal>
         </div>
       </div>
     </section>

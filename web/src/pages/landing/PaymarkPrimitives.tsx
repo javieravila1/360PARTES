@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { SlideReveal } from './LandingShowcaseSections';
 import {
   BarChart3,
   Building2,
@@ -557,10 +558,9 @@ export function RealSystemGallery({
       />
 
       <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
-        <BlurReveal>
-          <div className="grid grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)] gap-5 xl:gap-7 items-stretch">
-            {/* COLUMNA IZQUIERDA: Encabezado + selector vertical de módulos + controles */}
-            <div className="flex flex-col justify-between gap-4 min-w-0">
+        <div className="grid grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)] gap-5 xl:gap-7 items-stretch">
+          {/* COLUMNA IZQUIERDA: Encabezado + selector vertical de módulos + controles */}
+          <SlideReveal direction="left" distance={84} className="flex flex-col justify-between gap-4 min-w-0">
               <div className="space-y-2">
                 <span className="inline-block text-[11px] font-mono uppercase tracking-[0.16em] text-[#60A5FA]">
                   Pantallas reales del software
@@ -720,10 +720,10 @@ export function RealSystemGallery({
                   <Maximize2 size={12} /> Pantalla completa
                 </button>
               </div>
-            </div>
+          </SlideReveal>
 
-            {/* COLUMNA DERECHA: Escenario panorámico amplio con captura en vivo */}
-            <div className="min-w-0 rounded-[24px] bg-[#0E1420] border border-white/[0.09] p-2.5 sm:p-3.5 shadow-[0_36px_100px_-24px_rgba(0,0,0,0.9)] flex flex-col justify-between">
+          {/* COLUMNA DERECHA: Escenario panorámico amplio con captura en vivo */}
+          <SlideReveal direction="right" distance={84} delay={80} className="min-w-0 rounded-[24px] bg-[#0E1420] border border-white/[0.09] p-2.5 sm:p-3.5 shadow-[0_36px_100px_-24px_rgba(0,0,0,0.9)] flex flex-col justify-between">
               <div className="flex items-center justify-between gap-3 px-2 pb-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="w-2 h-2 rounded-full bg-[#38BDF8] shadow-[0_0_10px_#38BDF8] shrink-0" />
@@ -764,9 +764,8 @@ export function RealSystemGallery({
                 <div className="text-[14px] font-medium text-white">{current.title}</div>
                 <p className="text-[12px] text-[#9BA5B8] mt-0.5">{current.subtitle}</p>
               </div>
-            </div>
-          </div>
-        </BlurReveal>
+          </SlideReveal>
+        </div>
       </div>
     </section>
   );
