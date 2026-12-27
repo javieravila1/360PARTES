@@ -84,12 +84,12 @@ interface VideoChapter {
 }
 
 const VIDEO_CHAPTERS: VideoChapter[] = [
-  { num: '01', label: 'Analítica BI', time: 3.1 },
-  { num: '02', label: 'POS Offline', time: 12.0 },
-  { num: '03', label: 'Inventario', time: 20.9 },
-  { num: '04', label: 'Constructor BI', time: 26.3 },
-  { num: '05', label: 'Cotizaciones', time: 32.3 },
-  { num: '06', label: 'Mapa & Sedes', time: 41.0 },
+  { num: '01', label: 'Analítica BI', time: 9.3 },
+  { num: '02', label: 'POS Offline', time: 23.8 },
+  { num: '03', label: 'Inventario', time: 35.3 },
+  { num: '04', label: 'Constructor BI', time: 40.0 },
+  { num: '05', label: 'Cotizaciones', time: 45.1 },
+  { num: '06', label: 'Mapa & Sedes', time: 58.6 },
 ];
 
 function toYouTubeEmbedUrl(url: string | null | undefined): string | null {
@@ -203,8 +203,8 @@ export function ProductDemoVideoSection({
                 <>
                   <video
                     ref={videoRef}
-                    src="/videos/360partes-demo.mp4?v=3"
-                    poster="/images/demo-video-poster.webp?v=3"
+                    src="/videos/360partes-demo.mp4?v=4"
+                    poster="/images/demo-video-poster.webp?v=4"
                     controls={hasStarted}
                     playsInline
                     preload="metadata"
@@ -219,14 +219,14 @@ export function ProductDemoVideoSection({
                       data-no-auto-icon="true"
                       onClick={handleStartVideo}
                       aria-label="Reproducir video demostrativo de 360PARTES"
-                      className="group absolute inset-0 flex flex-col items-center justify-center bg-[#060B16]/40 hover:bg-[#060B16]/25 transition-colors duration-300 cursor-pointer"
+                      className="group absolute inset-0 flex flex-col items-center justify-center bg-[#060B16]/35 hover:bg-[#060B16]/20 transition-colors duration-300 cursor-pointer"
                     >
                       <span className="relative flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-[#2563EB] to-[#38BDF8] text-white shadow-[0_0_55px_rgba(56,189,248,0.7)] group-hover:scale-110 transition-transform duration-300">
                         <span className="absolute inset-0 rounded-full bg-[#38BDF8]/40 animate-ping opacity-45" />
                         <Play size={34} className="ml-1 fill-white relative z-10" />
                       </span>
                       <span className="mt-4 px-4 py-1.5 rounded-full bg-[#080B12]/85 backdrop-blur-md border border-white/15 text-[13px] font-medium text-white">
-                        Ver comercial y demo en vivo · 0:49 · 60 FPS
+                        Ver video oficial · 1:11 · 1080p 60 FPS
                       </span>
                     </button>
                   )}
