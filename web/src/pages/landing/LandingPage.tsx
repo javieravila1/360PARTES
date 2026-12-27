@@ -484,12 +484,12 @@ export default function LandingPage() {
               />
               <RollingPillButton
                 type="submit"
-                label="Empezar gratis"
+                label="Empezar ahora"
                 className="!h-[48px] !px-6 !text-[15px] shrink-0"
               />
             </form>
             <p className="mt-3 text-[12.5px] text-[#9BA5B8]">
-              14 días de prueba incluidos · Recibe tus credenciales al instante en tu correo sin necesidad de llamarnos.
+              Suscríbete en línea con Wompi y recibe tus credenciales al instante en tu correo sin necesidad de llamarnos.
             </p>
           </BlurReveal>
 
