@@ -1227,7 +1227,7 @@ export default function SelfServeSignup() {
                 {intentData.wompi_checkout_url ? (
                   <a
                     href={intentData.wompi_checkout_url}
-                    target={intentData.wompi_checkout_mode === 'web_checkout' ? '_self' : '_blank'}
+                    target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setPaymentInitiated(true)}
                     style={{
