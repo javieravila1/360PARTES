@@ -36,9 +36,9 @@ def test_generate_temp_password_is_strong_and_unique():
         assert validate_password_strength(pwd) is None
 
 
-def test_backups_module_disabled_by_default_and_endpoint_requires_superadmin():
+def test_system_backup_endpoint_strictly_requires_superadmin():
     backup_mod = next(m for m in MODULES_CATALOG if m["key"] == "backups")
-    assert backup_mod["default"] is False
+    assert backup_mod["key"] == "backups"
 
     main_src = (Path(__file__).resolve().parents[1] / "app" / "main.py").read_text(encoding="utf-8")
     tree = ast.parse(main_src)

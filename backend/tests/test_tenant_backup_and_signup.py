@@ -1,0 +1,160 @@
+"""Pruebas unitarias para respaldo aislado multi-tenant (.sql.gz y .zip) y registro autoservicio."""
+import ast
+import gzip
+import io
+import json
+from pathlib import Path
+import zipfile
+
+from app.infrastructure.services.tenant_backup_service import (
+    EXCLUDED_SENSITIVE_TABLES,
+    REDACTED_COLUMNS,
+    TENANT_EXPORT_TABLES,
+    format_sql_literal,
+    render_tenant_portable_zip,
+    render_tenant_sql_gzip,
+)
+from app.core.subdomains import (
+    normalize_tenant_slug as _normalize_slug,
+    validate_tenant_slug as _validate_slug_syntax,
+)
+
+
+def _sample_dataset():
+    return {
+        "generated_at": "2026-12-27T12:00:00+00:00",
+        "owner_id": "11111111-1111-1111-1111-111111111111",
+        "owner_email": "dueno@miempresa.com",
+        "owner_name": "Carlos Ramírez",
+        "brand_name": "AutoPartes del Caribe",
+        "slug": "autopartes-caribe",
+        "businesses": [
+            {"id": "22222222-2222-2222-2222-222222222222", "name": "Sede Principal", "currency": "COP", "is_active": True}
+        ],
+        "tables": [
+            {
+                "table_name": "products",
+                "columns": ["id", "name", "price", "custom_attributes"],
+                "json_cols": {"custom_attributes"},
+                "rows": [
+                    {
+                        "id": "33333333-3333-3333-3333-333333333333",
+                        "name": "Filtro de Aceite O'Reilly",
+                        "price": 45000,
+                        "custom_attributes": {"oem": "OEM-9981", "note": "'; DROP TABLE users;--"},
+                    }
+                ],
+            }
+        ],
+        "total_rows": 1,
+        "excluded_sensitive_tables": EXCLUDED_SENSITIVE_TABLES,
+    }
+
+
+def test_tenant_backup_never_exports_platform_or_secret_tables():
+    exported_names = {t.table_name for t in TENANT_EXPORT_TABLES}
+    for forbidden in (
+        "saas_plans",
+        "saas_billing_events",
+        "system_settings",
+        "error_logs",
+        "user_sessions",
+        "password_history",
+        "payment_gateway_configs",
+        "fiscal_configs",
+        "tenant_api_keys",
+        "tenant_webhooks",
+    ):
+        assert forbidden not in exported_names
+
+    assert "hashed_password" in REDACTED_COLUMNS["users"]
+    assert "reset_pin" in REDACTED_COLUMNS["users"]
+    assert "ai_custom_api_key_encrypted" in REDACTED_COLUMNS["tenant_configs"]
+
+
+def test_format_sql_literal_escapes_quotes_and_jsonb():
+    assert format_sql_literal(None) == "NULL"
+    assert format_sql_literal(True) == "TRUE"
+    assert format_sql_literal("O'Reilly'; DROP TABLE users;--") == "'O''Reilly''; DROP TABLE users;--'"
+    json_lit = format_sql_literal({"k": "v'1"}, is_json_col=True)
+    assert json_lit.endswith("::jsonb")
+    assert "v''1" in json_lit
+
+
+def test_render_tenant_sql_gzip_is_valid_and_isolated():
+    gz_bytes = render_tenant_sql_gzip(_sample_dataset())
+    sql_text = gzip.decompress(gz_bytes).decode("utf-8")
+
+    assert "BEGIN;" in sql_text
+    assert "COMMIT;" in sql_text
+    assert 'INSERT INTO "products"' in sql_text
+    assert "Filtro de Aceite O''Reilly" in sql_text
+    assert "ON CONFLICT DO NOTHING;" in sql_text
+    assert "pg_dump" not in sql_text
+
+
+def test_render_tenant_portable_zip_contains_csv_json_and_manifest():
+    zip_bytes = render_tenant_portable_zip(_sample_dataset())
+    with zipfile.ZipFile(io.BytesIO(zip_bytes), "r") as zf:
+        names = set(zf.namelist())
+        assert "manifest.json" in names
+        assert "README.txt" in names
+        assert "csv/products.csv" in names
+        assert "json/products.json" in names
+
+        manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
+        assert manifest["owner_email"] == "dueno@miempresa.com"
+        assert manifest["total_rows"] == 1
+        assert len(manifest["tables"][0]["csv_sha256"]) == 64
+
+        csv_raw = zf.read("csv/products.csv").decode("utf-8-sig")
+        assert "Filtro de Aceite O'Reilly" in csv_raw
+
+        json_rows = json.loads(zf.read("json/products.json").decode("utf-8"))
+        assert json_rows[0]["price"] == 45000
+
+
+def test_tenant_backup_endpoint_never_uses_pg_dump_and_enforces_owner_only():
+    src = (
+        Path(__file__).resolve().parents[1]
+        / "app"
+        / "infrastructure"
+        / "web"
+        / "api"
+        / "endpoints"
+        / "tenant_backup.py"
+    ).read_text(encoding="utf-8")
+    assert "pg_dump" not in src
+    assert "is_user_employee" in src
+    assert "check_rate_limit" in src
+    assert "TENANT_BACKUP_EXPORT" in src
+
+
+def test_public_signup_slug_validation_blocks_reserved_and_invalid():
+    assert _validate_slug_syntax(_normalize_slug("admin")) is not None
+    assert _validate_slug_syntax(_normalize_slug("api")) is not None
+    assert _validate_slug_syntax(_normalize_slug("ab")) is not None
+    assert _validate_slug_syntax(_normalize_slug("AutoPartes-Norte")) is None
+
+
+def test_public_signup_enforces_rate_limit_terms_and_temp_password():
+    src = (
+        Path(__file__).resolve().parents[1]
+        / "app"
+        / "infrastructure"
+        / "web"
+        / "api"
+        / "endpoints"
+        / "public_signup.py"
+    ).read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    assert any(
+        isinstance(n, ast.AsyncFunctionDef) and n.name == "self_serve_register_owner"
+        for n in ast.walk(tree)
+    )
+    assert "check_rate_limit" in src
+    assert "accept_terms" in src and "accept_privacy" in src
+    assert "generate_temp_password" in src
+    assert "send_welcome_credentials_email" in src
+    # Nunca devolver la contraseña temporal en el body HTTP
+    assert '"temporary_password":' not in src
