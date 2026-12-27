@@ -3,26 +3,27 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
-  Building2,
   Check,
   CheckCircle2,
+  ChevronDown,
   CreditCard,
   ExternalLink,
+  FileText,
   Globe,
+  Layers,
   Loader2,
   Mail,
   MessageCircle,
   ShieldCheck,
-  Sparkles,
-  User as UserIcon,
   XCircle,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../../api/client';
-import ProcessStepper, { type ProcessStepItem } from '../../components/ProcessStepper';
 import PrivacyPolicyModal from '../../components/PrivacyPolicyModal';
 import { ROOT_DOMAIN } from '../../utils/routes';
+import { type TenantBranding } from '../../store/authStore';
+import { resolveLoginDesign } from './Login';
 
 interface PublicPlan {
   id: string;
@@ -68,11 +69,11 @@ interface SignupSuccessData {
   message: string;
 }
 
-const SIGNUP_STEPS: ProcessStepItem[] = [
-  { id: 'plan', title: 'Plan', description: 'Suscripción' },
-  { id: 'owner', title: 'Titular', description: 'Tus datos' },
-  { id: 'business', title: 'Negocio', description: 'Marca y portal' },
-  { id: 'confirm', title: 'Activar', description: 'Credenciales' },
+const SIGNUP_STEPS = [
+  { id: 'plan', title: 'Plan' },
+  { id: 'owner', title: 'Titular' },
+  { id: 'business', title: 'Negocio' },
+  { id: 'confirm', title: 'Activar' },
 ];
 
 const COLOR_PRESETS = [
@@ -116,6 +117,7 @@ export default function SelfServeSignup() {
   const initialCycleParam =
     (searchParams.get('ciclo') || '').trim().toUpperCase() === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY';
 
+  const [publicBrand, setPublicBrand] = useState<Partial<TenantBranding> | null>(null);
   const [step, setStep] = useState(0);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [plans, setPlans] = useState<PublicPlan[]>([]);
@@ -127,6 +129,7 @@ export default function SelfServeSignup() {
   // Estado del formulario paso a paso
   const [planCode, setPlanCode] = useState(initialPlanParam || 'PRO');
   const [billingCycle, setBillingCycle] = useState<'MONTHLY' | 'ANNUAL'>(initialCycleParam);
+  const [showWompiRef, setShowWompiRef] = useState(false);
   const [wompiReference, setWompiReference] = useState('');
 
   const [firstName, setFirstName] = useState('');
@@ -149,7 +152,6 @@ export default function SelfServeSignup() {
   const [acceptPrivacy, setAcceptPrivacy] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
 
-  // Validación en vivo de subdominio
   const [slugState, setSlugState] = useState<{
     checking: boolean;
     available: boolean | null;
@@ -158,6 +160,15 @@ export default function SelfServeSignup() {
 
   const [submitting, setSubmitting] = useState(false);
   const [successData, setSuccessData] = useState<SignupSuccessData | null>(null);
+
+  useEffect(() => {
+    apiClient
+      .get('/settings/public/branding')
+      .then((res) => {
+        if (res.data?.branding) setPublicBrand(res.data.branding);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -193,14 +204,12 @@ export default function SelfServeSignup() {
     };
   }, [initialPlanParam, t]);
 
-  // Sugerir subdominio automáticamente mientras el usuario no lo haya editado manualmente
   useEffect(() => {
     if (!slugTouched && brandName.trim()) {
       setSlug(slugifyText(brandName));
     }
   }, [brandName, slugTouched]);
 
-  // Verificación debounced del subdominio en tiempo real
   useEffect(() => {
     const clean = slugifyText(slug);
     if (!clean || clean.length < 3) {
@@ -225,7 +234,7 @@ export default function SelfServeSignup() {
         .catch(() => {
           setSlugState({ checking: false, available: null });
         });
-    }, 350);
+    }, 320);
     return () => window.clearTimeout(timer);
   }, [slug, t]);
 
@@ -233,6 +242,38 @@ export default function SelfServeSignup() {
     () => plans.find((p) => p.code.toUpperCase() === planCode.toUpperCase()) || plans[0] || null,
     [plans, planCode]
   );
+
+  // Heredar estética exacta del Login de la plataforma
+  const design = resolveLoginDesign(publicBrand?.login_config);
+  const platformName = publicBrand?.brand_name || '360PARTES';
+  const platformSubtitle = publicBrand?.brand_subtitle || t('Cloud ERP · Gestión Comercial');
+  const logoSrc = publicBrand?.logo_url || '/logo.png';
+  const brandPrimary = publicBrand?.primary_color || '#1D4ED8';
+  const brandAccent = publicBrand?.accent_color || '#D97706';
+
+  const isDark = design.theme === 'dark';
+  const isBrandTheme = design.theme === 'brand';
+  const isDarkHero = isDark || isBrandTheme;
+  const lightBg = publicBrand?.background_color || '#F4F8FF';
+  const lightSurface = publicBrand?.surface_color || '#FFFFFF';
+  const darkBg = publicBrand?.dark_background_color || '#060B16';
+  const darkSurface = publicBrand?.dark_surface_color || '#0F172A';
+
+  const pageBgColor = isDark ? darkBg : isBrandTheme ? brandPrimary : lightBg;
+  const formPanelBg = isDark ? darkBg : lightBg;
+  const cardBg = isDark ? darkSurface : lightSurface;
+  const cardTextClass = isDark ? 'text-slate-100' : 'text-[#0B1F3A]';
+  const cardSubTextClass = isDark ? 'text-slate-400' : 'text-[#52555E]';
+  const cardBorderColor = isDark ? 'rgba(255,255,255,0.12)' : '#D3E2F7';
+  const bgPhotoUrl = design.background_image_url || '/images/auth-bg.webp';
+
+  const inputClass = isDark
+    ? 'w-full px-3.5 py-2.5 rounded-lg bg-slate-900/90 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition'
+    : 'w-full px-3.5 py-2.5 rounded-lg bg-white border border-[#CBD5E1] text-sm text-[#0B1F3A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition';
+
+  const labelClass = `block text-[11px] font-mono-num uppercase tracking-[0.11em] font-semibold mb-1.5 ${
+    isDark ? 'text-slate-400' : 'text-[#475569]'
+  }`;
 
   const whatsappHelpUrl = `https://wa.me/${supportWhatsapp.replace(/\D/g, '') || '573103690094'}?text=${encodeURIComponent(
     'Hola, estoy creando mi cuenta en 360PARTES y quiero hacer una consulta.'
@@ -333,7 +374,8 @@ export default function SelfServeSignup() {
       setSuccessData(res.data);
       toast.success(t('¡Cuenta creada! Revisa tu correo electrónico para ver tus credenciales.'));
     } catch (err: any) {
-      const msg = err?.response?.data?.detail || t('No pudimos completar el registro. Verifica tus datos.');
+      const msg =
+        err?.response?.data?.detail || t('No pudimos completar el registro. Verifica tus datos.');
       toast.error(msg);
     } finally {
       setSubmitting(false);
@@ -348,221 +390,310 @@ export default function SelfServeSignup() {
 
   return (
     <div
-      style={{ backgroundColor: '#F4F8FF' }}
-      className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 text-[#0B1F3A]"
+      style={{ backgroundColor: pageBgColor }}
+      className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12"
     >
-      {/* COLUMNA IZQUIERDA EDITORIAL (MISMA LÓGICA VISUAL QUE LOGIN.TSX) */}
+      {/* COLUMNA IZQUIERDA (lg:col-span-7 — IDÉNTICA A LOGIN.TSX) */}
       <div
-        style={{ backgroundColor: '#F4F8FF' }}
-        className="hidden lg:flex lg:col-span-5 flex-col justify-between p-12 xl:p-16 relative overflow-hidden"
+        style={{ backgroundColor: isBrandTheme ? brandPrimary : isDark ? darkBg : lightBg }}
+        className={`hidden lg:flex lg:col-span-7 flex-col justify-between p-14 xl:p-20 relative overflow-hidden ${
+          isDarkHero ? 'text-white' : 'text-[#0B1F3A]'
+        }`}
       >
-        <img
-          src="/images/auth-bg.webp"
-          alt=""
-          aria-hidden="true"
-          style={{
-            maskImage: 'linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,0.8) 58%, rgba(0,0,0,0) 98%)',
-            WebkitMaskImage:
-              'linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,0.8) 58%, rgba(0,0,0,0) 98%)',
-          }}
-          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover scale-105 blur-[4px] opacity-35"
-        />
-        <div
-          aria-hidden="true"
-          style={{
-            background:
-              'linear-gradient(to right, rgba(244,248,255,0.78) 0%, rgba(244,248,255,0.86) 65%, #F4F8FF 100%)',
-          }}
-          className="pointer-events-none absolute inset-0"
-        />
+        {design.background_style === 'photo' && (
+          <>
+            <img
+              src={bgPhotoUrl}
+              alt=""
+              aria-hidden="true"
+              style={{
+                maskImage:
+                  'linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,0.82) 55%, rgba(0,0,0,0) 98%)',
+                WebkitMaskImage:
+                  'linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,0.82) 55%, rgba(0,0,0,0) 98%)',
+              }}
+              className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover scale-105 blur-[4px] opacity-40"
+            />
+            <div
+              aria-hidden="true"
+              style={{
+                background: isBrandTheme
+                  ? `linear-gradient(to right, color-mix(in srgb, ${brandPrimary} 84%, transparent) 0%, color-mix(in srgb, ${brandPrimary} 78%, #071124) 70%, ${formPanelBg} 100%)`
+                  : isDark
+                    ? `linear-gradient(to right, rgba(6,11,22,0.72) 0%, rgba(11,21,40,0.78) 65%, ${darkBg} 100%)`
+                    : `linear-gradient(to right, color-mix(in srgb, ${lightBg} 75%, transparent) 0%, color-mix(in srgb, ${lightBg} 82%, transparent) 65%, ${lightBg} 100%)`,
+              }}
+              className="pointer-events-none absolute inset-0"
+            />
+          </>
+        )}
 
         {/* Marca superior */}
-        <div className="relative z-10 flex items-center justify-between gap-3">
+        <div className="relative z-10 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3 group">
             <img
-              src="/logo.png"
-              alt="360PARTES"
-              className="w-11 h-11 object-contain rounded-xl transition-transform duration-200 group-hover:scale-105"
+              src={logoSrc}
+              alt={platformName}
+              className="w-12 h-12 object-contain rounded-xl transition-transform duration-200 group-hover:scale-105"
             />
             <div>
-              <div className="text-base font-bold tracking-[-0.02em] leading-none">360PARTES</div>
-              <div className="text-[10.5px] font-mono-num tracking-[0.14em] uppercase mt-1 text-[#6B707C]">
-                {t('Cloud ERP · Alta Inmediata')}
+              <div className="text-base font-bold tracking-[-0.02em] leading-none">{platformName}</div>
+              <div
+                className={`text-[10.5px] font-mono-num tracking-[0.14em] uppercase mt-1 ${
+                  isDarkHero ? 'text-white/70' : 'text-[#6B707C]'
+                }`}
+              >
+                {platformSubtitle}
               </div>
             </div>
           </Link>
+
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#C4D7F2] bg-white hover:bg-[#F4F8FF] text-xs font-semibold text-[#0B1F3A] transition"
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border text-xs font-semibold transition ${
+              isDarkHero
+                ? 'bg-white/10 hover:bg-white/20 border-white/20 text-white'
+                : 'bg-white hover:bg-[#F4F8FF] border-[#C4D7F2] text-[#0B1F3A]'
+            }`}
           >
-            <ArrowLeft size={13} /> {t('Inicio')}
+            <ArrowLeft size={13} /> {t('Volver al inicio')}
           </Link>
         </div>
 
-        {/* Contenido editorial + Resumen vivo del plan */}
-        <div className="relative z-10 space-y-6 my-8">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#D3E2F7] bg-white text-[11px] font-mono-num uppercase tracking-[0.14em] text-[#52555E]">
-            <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: primaryColor }} />
-            {t('Activa tu negocio en 2 minutos')}
+        {/* Composición editorial central + Resumen vivo del plan */}
+        <div className="relative z-10 max-w-xl space-y-6">
+          <div
+            className={`inline-flex items-center gap-2 px-3 py-1 rounded-md border text-[11px] font-mono-num uppercase tracking-[0.14em] ${
+              isDarkHero
+                ? 'bg-white/10 border-white/20 text-white/90'
+                : 'bg-white border-[#D3E2F7] text-[#52555E]'
+            }`}
+          >
+            <span
+              className="w-1.5 h-1.5 rounded-full"
+              style={{ backgroundColor: isBrandTheme ? brandAccent : brandPrimary }}
+            />
+            {t('Alta inmediata · {{v0}} días de prueba incluidos', { v0: trialDays })}
           </div>
 
-          <h1 className="text-3xl xl:text-4xl font-semibold tracking-[-0.03em] leading-[1.12] text-[#0B1F3A]">
+          <h1 className="text-4xl xl:text-[3.05rem] font-semibold tracking-[-0.04em] leading-[1.08]">
             {t('Empieza a operar hoy sin esperas ni trámites manuales.')}
           </h1>
 
-          <p className="text-sm text-[#52555E] leading-relaxed">
+          <p
+            className={`text-[15.5px] leading-[1.68] max-w-md ${
+              isDarkHero ? 'text-white/80' : 'text-[#52555E]'
+            }`}
+          >
             {t(
-              'Elige tu plan, configura el nombre y subdominio de tu negocio y recibe tus credenciales privadas al instante en tu correo.'
+              'Elige tu plan, configura tu negocio y recibe tus credenciales privadas al instante en tu correo electrónico.'
             )}
           </p>
 
-          {/* Tarjeta viva del plan seleccionado */}
-          {selectedPlan && (
-            <div className="rounded-2xl bg-white/95 border border-[#D3E2F7] p-5 shadow-[0_14px_34px_-18px_rgba(11,31,58,0.25)] space-y-3.5">
-              <div className="flex items-start justify-between gap-2">
+          {selectedPlan ? (
+            <div
+              className={`rounded-xl border p-5 space-y-3 ${
+                isDarkHero
+                  ? 'bg-white/[0.08] border-white/15 backdrop-blur-sm'
+                  : 'bg-white border-[#D3E2F7] shadow-xs'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="text-[10.5px] font-mono-num uppercase tracking-[0.14em] text-[#1D4ED8] font-semibold">
-                    {t('Plan seleccionado')}
+                  <div
+                    style={{ color: isDarkHero ? '#7DD3FC' : brandPrimary }}
+                    className="text-[10.5px] font-mono-num uppercase tracking-[0.14em] font-semibold"
+                  >
+                    {t('Plan elegido')}
                   </div>
-                  <div className="text-lg font-bold text-[#0B1F3A] mt-0.5">{selectedPlan.name}</div>
+                  <div className="text-lg font-bold mt-0.5">{selectedPlan.name}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-xl font-bold font-mono-num text-[#0B1F3A]">
+                  <div className="text-xl font-bold font-mono-num">
                     {formatCop(displayPrice, selectedPlan.currency)}
                   </div>
-                  <div className="text-[11px] text-[#6B707C]">
+                  <div className={`text-[11px] ${isDarkHero ? 'text-white/65' : 'text-[#6B707C]'}`}>
                     {billingCycle === 'ANNUAL' ? t('/ año (2 meses gratis)') : t('/ mes')}
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2 text-[11.5px] text-[#334155]">
-                <span className="px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#1D4ED8] font-medium">
-                  {selectedPlan.max_businesses
-                    ? t('Hasta {{v0}} sedes', { v0: selectedPlan.max_businesses })
-                    : t('Sedes ilimitadas')}
-                </span>
-                <span className="px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#1D4ED8] font-medium">
-                  {selectedPlan.max_staff
-                    ? t('Hasta {{v0}} encargados', { v0: selectedPlan.max_staff })
-                    : t('Encargados ilimitados')}
-                </span>
-                <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">
-                  {t('{{v0}} días de prueba incluidos', { v0: trialDays })}
-                </span>
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-current/10 text-xs">
+                <div>
+                  <div className={`text-[10.5px] ${isDarkHero ? 'text-white/60' : 'text-[#6B707C]'}`}>
+                    {t('Sedes')}
+                  </div>
+                  <div className="font-semibold">
+                    {selectedPlan.max_businesses ? `Hasta ${selectedPlan.max_businesses}` : 'Ilimitadas'}
+                  </div>
+                </div>
+                <div>
+                  <div className={`text-[10.5px] ${isDarkHero ? 'text-white/60' : 'text-[#6B707C]'}`}>
+                    {t('Equipo')}
+                  </div>
+                  <div className="font-semibold">
+                    {selectedPlan.max_staff ? `Hasta ${selectedPlan.max_staff}` : 'Ilimitado'}
+                  </div>
+                </div>
+                <div>
+                  <div className={`text-[10.5px] ${isDarkHero ? 'text-white/60' : 'text-[#6B707C]'}`}>
+                    {t('Módulos')}
+                  </div>
+                  <div className="font-semibold">{selectedPlan.module_keys.length} incluidos</div>
+                </div>
               </div>
-
-              {selectedPlan.module_labels.length > 0 && (
-                <ul className="grid grid-cols-1 gap-1.5 pt-2 border-t border-[#ECEAE4] text-xs text-[#475569]">
-                  {selectedPlan.module_labels.slice(0, 5).map((label) => (
-                    <li key={label} className="flex items-center gap-2">
-                      <Check size={13} className="text-emerald-600 shrink-0" />
-                      <span className="truncate">{label}</span>
-                    </li>
-                  ))}
-                  {selectedPlan.module_labels.length > 5 && (
-                    <li className="text-[11px] text-[#1D4ED8] font-medium pl-5">
-                      +{selectedPlan.module_labels.length - 5} {t('módulos adicionales incluidos')}
-                    </li>
-                  )}
-                </ul>
-              )}
+            </div>
+          ) : (
+            <div className="pt-2 grid grid-cols-3 gap-3.5">
+              {[
+                { icon: Layers, code: '01', title: t('Multi-Bodega'), sub: t('Stock y lotes en vivo') },
+                { icon: CreditCard, code: '02', title: t('Pagos y DIAN'), sub: t('Wompi, Bre-B, UBL 2.1') },
+                { icon: FileText, code: '03', title: t('Respaldo Propio'), sub: t('SQL y CSV aislados') },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.code}
+                    className={`p-4 rounded-xl border ${
+                      isDarkHero
+                        ? 'bg-white/[0.08] border-white/15 backdrop-blur-sm'
+                        : 'bg-white border-[#D3E2F7]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <span
+                        style={{ color: isDarkHero ? '#7DD3FC' : brandPrimary }}
+                        className="text-[10.5px] font-mono-num font-semibold"
+                      >
+                        {item.code}
+                      </span>
+                      <Icon size={14} className={isDarkHero ? 'text-white/70' : 'text-[#52555E]'} />
+                    </div>
+                    <div className="text-xs font-semibold">{item.title}</div>
+                    <div className={`text-[11px] mt-0.5 ${isDarkHero ? 'text-white/65' : 'text-[#6B707C]'}`}>
+                      {item.sub}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* Pie izquierdo con acceso opcional a soporte */}
-        <div className="relative z-10 flex items-center justify-between text-xs text-[#6B707C] pt-4 border-t border-[#D3E2F7]/70">
-          <span>{t('¿Prefieres hablar con un asesor después?')}</span>
+        {/* Pie técnico minimalista */}
+        <div
+          className={`relative z-10 flex items-center justify-between text-[11px] font-mono-num tracking-[0.12em] border-t pt-5 uppercase ${
+            isDarkHero ? 'border-white/15 text-white/70' : 'border-[#D3E2F7] text-[#6B707C]'
+          }`}
+        >
+          <span>{platformName} · CLOUD ERP</span>
           <a
             href={whatsappHelpUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 hover:underline"
+            className="inline-flex items-center gap-1.5 hover:underline normal-case font-sans font-semibold text-xs text-emerald-600"
           >
-            <MessageCircle size={14} /> WhatsApp
+            <MessageCircle size={13} /> {t('¿Asesoría opcional? WhatsApp')}
           </a>
         </div>
       </div>
 
-      {/* COLUMNA DERECHA: TARJETA DEL FORMULARIO PASO A PASO (HERMANA DE LOGIN.TSX) */}
-      <div className="lg:col-span-7 flex flex-col items-center justify-center p-5 sm:p-8 lg:p-12">
+      {/* COLUMNA DERECHA (lg:col-span-5 — TARJETA MÁS CUADRADA Y NÍTIDA) */}
+      <div
+        style={{ backgroundColor: formPanelBg }}
+        className="lg:col-span-5 relative flex flex-col items-center justify-center p-5 sm:p-8"
+      >
         {/* Cabecera móvil */}
-        <div className="w-full max-w-[600px] flex lg:hidden items-center justify-between mb-5">
-          <Link to="/" className="flex items-center gap-2.5">
-            <img src="/logo.png" alt="360PARTES" className="w-9 h-9 object-contain rounded-lg" />
-            <span className="font-bold text-sm text-[#0B1F3A]">360PARTES</span>
+        <div className="w-full max-w-[470px] flex lg:hidden items-center justify-between mb-4">
+          <Link to="/" className="flex items-center gap-2">
+            <img src={logoSrc} alt={platformName} className="w-8 h-8 object-contain rounded-lg" />
+            <span className={`font-bold text-sm ${cardTextClass}`}>{platformName}</span>
           </Link>
-          <Link to="/login" className="text-xs font-semibold text-[#1D4ED8] hover:underline">
-            {t('Ya tengo cuenta')}
+          <Link to="/login" style={{ color: brandPrimary }} className="text-xs font-semibold hover:underline">
+            {t('Iniciar sesión')}
           </Link>
         </div>
 
+        {/* TARJETA CUADRADA (~470px x ~520px, esquinas limpias rounded-xl) */}
         <div
           style={{
-            backgroundColor: '#FFFFFF',
-            borderColor: 'color-mix(in srgb, #1D4ED8 18%, #D3E2F7)',
+            backgroundColor: cardBg,
+            borderColor: cardBorderColor,
           }}
-          className="relative w-full max-w-[600px] rounded-[24px] p-6 sm:p-8 border shadow-[0_24px_60px_-24px_rgba(11,31,58,0.28)] space-y-6 animate-modal-in text-[#0B1F3A]"
+          className={`relative w-full max-w-[470px] min-h-[520px] rounded-xl p-6 sm:p-7 border shadow-[0_20px_50px_-24px_rgba(11,31,58,0.24)] flex flex-col justify-between gap-5 animate-modal-in ${cardTextClass}`}
         >
           {successData ? (
             /* ==================== PANTALLA DE ÉXITO ==================== */
-            <div className="space-y-6 py-2">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
-                  <CheckCircle2 size={26} />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[11px] font-mono-num uppercase tracking-[0.14em] text-emerald-600 font-semibold">
-                    {t('Cuenta activada correctamente')}
+            <div className="flex-1 flex flex-col justify-between gap-5 py-1">
+              <div className="space-y-4">
+                <div className="flex items-start gap-3.5">
+                  <div className="w-11 h-11 rounded-xl bg-emerald-500/12 border border-emerald-500/25 text-emerald-600 flex items-center justify-center shrink-0">
+                    <CheckCircle2 size={24} />
                   </div>
-                  <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[#0B1F3A] mt-0.5">
-                    {t('¡Bienvenido a 360PARTES!')}
-                  </h2>
-                  <p className="text-sm text-[#52555E] mt-1">{successData.message}</p>
+                  <div className="min-w-0">
+                    <div className="text-[10.5px] font-mono-num uppercase tracking-[0.14em] text-emerald-600 font-semibold">
+                      {t('Cuenta activada')}
+                    </div>
+                    <h2 className="text-xl font-semibold tracking-[-0.02em] mt-0.5">
+                      {t('¡Bienvenido a 360PARTES!')}
+                    </h2>
+                    <p className={`text-xs mt-1 leading-relaxed ${cardSubTextClass}`}>
+                      {successData.message}
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              <div className="rounded-2xl bg-[#F4F8FF] border border-[#D3E2F7] p-5 space-y-3 text-sm">
-                <div className="flex items-center gap-2 text-xs font-mono-num uppercase tracking-wider text-[#1D4ED8] font-semibold">
-                  <Mail size={14} /> {t('Credenciales enviadas por correo')}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <div className="text-[#6B707C]">{t('Correo de acceso')}</div>
-                    <div className="font-semibold text-[#0B1F3A] break-all">{successData.email}</div>
+                <div
+                  className={`rounded-lg border p-4 space-y-2.5 text-xs ${
+                    isDark ? 'bg-slate-900/70 border-slate-700' : 'bg-[#F8FAFC] border-[#E2E8F0]'
+                  }`}
+                >
+                  <div
+                    style={{ color: brandPrimary }}
+                    className="flex items-center gap-1.5 text-[11px] font-mono-num uppercase tracking-wider font-semibold"
+                  >
+                    <Mail size={13} /> {t('Credenciales enviadas por correo')}
                   </div>
-                  <div>
-                    <div className="text-[#6B707C]">{t('Plan contratado')}</div>
-                    <div className="font-semibold text-[#0B1F3A]">
-                      {successData.plan_name} ({successData.plan_status === 'active' ? t('Activo') : t('Prueba {{v0}} días', { v0: trialDays })})
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between gap-2">
+                      <span className={cardSubTextClass}>{t('Correo:')}</span>
+                      <span className="font-semibold break-all text-right">{successData.email}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className={cardSubTextClass}>{t('Plan:')}</span>
+                      <span className="font-semibold text-right">
+                        {successData.plan_name} (
+                        {successData.plan_status === 'active'
+                          ? t('Activo')
+                          : t('Prueba {{v0}} días', { v0: trialDays })}
+                        )
+                      </span>
+                    </div>
+                    <div className="pt-1.5 border-t border-current/10">
+                      <div className={`text-[11px] ${cardSubTextClass}`}>{t('Tu portal propio:')}</div>
+                      <a
+                        href={successData.access_url}
+                        style={{ color: brandPrimary }}
+                        className="font-mono-num font-semibold hover:underline break-all"
+                      >
+                        {successData.access_url}
+                      </a>
                     </div>
                   </div>
-                  <div className="sm:col-span-2">
-                    <div className="text-[#6B707C]">{t('Tu portal corporativo propio')}</div>
-                    <a
-                      href={successData.access_url}
-                      className="font-mono-num font-semibold text-[#1D4ED8] hover:underline break-all"
-                    >
-                      {successData.access_url}
-                    </a>
-                  </div>
                 </div>
-                <p className="text-[11.5px] text-[#52555E] pt-2 border-t border-[#D3E2F7]">
+
+                <p className={`text-[11.5px] leading-relaxed ${cardSubTextClass}`}>
                   {t(
-                    'Revisa tu bandeja principal (o carpeta de Spam/Promociones). Al iniciar sesión por primera vez podrás establecer tu contraseña definitiva.'
+                    'Revisa tu bandeja principal (o carpeta de Spam). En tu primer ingreso te pediremos establecer tu contraseña definitiva.'
                   )}
                 </p>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-3">
+              <div className="space-y-2.5">
                 <a
                   href={successData.access_url}
-                  style={{
-                    backgroundColor: primaryColor,
-                    boxShadow: `0 12px 28px -10px color-mix(in srgb, ${primaryColor} 65%, transparent)`,
-                  }}
-                  className="flex-1 py-3.5 px-5 rounded-full hover:brightness-110 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
+                  style={{ backgroundColor: brandPrimary }}
+                  className="w-full py-3 px-4 rounded-lg hover:brightness-110 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
                 >
                   {t('Ir a Iniciar Sesión')} <ArrowRight size={15} />
                 </a>
@@ -572,617 +703,696 @@ export default function SelfServeSignup() {
                     href={successData.payment_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 py-3.5 px-5 rounded-full border border-[#C4D7F2] bg-white hover:bg-[#F4F8FF] text-[#0B1F3A] font-semibold text-sm flex items-center justify-center gap-2 transition"
+                    className={`w-full py-2.5 px-4 rounded-lg border font-semibold text-xs flex items-center justify-center gap-2 transition ${
+                      isDark
+                        ? 'border-slate-700 hover:bg-slate-800 text-slate-200'
+                        : 'border-[#CBD5E1] hover:bg-slate-50 text-[#0B1F3A]'
+                    }`}
                   >
-                    <CreditCard size={15} /> {t('Pagar con Wompi')}
-                    <ExternalLink size={13} />
+                    <CreditCard size={14} /> {t('Activar suscripción en Wompi')}
+                    <ExternalLink size={12} />
                   </a>
                 )}
               </div>
-
-              <div className="pt-3 border-t border-[#ECEAE4] flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B707C]">
-                <span>{t('¿Necesitas soporte para importar tu inventario?')}</span>
-                <a
-                  href={whatsappHelpUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 hover:underline"
-                >
-                  <MessageCircle size={14} /> {t('Escribir por WhatsApp')}
-                </a>
-              </div>
             </div>
           ) : (
-            /* ==================== WIZARD PASO A PASO ==================== */
+            /* ==================== FORMULARIO PASO A PASO ==================== */
             <>
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <img
-                    src="/logo.png"
-                    alt="360PARTES"
-                    className="w-11 h-11 object-contain shrink-0 rounded-xl"
-                  />
-                  <div className="min-w-0">
-                    <div
-                      style={{ color: primaryColor }}
-                      className="text-[10.5px] font-mono-num uppercase tracking-[0.16em] font-semibold truncate"
-                    >
-                      {t('360PARTES · Suscripción y Alta')}
+              {/* Cabecera + Stepper nítido (sin fondo oscuro forzado) */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={logoSrc}
+                      alt={platformName}
+                      className="w-10 h-10 object-contain shrink-0 rounded-lg"
+                    />
+                    <div className="min-w-0">
+                      <div
+                        style={{ color: brandPrimary }}
+                        className="text-[10px] font-mono-num uppercase tracking-[0.15em] font-semibold truncate"
+                      >
+                        {platformName} · {t('Suscripción')}
+                      </div>
+                      <h2 className="text-xl font-semibold tracking-[-0.025em] leading-tight truncate">
+                        {t('Crea tu cuenta')}
+                      </h2>
                     </div>
-                    <h2 className="text-2xl font-semibold tracking-[-0.03em] leading-tight truncate">
-                      {t('Crea tu cuenta empresarial')}
-                    </h2>
                   </div>
+                  <Link
+                    to="/login"
+                    style={{ color: brandPrimary }}
+                    className="text-xs font-semibold hover:underline shrink-0"
+                  >
+                    {t('Iniciar sesión')}
+                  </Link>
                 </div>
-                <Link
-                  to="/login"
-                  style={{ color: primaryColor }}
-                  className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold hover:underline shrink-0"
+
+                {/* Stepper limpio y arquitectónico adaptado al tema real de la tarjeta */}
+                <nav
+                  aria-label={t('Pasos del proceso')}
+                  className={`px-3 py-2.5 rounded-lg border ${
+                    isDark
+                      ? 'bg-slate-900/70 border-slate-800'
+                      : 'bg-[#F8FAFC] border-[#E2E8F0]'
+                  }`}
                 >
-                  {t('Iniciar sesión')}
-                </Link>
+                  <ol className="flex items-center justify-between gap-1">
+                    {SIGNUP_STEPS.map((st, idx) => {
+                      const isCompleted = idx < step;
+                      const isActive = idx === step;
+                      return (
+                        <li key={st.id} className="flex items-center flex-1 last:flex-none min-w-0">
+                          <button
+                            type="button"
+                            data-no-auto-icon="true"
+                            onClick={() => handleStepClick(idx)}
+                            className="flex items-center gap-1.5 text-left min-w-0 cursor-pointer group"
+                          >
+                            <span
+                              className={`w-6 h-6 rounded-md shrink-0 flex items-center justify-center font-mono-num text-[11px] font-bold transition ${
+                                isCompleted
+                                  ? 'bg-emerald-600 text-white'
+                                  : isActive
+                                    ? 'text-white shadow-xs'
+                                    : isDark
+                                      ? 'bg-slate-800 text-slate-400 border border-slate-700'
+                                      : 'bg-white text-[#64748B] border border-[#CBD5E1]'
+                              }`}
+                              style={isActive ? { backgroundColor: brandPrimary } : undefined}
+                            >
+                              {isCompleted ? <Check size={12} strokeWidth={3} /> : idx + 1}
+                            </span>
+                            <span
+                              className={`text-[11.5px] font-semibold truncate ${
+                                isActive
+                                  ? isDark
+                                    ? 'text-white'
+                                    : 'text-[#0B1F3A]'
+                                  : isCompleted
+                                    ? 'text-emerald-600'
+                                    : isDark
+                                      ? 'text-slate-400'
+                                      : 'text-[#64748B]'
+                              }`}
+                            >
+                              {t(st.title)}
+                            </span>
+                          </button>
+
+                          {idx < SIGNUP_STEPS.length - 1 && (
+                            <div
+                              className={`flex-1 mx-1.5 h-[2px] rounded-full overflow-hidden min-w-[10px] ${
+                                isDark ? 'bg-slate-800' : 'bg-[#E2E8F0]'
+                              }`}
+                            >
+                              <div
+                                className="h-full transition-all duration-300"
+                                style={{
+                                  width: isCompleted ? '100%' : isActive ? '50%' : '0%',
+                                  backgroundColor: isCompleted ? '#059669' : brandPrimary,
+                                }}
+                              />
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </nav>
               </div>
 
-              <ProcessStepper
-                steps={SIGNUP_STEPS}
-                currentStep={step}
-                onStepClick={handleStepClick}
-              />
-
+              {/* Cuerpo del paso activo */}
               {loadingCatalog ? (
-                <div className="py-16 flex flex-col items-center justify-center gap-3 text-slate-500 text-sm">
-                  <Loader2 size={24} className="animate-spin text-[#1D4ED8]" />
+                <div className="flex-1 py-12 flex flex-col items-center justify-center gap-2.5 text-xs text-slate-500">
+                  <Loader2 size={22} className="animate-spin" style={{ color: brandPrimary }} />
                   <span>{t('Cargando planes disponibles...')}</span>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-5">
-                  {/* PASO 1: PLAN Y CICLO DE SUSCRIPCIÓN */}
-                  {step === 0 && (
-                    <div className="space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-[#52555E]">
-                          {t('1. Elige tu plan y modalidad')}
-                        </span>
-                        <div className="inline-flex rounded-full bg-[#F1F5F9] p-1 border border-[#E2E8F0]">
-                          <button
-                            type="button"
-                            data-no-auto-icon="true"
-                            onClick={() => setBillingCycle('MONTHLY')}
-                            className={`px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
-                              billingCycle === 'MONTHLY'
-                                ? 'bg-white text-[#0B1F3A] shadow-xs'
-                                : 'text-[#64748B]'
+                <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between gap-5">
+                  <div className="space-y-3.5">
+                    {/* PASO 1: PLANES */}
+                    {step === 0 && (
+                      <>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`text-[11px] font-mono-num uppercase tracking-wider font-semibold ${cardSubTextClass}`}>
+                            {t('Elige tu plan')}
+                          </span>
+                          <div
+                            className={`inline-flex rounded-lg p-0.5 border ${
+                              isDark ? 'bg-slate-900 border-slate-700' : 'bg-[#F1F5F9] border-[#E2E8F0]'
                             }`}
                           >
-                            {t('Mensual')}
-                          </button>
-                          <button
-                            type="button"
-                            data-no-auto-icon="true"
-                            onClick={() => setBillingCycle('ANNUAL')}
-                            className={`px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer flex items-center gap-1 ${
-                              billingCycle === 'ANNUAL'
-                                ? 'bg-white text-[#1D4ED8] shadow-xs'
-                                : 'text-[#64748B]'
-                            }`}
-                          >
-                            {t('Anual')}
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
-                              -17%
-                            </span>
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-3">
-                        {plans.map((p) => {
-                          const isSelected = selectedPlan?.code === p.code;
-                          const priceVal =
-                            billingCycle === 'ANNUAL' ? p.annual_price : p.monthly_price;
-                          return (
                             <button
-                              key={p.id}
                               type="button"
                               data-no-auto-icon="true"
-                              onClick={() => setPlanCode(p.code)}
-                              className={`w-full text-left rounded-2xl p-4 border-2 transition-all cursor-pointer ${
-                                isSelected
-                                  ? 'border-[#1D4ED8] bg-[#EFF6FF]/65 shadow-sm'
-                                  : 'border-[#E2E8F0] hover:border-[#93C5FD] bg-white'
+                              onClick={() => setBillingCycle('MONTHLY')}
+                              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
+                                billingCycle === 'MONTHLY'
+                                  ? isDark
+                                    ? 'bg-slate-800 text-white'
+                                    : 'bg-white text-[#0B1F3A] shadow-2xs'
+                                  : 'text-slate-500'
                               }`}
                             >
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-bold text-sm text-[#0B1F3A]">{p.name}</span>
-                                    {p.code === 'PRO' && (
-                                      <span className="px-2 py-0.5 rounded-full bg-[#1D4ED8] text-white text-[10px] font-semibold">
-                                        {t('Recomendado')}
-                                      </span>
-                                    )}
-                                  </div>
-                                  {p.description && (
-                                    <p className="text-xs text-[#64748B] mt-0.5 line-clamp-2">
-                                      {p.description}
-                                    </p>
-                                  )}
-                                  <div className="flex flex-wrap gap-2 mt-2 text-[11px] text-[#475569]">
-                                    <span>
-                                      • {p.max_businesses ? `${p.max_businesses} ${t('sedes')}` : t('Sedes ilimitadas')}
-                                    </span>
-                                    <span>
-                                      • {p.max_staff ? `${p.max_staff} ${t('encargados')}` : t('Encargados ilimitados')}
-                                    </span>
-                                    <span>• {p.module_keys.length} {t('módulos')}</span>
-                                  </div>
-                                </div>
-                                <div className="text-right shrink-0">
-                                  <div className="text-base font-bold font-mono-num text-[#0B1F3A]">
-                                    {formatCop(priceVal, p.currency)}
-                                  </div>
-                                  <div className="text-[10.5px] text-[#64748B]">
-                                    {billingCycle === 'ANNUAL' ? t('al año') : t('al mes')}
-                                  </div>
-                                </div>
-                              </div>
+                              {t('Mensual')}
                             </button>
-                          );
-                        })}
-                      </div>
-
-                      {/* Opciones de suscripción Wompi o Prueba Inmediata */}
-                      <div className="rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 space-y-2.5 text-xs">
-                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <div className="flex items-center gap-2 font-semibold text-[#0B1F3A]">
-                            <Sparkles size={14} className="text-[#1D4ED8]" />
-                            <span>
-                              {t('Incluye {{v0}} días de acceso inmediato para configurar tu negocio', {
-                                v0: trialDays,
-                              })}
-                            </span>
-                          </div>
-                          {selectedPlan?.payment_url && (
-                            <a
-                              href={selectedPlan.payment_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-semibold text-[#1D4ED8] hover:underline"
+                            <button
+                              type="button"
+                              data-no-auto-icon="true"
+                              onClick={() => setBillingCycle('ANNUAL')}
+                              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer inline-flex items-center gap-1 ${
+                                billingCycle === 'ANNUAL'
+                                  ? isDark
+                                    ? 'bg-slate-800 text-sky-400'
+                                    : 'bg-white text-[#1D4ED8] shadow-2xs'
+                                  : 'text-slate-500'
+                              }`}
                             >
-                              <CreditCard size={13} /> {t('Pagar de una vez con Wompi')}
-                              <ExternalLink size={11} />
-                            </a>
-                          )}
+                              {t('Anual')}
+                              <span className="text-[9.5px] px-1 py-0.2 rounded bg-emerald-500/15 text-emerald-600">
+                                -17%
+                              </span>
+                            </button>
+                          </div>
                         </div>
-                        <p className="text-[#64748B] leading-relaxed">
-                          {t(
-                            'Si pagas en Wompi usando el mismo correo que registrarás en el siguiente paso, tu suscripción se activará automáticamente. También puedes empezar gratis ahora y pagar cuando desees desde Mi Plan.'
-                          )}
-                        </p>
-                        <div>
-                          <label className="block text-[10.5px] font-mono-num uppercase tracking-wider text-[#64748B] mb-1">
-                            {t('Referencia o ID de pago Wompi (opcional, solo si ya pagaste)')}
-                          </label>
-                          <input
-                            type="text"
-                            value={wompiReference}
-                            onChange={(e) => setWompiReference(e.target.value)}
-                            className="editorial-input !py-2 !text-xs"
-                            placeholder="Ej. 15113-1710000000-12345"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
 
-                  {/* PASO 2: DATOS DEL TITULAR */}
-                  {step === 1 && (
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#52555E]">
-                        <UserIcon size={14} className="text-[#1D4ED8]" />
-                        <span>{t('2. Datos del propietario (para enviar tus credenciales)')}</span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <div>
-                          <label className="block text-[11px] font-mono-num uppercase tracking-[0.12em] font-semibold mb-1.5 text-[#52555E]">
-                            {t('Nombres')} *
-                          </label>
-                          <input
-                            type="text"
-                            value={firstName}
-                            onChange={(e) => setFirstName(e.target.value)}
-                            className="editorial-input"
-                            placeholder="Ej. Carlos Andrés"
-                            autoComplete="given-name"
-                          />
+                        <div className="space-y-2.5">
+                          {plans.map((p) => {
+                            const isSelected = selectedPlan?.code === p.code;
+                            const priceVal =
+                              billingCycle === 'ANNUAL' ? p.annual_price : p.monthly_price;
+                            return (
+                              <button
+                                key={p.id}
+                                type="button"
+                                data-no-auto-icon="true"
+                                onClick={() => setPlanCode(p.code)}
+                                style={
+                                  isSelected
+                                    ? {
+                                        borderColor: brandPrimary,
+                                        backgroundColor: isDark
+                                          ? 'rgba(29,78,216,0.14)'
+                                          : 'rgba(29,78,216,0.05)',
+                                      }
+                                    : undefined
+                                }
+                                className={`w-full text-left rounded-lg px-3.5 py-3 border transition cursor-pointer ${
+                                  isSelected
+                                    ? 'shadow-2xs'
+                                    : isDark
+                                      ? 'border-slate-700/90 hover:border-slate-500 bg-slate-900/40'
+                                      : 'border-[#DCE5F2] hover:border-[#93C5FD] bg-white'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-3">
+                                  <div className="flex items-start gap-2.5 min-w-0">
+                                    <span
+                                      className={`mt-0.5 w-4 h-4 rounded-sm border flex items-center justify-center shrink-0 ${
+                                        isSelected
+                                          ? 'text-white border-transparent'
+                                          : isDark
+                                            ? 'border-slate-600'
+                                            : 'border-slate-300'
+                                      }`}
+                                      style={isSelected ? { backgroundColor: brandPrimary } : undefined}
+                                    >
+                                      {isSelected && <Check size={11} strokeWidth={3} />}
+                                    </span>
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="font-semibold text-[13.5px] leading-tight">
+                                          {p.name}
+                                        </span>
+                                        {p.code === 'PRO' && (
+                                          <span
+                                            style={{ backgroundColor: brandPrimary }}
+                                            className="px-1.5 py-0.5 rounded text-[9.5px] font-semibold text-white uppercase tracking-wide"
+                                          >
+                                            {t('Popular')}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className={`text-[11px] mt-0.5 ${cardSubTextClass}`}>
+                                        {p.max_businesses ? `${p.max_businesses} sedes` : 'Sedes ilim.'} ·{' '}
+                                        {p.max_staff ? `${p.max_staff} encargados` : 'Equipo ilim.'} ·{' '}
+                                        {p.module_keys.length} módulos
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="text-right shrink-0">
+                                    <div className="text-sm font-bold font-mono-num">
+                                      {formatCop(priceVal, p.currency)}
+                                    </div>
+                                    <div className={`text-[10px] ${cardSubTextClass}`}>
+                                      {billingCycle === 'ANNUAL' ? t('/ año') : t('/ mes')}
+                                    </div>
+                                  </div>
+                                </div>
+                              </button>
+                            );
+                          })}
                         </div>
-                        <div>
-                          <label className="block text-[11px] font-mono-num uppercase tracking-[0.12em] font-semibold mb-1.5 text-[#52555E]">
-                            {t('Apellidos')} *
-                          </label>
-                          <input
-                            type="text"
-                            value={lastName}
-                            onChange={(e) => setLastName(e.target.value)}
-                            className="editorial-input"
-                            placeholder="Ej. Ramírez Gómez"
-                            autoComplete="family-name"
-                          />
-                        </div>
-                      </div>
 
-                      <div>
-                        <label className="block text-[11px] font-mono-num uppercase tracking-[0.12em] font-semibold mb-1.5 text-[#52555E]">
-                          {t('Correo electrónico corporativo')} *
-                        </label>
-                        <input
-                          type="email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="editorial-input"
-                          placeholder="gerencia@tuempresa.com"
-                          autoComplete="email"
-                        />
-                        <p className="text-[11px] text-[#64748B] mt-1">
-                          {t('A este correo enviaremos tu usuario, enlace propio y contraseña temporal.')}
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <div>
-                          <label className="block text-[11px] font-mono-num uppercase tracking-[0.12em] font-semibold mb-1.5 text-[#52555E]">
-                            {t('Teléfono / WhatsApp')} *
-                          </label>
-                          <input
-                            type="tel"
-                            value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
-                            className="editorial-input"
-                            placeholder="+57 300 000 0000"
-                            autoComplete="tel"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-mono-num uppercase tracking-[0.12em] font-semibold mb-1.5 text-[#52555E]">
-                            {t('Moneda principal')}
-                          </label>
-                          <select
-                            value={currency}
-                            onChange={(e) => setCurrency(e.target.value)}
-                            className="editorial-input"
-                          >
-                            <option value="COP">COP · Peso Colombiano</option>
-                            <option value="USD">USD · Dólar Estadounidense</option>
-                            <option value="MXN">MXN · Peso Mexicano</option>
-                            <option value="PEN">PEN · Sol Peruano</option>
-                            <option value="CLP">CLP · Peso Chileno</option>
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* PASO 3: CONFIGURACIÓN DEL NEGOCIO Y SUBDOMINIO */}
-                  {step === 2 && (
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#52555E]">
-                        <Building2 size={14} className="text-[#1D4ED8]" />
-                        <span>{t('3. Identidad de tu negocio y subdominio')}</span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <div>
-                          <label className="block text-[11px] font-mono-num uppercase tracking-[0.12em] font-semibold mb-1.5 text-[#52555E]">
-                            {t('Nombre comercial de la empresa')} *
-                          </label>
-                          <input
-                            type="text"
-                            value={brandName}
-                            onChange={(e) => setBrandName(e.target.value)}
-                            className="editorial-input"
-                            placeholder="Ej. AutoPartes del Caribe"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-mono-num uppercase tracking-[0.12em] font-semibold mb-1.5 text-[#52555E]">
-                            {t('Nombre de la primera sede')} *
-                          </label>
-                          <input
-                            type="text"
-                            value={initialBusinessName}
-                            onChange={(e) => setInitialBusinessName(e.target.value)}
-                            className="editorial-input"
-                            placeholder="Ej. Sede Principal"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <div>
-                          <label className="block text-[11px] font-mono-num uppercase tracking-[0.12em] font-semibold mb-1.5 text-[#52555E]">
-                            {t('Sector / Industria')}
-                          </label>
-                          <select
-                            value={industryType}
-                            onChange={(e) => {
-                              setIndustryType(e.target.value);
-                              const found = industries.find((i) => i.key === e.target.value);
-                              if (found?.primary_color) setPrimaryColor(found.primary_color);
-                            }}
-                            className="editorial-input"
-                          >
-                            {industries.length > 0 ? (
-                              industries.map((ind) => (
-                                <option key={ind.key} value={ind.key}>
-                                  {ind.label}
-                                </option>
-                              ))
-                            ) : (
-                              <>
-                                <option value="REPUESTOS">Repuestos Automotrices / Motos</option>
-                                <option value="GENERAL">Comercio General / Retail</option>
-                              </>
+                        {/* Bloque opcional colapsable de pago Wompi */}
+                        <div
+                          className={`rounded-lg border px-3.5 py-2.5 text-xs ${
+                            isDark ? 'bg-slate-900/50 border-slate-800' : 'bg-[#F8FAFC] border-[#E2E8F0]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              data-no-auto-icon="true"
+                              onClick={() => setShowWompiRef((v) => !v)}
+                              className={`inline-flex items-center gap-1.5 font-medium cursor-pointer ${cardSubTextClass}`}
+                            >
+                              <ChevronDown
+                                size={13}
+                                className={`transition-transform ${showWompiRef ? 'rotate-180' : ''}`}
+                              />
+                              <span>{t('¿Ya pagaste por Wompi?')}</span>
+                            </button>
+                            {selectedPlan?.payment_url && (
+                              <a
+                                href={selectedPlan.payment_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{ color: brandPrimary }}
+                                className="inline-flex items-center gap-1 font-semibold hover:underline"
+                              >
+                                <CreditCard size={12} /> {t('Pagar ahora')}
+                                <ExternalLink size={11} />
+                              </a>
                             )}
-                          </select>
+                          </div>
+                          {showWompiRef && (
+                            <div className="mt-2.5 pt-2.5 border-t border-current/10">
+                              <input
+                                type="text"
+                                data-no-auto-icon="true"
+                                value={wompiReference}
+                                onChange={(e) => setWompiReference(e.target.value)}
+                                className={`${inputClass} !py-2 !text-xs`}
+                                placeholder={t('Referencia o ID de transacción Wompi (opcional)')}
+                              />
+                            </div>
+                          )}
                         </div>
-                        <div>
-                          <label className="block text-[11px] font-mono-num uppercase tracking-[0.12em] font-semibold mb-1.5 text-[#52555E]">
-                            {t('Ciudad')}
-                          </label>
-                          <input
-                            type="text"
-                            value={city}
-                            onChange={(e) => setCity(e.target.value)}
-                            className="editorial-input"
-                            placeholder="Ej. Barranquilla, Bogotá, Medellín..."
-                          />
-                        </div>
-                      </div>
+                      </>
+                    )}
 
-                      <div>
-                        <label className="block text-[11px] font-mono-num uppercase tracking-[0.12em] font-semibold mb-1.5 text-[#52555E]">
-                          {t('Dirección web propia de tu portal')} *
-                        </label>
-                        <div className="flex items-center rounded-xl border border-[#CBD5E1] bg-white focus-within:border-[#1D4ED8] focus-within:ring-2 focus-within:ring-[#1D4ED8]/15 overflow-hidden">
-                          <span className="pl-3 text-[#64748B]">
-                            <Globe size={15} />
-                          </span>
-                          <input
-                            type="text"
-                            value={slug}
-                            onChange={(e) => {
-                              setSlugTouched(true);
-                              setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''));
-                            }}
-                            className="flex-1 min-w-0 px-2.5 py-2.5 text-sm bg-transparent outline-none font-mono-num text-[#0B1F3A]"
-                            placeholder="miempresa"
-                          />
-                          <span className="px-3 py-2.5 bg-[#F8FAFC] border-l border-[#E2E8F0] text-xs font-mono-num text-[#64748B] shrink-0">
-                            .{rootDomain}
-                          </span>
-                        </div>
-                        <div className="mt-1.5 min-h-[18px] text-xs flex items-center gap-1.5">
-                          {slugState.checking && (
-                            <span className="text-slate-500 inline-flex items-center gap-1">
-                              <Loader2 size={12} className="animate-spin" /> {t('Verificando disponibilidad...')}
-                            </span>
-                          )}
-                          {!slugState.checking && slugState.available === true && (
-                            <span className="text-emerald-600 font-medium inline-flex items-center gap-1">
-                              <CheckCircle2 size={13} />
-                              {t('Disponible: https://{{v0}}.{{v1}}', {
-                                v0: slugifyText(slug),
-                                v1: rootDomain,
-                              })}
-                            </span>
-                          )}
-                          {!slugState.checking && slugState.available === false && (
-                            <span className="text-rose-600 font-medium inline-flex items-center gap-1">
-                              <XCircle size={13} /> {slugState.reason || t('Subdominio no disponible')}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-[11px] font-mono-num uppercase tracking-[0.12em] font-semibold mb-1.5 text-[#52555E]">
-                          {t('Color corporativo inicial')}
-                        </label>
-                        <div className="flex flex-wrap items-center gap-2">
-                          {COLOR_PRESETS.map((c) => (
-                            <button
-                              key={c.hex}
-                              type="button"
+                    {/* PASO 2: TITULAR */}
+                    {step === 1 && (
+                      <div className="space-y-3.5">
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className={labelClass}>{t('Nombres')} *</label>
+                            <input
+                              type="text"
                               data-no-auto-icon="true"
-                              onClick={() => setPrimaryColor(c.hex)}
-                              title={c.label}
-                              className={`w-8 h-8 rounded-full border-2 flex items-center justify-center transition cursor-pointer ${
-                                primaryColor.toLowerCase() === c.hex.toLowerCase()
-                                  ? 'border-[#0B1F3A] scale-110'
-                                  : 'border-white shadow-xs hover:scale-105'
-                              }`}
-                              style={{ backgroundColor: c.hex }}
+                              value={firstName}
+                              onChange={(e) => setFirstName(e.target.value)}
+                              className={inputClass}
+                              placeholder="Carlos Andrés"
+                              autoComplete="given-name"
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>{t('Apellidos')} *</label>
+                            <input
+                              type="text"
+                              data-no-auto-icon="true"
+                              value={lastName}
+                              onChange={(e) => setLastName(e.target.value)}
+                              className={inputClass}
+                              placeholder="Ramírez Gómez"
+                              autoComplete="family-name"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className={labelClass}>{t('Correo electrónico')} *</label>
+                          <input
+                            type="email"
+                            data-no-auto-icon="true"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            className={inputClass}
+                            placeholder="gerencia@tuempresa.com"
+                            autoComplete="email"
+                          />
+                          <p className={`text-[11px] mt-1 ${cardSubTextClass}`}>
+                            {t('Aquí te enviaremos tu usuario, portal y clave temporal.')}
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className={labelClass}>{t('Teléfono / WhatsApp')} *</label>
+                            <input
+                              type="tel"
+                              data-no-auto-icon="true"
+                              value={phone}
+                              onChange={(e) => setPhone(e.target.value)}
+                              className={inputClass}
+                              placeholder="+57 300 000 0000"
+                              autoComplete="tel"
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>{t('Moneda')}</label>
+                            <select
+                              data-no-auto-icon="true"
+                              value={currency}
+                              onChange={(e) => setCurrency(e.target.value)}
+                              className={inputClass}
                             >
-                              {primaryColor.toLowerCase() === c.hex.toLowerCase() && (
-                                <Check size={14} className="text-white" strokeWidth={3} />
+                              <option value="COP">COP · Peso CO</option>
+                              <option value="USD">USD · Dólar</option>
+                              <option value="MXN">MXN · Peso MX</option>
+                              <option value="PEN">PEN · Sol PE</option>
+                              <option value="CLP">CLP · Peso CL</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* PASO 3: NEGOCIO Y SUBDOMINIO */}
+                    {step === 2 && (
+                      <div className="space-y-3.5">
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className={labelClass}>{t('Empresa')} *</label>
+                            <input
+                              type="text"
+                              data-no-auto-icon="true"
+                              value={brandName}
+                              onChange={(e) => setBrandName(e.target.value)}
+                              className={inputClass}
+                              placeholder="AutoPartes Caribe"
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>{t('Primera sede')} *</label>
+                            <input
+                              type="text"
+                              data-no-auto-icon="true"
+                              value={initialBusinessName}
+                              onChange={(e) => setInitialBusinessName(e.target.value)}
+                              className={inputClass}
+                              placeholder="Sede Principal"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className={labelClass}>{t('Sector')}</label>
+                            <select
+                              data-no-auto-icon="true"
+                              value={industryType}
+                              onChange={(e) => {
+                                setIndustryType(e.target.value);
+                                const found = industries.find((i) => i.key === e.target.value);
+                                if (found?.primary_color) setPrimaryColor(found.primary_color);
+                              }}
+                              className={inputClass}
+                            >
+                              {industries.length > 0 ? (
+                                industries.map((ind) => (
+                                  <option key={ind.key} value={ind.key}>
+                                    {ind.label}
+                                  </option>
+                                ))
+                              ) : (
+                                <>
+                                  <option value="REPUESTOS">Repuestos Automotrices</option>
+                                  <option value="GENERAL">Comercio General</option>
+                                </>
                               )}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* PASO 4: CONFIRMACIÓN, TÉRMINOS Y ENVÍO DE CREDENCIALES */}
-                  {step === 3 && (
-                    <div className="space-y-4">
-                      <div className="text-xs font-semibold uppercase tracking-wider text-[#52555E]">
-                        {t('4. Revisa tu registro y recibe tus credenciales')}
-                      </div>
-
-                      <div className="rounded-2xl bg-[#F4F8FF] border border-[#D3E2F7] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                        <div>
-                          <div className="text-[#64748B]">{t('Plan y ciclo')}</div>
-                          <div className="font-semibold text-[#0B1F3A]">
-                            {selectedPlan?.name} ·{' '}
-                            {formatCop(displayPrice, selectedPlan?.currency)}/
-                            {billingCycle === 'ANNUAL' ? t('año') : t('mes')}
+                            </select>
                           </div>
-                        </div>
-                        <div>
-                          <div className="text-[#64748B]">{t('Titular')}</div>
-                          <div className="font-semibold text-[#0B1F3A]">
-                            {firstName} {lastName}
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-[#64748B]">{t('Correo de credenciales')}</div>
-                          <div className="font-semibold text-[#0B1F3A] break-all">{email}</div>
-                        </div>
-                        <div>
-                          <div className="text-[#64748B]">{t('Empresa y sede inicial')}</div>
-                          <div className="font-semibold text-[#0B1F3A]">
-                            {brandName} ({initialBusinessName})
-                          </div>
-                        </div>
-                        <div className="sm:col-span-2">
-                          <div className="text-[#64748B]">{t('Portal propio')}</div>
-                          <div className="font-mono-num font-semibold text-[#1D4ED8]">
-                            https://{slugifyText(slug)}.{rootDomain}/login
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="rounded-xl bg-amber-50/80 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 leading-relaxed">
-                        {t(
-                          'Al confirmar, crearemos tu entorno aislado y enviaremos una contraseña temporal segura a tu correo electrónico. En tu primer ingreso podrás definir tu contraseña personal.'
-                        )}
-                      </div>
-
-                      <div className="space-y-2.5 text-xs text-[#334155]">
-                        <label className="flex items-start gap-2.5 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={acceptTerms}
-                            onChange={(e) => setAcceptTerms(e.target.checked)}
-                            className="mt-0.5 rounded border-slate-300 text-[#1D4ED8]"
-                          />
-                          <span>
-                            {t('Acepto los')}{' '}
-                            <Link
-                              to="/terminos"
-                              target="_blank"
-                              className="text-[#1D4ED8] font-semibold hover:underline"
-                            >
-                              {t('Términos de Servicio SaaS de 360PARTES')}
-                            </Link>
-                            .
-                          </span>
-                        </label>
-                        <label className="flex items-start gap-2.5 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={acceptPrivacy}
-                            onChange={(e) => setAcceptPrivacy(e.target.checked)}
-                            className="mt-0.5 rounded border-slate-300 text-[#1D4ED8]"
-                          />
-                          <span>
-                            {t('Autorizo el tratamiento de datos conforme a la')}{' '}
-                            <button
-                              type="button"
+                          <div>
+                            <label className={labelClass}>{t('Ciudad')}</label>
+                            <input
+                              type="text"
                               data-no-auto-icon="true"
-                              onClick={() => setShowPrivacyModal(true)}
-                              className="text-[#1D4ED8] font-semibold hover:underline cursor-pointer"
+                              value={city}
+                              onChange={(e) => setCity(e.target.value)}
+                              className={inputClass}
+                              placeholder="Barranquilla"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className={labelClass}>{t('Subdominio propio')} *</label>
+                          <div
+                            className={`flex items-center rounded-lg border overflow-hidden focus-within:ring-2 ${
+                              isDark
+                                ? 'bg-slate-900 border-slate-700 focus-within:border-sky-500 focus-within:ring-sky-500/20'
+                                : 'bg-white border-[#CBD5E1] focus-within:border-[#1D4ED8] focus-within:ring-[#1D4ED8]/15'
+                            }`}
+                          >
+                            <span className="pl-3 text-slate-400">
+                              <Globe size={14} />
+                            </span>
+                            <input
+                              type="text"
+                              data-no-auto-icon="true"
+                              value={slug}
+                              onChange={(e) => {
+                                setSlugTouched(true);
+                                setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''));
+                              }}
+                              className="flex-1 min-w-0 px-2.5 py-2.5 text-sm bg-transparent outline-none font-mono-num"
+                              placeholder="miempresa"
+                            />
+                            <span
+                              className={`px-2.5 py-2.5 border-l text-[11px] font-mono-num shrink-0 ${
+                                isDark
+                                  ? 'bg-slate-800 border-slate-700 text-slate-400'
+                                  : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#64748B]'
+                              }`}
                             >
-                              {t('Política de Privacidad (Ley 1581)')}
-                            </button>
-                            .
-                          </span>
-                        </label>
+                              .{rootDomain}
+                            </span>
+                          </div>
+                          <div className="mt-1 min-h-[16px] text-[11px] flex items-center gap-1">
+                            {slugState.checking && (
+                              <span className="text-slate-500 inline-flex items-center gap-1">
+                                <Loader2 size={11} className="animate-spin" /> {t('Verificando...')}
+                              </span>
+                            )}
+                            {!slugState.checking && slugState.available === true && (
+                              <span className="text-emerald-600 font-medium inline-flex items-center gap-1">
+                                <CheckCircle2 size={12} /> {t('Disponible')}
+                              </span>
+                            )}
+                            {!slugState.checking && slugState.available === false && (
+                              <span className="text-rose-600 font-medium inline-flex items-center gap-1">
+                                <XCircle size={12} /> {slugState.reason || t('No disponible')}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-0.5">
+                          <span className={labelClass + ' !mb-0'}>{t('Color de marca')}</span>
+                          <div className="flex items-center gap-1.5">
+                            {COLOR_PRESETS.map((c) => (
+                              <button
+                                key={c.hex}
+                                type="button"
+                                data-no-auto-icon="true"
+                                onClick={() => setPrimaryColor(c.hex)}
+                                title={c.label}
+                                className={`w-6 h-6 rounded-md border flex items-center justify-center transition cursor-pointer ${
+                                  primaryColor.toLowerCase() === c.hex.toLowerCase()
+                                    ? 'border-[#0B1F3A] scale-110 ring-2 ring-offset-1 ring-slate-300'
+                                    : 'border-white/70 hover:scale-105'
+                                }`}
+                                style={{ backgroundColor: c.hex }}
+                              >
+                                {primaryColor.toLowerCase() === c.hex.toLowerCase() && (
+                                  <Check size={12} className="text-white" strokeWidth={3} />
+                                )}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
                       </div>
+                    )}
+
+                    {/* PASO 4: RESUMEN Y CONFIRMACIÓN */}
+                    {step === 3 && (
+                      <div className="space-y-3.5">
+                        <div
+                          className={`rounded-lg border p-3.5 grid grid-cols-2 gap-2.5 text-xs ${
+                            isDark ? 'bg-slate-900/70 border-slate-700' : 'bg-[#F8FAFC] border-[#E2E8F0]'
+                          }`}
+                        >
+                          <div>
+                            <div className={`text-[10.5px] ${cardSubTextClass}`}>{t('Plan')}</div>
+                            <div className="font-semibold truncate">{selectedPlan?.name}</div>
+                          </div>
+                          <div>
+                            <div className={`text-[10.5px] ${cardSubTextClass}`}>{t('Valor')}</div>
+                            <div className="font-semibold font-mono-num">
+                              {formatCop(displayPrice, selectedPlan?.currency)}/
+                              {billingCycle === 'ANNUAL' ? t('año') : t('mes')}
+                            </div>
+                          </div>
+                          <div>
+                            <div className={`text-[10.5px] ${cardSubTextClass}`}>{t('Titular')}</div>
+                            <div className="font-semibold truncate">
+                              {firstName} {lastName}
+                            </div>
+                          </div>
+                          <div>
+                            <div className={`text-[10.5px] ${cardSubTextClass}`}>{t('Empresa')}</div>
+                            <div className="font-semibold truncate">{brandName}</div>
+                          </div>
+                          <div className="col-span-2 pt-2 border-t border-current/10">
+                            <div className={`text-[10.5px] ${cardSubTextClass}`}>
+                              {t('Envío de credenciales y portal')}
+                            </div>
+                            <div className="font-semibold break-all">{email}</div>
+                            <div
+                              style={{ color: brandPrimary }}
+                              className="font-mono-num text-[11px] font-semibold mt-0.5"
+                            >
+                              https://{slugifyText(slug)}.{rootDomain}/login
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2 text-xs">
+                          <label className="flex items-start gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={acceptTerms}
+                              onChange={(e) => setAcceptTerms(e.target.checked)}
+                              className="mt-0.5 rounded border-slate-300"
+                            />
+                            <span className={cardSubTextClass}>
+                              {t('Acepto los')}{' '}
+                              <Link
+                                to="/terminos"
+                                target="_blank"
+                                style={{ color: brandPrimary }}
+                                className="font-semibold hover:underline"
+                              >
+                                {t('Términos de Servicio SaaS')}
+                              </Link>
+                              .
+                            </span>
+                          </label>
+                          <label className="flex items-start gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={acceptPrivacy}
+                              onChange={(e) => setAcceptPrivacy(e.target.checked)}
+                              className="mt-0.5 rounded border-slate-300"
+                            />
+                            <span className={cardSubTextClass}>
+                              {t('Acepto la')}{' '}
+                              <button
+                                type="button"
+                                data-no-auto-icon="true"
+                                onClick={() => setShowPrivacyModal(true)}
+                                style={{ color: brandPrimary }}
+                                className="font-semibold hover:underline cursor-pointer"
+                              >
+                                {t('Política de Datos (Ley 1581)')}
+                              </button>
+                              .
+                            </span>
+                          </label>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Navegación y pie de tarjeta */}
+                  <div className="space-y-3.5 pt-2">
+                    <div className="flex items-center justify-between gap-3">
+                      {step > 0 ? (
+                        <button
+                          type="button"
+                          data-no-auto-icon="true"
+                          onClick={() => setStep((s) => Math.max(0, s - 1))}
+                          className={`px-4 py-2.5 rounded-lg border font-semibold text-xs inline-flex items-center gap-1.5 transition cursor-pointer ${
+                            isDark
+                              ? 'border-slate-700 hover:bg-slate-800 text-slate-200'
+                              : 'border-[#CBD5E1] hover:bg-slate-50 text-[#0B1F3A]'
+                          }`}
+                        >
+                          <ArrowLeft size={14} /> {t('Anterior')}
+                        </button>
+                      ) : (
+                        <span className={`text-[11px] ${cardSubTextClass}`}>
+                          {t('{{v0}} días de prueba gratis', { v0: trialDays })}
+                        </span>
+                      )}
+
+                      {step < SIGNUP_STEPS.length - 1 ? (
+                        <button
+                          type="button"
+                          data-no-auto-icon="true"
+                          onClick={handleNext}
+                          style={{ backgroundColor: brandPrimary }}
+                          className="px-5 py-2.5 rounded-lg hover:brightness-110 text-white font-semibold text-sm inline-flex items-center gap-1.5 transition cursor-pointer"
+                        >
+                          {t('Continuar')} <ArrowRight size={15} />
+                        </button>
+                      ) : (
+                        <button
+                          type="submit"
+                          disabled={submitting || !acceptTerms || !acceptPrivacy}
+                          style={{ backgroundColor: brandPrimary }}
+                          className="px-5 py-2.5 rounded-lg hover:brightness-110 text-white font-semibold text-sm inline-flex items-center gap-1.5 disabled:opacity-55 transition cursor-pointer"
+                        >
+                          {submitting ? (
+                            <>
+                              <Loader2 size={14} className="animate-spin" />
+                              {t('Creando...')}
+                            </>
+                          ) : (
+                            <>
+                              {t('Crear cuenta')} <ArrowRight size={15} />
+                            </>
+                          )}
+                        </button>
+                      )}
                     </div>
-                  )}
 
-                  {/* BOTONERA DE NAVEGACIÓN ENTRE PASOS */}
-                  <div className="pt-2 flex items-center justify-between gap-3">
-                    {step > 0 ? (
+                    <div
+                      className={`pt-3 border-t flex items-center justify-between gap-2 text-[11px] ${
+                        isDark ? 'border-white/10 text-slate-400' : 'border-[#ECEAE4] text-[#6B707C]'
+                      }`}
+                    >
                       <button
                         type="button"
                         data-no-auto-icon="true"
-                        onClick={() => setStep((s) => Math.max(0, s - 1))}
-                        className="px-5 py-3 rounded-full border border-[#CBD5E1] hover:bg-slate-50 text-[#0B1F3A] font-semibold text-sm inline-flex items-center gap-1.5 transition cursor-pointer"
+                        onClick={() => setShowPrivacyModal(true)}
+                        style={{ color: brandPrimary }}
+                        className="inline-flex items-center gap-1 hover:underline font-medium cursor-pointer"
                       >
-                        <ArrowLeft size={15} /> {t('Anterior')}
+                        <ShieldCheck size={12} className="text-emerald-500 shrink-0" />
+                        <span>{t('Política de Datos')}</span>
                       </button>
-                    ) : (
-                      <Link
-                        to="/login"
-                        className="text-xs font-semibold text-[#64748B] hover:text-[#0B1F3A] transition"
-                      >
-                        {t('¿Ya tienes cuenta? Inicia sesión')}
+                      <Link to="/terminos" style={{ color: brandPrimary }} className="hover:underline font-medium">
+                        {t('Términos SaaS')}
                       </Link>
-                    )}
-
-                    {step < SIGNUP_STEPS.length - 1 ? (
-                      <button
-                        type="button"
-                        data-no-auto-icon="true"
-                        onClick={handleNext}
-                        style={{
-                          backgroundColor: primaryColor,
-                          boxShadow: `0 12px 28px -10px color-mix(in srgb, ${primaryColor} 65%, transparent)`,
-                        }}
-                        className="px-6 py-3 rounded-full hover:brightness-110 text-white font-semibold text-sm inline-flex items-center gap-2 transition cursor-pointer"
-                      >
-                        {t('Continuar')} <ArrowRight size={15} />
-                      </button>
-                    ) : (
-                      <button
-                        type="submit"
-                        disabled={submitting || !acceptTerms || !acceptPrivacy}
-                        style={{
-                          backgroundColor: primaryColor,
-                          boxShadow: `0 12px 28px -10px color-mix(in srgb, ${primaryColor} 65%, transparent)`,
-                        }}
-                        className="px-6 py-3.5 rounded-full hover:brightness-110 text-white font-semibold text-sm inline-flex items-center gap-2 disabled:opacity-55 transition cursor-pointer"
-                      >
-                        {submitting ? (
-                          <>
-                            <Loader2 size={15} className="animate-spin" />
-                            {t('Creando cuenta...')}
-                          </>
-                        ) : (
-                          <>
-                            {t('Crear cuenta y enviar credenciales')}
-                            <ArrowRight size={15} />
-                          </>
-                        )}
-                      </button>
-                    )}
+                    </div>
                   </div>
                 </form>
               )}
-
-              {/* Pie legal hermano de Login.tsx */}
-              <div className="pt-4 border-t border-[#ECEAE4] flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#6B707C]">
-                <button
-                  type="button"
-                  data-no-auto-icon="true"
-                  onClick={() => setShowPrivacyModal(true)}
-                  className="inline-flex items-center gap-1.5 text-[#1D4ED8] hover:underline font-medium cursor-pointer"
-                >
-                  <ShieldCheck size={13} className="text-emerald-500 shrink-0" />
-                  <span>{t('Política de Datos (Ley 1581)')}</span>
-                </button>
-                <a
-                  href={whatsappHelpUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[#64748B] hover:text-emerald-700 transition"
-                >
-                  <MessageCircle size={13} /> {t('¿Dudas? WhatsApp opcional')}
-                </a>
-              </div>
             </>
           )}
         </div>
@@ -1190,7 +1400,7 @@ export default function SelfServeSignup() {
 
       <PrivacyPolicyModal
         open={showPrivacyModal}
-        brandName="360PARTES"
+        brandName={platformName}
         onClose={() => setShowPrivacyModal(false)}
         onAccept={() => {
           setAcceptPrivacy(true);

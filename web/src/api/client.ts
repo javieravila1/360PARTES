@@ -31,6 +31,8 @@ const isPublicEndpoint = (url?: string) => {
     url.startsWith('/auth/') ||
     url.startsWith('/settings/public/') ||
     url.startsWith('/payments/public/') ||
+    url.startsWith('/public/') ||
+    url.startsWith('/portal/') ||
     url.startsWith('/health')
   );
 };
