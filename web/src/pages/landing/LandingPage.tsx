@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import apiClient from '../../api/client';
 import {
@@ -21,7 +21,7 @@ import {
   RealSystemGallery,
   RollingPillButton,
 } from './PaymarkPrimitives';
-import ModularCubeShowcase from './Modular360Cube';
+const ModularCubeShowcase = lazy(() => import('./Modular360Cube'));
 import { captureUtmParams, formatUtmTag, type UtmAttribution } from '../../utils/routes';
 
 const CONTACT_EMAIL = 'alfredojoseperezmeza124@gmail.com';
@@ -527,8 +527,10 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ==================== 3B. CUBO MODULAR 3D INTERACTIVO 360PARTES (ESTILO RESEND) ==================== */}
-      <ModularCubeShowcase />
+      {/* ==================== 3B. CUBO MODULAR 3D PBR INTERACTIVO 360PARTES (ESTILO RESEND) ==================== */}
+      <Suspense fallback={<div className="h-[520px] bg-[#06080D]" />}>
+        <ModularCubeShowcase />
+      </Suspense>
 
       {/* ==================== 4. 3 TARJETAS STICKY-STACKING (FIRMA PAYMARK: SE APILAN AL HACER SCROLL) ==================== */}
       <section id="sistema" className="py-16 md:py-24 bg-[#080B12]">
