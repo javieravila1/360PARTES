@@ -199,7 +199,7 @@ export function BlurReveal({
 }
 
 /* ============================================================================
-   3. HERO 3D COVERFLOW CAROUSEL (ARRASTRABLE / DESLIZABLE SIN BOTONES + AUTO-GIRO)
+   3. HERO 3D COVERFLOW CAROUSEL (FÍSICA CONTINUA + INERCIA SPRING + ARRASTRE INFINITO)
 ============================================================================ */
 export function HeroThreeCardFan({
   scrollY = 0,
@@ -210,39 +210,110 @@ export function HeroThreeCardFan({
   compact?: boolean;
   onSelectScreen?: (screenId: string) => void;
 }) {
-  const [activeIdx, setActiveIdx] = useState(0);
+  const [position, setPosition] = useState(0);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
   const [hovered, setHovered] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [dragOffset, setDragOffset] = useState(0);
 
-  const dragStartXRef = useRef<number | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const posRef = useRef(0);
+  const targetRef = useRef(0);
+  const velRef = useRef(0);
+  const draggingRef = useRef(false);
+  const dragStartXRef = useRef(0);
+  const dragStartPosRef = useRef(0);
+  const lastXRef = useRef(0);
+  const lastTimeRef = useRef(0);
+  const dragVelocityRef = useRef(0);
   const didDragRef = useRef(false);
   const wheelLockRef = useRef(0);
+  const rafRef = useRef<number | null>(null);
 
   const total = REAL_SYSTEM_SCREENS.length;
   const spread = Math.min(34, scrollY * 0.055);
   const lift = Math.min(24, scrollY * 0.035);
 
-  const stepSlide = (delta: number) => {
-    setActiveIdx((i) => (i + delta + total) % total);
+  const ensureAnimationLoop = () => {
+    if (rafRef.current !== null) return;
+    let prevTs = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - prevTs) / 1000));
+      prevTs = now;
+
+      if (draggingRef.current) {
+        // Durante el arrastre: seguimiento ultra-responsivo con micro-suavizado (sin tope)
+        const diff = targetRef.current - posRef.current;
+        posRef.current += diff * Math.min(1, dt * 28);
+        setPosition(posRef.current);
+        rafRef.current = window.requestAnimationFrame(tick);
+        return;
+      }
+
+      // Al soltar: física de resorte críticamente amortiguado (spring suave sin rebotes bruscos)
+      const stiffness = 135;
+      const damping = 22.5;
+      const displacement = posRef.current - targetRef.current;
+      const accel = -stiffness * displacement - damping * velRef.current;
+      velRef.current += accel * dt;
+      posRef.current += velRef.current * dt;
+
+      if (Math.abs(displacement) < 0.0008 && Math.abs(velRef.current) < 0.001) {
+        posRef.current = targetRef.current;
+        velRef.current = 0;
+        setPosition(posRef.current);
+        rafRef.current = null;
+        return;
+      }
+
+      setPosition(posRef.current);
+      rafRef.current = window.requestAnimationFrame(tick);
+    };
+
+    rafRef.current = window.requestAnimationFrame(tick);
   };
 
-  // Auto-rotación fluida tipo carrusel sin botones (se pausa al pasar el mouse o arrastrar)
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, []);
+
+  const animateToTarget = (nextTarget: number) => {
+    targetRef.current = nextTarget;
+    ensureAnimationLoop();
+  };
+
+  // Auto-rotación fluida (pausada al pasar el mouse o arrastrar)
   useEffect(() => {
     if (hovered || dragging) return;
     const id = window.setInterval(() => {
-      setActiveIdx((i) => (i + 1) % total);
+      animateToTarget(Math.round(targetRef.current) + 1);
     }, 4600);
     return () => window.clearInterval(id);
-  }, [hovered, dragging, total]);
+  }, [hovered, dragging]);
+
+  const getStepPx = () => {
+    const width = containerRef.current?.clientWidth || 720;
+    return Math.max(190, Math.min(380, width * 0.36));
+  };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    dragStartXRef.current = e.clientX;
-    didDragRef.current = false;
+    draggingRef.current = true;
     setDragging(true);
-    setDragOffset(0);
+    dragStartXRef.current = e.clientX;
+    dragStartPosRef.current = posRef.current;
+    lastXRef.current = e.clientX;
+    lastTimeRef.current = performance.now();
+    dragVelocityRef.current = 0;
+    velRef.current = 0;
+    didDragRef.current = false;
+    targetRef.current = posRef.current;
+    ensureAnimationLoop();
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -251,50 +322,69 @@ export function HeroThreeCardFan({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (dragStartXRef.current !== null) {
-      const dx = e.clientX - dragStartXRef.current;
-      if (Math.abs(dx) > 6) didDragRef.current = true;
-      setDragOffset(Math.max(-220, Math.min(220, dx)));
+    if (draggingRef.current) {
+      const now = performance.now();
+      const stepPx = getStepPx();
+      const totalDx = e.clientX - dragStartXRef.current;
+      if (Math.abs(totalDx) > 5) didDragRef.current = true;
+
+      // Desplazamiento 100% continuo e infinito (puedes pasar varias tarjetas sin soltar el mouse)
+      const nextPos = dragStartPosRef.current - totalDx / stepPx;
+      targetRef.current = nextPos;
+
+      const dtMs = now - lastTimeRef.current;
+      if (dtMs > 4) {
+        const instantVel = -((e.clientX - lastXRef.current) / stepPx) / (dtMs / 1000);
+        // Promedio exponencial de velocidad para inercia sedosa al soltar
+        dragVelocityRef.current = dragVelocityRef.current * 0.55 + instantVel * 0.45;
+        lastXRef.current = e.clientX;
+        lastTimeRef.current = now;
+      }
       return;
     }
+
     if (compact) return;
     const r = e.currentTarget.getBoundingClientRect();
     const nx = (e.clientX - r.left) / r.width - 0.5;
     const ny = (e.clientY - r.top) / r.height - 0.5;
-    setTilt({ rx: -ny * 4.5, ry: nx * 6.5 });
+    setTilt({ rx: -ny * 4, ry: nx * 5.5 });
   };
 
   const finishDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (dragStartXRef.current === null) return;
-    const dx = e.clientX - dragStartXRef.current;
-    dragStartXRef.current = null;
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
     setDragging(false);
-    setDragOffset(0);
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
       // ignore
     }
-    if (dx <= -48) {
-      stepSlide(1);
-    } else if (dx >= 48) {
-      stepSlide(-1);
-    }
+
+    // Proyectar destino natural según velocidad del gesto (momentum / flick)
+    const clampedVel = Math.max(-7, Math.min(7, dragVelocityRef.current));
+    const projected = posRef.current + clampedVel * 0.17;
+    const snapped = Math.round(projected);
+
+    velRef.current = clampedVel * 0.55;
+    targetRef.current = snapped;
+    ensureAnimationLoop();
+
     window.setTimeout(() => {
       didDragRef.current = false;
-    }, 80);
+    }, 90);
   };
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 18) return;
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 16) return;
     const now = Date.now();
-    if (now - wheelLockRef.current < 420) return;
+    if (now - wheelLockRef.current < 340) return;
     wheelLockRef.current = now;
-    stepSlide(e.deltaX > 0 ? 1 : -1);
+    animateToTarget(Math.round(targetRef.current) + (e.deltaX > 0 ? 1 : -1));
   };
 
   return (
     <div
+      ref={containerRef}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={finishDrag}
@@ -324,67 +414,56 @@ export function HeroThreeCardFan({
         }}
       >
         {REAL_SYSTEM_SCREENS.map((screen, idx) => {
-          // Distancia circular relativa respecto a la tarjeta central (-2, -1, 0, +1, +2)
-          let rel = idx - activeIdx;
-          if (rel > total / 2) rel -= total;
-          if (rel < -total / 2) rel += total;
+          // Distancia circular continua en [-total/2, +total/2] respecto a `position`
+          const normPos = ((position % total) + total) % total;
+          let d = idx - normPos;
+          if (d > total / 2) d -= total;
+          if (d < -total / 2) d += total;
 
-          const isCenter = rel === 0;
-          const isLeft = rel === -1;
-          const isRight = rel === 1;
-          const isVisible = isCenter || isLeft || isRight;
+          const absD = Math.abs(d);
+          const centerProximity = Math.max(0, 1 - absD);
+          const isVisuallyCenter = absD < 0.45;
+          const isVisible = absD < 1.9;
 
-          const dragPx = dragging ? dragOffset * (isCenter ? 0.45 : 0.32) : 0;
-
-          let transform = `translate3d(${rel * 52}%, 20px, -160px) scale(0.76)`;
-          let opacity = 0;
-          let zIndex = 5;
-
-          if (isCenter) {
-            transform = `translate3d(${dragPx}px, ${-lift * 0.45}px, 24px) scale(1)`;
-            opacity = 1;
-            zIndex = 25;
-          } else if (isLeft) {
-            transform = `translate3d(calc(-54% + ${-spread * 0.5 + dragPx}px), ${
-              12 + spread * 0.2
-            }px, -55px) rotateY(12deg) scale(0.82)`;
-            opacity = 0.72;
-            zIndex = 15;
-          } else if (isRight) {
-            transform = `translate3d(calc(54% + ${spread * 0.5 + dragPx}px), ${
-              12 + spread * 0.2
-            }px, -55px) rotateY(-12deg) scale(0.82)`;
-            opacity = 0.72;
-            zIndex = 15;
-          }
+          // Interpolación continua 100% GPU (sin saltos de ancho ni reflows)
+          const txPct = d * (53 + spread * 0.14);
+          const tyPx = absD * (13 + spread * 0.12) - centerProximity * lift * 0.45;
+          const tzPx = 24 - Math.min(2, absD) * 88;
+          const rotY = Math.max(-18, Math.min(18, -d * 13));
+          const scale = Math.max(0.68, 1 - Math.min(1.5, absD) * 0.185);
+          const opacity =
+            absD >= 1.85
+              ? 0
+              : absD <= 1
+                ? 1 - absD * 0.28
+                : Math.max(0, 0.72 * (1 - (absD - 1) / 0.85));
+          const zIndex = Math.round(50 - absD * 18);
 
           return (
             <div
               key={screen.id}
               onClick={() => {
                 if (didDragRef.current) return;
-                if (isLeft) {
-                  stepSlide(-1);
-                } else if (isRight) {
-                  stepSlide(1);
-                } else if (isCenter) {
+                if (isVisuallyCenter) {
                   onSelectScreen?.(screen.id);
+                } else {
+                  animateToTarget(Math.round(posRef.current + d));
                 }
               }}
               style={{
-                transform,
+                transform: `translate3d(${txPct}%, ${tyPx}px, ${tzPx}px) rotateY(${rotY}deg) scale(${scale})`,
                 opacity,
                 zIndex,
                 pointerEvents: isVisible ? 'auto' : 'none',
+                boxShadow:
+                  centerProximity > 0.5
+                    ? '0 42px 110px -14px rgba(0,0,0,0.95), 0 0 95px -28px rgba(37,99,235,0.6)'
+                    : '0 30px 80px rgba(0,0,0,0.85)',
               }}
-              className={`absolute bottom-3 ${
-                isCenter
-                  ? 'w-[96%] sm:w-[68%] rounded-[22px] p-2 bg-gradient-to-b from-blue-300/[0.18] via-[#0E1729]/90 to-[#080B12] shadow-[0_42px_110px_-14px_rgba(0,0,0,0.95),0_0_95px_-28px_rgba(37,99,235,0.6)]'
-                  : 'hidden sm:block w-[56%] rounded-[20px] p-1 bg-[#0A101C]/90 shadow-[0_30px_80px_rgba(0,0,0,0.85)] hover:opacity-95'
-              } aspect-[16/10] overflow-hidden ${
-                dragging
-                  ? 'transition-none'
-                  : 'transition-all duration-700 cubic-bezier(0.22,1,0.36,1)'
+              className={`absolute bottom-3 w-[94%] sm:w-[68%] rounded-[22px] p-1.5 sm:p-2 aspect-[16/10] overflow-hidden will-change-transform ${
+                isVisuallyCenter
+                  ? 'bg-gradient-to-b from-blue-300/[0.18] via-[#0E1729]/90 to-[#080B12]'
+                  : 'bg-[#0A101C]/90'
               } group`}
             >
               <div className="relative w-full h-full rounded-[16px] overflow-hidden bg-[#071121] border border-white/[0.08]">
@@ -392,34 +471,34 @@ export function HeroThreeCardFan({
                   src={screen.image}
                   alt={`${screen.label} real de 360PARTES`}
                   draggable={false}
-                  className="w-full h-full object-cover object-left-top pointer-events-none select-none transition-transform duration-700 group-hover:scale-[1.02]"
+                  className="w-full h-full object-cover object-left-top pointer-events-none select-none transition-transform duration-500 group-hover:scale-[1.02]"
                 />
-                {isCenter && (
+                {isVisuallyCenter && (
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/[0.14] to-transparent animate-pm-sheen"
                   />
                 )}
-                {!isCenter && (
+                {!isVisuallyCenter && (
                   <div
                     aria-hidden="true"
                     className={`pointer-events-none absolute inset-0 ${
-                      isLeft
+                      d < 0
                         ? 'bg-gradient-to-tr from-[#080B12]/72 via-transparent to-transparent'
                         : 'bg-gradient-to-tl from-[#080B12]/72 via-transparent to-transparent'
                     }`}
                   />
                 )}
-                {!compact && isCenter && (
+                {!compact && isVisuallyCenter && (
                   <div className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#080B12]/80 border border-blue-400/30 backdrop-blur-md text-[11px] font-medium text-blue-100">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8] animate-pulse" />
                     {screen.label} · Entorno demo
                   </div>
                 )}
-                {!isCenter && (
+                {!isVisuallyCenter && (
                   <span
                     className={`absolute bottom-3 ${
-                      isLeft ? 'left-3' : 'right-3'
+                      d < 0 ? 'left-3' : 'right-3'
                     } px-2.5 py-1 rounded-full bg-[#080B12]/80 border border-white/15 text-[11px] font-medium text-blue-100 backdrop-blur-md`}
                   >
                     {screen.label}
