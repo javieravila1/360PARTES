@@ -9,7 +9,7 @@ from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.permissions import check_module_enabled, check_permission_allowed, is_user_employee
+from app.core.permissions import is_user_employee
 from app.core.rate_limit import check_rate_limit
 from app.infrastructure.database.models.audit import AuditLog
 from app.infrastructure.database.models.user import User, UserRoleGlobal
@@ -21,13 +21,13 @@ from app.infrastructure.services.tenant_backup_service import (
     render_tenant_sql_gzip,
     resolve_owner_scope,
 )
-from app.infrastructure.web.api.deps import get_current_user
+from app.infrastructure.web.api.deps import require_access
 
 router = APIRouter()
 _logger = logging.getLogger("360partes.tenant_backup")
 
 
-async def _ensure_owner_backup_access(db: AsyncSession, user: User) -> None:
+async def _ensure_owner_only(db: AsyncSession, user: User) -> None:
     if user.global_role == UserRoleGlobal.SUPERADMIN:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -38,13 +38,6 @@ async def _ensure_owner_backup_access(db: AsyncSession, user: User) -> None:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Solo el propietario principal de la cuenta puede exportar respaldos de base de datos.",
         )
-    has_mod = await check_module_enabled(db, user, "backups")
-    has_perm = await check_permission_allowed(db, user, "system", "backup")
-    if not has_mod or not has_perm:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Tu plan actual no tiene habilitado el módulo de respaldos de base de datos.",
-        )
 
 
 def _safe_filename_slug(raw: str) -> str:
@@ -54,11 +47,11 @@ def _safe_filename_slug(raw: str) -> str:
 
 @router.get("/backup/summary")
 async def get_tenant_backup_summary(
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access("backups", "system", "backup")),
     db: AsyncSession = Depends(get_db),
 ):
     """Resumen en vivo de lo que incluirá el respaldo propio aislado del dueño."""
-    await _ensure_owner_backup_access(db, current_user)
+    await _ensure_owner_only(db, current_user)
     biz_ids, staff_ids, biz_meta, cfg = await resolve_owner_scope(db, current_user.id)
     return {
         "brand_name": (cfg.brand_name if cfg and cfg.brand_name else "360PARTES"),
@@ -88,7 +81,7 @@ async def get_tenant_backup_summary(
 async def download_tenant_backup(
     request: Request,
     format: str = Query("sql", pattern="^(sql|zip)$"),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_access("backups", "system", "backup")),
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -96,7 +89,7 @@ async def download_tenant_backup(
     - format=sql -> .sql.gz restaurable en PostgreSQL
     - format=zip -> .zip portable con CSV (UTF-8 BOM), JSON y manifest.json
     """
-    await _ensure_owner_backup_access(db, current_user)
+    await _ensure_owner_only(db, current_user)
 
     # Máximo 3 exportaciones por hora por dueño para proteger CPU/IO de la BD compartida
     allowed, retry_after = check_rate_limit(
