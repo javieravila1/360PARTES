@@ -7,6 +7,9 @@ import {
   Settings2,
   Activity,
   HardDriveDownload,
+  FileArchive,
+  ShieldCheck,
+  Loader2,
   Key,
   Eye,
   EyeOff,
@@ -31,11 +34,41 @@ export default function Configuration() {
   const [passwords, setPasswords] = useState({ current: '', new: '' });
   const [emailData, setEmailData] = useState({ currentPassword: '', newEmail: '' });
   const [showPasswords, setShowPasswords] = useState(false);
+  const [backupLoading, setBackupLoading] = useState<null | 'sql' | 'zip' | 'dump'>(null);
+  const [backupSummary, setBackupSummary] = useState<{
+    businesses_count: number;
+    tables_count: number;
+    staff_count: number;
+  } | null>(null);
 
   useEffect(() => {
     checkStatus();
     setIsMaintenance(localStorage.getItem('maintenance_mode') === 'true');
   }, []);
+
+  useEffect(() => {
+    if (
+      section === 'account' &&
+      user &&
+      !user.is_superadmin &&
+      !user.is_employee &&
+      hasModule('backups') &&
+      hasPermission('system', 'backup')
+    ) {
+      apiClient
+        .get('/tenant/backup/summary')
+        .then((res) => {
+          if (res.data) {
+            setBackupSummary({
+              businesses_count: Number(res.data.businesses_count || 0),
+              tables_count: Number(res.data.tables_count || 0),
+              staff_count: Number(res.data.staff_count || 0),
+            });
+          }
+        })
+        .catch(() => {});
+    }
+  }, [section, user]);
 
   const checkStatus = async () => {
     setBackendStatus('checking');
@@ -47,25 +80,60 @@ export default function Configuration() {
     }
   };
 
-  const handleBackup = async () => {
+  const triggerBlobDownload = (data: BlobPart, headers: Record<string, any>, fallbackName: string) => {
+    const url = window.URL.createObjectURL(new Blob([data]));
+    const link = document.createElement('a');
+    link.href = url;
+    let filename = fallbackName;
+    const disposition = headers['content-disposition'];
+    if (disposition && disposition.includes('filename=')) {
+      filename = disposition.split('filename=')[1].replace(/"/g, '').trim();
+    }
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+  };
+
+  const handleBackup = async (format: 'sql' | 'zip' | 'dump') => {
+    if (backupLoading) return;
+    setBackupLoading(format);
     try {
       toast.info(t('Iniciando copia de seguridad...'), { autoClose: 2000 });
-      const res = await apiClient.post('/system/backup', {}, { responseType: 'blob' });
-      const url = window.URL.createObjectURL(new Blob([res.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      let filename = 'backup.dump';
-      const disposition = res.headers['content-disposition'];
-      if (disposition && disposition.includes('filename=')) {
-        filename = disposition.split('filename=')[1].replace(/"/g, '');
+      if (format === 'dump' && user?.is_superadmin) {
+        const res = await apiClient.post('/system/backup', {}, { responseType: 'blob' });
+        triggerBlobDownload(res.data, res.headers, 'backup.dump');
+      } else {
+        const fmt = format === 'zip' ? 'zip' : 'sql';
+        const res = await apiClient.post(
+          `/tenant/backup?format=${fmt}`,
+          {},
+          { responseType: 'blob' }
+        );
+        triggerBlobDownload(
+          res.data,
+          res.headers,
+          fmt === 'zip' ? '360partes_portable.zip' : '360partes_dump.sql.gz'
+        );
       }
-      link.setAttribute('download', filename);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
       toast.success(t('Backup descargado correctamente'));
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || t('Error al generar el backup'));
+      let detail = t('Error al generar el backup');
+      try {
+        if (e?.response?.data instanceof Blob) {
+          const text = await e.response.data.text();
+          const parsed = JSON.parse(text);
+          if (parsed?.detail) detail = parsed.detail;
+        } else if (e?.response?.data?.detail) {
+          detail = e.response.data.detail;
+        }
+      } catch {
+        // Mantener mensaje genérico
+      }
+      toast.error(detail);
+    } finally {
+      setBackupLoading(null);
     }
   };
 
@@ -182,22 +250,105 @@ export default function Configuration() {
               <Activity size={16} />  {t('Revisar Estado')} </button>
           </div>
 
-          {/* Backup BD */}
+          {/* Backup BD (aislado por dueño: SQL + ZIP; o pg_dump completo solo para SuperAdmin) */}
           {!user?.is_employee && hasModule('backups') && hasPermission('system', 'backup') && (
             <div className="floating-card p-5 space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-md bg-slate-100 dark:bg-slate-800">
-                  <Database size={19} />
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-md bg-slate-100 dark:bg-slate-800">
+                    <Database size={19} />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-semibold">{t('Respaldo de Base de Datos')}</h2>
+                    <p className="text-xs text-slate-500">
+                      {user?.is_superadmin
+                        ? t('Exportación completa PostgreSQL (.dump · SuperAdmin)')
+                        : t('Exportación aislada solo con tus sedes y tablas')}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h2 className="text-base font-semibold">{t('Respaldo de Base de Datos')}</h2>
-                  <p className="text-xs text-slate-500">{t('Exportación manual PostgreSQL (.dump)')}</p>
-                </div>
+                {!user?.is_superadmin && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 shrink-0">
+                    <ShieldCheck size={12} /> {t('Aislado')}
+                  </span>
+                )}
               </div>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                 {t('Descarga una copia de seguridad íntegra en formato comprimido para resguardo local.')} </p>
-              <button onClick={handleBackup} className="btn-primary w-full">
-                <HardDriveDownload size={16} />  {t('Generar Backup (.dump)')} </button>
+
+              {user?.is_superadmin ? (
+                <>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    {t('Descarga una copia de seguridad íntegra en formato comprimido para resguardo local.')}
+                  </p>
+                  <button
+                    onClick={() => handleBackup('dump')}
+                    disabled={Boolean(backupLoading)}
+                    className="btn-primary w-full"
+                  >
+                    {backupLoading === 'dump' ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      <HardDriveDownload size={16} />
+                    )}
+                    {t('Generar Backup Global (.dump)')}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    {t(
+                      'Descarga únicamente tus productos, ventas, compras, clientes, cartera, documentos y sedes. Por seguridad se excluyen contraseñas y llaves privadas.'
+                    )}
+                  </p>
+                  {backupSummary && (
+                    <div className="grid grid-cols-3 gap-2 text-center p-2.5 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 text-[11px]">
+                      <div>
+                        <div className="font-mono-num font-bold text-slate-900 dark:text-white text-sm">
+                          {backupSummary.businesses_count}
+                        </div>
+                        <div className="text-slate-500">{t('Sedes')}</div>
+                      </div>
+                      <div>
+                        <div className="font-mono-num font-bold text-slate-900 dark:text-white text-sm">
+                          {backupSummary.tables_count}
+                        </div>
+                        <div className="text-slate-500">{t('Tablas')}</div>
+                      </div>
+                      <div>
+                        <div className="font-mono-num font-bold text-slate-900 dark:text-white text-sm">
+                          {backupSummary.staff_count}
+                        </div>
+                        <div className="text-slate-500">{t('Encargados')}</div>
+                      </div>
+                    </div>
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      onClick={() => handleBackup('sql')}
+                      disabled={Boolean(backupLoading)}
+                      className="btn-primary w-full justify-center text-xs"
+                    >
+                      {backupLoading === 'sql' ? (
+                        <Loader2 size={15} className="animate-spin" />
+                      ) : (
+                        <HardDriveDownload size={15} />
+                      )}
+                      {t('Descargar SQL (.sql.gz)')}
+                    </button>
+                    <button
+                      onClick={() => handleBackup('zip')}
+                      disabled={Boolean(backupLoading)}
+                      className="btn-secondary w-full justify-center text-xs"
+                    >
+                      {backupLoading === 'zip' ? (
+                        <Loader2 size={15} className="animate-spin" />
+                      ) : (
+                        <FileArchive size={15} />
+                      )}
+                      {t('Portable CSV + JSON (.zip)')}
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
