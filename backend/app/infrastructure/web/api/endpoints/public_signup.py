@@ -8,14 +8,15 @@ from typing import Any, Optional
 import urllib.parse
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 import httpx
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.permissions import INDUSTRY_PRESETS, MODULES_CATALOG
+from app.core.permissions import INDUSTRY_PRESETS, MODULES_CATALOG, THEME_PRESETS
 from app.core.rate_limit import check_rate_limit
 from app.core.secrets import decrypt_secret
 from app.core.subdomains import (
@@ -32,8 +33,10 @@ from app.infrastructure.database.models.system_setting import SystemSetting
 from app.infrastructure.database.models.tenant_config import TenantConfig
 from app.infrastructure.database.models.user import User
 from app.infrastructure.services.signup_provisioning import complete_signup_intent
+from app.infrastructure.services.storage_service import StorageService
 
 router = APIRouter()
+_storage_service = StorageService()
 _logger = logging.getLogger("360partes.public_signup")
 
 ANNUAL_MONTHS_CHARGED = 10  # 2 meses gratis pagando anual
@@ -197,6 +200,7 @@ async def list_public_signup_plans(
         "support_whatsapp": settings_map.get("saas_whatsapp") or "573103690094",
         "root_domain": ROOT_PUBLIC_DOMAIN,
         "plans": [_serialize_public_plan(p, fallback_wompi) for p in plans],
+        "theme_presets": THEME_PRESETS,
         "industries": [
             {
                 "key": ind["key"],
@@ -250,6 +254,72 @@ async def check_public_slug_availability(
     }
 
 
+@router.post("/upload-logo")
+async def upload_public_signup_logo(
+    request: Request,
+    file: UploadFile = File(...),
+):
+    """Permite subir el logo de la empresa durante el registro autoservicio (con validación estricta de imagen)."""
+    from app.infrastructure.web.api.endpoints.files import _detect_safe_image_mime
+
+    ip = _client_ip(request)
+    allowed, retry = check_rate_limit("public_signup_logo", ip, max_requests=10, window_seconds=3600)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Has subido demasiados logos recientemente. Intenta más tarde.",
+            headers={"Retry-After": str(retry)},
+        )
+
+    content = await file.read()
+    if len(content) > 3 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="El logo supera el máximo permitido (3 MB).")
+    detected_mime = _detect_safe_image_mime(content)
+    if not detected_mime:
+        raise HTTPException(
+            status_code=400,
+            detail="Formato inválido. Sube una imagen real JPG, PNG, WebP o GIF.",
+        )
+
+    await file.seek(0)
+    proto = request.headers.get("x-forwarded-proto") or request.url.scheme
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host")
+    base_url = f"{proto}://{host}" if host else str(request.base_url).rstrip("/")
+    try:
+        file_url = await run_in_threadpool(
+            _storage_service.upload_file,
+            file.file,
+            file.filename or "logo.png",
+            detected_mime,
+            base_url,
+        )
+        return {"url": file_url}
+    except Exception:
+        _logger.exception("Error uploading public signup logo")
+        raise HTTPException(status_code=500, detail="No se pudo subir el logo. Intenta nuevamente.")
+
+
+class SignupBrandingPayload(BaseModel):
+    brand_subtitle: Optional[str] = Field(default=None, max_length=140)
+    logo_url: Optional[str] = Field(default=None, max_length=500)
+    primary_color: Optional[str] = Field(default=None, max_length=20)
+    accent_color: Optional[str] = Field(default=None, max_length=20)
+    sidebar_color: Optional[str] = Field(default=None, max_length=20)
+    background_color: Optional[str] = Field(default=None, max_length=20)
+    surface_color: Optional[str] = Field(default=None, max_length=20)
+    dark_background_color: Optional[str] = Field(default=None, max_length=20)
+    dark_surface_color: Optional[str] = Field(default=None, max_length=20)
+    theme_mode: Optional[str] = Field(default="system", max_length=20)
+    font_family: Optional[str] = Field(default="albert", max_length=24)
+    sidebar_icon_style: Optional[str] = Field(default="filled", max_length=24)
+    border_radius: Optional[str] = Field(default="md", max_length=20)
+    login_layout: Optional[str] = Field(default="split", max_length=24)
+    login_theme: Optional[str] = Field(default="light", max_length=20)
+    login_headline: Optional[str] = Field(default=None, max_length=160)
+    item_label_singular: Optional[str] = Field(default=None, max_length=40)
+    item_label_plural: Optional[str] = Field(default=None, max_length=40)
+
+
 class SignupIntentPayload(BaseModel):
     plan_code: str = Field(..., min_length=2, max_length=40)
     billing_cycle: str = Field(default="MONTHLY", pattern="^(MONTHLY|ANNUAL)$")
@@ -264,6 +334,7 @@ class SignupIntentPayload(BaseModel):
     currency: str = Field(default="COP", max_length=8)
     city: Optional[str] = Field(default=None, max_length=100)
     primary_color: Optional[str] = Field(default="#1D4ED8", max_length=20)
+    branding: Optional[SignupBrandingPayload] = None
     accept_terms: bool = False
     accept_privacy: bool = False
 
@@ -347,9 +418,44 @@ async def create_signup_payment_intent(
         else monthly_price
     )
 
-    color_clean = (payload.primary_color or "#1D4ED8").strip()
+    b_in = payload.branding
+    raw_primary = (b_in.primary_color if b_in and b_in.primary_color else payload.primary_color) or "#1D4ED8"
+    color_clean = raw_primary.strip()
     if not re.match(r"^#[0-9a-fA-F]{6}$", color_clean):
         color_clean = "#1D4ED8"
+
+    def _clean_hex(val: Optional[str]) -> Optional[str]:
+        s = (val or "").strip()
+        return s if re.match(r"^#[0-9a-fA-F]{6}$", s) else None
+
+    def _clean_logo(val: Optional[str]) -> Optional[str]:
+        s = (val or "").strip()
+        if s.lower().startswith(("https://", "http://", "/")):
+            return s[:500]
+        return None
+
+    branding_dict: dict[str, Any] = {}
+    if b_in:
+        branding_dict = {
+            "brand_subtitle": (b_in.brand_subtitle or "").strip() or None,
+            "logo_url": _clean_logo(b_in.logo_url),
+            "primary_color": color_clean,
+            "accent_color": _clean_hex(b_in.accent_color),
+            "sidebar_color": _clean_hex(b_in.sidebar_color),
+            "background_color": _clean_hex(b_in.background_color),
+            "surface_color": _clean_hex(b_in.surface_color),
+            "dark_background_color": _clean_hex(b_in.dark_background_color),
+            "dark_surface_color": _clean_hex(b_in.dark_surface_color),
+            "theme_mode": b_in.theme_mode if b_in.theme_mode in ("system", "light", "dark") else "system",
+            "font_family": b_in.font_family if b_in.font_family in ("albert", "inter", "jakarta", "dm", "ibm", "outfit", "space", "lora") else "albert",
+            "sidebar_icon_style": b_in.sidebar_icon_style if b_in.sidebar_icon_style in ("minimal", "filled", "badges", "stickers") else "filled",
+            "border_radius": b_in.border_radius if b_in.border_radius in ("sharp", "md", "rounded") else "md",
+            "login_layout": b_in.login_layout if b_in.login_layout in ("split", "split_reversed", "centered") else "split",
+            "login_theme": b_in.login_theme if b_in.login_theme in ("light", "dark", "brand") else "light",
+            "login_headline": (b_in.login_headline or "").strip() or None,
+            "item_label_singular": (b_in.item_label_singular or "").strip() or None,
+            "item_label_plural": (b_in.item_label_plural or "").strip() or None,
+        }
 
     now = datetime.now(timezone.utc)
     intent_id = uuid.uuid4()
@@ -373,6 +479,7 @@ async def create_signup_payment_intent(
         currency=(payload.currency or plan.currency or "COP").strip().upper()[:8],
         city=payload.city.strip() if payload.city and payload.city.strip() else None,
         primary_color=color_clean,
+        branding_customization=branding_dict,
         expires_at=now + timedelta(hours=SIGNUP_INTENT_TTL_HOURS),
     )
     db.add(intent)

@@ -134,9 +134,28 @@ async def complete_signup_intent(
         industry_key = "GENERAL"
         ind_preset = next((i for i in INDUSTRY_PRESETS if i["key"] == "GENERAL"), {})
 
-    color_clean = (intent.primary_color or "#1D4ED8").strip()
+    custom_b = intent.branding_customization if isinstance(intent.branding_customization, dict) else {}
+    raw_primary = custom_b.get("primary_color") or intent.primary_color or "#1D4ED8"
+    color_clean = str(raw_primary).strip()
     if not re.match(r"^#[0-9a-fA-F]{6}$", color_clean):
         color_clean = "#1D4ED8"
+
+    def _pick_hex(key: str, default: str) -> str:
+        val = str(custom_b.get(key) or "").strip()
+        return val if re.match(r"^#[0-9a-fA-F]{6}$", val) else default
+
+    custom_subtitle = str(custom_b.get("brand_subtitle") or "").strip()
+    resolved_subtitle = (
+        custom_subtitle
+        or (f"Gestión comercial · {intent.city.strip()}" if intent.city and intent.city.strip() else "Gestión comercial en la nube")
+    )
+    resolved_logo = str(custom_b.get("logo_url") or "").strip() or None
+    login_cfg: dict[str, Any] = {
+        "layout": custom_b.get("login_layout") if custom_b.get("login_layout") in ("split", "split_reversed", "centered") else "split",
+        "theme": custom_b.get("login_theme") if custom_b.get("login_theme") in ("light", "dark", "brand") else "light",
+    }
+    if custom_b.get("login_headline"):
+        login_cfg["headline"] = str(custom_b["login_headline"]).strip()[:160]
 
     plan_mods = plan.enabled_modules if (plan and isinstance(plan.enabled_modules, dict)) else {}
     plan_perms = plan.permissions_matrix if (plan and isinstance(plan.permissions_matrix, dict)) else {}
@@ -167,15 +186,23 @@ async def complete_signup_intent(
         billing_payment_url=payment_url,
         billing_notes=f"Alta autoservicio pagada Wompi ({wompi_tx_id}) · {intent.plan_name} ({intent.billing_cycle})",
         brand_name=(intent.brand_name or "Mi Negocio").strip(),
-        brand_subtitle=(
-            f"Gestión comercial · {intent.city.strip()}"
-            if intent.city and intent.city.strip()
-            else "Gestión comercial en la nube"
-        ),
+        brand_subtitle=resolved_subtitle,
+        logo_url=resolved_logo,
         primary_color=color_clean,
+        accent_color=_pick_hex("accent_color", ind_preset.get("accent_color", "#D97706")),
+        sidebar_color=_pick_hex("sidebar_color", ind_preset.get("sidebar_color", "#111827")),
+        background_color=_pick_hex("background_color", "#F4F5F7"),
+        surface_color=_pick_hex("surface_color", "#FFFFFF"),
+        dark_background_color=_pick_hex("dark_background_color", "#0B0F17"),
+        dark_surface_color=_pick_hex("dark_surface_color", "#131A26"),
+        theme_mode=custom_b.get("theme_mode") if custom_b.get("theme_mode") in ("system", "light", "dark") else "system",
+        font_family=custom_b.get("font_family") if custom_b.get("font_family") in ("albert", "inter", "jakarta", "dm", "ibm", "outfit", "space", "lora") else "albert",
+        sidebar_icon_style=custom_b.get("sidebar_icon_style") if custom_b.get("sidebar_icon_style") in ("minimal", "filled", "badges", "stickers") else "filled",
+        border_radius=custom_b.get("border_radius") if custom_b.get("border_radius") in ("sharp", "md", "rounded") else "md",
+        login_config=login_cfg,
         industry_type=industry_key,
-        item_label_singular=ind_preset.get("item_label_singular", "Producto"),
-        item_label_plural=ind_preset.get("item_label_plural", "Productos"),
+        item_label_singular=str(custom_b.get("item_label_singular") or "").strip() or ind_preset.get("item_label_singular", "Producto"),
+        item_label_plural=str(custom_b.get("item_label_plural") or "").strip() or ind_preset.get("item_label_plural", "Productos"),
         business_label_singular=ind_preset.get("business_label_singular", "Sede"),
         business_label_plural=ind_preset.get("business_label_plural", "Sedes"),
         enabled_modules=merge_modules(plan_mods),
@@ -293,6 +320,7 @@ async def complete_signup_intent(
         expires_label=plan_expires_at.strftime("%Y-%m-%d"),
         support_whatsapp=support_whatsapp,
         primary_color=color_clean,
+        logo_url=resolved_logo,
     )
 
     intent.email_sent = bool(mail_res.get("sent"))

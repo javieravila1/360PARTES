@@ -351,6 +351,7 @@ async def send_welcome_credentials_email(
     expires_label: str,
     support_whatsapp: str = "573103690094",
     primary_color: str = "#1D4ED8",
+    logo_url: Optional[str] = None,
 ) -> dict[str, Any]:
     """Envía correo corporativo HTML con credenciales de acceso inicial tras pago aprobado."""
     safe_name = _html.escape(owner_name or "Propietario")
@@ -453,6 +454,7 @@ async def send_welcome_credentials_email(
         body_html=body_html,
         brand_name="360PARTES",
         primary_color=safe_color,
+        logo_url=logo_url,
         cta_label="Ingresar a mi plataforma →",
         cta_url=access_url,
         support_whatsapp=support_whatsapp,

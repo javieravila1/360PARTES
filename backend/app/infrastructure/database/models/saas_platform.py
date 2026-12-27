@@ -132,6 +132,7 @@ class SaasSignupIntent(BaseModel):
     currency: Mapped[str] = mapped_column(String(8), default="COP")
     city: Mapped[str | None] = mapped_column(String(100), nullable=True)
     primary_color: Mapped[str] = mapped_column(String(20), default="#1D4ED8")
+    branding_customization: Mapped[dict | None] = mapped_column(JSONB, default=dict, nullable=True)
 
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

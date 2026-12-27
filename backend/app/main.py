@@ -135,6 +135,7 @@ SAFE_ADDITIVE_DDL = [
     "ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS latitude NUMERIC(10,7)",
     "ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS longitude NUMERIC(10,7)",
     "ALTER TABLE saas_plans ADD COLUMN IF NOT EXISTS payment_url VARCHAR(500)",
+    "ALTER TABLE saas_signup_intents ADD COLUMN IF NOT EXISTS branding_customization JSONB DEFAULT '{}'::jsonb",
 ]
 
 @asynccontextmanager
