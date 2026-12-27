@@ -359,6 +359,43 @@ export function formatDate(
   }
 }
 
+/**
+ * Escapa texto plano para evitar inyección HTML/XSS al generar comprobantes,
+ * cotizaciones y etiquetas imprimibles vía `document.write`.
+ */
+export function escapeHtml(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Permite únicamente URLs seguras de imagen (`https:`, `http:`, rutas relativas `/` o `data:image/`),
+ * bloqueando esquemas peligrosos como `javascript:` o `data:text/html`.
+ */
+export function sanitizeImageUrl(url?: string | null): string {
+  if (!url) return '';
+  const trimmed = url.trim();
+  if (
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('/') ||
+    /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmed)
+  ) {
+    return escapeHtml(trimmed);
+  }
+  return '';
+}
+
+function sanitizeColor(color?: string | null, fallback = '#0F4C81'): string {
+  const c = (color || '').trim();
+  return /^#[0-9a-fA-F]{3,8}$/.test(c) ? c : fallback;
+}
+
 export function buildReceiptHtml(params: {
   invoiceNumber: string;
   dateStr: string;
@@ -398,7 +435,7 @@ export function buildReceiptHtml(params: {
     : isModern || isA4
     ? "'Segoe UI', system-ui, -apple-system, sans-serif"
     : "'Courier New', Courier, monospace";
-  const primary = rc?.header_color || params.primaryColor || '#0F4C81';
+  const primary = sanitizeColor(rc?.header_color || params.primaryColor, '#0F4C81');
   const headerExtraCss = isModern
     ? `background: ${primary}0D; border-left: 4px solid ${primary}; border-bottom: none; border-radius: 10px; padding: 10px 12px;`
     : isEditorial
@@ -409,13 +446,18 @@ export function buildReceiptHtml(params: {
   const align = rc?.logo_alignment === 'left' || rc?.logo_alignment === 'right' ? rc.logo_alignment : 'center';
   const imgMargin = align === 'left' ? '0 auto 6px 0' : align === 'right' ? '0 0 6px auto' : '0 auto 6px';
   const displayName = params.businessName || params.brandName || 'Comercio';
+  const safeDisplayName = escapeHtml(displayName);
+  const safeLogoUrl = sanitizeImageUrl(params.logoUrl);
+  const safeQrUrl = sanitizeImageUrl(params.qrDataUrl);
+  const safeSignatureUrl = sanitizeImageUrl(rc?.signature_image_url);
+  const safeStampUrl = sanitizeImageUrl(rc?.stamp_image_url);
   const initials = displayName.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase() || 'ERP';
   const fmt = (v: number) => formatMoney(v, params.settings);
 
   const logoBlock =
     rc?.show_logo !== false
-      ? params.logoUrl
-        ? `<img src="${params.logoUrl}" alt="logo" style="max-height:${isA4 ? '54px' : '44px'};max-width:140px;object-fit:contain;margin:${imgMargin};display:block;" />`
+      ? safeLogoUrl
+        ? `<img src="${safeLogoUrl}" alt="logo" style="max-height:${isA4 ? '54px' : '44px'};max-width:140px;object-fit:contain;margin:${imgMargin};display:block;" />`
         : `<div style="width:${isA4 ? '48px' : '40px'};height:${isA4 ? '48px' : '40px'};border-radius:10px;background:${primary};color:#ffffff;font-weight:800;font-size:${isA4 ? '15px' : '13px'};display:inline-flex;align-items:center;justify-content:center;margin-bottom:6px;letter-spacing:-0.02em;">${initials}</div>`
       : '';
 
@@ -424,7 +466,7 @@ export function buildReceiptHtml(params: {
       (it) => `
       <tr>
         <td style="padding:${isA4 ? '8px 6px' : '4px 0'};text-align:left;border-bottom:1px solid #e2e8f0;">
-          <div style="font-weight:600;color:#0f172a;">${it.name}${rc?.show_sku && it.sku ? ` <span style="font-size:0.8em;color:#64748b;font-weight:500;">[${it.sku}]</span>` : ''}</div>
+          <div style="font-weight:600;color:#0f172a;">${escapeHtml(it.name)}${rc?.show_sku && it.sku ? ` <span style="font-size:0.8em;color:#64748b;font-weight:500;">[${escapeHtml(it.sku)}]</span>` : ''}</div>
           <div style="color:#64748b;font-size:0.86em;">${it.quantity} × ${fmt(it.unit_price)}</div>
         </td>
         <td style="padding:${isA4 ? '8px 6px' : '4px 0'};text-align:right;white-space:nowrap;vertical-align:top;font-weight:600;border-bottom:1px solid #e2e8f0;">${fmt(it.total)}</td>
@@ -436,7 +478,7 @@ export function buildReceiptHtml(params: {
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <title>Comprobante ${params.invoiceNumber}</title>
+  <title>Comprobante ${escapeHtml(params.invoiceNumber)}</title>
   <style>
     @page { margin: ${isA4 ? '14mm' : '3mm'}; }
     * { box-sizing: border-box; }
@@ -526,23 +568,23 @@ export function buildReceiptHtml(params: {
   </style>
 </head>
 <body>
-  ${rc?.show_watermark ? `<div class="watermark">${(rc.watermark_text || displayName).replace(/</g, '&lt;')}</div>` : ''}
+  ${rc?.show_watermark ? `<div class="watermark">${escapeHtml(rc.watermark_text || displayName)}</div>` : ''}
   <div class="header-box" style="position:relative;z-index:1;">
     ${logoBlock}
-    <div style="font-weight:800;font-size:1.2em;letter-spacing:0.01em;color:${primary};">${displayName}</div>
-    ${rc?.show_tax_id !== false && params.businessTaxId ? `<div style="color:#334155;">NIT / ID: ${params.businessTaxId}</div>` : ''}
-    ${rc?.show_address !== false && params.businessAddress ? `<div style="color:#475569;">${params.businessAddress}</div>` : ''}
-    ${rc?.show_phone !== false && params.businessPhone ? `<div style="color:#475569;">Tel: ${params.businessPhone}</div>` : ''}
-    ${rc?.header_text ? `<div style="margin-top:4px;font-size:0.88em;color:#334155;font-weight:600;">${rc.header_text}</div>` : ''}
-    <div><span class="badge-doc">${params.invoiceNumber}</span></div>
+    <div style="font-weight:800;font-size:1.2em;letter-spacing:0.01em;color:${primary};">${safeDisplayName}</div>
+    ${rc?.show_tax_id !== false && params.businessTaxId ? `<div style="color:#334155;">NIT / ID: ${escapeHtml(params.businessTaxId)}</div>` : ''}
+    ${rc?.show_address !== false && params.businessAddress ? `<div style="color:#475569;">${escapeHtml(params.businessAddress)}</div>` : ''}
+    ${rc?.show_phone !== false && params.businessPhone ? `<div style="color:#475569;">Tel: ${escapeHtml(params.businessPhone)}</div>` : ''}
+    ${rc?.header_text ? `<div style="margin-top:4px;font-size:0.88em;color:#334155;font-weight:600;">${escapeHtml(rc.header_text)}</div>` : ''}
+    <div><span class="badge-doc">${escapeHtml(params.invoiceNumber)}</span></div>
   </div>
 
   <div class="meta-grid" style="position:relative;z-index:1;">
-    <div><strong>Fecha:</strong> ${params.dateStr}</div>
-    ${params.customerName ? `<div><strong>Cliente:</strong> ${params.customerName}</div>` : ''}
-    ${rc?.show_customer_doc !== false && params.customerDocument ? `<div><strong>Doc / NIT:</strong> ${params.customerDocument}</div>` : ''}
-    ${rc?.show_seller !== false && params.sellerName ? `<div><strong>Atendido por:</strong> ${params.sellerName}</div>` : ''}
-    ${rc?.show_payment_method !== false ? `<div><strong>Pago:</strong> ${params.paymentMethod}</div>` : ''}
+    <div><strong>Fecha:</strong> ${escapeHtml(params.dateStr)}</div>
+    ${params.customerName ? `<div><strong>Cliente:</strong> ${escapeHtml(params.customerName)}</div>` : ''}
+    ${rc?.show_customer_doc !== false && params.customerDocument ? `<div><strong>Doc / NIT:</strong> ${escapeHtml(params.customerDocument)}</div>` : ''}
+    ${rc?.show_seller !== false && params.sellerName ? `<div><strong>Atendido por:</strong> ${escapeHtml(params.sellerName)}</div>` : ''}
+    ${rc?.show_payment_method !== false ? `<div><strong>Pago:</strong> ${escapeHtml(params.paymentMethod)}</div>` : ''}
   </div>
 
   <table>
@@ -559,19 +601,19 @@ export function buildReceiptHtml(params: {
   <table>
     <tr class="tot-row"><td>Subtotal</td><td style="text-align:right;">${fmt(params.subtotal)}</td></tr>
     ${params.discount > 0 ? `<tr class="tot-row"><td>Descuento</td><td style="text-align:right;color:#dc2626;">-${fmt(params.discount)}</td></tr>` : ''}
-    ${rc?.show_tax_breakdown !== false && params.tax > 0 ? `<tr class="tot-row"><td>${taxCfg?.name || 'IVA'} (${taxCfg?.default_rate ?? 19}%)</td><td style="text-align:right;">${fmt(params.tax)}</td></tr>` : ''}
+    ${rc?.show_tax_breakdown !== false && params.tax > 0 ? `<tr class="tot-row"><td>${escapeHtml(taxCfg?.name || 'IVA')} (${taxCfg?.default_rate ?? 19}%)</td><td style="text-align:right;">${fmt(params.tax)}</td></tr>` : ''}
     <tr class="tot-row grand"><td>TOTAL</td><td style="text-align:right;">${fmt(params.total)}</td></tr>
   </table>
 
   ${
-    rc?.show_qr !== false && params.qrDataUrl
+    rc?.show_qr !== false && safeQrUrl
       ? `<div class="qr-box">
-          <img src="${params.qrDataUrl}" alt="QR comprobante" style="width:${is58 ? '92px' : '112px'};height:${is58 ? '92px' : '112px'};display:block;margin:0 auto;" />
+          <img src="${safeQrUrl}" alt="QR comprobante" style="width:${is58 ? '92px' : '112px'};height:${is58 ? '92px' : '112px'};display:block;margin:0 auto;" />
           <div style="font-size:0.78em;color:#475569;margin-top:4px;font-weight:600;">Escanea para verificar comprobante</div>
-          ${params.cufe ? `<div style="word-break:break-all;font-size:0.7em;color:#64748b;margin-top:4px;"><strong>CUFE:</strong> ${params.cufe}</div>` : ''}
+          ${params.cufe ? `<div style="word-break:break-all;font-size:0.7em;color:#64748b;margin-top:4px;"><strong>CUFE:</strong> ${escapeHtml(params.cufe)}</div>` : ''}
         </div>`
       : params.cufe
-      ? `<div class="divider"></div><div style="word-break:break-all;font-size:0.76em;color:#475569;"><strong>CUFE:</strong> ${params.cufe}</div>`
+      ? `<div class="divider"></div><div style="word-break:break-all;font-size:0.76em;color:#475569;"><strong>CUFE:</strong> ${escapeHtml(params.cufe)}</div>`
       : ''
   }
 
@@ -579,16 +621,16 @@ export function buildReceiptHtml(params: {
     rc?.show_signature
       ? `<div style="margin-top:16px;padding-top:10px;display:flex;align-items:flex-end;justify-content:center;gap:18px;flex-wrap:wrap;">
           <div style="text-align:center;min-width:120px;">
-            ${rc.signature_image_url ? `<img src="${rc.signature_image_url}" alt="Firma" style="max-height:${isA4 ? '54px' : '38px'};max-width:150px;object-fit:contain;display:block;margin:0 auto 4px;" />` : '<div style="height:28px;"></div>'}
-            <div style="border-top:1px solid #334155;padding-top:3px;font-size:0.8em;font-weight:600;color:#334155;">${(rc.signature_label || 'Firma Autorizada').replace(/</g, '&lt;')}</div>
+            ${safeSignatureUrl ? `<img src="${safeSignatureUrl}" alt="Firma" style="max-height:${isA4 ? '54px' : '38px'};max-width:150px;object-fit:contain;display:block;margin:0 auto 4px;" />` : '<div style="height:28px;"></div>'}
+            <div style="border-top:1px solid #334155;padding-top:3px;font-size:0.8em;font-weight:600;color:#334155;">${escapeHtml(rc.signature_label || 'Firma Autorizada')}</div>
           </div>
-          ${rc.stamp_image_url ? `<img src="${rc.stamp_image_url}" alt="Sello" style="max-height:${isA4 ? '62px' : '44px'};max-width:74px;object-fit:contain;opacity:0.88;" />` : ''}
+          ${safeStampUrl ? `<img src="${safeStampUrl}" alt="Sello" style="max-height:${isA4 ? '62px' : '44px'};max-width:74px;object-fit:contain;opacity:0.88;" />` : ''}
         </div>`
       : ''
   }
-  ${rc?.warranty_text ? `<div class="center warranty">${rc.warranty_text}</div>` : ''}
-  ${rc?.footer_text ? `<div class="center" style="margin-top:10px;font-weight:700;font-size:0.95em;">${rc.footer_text}</div>` : ''}
-  ${rc?.social_footer ? `<div class="center" style="margin-top:5px;font-size:0.82em;color:#475569;">${rc.social_footer}</div>` : ''}
+  ${rc?.warranty_text ? `<div class="center warranty">${escapeHtml(rc.warranty_text)}</div>` : ''}
+  ${rc?.footer_text ? `<div class="center" style="margin-top:10px;font-weight:700;font-size:0.95em;">${escapeHtml(rc.footer_text)}</div>` : ''}
+  ${rc?.social_footer ? `<div class="center" style="margin-top:5px;font-size:0.82em;color:#475569;">${escapeHtml(rc.social_footer)}</div>` : ''}
 </body>
 </html>`;
 }
@@ -627,15 +669,18 @@ export function buildCommercialDocHtml(params: {
     WARRANTY: 'CERTIFICADO DE GARANTÍA COMERCIAL',
   };
   const title = titles[params.docType] || 'DOCUMENTO COMERCIAL';
-  const primary = params.settings?.receipt?.header_color || params.primaryColor || '#0F4C81';
+  const primary = sanitizeColor(params.settings?.receipt?.header_color || params.primaryColor, '#0F4C81');
   const rc = params.settings?.receipt;
+  const safeLogo = sanitizeImageUrl(params.logoUrl);
+  const safeSig = sanitizeImageUrl(rc?.signature_image_url);
+  const safeStamp = sanitizeImageUrl(rc?.stamp_image_url);
   const fmt = (v: number) => formatMoney(v, params.settings);
 
   const rows = params.items
     .map(
       (it) => `<tr>
         <td style="padding:8px;border-bottom:1px solid #e2e8f0;">
-          <strong>${it.name}</strong>${it.sku ? `<div style="font-size:11px;color:#64748b;">SKU: ${it.sku}</div>` : ''}
+          <strong>${escapeHtml(it.name)}</strong>${it.sku ? `<div style="font-size:11px;color:#64748b;">SKU: ${escapeHtml(it.sku)}</div>` : ''}
         </td>
         <td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;">${it.quantity}</td>
         ${!isDelivery ? `<td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmt(it.unit_price)}</td>` : ''}
@@ -645,7 +690,7 @@ export function buildCommercialDocHtml(params: {
     .join('');
 
   return `<!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8" /><title>${params.docNumber}</title>
+<html lang="es"><head><meta charset="utf-8" /><title>${escapeHtml(params.docNumber)}</title>
 <style>
   @page { margin: 14mm; }
   body { font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; max-width: 780px; margin: 0 auto; padding: 18px; font-size: 13px; }
@@ -654,24 +699,24 @@ export function buildCommercialDocHtml(params: {
 </style></head><body>
   <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid ${primary};padding-bottom:14px;">
     <div>
-      ${params.logoUrl ? `<img src="${params.logoUrl}" style="max-height:52px;margin-bottom:6px;display:block;" />` : ''}
-      <div style="font-size:19px;font-weight:800;color:${primary};">${params.businessName}</div>
-      ${params.businessTaxId ? `<div style="color:#475569;">NIT/ID: ${params.businessTaxId}</div>` : ''}
-      ${params.businessAddress ? `<div style="color:#64748b;font-size:12px;">${params.businessAddress} ${params.businessPhone ? `· Tel: ${params.businessPhone}` : ''}</div>` : ''}
+      ${safeLogo ? `<img src="${safeLogo}" style="max-height:52px;margin-bottom:6px;display:block;" />` : ''}
+      <div style="font-size:19px;font-weight:800;color:${primary};">${escapeHtml(params.businessName)}</div>
+      ${params.businessTaxId ? `<div style="color:#475569;">NIT/ID: ${escapeHtml(params.businessTaxId)}</div>` : ''}
+      ${params.businessAddress ? `<div style="color:#64748b;font-size:12px;">${escapeHtml(params.businessAddress)} ${params.businessPhone ? `· Tel: ${escapeHtml(params.businessPhone)}` : ''}</div>` : ''}
     </div>
     <div style="text-align:right;">
-      <div style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:${primary};">${title}</div>
-      <div style="font-size:22px;font-weight:900;margin-top:2px;">${params.docNumber}</div>
-      <div style="font-size:12px;color:#475569;">Fecha: ${params.dateStr} · Estado: <strong>${params.statusLabel}</strong></div>
-      ${params.validUntil ? `<div style="font-size:12px;color:#b45309;font-weight:600;">Válida hasta: ${params.validUntil}</div>` : ''}
+      <div style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:${primary};">${escapeHtml(title)}</div>
+      <div style="font-size:22px;font-weight:900;margin-top:2px;">${escapeHtml(params.docNumber)}</div>
+      <div style="font-size:12px;color:#475569;">Fecha: ${escapeHtml(params.dateStr)} · Estado: <strong>${escapeHtml(params.statusLabel)}</strong></div>
+      ${params.validUntil ? `<div style="font-size:12px;color:#b45309;font-weight:600;">Válida hasta: ${escapeHtml(params.validUntil)}</div>` : ''}
       ${isWarranty && params.warrantyDays ? `<div style="font-size:12px;color:#059669;font-weight:700;">Cobertura: ${params.warrantyDays} días calendario</div>` : ''}
     </div>
   </div>
 
   <div style="margin-top:14px;padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-    <div><strong>Cliente:</strong> ${params.customerName}</div>
-    ${params.customerDocument ? `<div><strong>Documento:</strong> ${params.customerDocument}</div>` : ''}
-    ${params.customerPhone ? `<div><strong>Teléfono:</strong> ${params.customerPhone}</div>` : ''}
+    <div><strong>Cliente:</strong> ${escapeHtml(params.customerName)}</div>
+    ${params.customerDocument ? `<div><strong>Documento:</strong> ${escapeHtml(params.customerDocument)}</div>` : ''}
+    ${params.customerPhone ? `<div><strong>Teléfono:</strong> ${escapeHtml(params.customerPhone)}</div>` : ''}
   </div>
 
   <table>
@@ -693,15 +738,15 @@ export function buildCommercialDocHtml(params: {
       : ''
   }
 
-  ${params.notes ? `<div style="margin-top:14px;padding:10px;border-left:3px solid ${primary};background:#f8fafc;"><strong>Observaciones:</strong> ${params.notes}</div>` : ''}
-  ${params.terms ? `<div style="margin-top:10px;font-size:11.5px;color:#475569;"><strong>Condiciones:</strong> ${params.terms}</div>` : ''}
+  ${params.notes ? `<div style="margin-top:14px;padding:10px;border-left:3px solid ${primary};background:#f8fafc;"><strong>Observaciones:</strong> ${escapeHtml(params.notes)}</div>` : ''}
+  ${params.terms ? `<div style="margin-top:10px;font-size:11.5px;color:#475569;"><strong>Condiciones:</strong> ${escapeHtml(params.terms)}</div>` : ''}
 
   <div style="margin-top:36px;display:flex;justify-content:space-around;gap:28px;align-items:flex-end;">
     <div style="text-align:center;min-width:190px;">
-      ${rc?.show_signature && rc?.signature_image_url ? `<img src="${rc.signature_image_url}" style="max-height:54px;display:block;margin:0 auto 4px;" />` : '<div style="height:36px;"></div>'}
-      <div style="border-top:1px solid #334155;padding-top:4px;font-size:12px;font-weight:600;">${rc?.signature_label || 'Firma Autorizada'}</div>
+      ${rc?.show_signature && safeSig ? `<img src="${safeSig}" style="max-height:54px;display:block;margin:0 auto 4px;" />` : '<div style="height:36px;"></div>'}
+      <div style="border-top:1px solid #334155;padding-top:4px;font-size:12px;font-weight:600;">${escapeHtml(rc?.signature_label || 'Firma Autorizada')}</div>
     </div>
-    ${rc?.show_signature && rc?.stamp_image_url ? `<img src="${rc.stamp_image_url}" style="max-height:66px;opacity:0.88;" />` : ''}
+    ${rc?.show_signature && safeStamp ? `<img src="${safeStamp}" style="max-height:66px;opacity:0.88;" />` : ''}
     <div style="text-align:center;min-width:190px;">
       <div style="height:36px;"></div>
       <div style="border-top:1px solid #334155;padding-top:4px;font-size:12px;font-weight:600;">${isDelivery ? 'Recibido a Satisfacción (Nombre y CC)' : 'Aceptación del Cliente'}</div>

@@ -397,4 +397,53 @@ describe('Enterprise pricing engine & receipt signature', () => {
     expect(missingInEn).toEqual([]);
     expect(Object.keys(esJson).length).toBeGreaterThan(2000);
   });
+
+  it('escapes HTML/XSS payloads and blocks javascript: URLs in printable receipts and commercial docs', async () => {
+    const { escapeHtml, sanitizeImageUrl, buildReceiptHtml, buildCommercialDocHtml } = await import(
+      '../utils/formatting'
+    );
+
+    expect(escapeHtml('<img src=x onerror="alert(1)">')).toBe(
+      '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;'
+    );
+    expect(sanitizeImageUrl('javascript:alert(1)')).toBe('');
+    expect(sanitizeImageUrl('data:text/html,<script>alert(1)</script>')).toBe('');
+    expect(sanitizeImageUrl('https://360partes.cloud/logo.png')).toBe('https://360partes.cloud/logo.png');
+
+    const receiptHtml = buildReceiptHtml({
+      invoiceNumber: 'FAC-1<script>x</script>',
+      dateStr: '2026-12-27',
+      paymentMethod: 'EFECTIVO',
+      subtotal: 10000,
+      discount: 0,
+      tax: 0,
+      total: 10000,
+      items: [{ name: '<img src=x onerror=alert(1)>', quantity: 1, unit_price: 10000, total: 10000 }],
+      customerName: '<b>Evil</b>',
+      businessName: 'Tienda <script>bad()</script>',
+      logoUrl: 'javascript:alert(1)',
+    });
+    expect(receiptHtml).not.toContain('<script>');
+    expect(receiptHtml).not.toContain('<img src=x');
+    expect(receiptHtml).not.toContain('javascript:alert');
+
+    const docHtml = buildCommercialDocHtml({
+      docType: 'QUOTE',
+      docNumber: 'COT-99',
+      statusLabel: 'Borrador',
+      dateStr: '2026-12-27',
+      customerName: '<svg onload=alert(1)>',
+      items: [{ name: 'Filtro', sku: '"><script>1</script>', quantity: 1, unit_price: 5000 }],
+      subtotal: 5000,
+      discount: 0,
+      tax: 0,
+      total: 5000,
+      notes: '<iframe src="evil"></iframe>',
+      businessName: 'Mi Taller',
+      logoUrl: 'javascript:void(0)',
+    });
+    expect(docHtml).not.toContain('<svg onload');
+    expect(docHtml).not.toContain('<iframe');
+    expect(docHtml).not.toContain('javascript:void');
+  });
 });

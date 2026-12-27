@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Printer, Barcode, X, Minus, Plus } from 'lucide-react';
 import AnimatedModal from './AnimatedModal';
-import { formatMoney, type BarcodeLabelSettings, type OperationalSettings } from '../utils/formatting';
+import { escapeHtml, formatMoney, sanitizeImageUrl, type BarcodeLabelSettings, type OperationalSettings } from '../utils/formatting';
 import { useTranslation } from 'react-i18next';
 
 // Tabla Code 128B (ASCII 32..126 + Start B=104 + Stop=106)
@@ -187,18 +187,19 @@ export default function BarcodeLabelModal({
         ? `${effectiveCfg.price_prefix ? `${effectiveCfg.price_prefix} ` : ''}${formatMoney(product.sale_price, settings)}`
         : '';
 
+    const safeLogo = sanitizeImageUrl(logoUrl);
     const singleLabelHtml = `
       <div class="label">
         <div class="top">
           <div class="brand">
-            ${effectiveCfg.show_logo && logoUrl ? `<img src="${logoUrl}" class="logo" />` : ''}
-            ${effectiveCfg.show_brand ? `<span>${(brandName || '360PARTES').replace(/</g, '&lt;')}</span>` : ''}
+            ${effectiveCfg.show_logo && safeLogo ? `<img src="${safeLogo}" class="logo" />` : ''}
+            ${effectiveCfg.show_brand ? `<span>${escapeHtml(brandName || '360PARTES')}</span>` : ''}
           </div>
-          ${priceText ? `<div class="price">${priceText}</div>` : ''}
+          ${priceText ? `<div class="price">${escapeHtml(priceText)}</div>` : ''}
         </div>
-        ${effectiveCfg.show_name ? `<div class="name">${product.name.replace(/</g, '&lt;')}</div>` : ''}
+        ${effectiveCfg.show_name ? `<div class="name">${escapeHtml(product.name)}</div>` : ''}
         <div class="barcode">${svg}</div>
-        ${effectiveCfg.show_sku ? `<div class="sku">${code.replace(/</g, '&lt;')}</div>` : ''}
+        ${effectiveCfg.show_sku ? `<div class="sku">${escapeHtml(code)}</div>` : ''}
       </div>
     `;
 
@@ -210,7 +211,7 @@ export default function BarcodeLabelModal({
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <title>Etiqueta ${code}</title>
+  <title>Etiqueta ${escapeHtml(code)}</title>
   <style>
     @page { size: ${dim.wMm}mm ${dim.hMm}mm; margin: 0; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
