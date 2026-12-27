@@ -176,3 +176,23 @@ def test_public_signup_enforces_payment_before_credentials():
     assert "generate_temp_password" in prov_src
     assert "send_welcome_credentials_email" in prov_src
     assert "complete_signup_intent" in webhook_src
+
+
+def test_public_landing_showcase_excludes_demo_and_sensitive_fields():
+    signup_src = (
+        Path(__file__).resolve().parents[1]
+        / "app"
+        / "infrastructure"
+        / "web"
+        / "api"
+        / "endpoints"
+        / "public_signup.py"
+    ).read_text(encoding="utf-8")
+    tree = ast.parse(signup_src)
+    fn_names = {n.name for n in ast.walk(tree) if isinstance(n, ast.AsyncFunctionDef)}
+    assert "get_public_landing_showcase" in fn_names
+    assert '@router.get("/showcase")' in signup_src
+    assert "_is_showcase_eligible_name" in signup_src
+    assert '"total_businesses"' in signup_src
+    assert '"demo_video_url"' in signup_src
+

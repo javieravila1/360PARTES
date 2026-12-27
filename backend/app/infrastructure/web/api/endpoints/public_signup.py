@@ -24,6 +24,7 @@ from app.core.subdomains import (
     normalize_tenant_slug as _normalize_slug,
     validate_tenant_slug as _validate_slug_syntax,
 )
+from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.saas_platform import (
     SaasBillingEvent,
     SaasPlan,
@@ -172,6 +173,116 @@ def _serialize_intent_response(
         "support_whatsapp": support_whatsapp,
         "expires_at": intent.expires_at.isoformat() if intent.expires_at else None,
         "completed_at": intent.completed_at.isoformat() if intent.completed_at else None,
+    }
+
+
+_DEMO_NAME_TOKENS = (
+    "demo",
+    "ejemplo",
+    "prueba",
+    "pprueba",
+    "test",
+    "qa",
+    "360partes",
+    "sede principal",
+    "sede norte",
+    "bodega centro",
+)
+
+_SHOWCASE_PALETTE = [
+    "#2563EB",
+    "#0EA5E9",
+    "#10B981",
+    "#F59E0B",
+    "#8B5CF6",
+    "#EC4899",
+    "#06B6D4",
+    "#3B82F6",
+]
+
+
+def _is_showcase_eligible_name(name: str | None) -> bool:
+    clean = (name or "").strip()
+    if len(clean) < 2:
+        return False
+    low = clean.lower()
+    return not any(tok in low for tok in _DEMO_NAME_TOKENS)
+
+
+@router.get("/showcase")
+async def get_public_landing_showcase(
+    db: AsyncSession = Depends(get_db),
+):
+    """Devuelve negocios/empresas reales activos y URL opcional de video demo para la landing."""
+    demo_video_row = (
+        await db.execute(
+            select(SystemSetting.value).where(SystemSetting.key == "saas_demo_video_url")
+        )
+    ).scalar_one_or_none()
+    demo_video_url = (demo_video_row or "").strip() or None
+
+    tenants = (
+        await db.execute(
+            select(
+                TenantConfig.brand_name,
+                TenantConfig.logo_url,
+                TenantConfig.primary_color,
+                TenantConfig.industry_type,
+                TenantConfig.slug,
+            )
+            .join(User, User.id == TenantConfig.owner_id)
+            .where(User.is_active == True)
+            .order_by(TenantConfig.created_at.asc())
+        )
+    ).all()
+
+    businesses = (
+        await db.execute(
+            select(Business.name, Business.logo, Business.city)
+            .where(Business.is_active == True)
+            .order_by(Business.created_at.asc())
+        )
+    ).all()
+
+    seen: set[str] = set()
+    items: list[dict[str, Any]] = []
+
+    for brand_name, logo_url, primary_color, industry_type, slug in tenants:
+        if not _is_showcase_eligible_name(brand_name) or (slug and "demo" in slug.lower()):
+            continue
+        key = brand_name.strip().lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        items.append(
+            {
+                "name": brand_name.strip(),
+                "logo_url": (logo_url or "").strip() or None,
+                "color": (primary_color or "").strip() or _SHOWCASE_PALETTE[len(items) % len(_SHOWCASE_PALETTE)],
+                "sector": (industry_type or "Comercio").replace("_", " ").title(),
+            }
+        )
+
+    for b_name, b_logo, b_city in businesses:
+        if not _is_showcase_eligible_name(b_name):
+            continue
+        key = b_name.strip().lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        items.append(
+            {
+                "name": b_name.strip(),
+                "logo_url": (b_logo or "").strip() or None,
+                "color": _SHOWCASE_PALETTE[len(items) % len(_SHOWCASE_PALETTE)],
+                "sector": (b_city or "Autopartes & Retail").strip(),
+            }
+        )
+
+    return {
+        "total_businesses": len(items),
+        "demo_video_url": demo_video_url,
+        "businesses": items[:24],
     }
 
 
