@@ -297,6 +297,19 @@ export default function Login() {
           {isSubmitting ? t('Verificando acceso...') : design.button_text}
           {!isSubmitting && <ArrowRight size={15} />}
         </button>
+
+        {!tenantSubdomain && (
+          <div className={`text-center text-xs pt-1 ${cardSubTextClass}`}>
+            {t('¿Aún no tienes cuenta?')}{' '}
+            <Link
+              to="/registro"
+              style={{ color: primaryColor }}
+              className="font-semibold hover:underline"
+            >
+              {t('Suscríbete y crea tu negocio')}
+            </Link>
+          </div>
+        )}
       </form>
 
       <div

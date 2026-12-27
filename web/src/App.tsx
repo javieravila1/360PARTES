@@ -39,6 +39,7 @@ import { useTranslation } from 'react-i18next';
 // Code-splitting por ruta (React.lazy) para carga ultrarrápida de Landing y Login
 const LandingPage = lazy(() => import("./pages/landing/LandingPage"));
 const Login = lazy(() => import("./pages/auth/Login"));
+const SelfServeSignup = lazy(() => import("./pages/auth/SelfServeSignup"));
 const AuthHandoff = lazy(() => import("./pages/auth/AuthHandoff"));
 const DesktopHandoff = lazy(() => import("./pages/auth/DesktopHandoff"));
 const ForgotPassword = lazy(() => import("./pages/auth/ForgotPassword"));
@@ -193,6 +194,8 @@ const TenantThemeSync = () => {
 // Actualiza el título de la pestaña del navegador dinámicamente según la vista actual y el negocio activo
 const GLOBAL_ROUTE_TITLES: Record<string, string> = {
   "/login": "Iniciar Sesión",
+  "/registro": "Crear Cuenta y Suscripción",
+  "/suscripcion": "Crear Cuenta y Suscripción",
   "/forgot-password": "Recuperar Contraseña",
   "/reset-password": "Restablecer Contraseña",
   "/privacidad": "Política de Privacidad",
@@ -708,6 +711,8 @@ function App() {
         <Route path="/privacidad" element={<PrivacyPolicyPage />} />
         <Route path="/terminos" element={<TermsOfServicePage />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/registro" element={<SelfServeSignup />} />
+        <Route path="/suscripcion" element={<SelfServeSignup />} />
         <Route path="/auth-handoff" element={<AuthHandoff />} />
         <Route path="/desktop-handoff" element={<DesktopHandoff />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />

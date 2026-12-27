@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import apiClient from '../../api/client';
 import {
   Check,
   ChevronLeft,
@@ -135,7 +136,92 @@ const FAQS = [
   },
 ];
 
+interface LandingPlanCard {
+  code: string;
+  name: string;
+  description: string;
+  monthly_price: number;
+  annual_price: number;
+  currency: string;
+  max_businesses: number | null;
+  max_staff: number | null;
+  module_labels: string[];
+}
+
+const FALLBACK_PLANS: LandingPlanCard[] = [
+  {
+    code: 'STARTER',
+    name: 'Plan Emprendedor',
+    description:
+      'Para negocios que buscan organizar caja, inventario, clientes y reportes desde el primer día.',
+    monthly_price: 79000,
+    annual_price: 790000,
+    currency: 'COP',
+    max_businesses: 1,
+    max_staff: 3,
+    module_labels: [
+      'Punto de venta ágil en Web, PC y App Android Offline',
+      'Inventario completo por lotes, categorías y marcas',
+      'Compras, proveedores, clientes y devoluciones',
+      'Comprobantes térmicos 58mm / 80mm con logo y QR',
+      'Gestión de empleados con permisos y horarios',
+      'Respaldo propio aislado en SQL y Excel/CSV',
+    ],
+  },
+  {
+    code: 'PRO',
+    name: 'Plan Negocio Pro',
+    description:
+      'Para comercios en crecimiento con varias sedes, cotizaciones Kanban, pagos online y marca propia.',
+    monthly_price: 149000,
+    annual_price: 1490000,
+    currency: 'COP',
+    max_businesses: 3,
+    max_staff: 10,
+    module_labels: [
+      'Hasta 3 sedes sincronizadas en tiempo real',
+      'Links de pago Wompi (PSE, Nequi, Bre-B) y QR',
+      'Cotizaciones Kanban, Órdenes y Garantías',
+      'Catálogo público y listas de precios mayoristas',
+      'Subdominio propio (tuempresa.360partes.cloud)',
+      'Respaldo propio aislado en SQL y Excel/CSV',
+    ],
+  },
+  {
+    code: 'ENTERPRISE',
+    name: 'Plan Empresarial Multi-Sede',
+    description:
+      'Suite completa para distribuidoras y empresas multi-sede con DIAN, Portal B2B, BI e Inteligencia Artificial.',
+    monthly_price: 249000,
+    annual_price: 2490000,
+    currency: 'COP',
+    max_businesses: 15,
+    max_staff: 40,
+    module_labels: [
+      'Hasta 15 sedes con personalización independiente',
+      'Facturación Electrónica DIAN (UBL 2.1) y Factus API',
+      'Portal de Clientes B2B, Constructor BI y Puente Contable',
+      'Copiloto IA y Mapa de Sedes georreferenciado',
+      'Webhooks, API keys y automatizaciones personalizadas',
+      'Subdominio propio y respaldo aislado SQL + ZIP',
+    ],
+  },
+];
+
+function formatLandingPrice(amount: number, currency = 'COP'): string {
+  try {
+    return new Intl.NumberFormat('es-CO', {
+      style: 'currency',
+      currency: currency || 'COP',
+      maximumFractionDigits: 0,
+    }).format(amount);
+  } catch {
+    return `$${amount.toLocaleString('es-CO')}`;
+  }
+}
+
 export default function LandingPage() {
+  const navigate = useNavigate();
   const [scrollY, setScrollY] = useState(0);
   const [activeNav, setActiveNav] = useState('sistema');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -146,9 +232,19 @@ export default function LandingPage() {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [demoIdx, setDemoIdx] = useState(0);
   const [utmAttribution, setUtmAttribution] = useState<UtmAttribution | null>(null);
+  const [billingCycle, setBillingCycle] = useState<'MONTHLY' | 'ANNUAL'>('MONTHLY');
+  const [livePlans, setLivePlans] = useState<LandingPlanCard[]>(FALLBACK_PLANS);
 
   useEffect(() => {
     setUtmAttribution(captureUtmParams(window.location.search));
+    apiClient
+      .get('/public/signup/plans')
+      .then((res) => {
+        if (Array.isArray(res.data?.plans) && res.data.plans.length > 0) {
+          setLivePlans(res.data.plans);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const utmSuffix = formatUtmTag(utmAttribution);
@@ -201,6 +297,13 @@ export default function LandingPage() {
     const idx = REAL_SYSTEM_SCREENS.findIndex((v) => v.id === screenId);
     if (idx >= 0) setDemoIdx(idx);
     setLightboxOpen(true);
+  };
+
+  const handleHeroStart = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = heroInput.trim();
+    const qs = clean ? `?negocio=${encodeURIComponent(clean)}` : '';
+    navigate(`/registro${qs}`);
   };
 
   const handleInquirySubmit = (e: React.FormEvent, text: string) => {
@@ -272,7 +375,13 @@ export default function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <RollingPillButton to="/login" label="Iniciar sesión" className="!h-[42px] !px-5 !text-[14px]" />
+            <Link
+              to="/login"
+              className="hidden sm:inline-flex items-center px-4 h-[42px] rounded-full text-[14px] font-medium text-white/80 hover:text-white hover:bg-white/[0.06] transition"
+            >
+              Iniciar sesión
+            </Link>
+            <RollingPillButton to="/registro" label="Crear cuenta" className="!h-[42px] !px-5 !text-[14px]" />
             <button
               type="button"
               data-no-auto-icon="true"
@@ -298,13 +407,27 @@ export default function LandingPage() {
                 {item.label}
               </button>
             ))}
+            <Link
+              to="/login"
+              onClick={() => setMobileNavOpen(false)}
+              className="block w-full text-left px-4 py-2.5 rounded-xl text-[15px] font-medium text-white/85 hover:bg-white/[0.06]"
+            >
+              Iniciar sesión
+            </Link>
+            <Link
+              to="/registro"
+              onClick={() => setMobileNavOpen(false)}
+              className="flex items-center justify-center gap-2 w-full mt-2 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-semibold"
+            >
+              Suscribirme y crear cuenta
+            </Link>
             <a
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 w-full mt-2 py-2.5 rounded-xl bg-white/[0.08] text-white text-sm font-medium"
+              className="flex items-center justify-center gap-2 w-full mt-1.5 py-2 rounded-xl bg-white/[0.06] text-white/80 text-xs font-medium"
             >
-              <MessageCircle size={15} className="text-[#4ADE80]" /> Hablar por WhatsApp
+              <MessageCircle size={14} className="text-[#4ADE80]" /> Hablar por WhatsApp (opcional)
             </a>
           </div>
         )}
@@ -345,10 +468,10 @@ export default function LandingPage() {
             </p>
           </BlurReveal>
 
-          {/* Barra de acción glassmorphic tipo Paymark (input + botón glossy 3D anidado) */}
+          {/* Barra de acción glassmorphic: lleva directo al alta autoservicio */}
           <BlurReveal delay={140}>
             <form
-              onSubmit={(e) => handleInquirySubmit(e, heroInput)}
+              onSubmit={handleHeroStart}
               className="mt-8 mx-auto max-w-[492px] h-[58px] rounded-full bg-white/[0.08] border border-white/[0.12] backdrop-blur-xl pl-5 pr-[5px] flex items-center gap-2 shadow-[0_20px_50px_-18px_rgba(0,0,0,0.75)]"
             >
               <input
@@ -356,15 +479,18 @@ export default function LandingPage() {
                 data-no-auto-icon="true"
                 value={heroInput}
                 onChange={(e) => setHeroInput(e.target.value)}
-                placeholder="Nombre de tu negocio o WhatsApp"
+                placeholder="Nombre de tu negocio (ej. AutoPartes Norte)"
                 className="flex-1 min-w-0 bg-transparent text-[15px] text-white placeholder:text-white/50 outline-none"
               />
               <RollingPillButton
                 type="submit"
-                label="Pedir Demo"
+                label="Empezar gratis"
                 className="!h-[48px] !px-6 !text-[15px] shrink-0"
               />
             </form>
+            <p className="mt-3 text-[12.5px] text-[#9BA5B8]">
+              14 días de prueba incluidos · Recibe tus credenciales al instante en tu correo sin necesidad de llamarnos.
+            </p>
           </BlurReveal>
 
           {/* Abanico 3D de 3 pantallas reales del sistema emergiendo del fondo */}
@@ -556,129 +682,165 @@ export default function LandingPage() {
       {/* ==================== 6. BENTO GRID ANIMADO 2-SOBRE-1 ==================== */}
       <AnimatedBentoGrid />
 
-      {/* ==================== 7. PLANES CON ILUMINACIÓN VOLUMÉTRICA (BAND 7 DE PAYMARK) ==================== */}
+      {/* ==================== 7. PLANES CON ILUMINACIÓN VOLUMÉTRICA + ALTA AUTOSERVICIO ==================== */}
       <section id="planes" className="py-16 md:py-24 bg-[#080B12]">
         <div className={CONTAINER}>
-          <BlurReveal className="text-center max-w-[640px] mx-auto mb-14 space-y-3">
+          <BlurReveal className="text-center max-w-[660px] mx-auto mb-10 space-y-3">
             <h2 className="font-landing text-[36px] sm:text-[46px] lg:text-[48px] font-medium tracking-[-0.02em] leading-[1.1] text-white">
               Planes que se adaptan a tu negocio
             </h2>
             <p className="text-[16px] text-[#9BA5B8]">
-              Escala por módulos sin cambiar de software ni migrar tus datos.
+              Suscríbete en línea en 2 minutos y recibe tus credenciales automáticamente por correo.
             </p>
+            <div className="pt-2 flex justify-center">
+              <div className="inline-flex items-center rounded-full bg-white/[0.06] border border-white/[0.10] p-1">
+                <button
+                  type="button"
+                  data-no-auto-icon="true"
+                  onClick={() => setBillingCycle('MONTHLY')}
+                  className={`px-4 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                    billingCycle === 'MONTHLY'
+                      ? 'bg-white text-[#080B12]'
+                      : 'text-white/70 hover:text-white'
+                  }`}
+                >
+                  Pago Mensual
+                </button>
+                <button
+                  type="button"
+                  data-no-auto-icon="true"
+                  onClick={() => setBillingCycle('ANNUAL')}
+                  className={`px-4 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5 ${
+                    billingCycle === 'ANNUAL'
+                      ? 'bg-white text-[#080B12]'
+                      : 'text-white/70 hover:text-white'
+                  }`}
+                >
+                  Pago Anual
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10.5px]">
+                    2 meses gratis
+                  </span>
+                </button>
+              </div>
+            </div>
           </BlurReveal>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-[1060px] mx-auto">
-            {/* PLAN ESENCIAL (MATTE DARK) */}
-            <BlurReveal>
-              <div className="h-full rounded-[20px] bg-[#0E1420] border border-white/[0.08] p-8 sm:p-10 flex flex-col justify-between">
-                <div>
-                  <div className="text-[13px] font-medium text-[#9BA5B8]">1 Sede · Base Operativa</div>
-                  <h3 className="font-landing text-[36px] sm:text-[42px] font-medium tracking-[-0.02em] text-white mt-2">
-                    Plan Esencial
-                  </h3>
-                  <p className="text-[15px] text-[#9BA5B8] mt-2 leading-relaxed">
-                    Para negocios que buscan organizar caja, inventario, clientes y reportes desde el
-                    primer día.
-                  </p>
+          <div
+            className={`grid grid-cols-1 gap-6 mx-auto ${
+              livePlans.length >= 3 ? 'lg:grid-cols-3 max-w-[1180px]' : 'lg:grid-cols-2 max-w-[1060px]'
+            }`}
+          >
+            {livePlans.map((plan, idx) => {
+              const isFeatured = plan.code === 'PRO' || (livePlans.length === 2 && idx === 1);
+              const price = billingCycle === 'ANNUAL' ? plan.annual_price : plan.monthly_price;
+              const features =
+                plan.module_labels && plan.module_labels.length > 0
+                  ? plan.module_labels.slice(0, 6)
+                  : FALLBACK_PLANS[idx % FALLBACK_PLANS.length].module_labels;
 
-                  <div className="h-[1px] bg-white/[0.08] my-7" />
+              return (
+                <BlurReveal key={plan.code} delay={idx * 80}>
+                  <div
+                    className={`relative h-full rounded-[20px] p-7 sm:p-8 flex flex-col justify-between overflow-hidden ${
+                      isFeatured
+                        ? 'bg-[#0F1728] border border-blue-400/25 shadow-[0_32px_90px_-20px_rgba(29,78,216,0.38)]'
+                        : 'bg-[#0E1420] border border-white/[0.08]'
+                    }`}
+                  >
+                    {isFeatured && (
+                      <>
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -top-28 -right-24 w-[380px] h-[380px] rounded-full bg-gradient-to-bl from-[#60A5FA]/38 via-[#2563EB]/24 to-transparent blur-[85px]"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -bottom-24 left-1/2 -translate-x-1/2 w-[340px] h-[200px] rounded-full bg-[#38BDF8]/20 blur-[90px]"
+                        />
+                      </>
+                    )}
 
-                  <div className="text-[13px] font-medium text-white mb-4">Qué incluye</div>
-                  <ul className="space-y-3.5 text-[14.5px] text-[#C8D0DF]">
-                    {[
-                      'Punto de venta ágil en Web, PC y App Android Offline',
-                      'Inventario completo por lotes, categorías y marcas',
-                      'Compras, proveedores, clientes y devoluciones',
-                      'Comprobantes térmicos 58mm / 80mm con logo y QR',
-                      'Gestión de empleados con permisos y horarios',
-                      'Reportes diarios de ventas y utilidad',
-                    ].map((feat) => (
-                      <li key={feat} className="flex items-start gap-3">
-                        <span className="w-5 h-5 rounded-full border border-white/20 flex items-center justify-center text-white/80 shrink-0 mt-0.5">
-                          <Check size={11} />
+                    <div className="relative z-10">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[12.5px] font-medium text-blue-200/80">
+                          {plan.max_businesses ? `Hasta ${plan.max_businesses} sedes` : 'Sedes ilimitadas'} ·{' '}
+                          {plan.max_staff ? `${plan.max_staff} encargados` : 'Equipo ilimitado'}
                         </span>
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                        {isFeatured && (
+                          <span className="px-3 py-1 rounded-full bg-white/[0.10] border border-white/15 text-[11px] font-medium text-white shrink-0">
+                            Más elegido
+                          </span>
+                        )}
+                      </div>
 
-                <div className="mt-9">
-                  <RollingPillButton
-                    href={`https://wa.me/573103690094?text=${encodeURIComponent('Hola, quiero cotizar el Plan Esencial de 360PARTES.')}`}
-                    label="Solicitar Plan Esencial"
-                    variant="dark"
-                    size="lg"
-                    className="w-full"
-                  />
-                </div>
-              </div>
-            </BlurReveal>
+                      <h3 className="font-landing text-[30px] sm:text-[34px] font-medium tracking-[-0.02em] text-white mt-2">
+                        {plan.name}
+                      </h3>
 
-            {/* PLAN EMPRESARIAL 360° (LUZ VOLUMÉTRICA DIAGONAL AZUL — FIRMA PAYMARK) */}
-            <BlurReveal delay={100}>
-              <div className="relative h-full rounded-[20px] bg-[#0F1728] border border-blue-400/20 p-8 sm:p-10 flex flex-col justify-between overflow-hidden shadow-[0_32px_90px_-20px_rgba(29,78,216,0.35)]">
-                {/* Rayos de luz volumétricos diagonales desde esquina superior derecha */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -top-28 -right-24 w-[420px] h-[420px] rounded-full bg-gradient-to-bl from-[#60A5FA]/40 via-[#2563EB]/25 to-transparent blur-[85px]"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-24 left-1/2 -translate-x-1/2 w-[380px] h-[220px] rounded-full bg-[#38BDF8]/22 blur-[90px]"
-                />
+                      <div className="mt-3 flex items-baseline gap-1.5">
+                        <span className="font-mono text-[32px] sm:text-[36px] font-semibold tracking-tight text-white">
+                          {formatLandingPrice(price, plan.currency)}
+                        </span>
+                        <span className="text-[13px] text-[#9BA5B8]">
+                          {plan.currency} / {billingCycle === 'ANNUAL' ? 'año' : 'mes'}
+                        </span>
+                      </div>
 
-                <div className="relative z-10">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-medium text-blue-200/80">
-                      Multi-Sede · Suite Completa
-                    </span>
-                    <span className="px-3 py-1 rounded-full bg-white/[0.10] border border-white/15 text-[11.5px] font-medium text-white">
-                      Más elegido
-                    </span>
+                      <p className="text-[14px] text-[#9BA5B8] mt-2.5 leading-relaxed min-h-[44px]">
+                        {plan.description ||
+                          'Todo lo necesario para operar tu negocio desde la nube con control total.'}
+                      </p>
+
+                      <div className="h-[1px] bg-white/[0.10] my-6" />
+
+                      <div className="text-[12.5px] font-medium text-white mb-3.5">Qué incluye</div>
+                      <ul className="space-y-3 text-[13.5px] text-[#C8D0DF]">
+                        {features.map((feat) => (
+                          <li key={feat} className="flex items-start gap-2.5">
+                            <span
+                              className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                                isFeatured
+                                  ? 'bg-[#2563EB]/30 border border-blue-300/40 text-[#93C5FD]'
+                                  : 'border border-white/20 text-white/80'
+                              }`}
+                            >
+                              <Check size={11} />
+                            </span>
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="relative z-10 mt-8">
+                      <RollingPillButton
+                        to={`/registro?plan=${encodeURIComponent(plan.code)}&ciclo=${billingCycle}`}
+                        label={`Elegir ${plan.name}`}
+                        variant={isFeatured ? 'glossy' : 'dark'}
+                        size="lg"
+                        className="w-full"
+                      />
+                    </div>
                   </div>
-                  <h3 className="font-landing text-[36px] sm:text-[42px] font-medium tracking-[-0.02em] text-white mt-2">
-                    Empresarial 360°
-                  </h3>
-                  <p className="text-[15px] text-blue-100/75 mt-2 leading-relaxed">
-                    Para distribuidoras y comercios en expansión con varias sedes, DIAN, cobros
-                    online y marca propia.
-                  </p>
-
-                  <div className="h-[1px] bg-white/[0.12] my-7" />
-
-                  <div className="text-[13px] font-medium text-white mb-4">Todo lo del Esencial más</div>
-                  <ul className="space-y-3.5 text-[14.5px] text-blue-50/90">
-                    {[
-                      'Múltiples sedes con personalización independiente por sucursal',
-                      'Facturación Electrónica DIAN Directa (UBL 2.1) y Factus API',
-                      'Links de pago Wompi (PSE, Nequi, Bre-B), Mercado Pago y Stripe',
-                      'Cotizaciones Kanban, Órdenes, Remisiones y Portal de Clientes B2B',
-                      'Constructor Visual BI, Puente Contable y Copiloto IA',
-                      'Subdominio propio (tuempresa.360partes.cloud) y soporte directo',
-                    ].map((feat) => (
-                      <li key={feat} className="flex items-start gap-3">
-                        <span className="w-5 h-5 rounded-full bg-[#2563EB]/30 border border-blue-300/40 flex items-center justify-center text-[#93C5FD] shrink-0 mt-0.5">
-                          <Check size={11} />
-                        </span>
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="relative z-10 mt-9">
-                  <RollingPillButton
-                    href={`https://wa.me/573103690094?text=${encodeURIComponent('Hola, me interesa el Plan Empresarial 360 de 360PARTES.')}`}
-                    label="Hablar por WhatsApp"
-                    size="lg"
-                    className="w-full"
-                  />
-                </div>
-              </div>
-            </BlurReveal>
+                </BlurReveal>
+              );
+            })}
           </div>
+
+          <BlurReveal className="mt-10 text-center">
+            <p className="text-[13.5px] text-[#9BA5B8]">
+              ¿Prefieres hablar primero o necesitas un plan a la medida?{' '}
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#60A5FA] hover:underline font-medium"
+              >
+                Escríbenos por WhatsApp cuando lo necesites
+              </a>
+              .
+            </p>
+          </BlurReveal>
         </div>
       </section>
 
@@ -880,7 +1042,7 @@ export default function LandingPage() {
               Te acompañamos en la puesta en marcha, migración de inventario y conexión con DIAN / Wompi.
             </p>
             <div className="pt-2">
-              <RollingPillButton to="/login" label="Empieza ahora" size="lg" />
+              <RollingPillButton to="/registro" label="Crear mi cuenta ahora" size="lg" />
             </div>
           </BlurReveal>
 

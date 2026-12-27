@@ -30,6 +30,8 @@ from app.infrastructure.web.api.endpoints import (
     integrations,
     reports_bi,
     customer_portal,
+    tenant_backup,
+    public_signup,
 )
 
 api_router = APIRouter()
@@ -63,6 +65,8 @@ api_router.include_router(promotions.router, prefix="/promotions", tags=["promot
 api_router.include_router(integrations.router, prefix="/integrations", tags=["integrations"])
 api_router.include_router(reports_bi.router, prefix="/reports-bi", tags=["reports_bi"])
 api_router.include_router(customer_portal.router, prefix="/portal", tags=["customer_portal"])
+api_router.include_router(tenant_backup.router, prefix="/tenant", tags=["tenant_backup"])
+api_router.include_router(public_signup.router, prefix="/public/signup", tags=["public_signup"])
 
 
 

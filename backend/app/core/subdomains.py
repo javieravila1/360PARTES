@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Optional
 
 ROOT_DOMAIN = "360partes.cloud"
@@ -11,6 +12,20 @@ RESERVED_SUBDOMAINS = {
     "assets", "status", "blog", "docs", "support", "soporte", "billing", "pay",
     "checkout", "staging", "dev", "test", "demo", "ns1", "ns2", "smtp", "imap",
 }
+
+
+def normalize_tenant_slug(raw: Optional[str]) -> str:
+    return re.sub(r"[^a-z0-9\-]", "", (raw or "").strip().lower()).strip("-")
+
+
+def validate_tenant_slug(slug: str) -> Optional[str]:
+    if not slug or len(slug) < 3 or len(slug) > 50:
+        return "El subdominio debe tener entre 3 y 50 caracteres."
+    if not re.match(r"^[a-z0-9][a-z0-9\-]{1,48}[a-z0-9]$", slug):
+        return "Solo se permiten letras minúsculas, números y guiones internos (ej. autorepuestos-norte)."
+    if slug in RESERVED_SUBDOMAINS:
+        return "Ese subdominio está reservado por la plataforma. Elige otro nombre."
+    return None
 
 
 def normalize_host(host: Optional[str]) -> str:

@@ -149,3 +149,95 @@ async def send_reset_pin_email(
         tenant_smtp_config=tenant_smtp_config,
         raise_on_error=False,
     )
+
+
+async def send_welcome_credentials_email(
+    *,
+    to_email: str,
+    owner_name: str,
+    brand_name: str,
+    plan_name: str,
+    access_url: str,
+    temporary_password: str,
+    plan_status_label: str,
+    expires_label: str,
+    support_whatsapp: str = "573103690094",
+    primary_color: str = "#1D4ED8",
+) -> dict[str, Any]:
+    """Envía correo corporativo HTML con credenciales de acceso inicial tras registro autoservicio."""
+    import html as _html
+
+    safe_name = _html.escape(owner_name or "Propietario")
+    safe_brand = _html.escape(brand_name or "Tu Negocio")
+    safe_plan = _html.escape(plan_name or "Plan 360PARTES")
+    safe_email = _html.escape(to_email)
+    safe_pwd = _html.escape(temporary_password)
+    safe_url = _html.escape(access_url)
+    safe_status = _html.escape(plan_status_label)
+    safe_expires = _html.escape(expires_label)
+    safe_color = primary_color if (primary_color and primary_color.startswith("#")) else "#1D4ED8"
+    wa_digits = "".join(ch for ch in (support_whatsapp or "573103690094") if ch.isdigit()) or "573103690094"
+    wa_link = f"https://wa.me/{wa_digits}?text=Hola%2C%20acabo%20de%20crear%20mi%20cuenta%20en%20360PARTES%20y%20necesito%20asesor%C3%ADa."
+
+    html_content = f"""<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8" /></head>
+<body style="margin:0;padding:24px;background-color:#0B1220;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0F172A;">
+  <div style="max-width:580px;margin:0 auto;background:#FFFFFF;border-radius:18px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.35);">
+    <div style="background:linear-gradient(135deg,#0B1F3A 0%,{safe_color} 100%);padding:28px 32px;color:#FFFFFF;">
+      <div style="font-size:11px;letter-spacing:0.16em;text-transform:uppercase;opacity:0.8;font-weight:700;">360PARTES · BIENVENIDA</div>
+      <h1 style="margin:8px 0 4px;font-size:24px;font-weight:700;">¡Tu espacio para {safe_brand} ya está listo!</h1>
+      <p style="margin:0;font-size:14px;opacity:0.88;">Hola {safe_name}, aquí tienes tus credenciales privadas de ingreso.</p>
+    </div>
+
+    <div style="padding:28px 32px;">
+      <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:16px 20px;margin-bottom:20px;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:#64748B;font-weight:700;margin-bottom:8px;">Resumen de suscripción</div>
+        <div style="font-size:14px;color:#0F172A;margin-bottom:4px;"><strong>Plan:</strong> {safe_plan}</div>
+        <div style="font-size:14px;color:#0F172A;margin-bottom:4px;"><strong>Estado:</strong> {safe_status}</div>
+        <div style="font-size:14px;color:#0F172A;"><strong>Vigencia inicial:</strong> {safe_expires}</div>
+      </div>
+
+      <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:18px 20px;margin-bottom:22px;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:#1D4ED8;font-weight:700;margin-bottom:10px;">Credenciales de acceso</div>
+        <div style="font-size:14px;margin-bottom:8px;"><strong>Portal propio:</strong> <a href="{safe_url}" style="color:#1D4ED8;text-decoration:none;font-weight:600;">{safe_url}</a></div>
+        <div style="font-size:14px;margin-bottom:8px;"><strong>Usuario (correo):</strong> <span style="font-family:monospace;background:#FFFFFF;padding:2px 8px;border-radius:6px;border:1px solid #DBEAFE;">{safe_email}</span></div>
+        <div style="font-size:14px;"><strong>Contraseña temporal:</strong> <span style="font-family:monospace;font-size:15px;font-weight:700;background:#FFFFFF;padding:3px 10px;border-radius:6px;border:1px solid #93C5FD;color:#0B1F3A;">{safe_pwd}</span></div>
+      </div>
+
+      <div style="text-align:center;margin:24px 0;">
+        <a href="{safe_url}" style="display:inline-block;background:{safe_color};color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:13px 28px;border-radius:999px;">
+          Ingresar a mi plataforma →
+        </a>
+      </div>
+
+      <p style="font-size:12.5px;color:#475569;line-height:1.6;margin:16px 0 0;">
+        <strong>Importante de seguridad:</strong> por tu protección, al iniciar sesión por primera vez el sistema te pedirá definir una contraseña personal definitiva.
+      </p>
+      <p style="font-size:12px;color:#64748B;line-height:1.6;margin:12px 0 0;border-top:1px solid #E2E8F0;padding-top:14px;">
+        Si en algún momento necesitas acompañamiento con inventario, DIAN o Wompi, puedes escribirnos por
+        <a href="{wa_link}" style="color:#1D4ED8;font-weight:600;text-decoration:none;">WhatsApp de soporte 360PARTES</a>.
+      </p>
+    </div>
+  </div>
+</body>
+</html>"""
+
+    plain_text = (
+        f"¡Bienvenido a 360PARTES, {owner_name}!\n\n"
+        f"Tu espacio para {brand_name} ya está activo.\n"
+        f"Plan: {plan_name} ({plan_status_label} · hasta {expires_label})\n\n"
+        f"Enlace de acceso: {access_url}\n"
+        f"Usuario: {to_email}\n"
+        f"Contraseña temporal: {temporary_password}\n\n"
+        "Al iniciar sesión por primera vez te pediremos cambiar tu contraseña por una personal.\n"
+    )
+
+    return await send_branded_html_email(
+        to_email=to_email,
+        subject=f"360PARTES · Tus credenciales de acceso para {brand_name}",
+        html_content=html_content,
+        plain_text=plain_text,
+        brand_name="360PARTES",
+        raise_on_error=False,
+    )
