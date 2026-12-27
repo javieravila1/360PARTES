@@ -22,11 +22,10 @@ import {
   RollingPillButton,
 } from './PaymarkPrimitives';
 import {
-  FALLBACK_SHOWCASE_BUSINESSES,
   ProductDemoVideoSection,
   SlideReveal,
   TrustedBusinessesSection,
-  type ShowcaseBusinessItem,
+  type ShowcaseCompanyItem,
 } from './LandingShowcaseSections';
 const ModularCubeShowcase = lazy(() => import('./Modular360Cube'));
 import { captureUtmParams, formatUtmTag, type UtmAttribution } from '../../utils/routes';
@@ -243,10 +242,9 @@ export default function LandingPage() {
   const [utmAttribution, setUtmAttribution] = useState<UtmAttribution | null>(null);
   const [billingCycle, setBillingCycle] = useState<'MONTHLY' | 'ANNUAL'>('MONTHLY');
   const [livePlans, setLivePlans] = useState<LandingPlanCard[]>(FALLBACK_PLANS);
-  const [showcaseBusinesses, setShowcaseBusinesses] = useState<ShowcaseBusinessItem[]>(
-    FALLBACK_SHOWCASE_BUSINESSES
-  );
-  const [totalBusinesses, setTotalBusinesses] = useState<number>(FALLBACK_SHOWCASE_BUSINESSES.length);
+  const [showcaseCompanies, setShowcaseCompanies] = useState<ShowcaseCompanyItem[]>([]);
+  const [totalCompanies, setTotalCompanies] = useState<number>(0);
+  const [totalBranches, setTotalBranches] = useState<number>(0);
   const [demoVideoUrl, setDemoVideoUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -263,11 +261,14 @@ export default function LandingPage() {
     apiClient
       .get('/public/signup/showcase')
       .then((res) => {
-        if (Array.isArray(res.data?.businesses) && res.data.businesses.length > 0) {
-          setShowcaseBusinesses(res.data.businesses);
+        if (Array.isArray(res.data?.companies)) {
+          setShowcaseCompanies(res.data.companies);
         }
-        if (typeof res.data?.total_businesses === 'number' && res.data.total_businesses > 0) {
-          setTotalBusinesses(res.data.total_businesses);
+        if (typeof res.data?.total_companies === 'number') {
+          setTotalCompanies(res.data.total_companies);
+        }
+        if (typeof res.data?.total_branches === 'number') {
+          setTotalBranches(res.data.total_branches);
         }
         if (typeof res.data?.demo_video_url === 'string' && res.data.demo_video_url.trim()) {
           setDemoVideoUrl(res.data.demo_video_url.trim());
@@ -558,10 +559,11 @@ export default function LandingPage() {
       {/* ==================== 3A. VIDEO DEMOSTRATIVO DEL SISTEMA COMPLETO ==================== */}
       <ProductDemoVideoSection demoVideoUrl={demoVideoUrl} />
 
-      {/* ==================== 3B. NEGOCIOS Y EMPRESAS QUE USAN 360PARTES ==================== */}
+      {/* ==================== 3B. IMPLEMENTACIÓN Y EMPRESAS VERIFICADAS ==================== */}
       <TrustedBusinessesSection
-        businesses={showcaseBusinesses}
-        totalBusinesses={totalBusinesses}
+        companies={showcaseCompanies}
+        totalCompanies={totalCompanies}
+        totalBranches={totalBranches}
       />
 
       {/* ==================== 3C. CUBO MODULAR 3D PBR INTERACTIVO 360PARTES (ESTILO RESEND) ==================== */}

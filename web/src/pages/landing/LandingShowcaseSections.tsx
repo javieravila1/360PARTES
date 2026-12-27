@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Building2, CheckCircle2, Play, Sparkles } from 'lucide-react';
+import { Building2, CheckCircle2, Clock, Layers, Play, ShieldCheck, Sparkles, WifiOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 /* ============================================================================
@@ -268,193 +268,181 @@ export function ProductDemoVideoSection({
 }
 
 /* ============================================================================
-   3. SECCIÓN DE NEGOCIOS Y EMPRESAS QUE USAN 360PARTES (#clientes)
+   3. SECCIÓN DE IMPLEMENTACIÓN Y EMPRESAS VERIFICADAS (#clientes)
+   - Nunca muestra sedes individuales como empresas separadas ni círculos genéricos sin logo.
+   - Muestra métricas verificables de implementación + vitrina automática SOLO de empresas
+     con logo oficial cargado.
 ============================================================================ */
-export interface ShowcaseBusinessItem {
+export interface ShowcaseCompanyItem {
   name: string;
-  logo_url?: string | null;
+  logo_url: string;
   color: string;
   sector: string;
 }
 
-export const FALLBACK_SHOWCASE_BUSINESSES: ShowcaseBusinessItem[] = [
-  { name: 'Rectificadora JB', color: '#1D4ED8', sector: 'Ferretería & Taller' },
-  { name: 'MOTOKRAND', color: '#2563EB', sector: 'Repuestos Motos' },
-  { name: 'IMBRA', color: '#0EA5E9', sector: 'Autopartes' },
-  { name: 'DINASTÍA', color: '#F59E0B', sector: 'Distribuidora' },
-  { name: 'VITRIX', color: '#10B981', sector: 'Comercio & Stock' },
-  { name: 'DURAMAX', color: '#8B5CF6', sector: 'Repuestos & Lubricantes' },
-  { name: 'DARROW', color: '#06B6D4', sector: 'Autopartes' },
-  { name: 'MAPACHE', color: '#EC4899', sector: 'Moto Store' },
-  { name: 'MERLIN', color: '#3B82F6', sector: 'Suministros' },
-  { name: 'GUIVAIM', color: '#14B8A6', sector: 'Repuestos' },
-  { name: 'CORONA', color: '#F97316', sector: 'Distribuidora' },
-  { name: 'CASARELLA', color: '#6366F1', sector: 'Retail' },
-];
-
-function getInitials(name: string): string {
-  const words = name
-    .replace(/[^A-Za-zÀ-ÿ0-9\s]/g, ' ')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (words.length === 0) return '360';
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return `${words[0][0]}${words[1][0]}`.toUpperCase();
-}
-
-function BusinessMedallion({ item }: { item: ShowcaseBusinessItem }) {
-  const [imgError, setImgError] = useState(false);
-  const showLogo = Boolean(item.logo_url) && !imgError;
+function VerifiedCompanyLogoCard({ item }: { item: ShowcaseCompanyItem }) {
+  const [hidden, setHidden] = useState(false);
+  if (hidden || !item.logo_url) return null;
 
   return (
-    <div className="group flex flex-col items-center text-center w-[144px] sm:w-[158px] shrink-0">
-      <div
-        className="relative w-[104px] h-[104px] sm:w-[116px] sm:h-[116px] rounded-full flex items-center justify-center p-2.5 transition-all duration-300 group-hover:-translate-y-1.5 group-hover:scale-[1.04]"
-        style={{
-          background: showLogo
-            ? '#FFFFFF'
-            : `radial-gradient(circle at 30% 25%, ${item.color}E8 0%, ${item.color}55 58%, #0C1324 100%)`,
-          boxShadow: `0 16px 38px -16px ${item.color}99, inset 0 1px 0 rgba(255,255,255,0.28)`,
-          border: `1.5px solid ${showLogo ? 'rgba(255,255,255,0.85)' : `${item.color}80`}`,
-        }}
-      >
-        {showLogo ? (
-          <img
-            src={item.logo_url!}
-            alt={item.name}
-            loading="lazy"
-            onError={() => setImgError(true)}
-            className="w-full h-full object-contain rounded-full"
-          />
-        ) : (
-          <div className="flex flex-col items-center justify-center px-1.5">
-            <span className="font-landing text-[26px] sm:text-[28px] font-semibold tracking-tight text-white leading-none drop-shadow">
-              {getInitials(item.name)}
-            </span>
-            <span className="mt-1.5 text-[9.5px] font-mono uppercase tracking-[0.12em] text-white/90 line-clamp-1 max-w-[88px]">
-              {item.name}
-            </span>
-          </div>
-        )}
+    <div className="group flex flex-col items-center text-center w-[156px] shrink-0">
+      <div className="w-[116px] h-[116px] rounded-full bg-white p-3.5 flex items-center justify-center border border-white/80 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.85)] transition-transform duration-300 group-hover:-translate-y-1.5 group-hover:scale-[1.03]">
+        <img
+          src={item.logo_url}
+          alt={item.name}
+          loading="lazy"
+          onError={() => setHidden(true)}
+          className="w-full h-full object-contain"
+        />
       </div>
-
-      <div className="mt-3 text-[13.5px] font-medium text-white group-hover:text-[#93C5FD] transition-colors line-clamp-1">
-        {item.name}
-      </div>
+      <div className="mt-3 text-[13.5px] font-medium text-white line-clamp-1">{item.name}</div>
       <div className="text-[11px] text-[#8E9BB0] line-clamp-1 mt-0.5">{item.sector}</div>
     </div>
   );
 }
 
 export function TrustedBusinessesSection({
-  businesses,
-  totalBusinesses,
+  companies,
+  totalCompanies,
+  totalBranches,
 }: {
-  businesses: ShowcaseBusinessItem[];
-  totalBusinesses: number;
+  companies: ShowcaseCompanyItem[];
+  totalCompanies: number;
+  totalBranches: number;
 }) {
-  const list = businesses.length > 0 ? businesses : FALLBACK_SHOWCASE_BUSINESSES;
-  const targetCount = Math.max(totalBusinesses || list.length, list.length);
+  const verifiedLogos = companies.filter((c) => Boolean(c.logo_url?.trim()));
+  const hasRealLogos = verifiedLogos.length > 0;
+  const branchesLabel = totalBranches > 0 ? `+${totalBranches}` : 'Multi-sede';
 
-  const sectionRef = useRef<HTMLElement>(null);
-  const [displayCount, setDisplayCount] = useState(0);
-  const [counted, setCounted] = useState(false);
-
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el || counted) return;
-    const obs = new IntersectionObserver(
-      (entries) => {
-        if (!entries[0]?.isIntersecting) return;
-        setCounted(true);
-        obs.disconnect();
-        const start = performance.now();
-        const dur = 1100;
-        const step = (now: number) => {
-          const p = Math.min(1, (now - start) / dur);
-          const eased = 1 - Math.pow(1 - p, 3);
-          setDisplayCount(Math.max(1, Math.round(eased * targetCount)));
-          if (p < 1) requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-      },
-      { threshold: 0.2 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [targetCount, counted]);
-
-  useEffect(() => {
-    if (counted) setDisplayCount(targetCount);
-  }, [targetCount, counted]);
+  const proofCards = [
+    {
+      icon: Clock,
+      value: '2 min',
+      label: 'Activación en línea',
+      detail: 'Subdominio propio, branding y credenciales automáticas sin esperar soporte.',
+    },
+    {
+      icon: Building2,
+      value: branchesLabel,
+      label: 'Sedes operando en vivo',
+      detail: 'Sucursales y bodegas sincronizadas en tiempo real desde un solo panel.',
+    },
+    {
+      icon: WifiOff,
+      value: '100%',
+      label: 'POS Offline-First',
+      detail: 'Sigue vendiendo en mostrador y Android aunque falle el internet.',
+    },
+    {
+      icon: Layers,
+      value: '24',
+      label: 'Módulos integrados',
+      detail: 'Inventario FIFO/FEFO, DIAN, Wompi, Constructor BI y Portal B2B.',
+    },
+  ];
 
   return (
     <section
       id="clientes"
-      ref={sectionRef}
       className="scroll-mt-20 py-16 md:py-24 bg-[#080B12] relative overflow-hidden"
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[780px] h-[300px] rounded-full bg-[#1D4ED8]/[0.12] blur-[130px]"
+        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[780px] h-[300px] rounded-full bg-[#1D4ED8]/[0.10] blur-[130px]"
       />
 
-      <div className="relative z-10 max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-10">
+      <div className="relative z-10 max-w-[1262px] mx-auto px-4 sm:px-6 lg:px-10">
         <SlideReveal direction="up" className="text-center max-w-[780px] mx-auto">
-          <h2 className="font-landing text-[28px] sm:text-[38px] lg:text-[42px] font-medium tracking-[-0.02em] leading-[1.16] text-white">
+          <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.10] text-[11px] font-mono uppercase tracking-[0.16em] text-[#93C5FD]">
+            <ShieldCheck size={12} /> Despliegue real · Arquitectura multi-empresa
+          </span>
+          <h2 className="font-landing mt-4 text-[28px] sm:text-[38px] lg:text-[42px] font-medium tracking-[-0.02em] leading-[1.15] text-white">
             Implementar un sistema en tu negocio puede tomar meses.{' '}
             <span className="bg-gradient-to-r from-[#FBBF24] via-[#F59E0B] to-[#60A5FA] bg-clip-text text-transparent">
               En el nuestro solo minutos.
             </span>
           </h2>
-
-          {/* Cápsula contador animado estilo VinApp */}
-          <div className="mt-7 inline-flex items-center gap-3 px-8 py-3 rounded-full bg-[#0E1628] border-2 border-[#3B82F6]/60 shadow-[0_14px_40px_-14px_rgba(59,130,246,0.65)]">
-            <Building2 size={22} className="text-[#60A5FA]" />
-            <span className="font-mono text-[32px] sm:text-[38px] font-bold tracking-tight text-white tabular-nums leading-none">
-              +{displayCount || targetCount}
-            </span>
-          </div>
-
-          <p className="mt-3.5 text-[16px] sm:text-[18px] font-medium text-blue-100/85">
-            Negocios, sedes y empresas operando con 360PARTES
+          <p className="mt-3 text-[15px] sm:text-[16.5px] text-[#9BA5B8] leading-[1.6]">
+            Cada empresa recibe un entorno completamente aislado, personalizable a su marca y listo
+            para operar múltiples sedes desde el primer día.
           </p>
         </SlideReveal>
 
-        {/* Carrusel continuo fluido de medallones de negocios reales */}
-        <SlideReveal direction="right" delay={120} className="mt-12 relative">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-28 z-10 bg-gradient-to-r from-[#080B12] to-transparent"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-16 sm:w-28 z-10 bg-gradient-to-l from-[#080B12] to-transparent"
-          />
-          <div className="overflow-hidden py-3">
-            <div className="animate-pm-marquee items-start gap-6 sm:gap-9 hover:[animation-play-state:paused]">
-              {[...list, ...list].map((item, idx) => (
-                <BusinessMedallion key={`${item.name}-${idx}`} item={item} />
-              ))}
-            </div>
-          </div>
-        </SlideReveal>
+        {/* Tarjetas sobrias y verificables de implementación real */}
+        <div className="mt-11 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {proofCards.map((card, idx) => {
+            const Icon = card.icon;
+            return (
+              <SlideReveal
+                key={card.label}
+                direction={idx < 2 ? 'left' : 'right'}
+                distance={56}
+                delay={idx * 60}
+              >
+                <div className="h-full rounded-2xl bg-[#0D1320] border border-white/[0.08] hover:border-white/[0.16] p-6 transition-colors">
+                  <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-[#60A5FA]">
+                    <Icon size={18} />
+                  </div>
+                  <div className="mt-4 font-mono text-[32px] font-semibold tracking-tight text-white leading-none">
+                    {card.value}
+                  </div>
+                  <div className="mt-2 text-[14.5px] font-medium text-white">{card.label}</div>
+                  <p className="mt-1.5 text-[13px] text-[#8E9BB0] leading-relaxed">{card.detail}</p>
+                </div>
+              </SlideReveal>
+            );
+          })}
+        </div>
 
-        {/* CTA sutil para sumarse */}
-        <SlideReveal direction="left" delay={180} className="mt-9 text-center">
+        {/* Vitrina oficial de empresas verificadas: aparece automáticamente solo con logos reales */}
+        {hasRealLogos && (
+          <SlideReveal direction="up" delay={120} className="mt-12 pt-10 border-t border-white/[0.08]">
+            <div className="text-center mb-8">
+              <div className="text-[12px] font-mono uppercase tracking-[0.16em] text-[#60A5FA]">
+                Empresas verificadas en 360PARTES
+                {totalCompanies > 1 ? ` · +${totalCompanies} compañías activas` : ''}
+              </div>
+            </div>
+
+            {verifiedLogos.length >= 6 ? (
+              <div className="relative overflow-hidden py-2">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-28 z-10 bg-gradient-to-r from-[#080B12] to-transparent"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 w-16 sm:w-28 z-10 bg-gradient-to-l from-[#080B12] to-transparent"
+                />
+                <div className="animate-pm-marquee items-start gap-8 hover:[animation-play-state:paused]">
+                  {[...verifiedLogos, ...verifiedLogos].map((item, idx) => (
+                    <VerifiedCompanyLogoCard key={`${item.name}-${idx}`} item={item} />
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-start justify-center gap-8 sm:gap-12">
+                {verifiedLogos.map((item) => (
+                  <VerifiedCompanyLogoCard key={item.name} item={item} />
+                ))}
+              </div>
+            )}
+          </SlideReveal>
+        )}
+
+        <SlideReveal direction="up" delay={140} className="mt-9 text-center">
           <div className="inline-flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13.5px] text-[#9BA5B8]">
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 size={14} className="text-emerald-400" /> Subdominio y marca propios
+              <CheckCircle2 size={14} className="text-emerald-400" /> Base de datos aislada por empresa
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 size={14} className="text-emerald-400" /> Activación automática en línea
+              <CheckCircle2 size={14} className="text-emerald-400" /> Sin contratos de permanencia
             </span>
             <Link
               to="/registro"
               className="text-[#60A5FA] hover:text-[#93C5FD] font-medium underline underline-offset-4 transition"
             >
-              Suma tu negocio hoy →
+              Activa tu empresa hoy →
             </Link>
           </div>
         </SlideReveal>
