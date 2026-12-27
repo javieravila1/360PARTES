@@ -213,7 +213,10 @@ def _is_showcase_eligible_name(name: str | None) -> bool:
 async def get_public_landing_showcase(
     db: AsyncSession = Depends(get_db),
 ):
-    """Devuelve negocios/empresas reales activos y URL opcional de video demo para la landing."""
+    """
+    Devuelve métricas reales de adopción y empresas verificadas (TenantConfig por dueño,
+    nunca sedes individuales) que cuenten con logo real cargado para la landing.
+    """
     demo_video_row = (
         await db.execute(
             select(SystemSetting.value).where(SystemSetting.key == "saas_demo_video_url")
@@ -236,16 +239,16 @@ async def get_public_landing_showcase(
         )
     ).all()
 
-    businesses = (
+    active_branches = (
         await db.execute(
-            select(Business.name, Business.logo, Business.city)
-            .where(Business.is_active == True)
-            .order_by(Business.created_at.asc())
+            select(Business.name).where(Business.is_active == True)
         )
-    ).all()
+    ).scalars().all()
+    total_branches = sum(1 for b_name in active_branches if _is_showcase_eligible_name(b_name))
 
     seen: set[str] = set()
-    items: list[dict[str, Any]] = []
+    total_companies = 0
+    verified_companies: list[dict[str, Any]] = []
 
     for brand_name, logo_url, primary_color, industry_type, slug in tenants:
         if not _is_showcase_eligible_name(brand_name) or (slug and "demo" in slug.lower()):
@@ -254,35 +257,25 @@ async def get_public_landing_showcase(
         if key in seen:
             continue
         seen.add(key)
-        items.append(
-            {
-                "name": brand_name.strip(),
-                "logo_url": (logo_url or "").strip() or None,
-                "color": (primary_color or "").strip() or _SHOWCASE_PALETTE[len(items) % len(_SHOWCASE_PALETTE)],
-                "sector": (industry_type or "Comercio").replace("_", " ").title(),
-            }
-        )
+        total_companies += 1
 
-    for b_name, b_logo, b_city in businesses:
-        if not _is_showcase_eligible_name(b_name):
-            continue
-        key = b_name.strip().lower()
-        if key in seen:
-            continue
-        seen.add(key)
-        items.append(
-            {
-                "name": b_name.strip(),
-                "logo_url": (b_logo or "").strip() or None,
-                "color": _SHOWCASE_PALETTE[len(items) % len(_SHOWCASE_PALETTE)],
-                "sector": (b_city or "Autopartes & Retail").strip(),
-            }
-        )
+        clean_logo = (logo_url or "").strip()
+        # Solo exponer en la vitrina empresas con logo real cargado (nunca círculos genéricos)
+        if clean_logo:
+            verified_companies.append(
+                {
+                    "name": brand_name.strip(),
+                    "logo_url": clean_logo,
+                    "color": (primary_color or "").strip() or "#2563EB",
+                    "sector": (industry_type or "Comercio").replace("_", " ").title(),
+                }
+            )
 
     return {
-        "total_businesses": len(items),
+        "total_companies": total_companies,
+        "total_branches": total_branches,
         "demo_video_url": demo_video_url,
-        "businesses": items[:24],
+        "companies": verified_companies[:24],
     }
 
 
