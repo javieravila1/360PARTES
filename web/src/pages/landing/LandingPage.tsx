@@ -21,6 +21,7 @@ import {
   RealSystemGallery,
   RollingPillButton,
 } from './PaymarkPrimitives';
+import ModularCubeShowcase from './Modular360Cube';
 import { captureUtmParams, formatUtmTag, type UtmAttribution } from '../../utils/routes';
 
 const CONTACT_EMAIL = 'alfredojoseperezmeza124@gmail.com';
@@ -525,6 +526,9 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+
+      {/* ==================== 3B. CUBO MODULAR 3D INTERACTIVO 360PARTES (ESTILO RESEND) ==================== */}
+      <ModularCubeShowcase />
 
       {/* ==================== 4. 3 TARJETAS STICKY-STACKING (FIRMA PAYMARK: SE APILAN AL HACER SCROLL) ==================== */}
       <section id="sistema" className="py-16 md:py-24 bg-[#080B12]">
