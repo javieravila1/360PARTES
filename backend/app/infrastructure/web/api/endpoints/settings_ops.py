@@ -16,7 +16,7 @@ from app.core.permissions import (
     merge_permissions,
     serialize_tenant_config,
 )
-from app.core.email import send_branded_html_email
+from app.core.email import render_premium_email_shell, send_branded_html_email
 from app.core.pricing_engine import normalize_price_lists
 from app.core.secrets import encrypt_secret
 from app.core.settings_resolver import INDUSTRY_CUSTOM_FIELD_PRESETS, sanitize_smtp_config
@@ -398,15 +398,40 @@ async def test_custom_smtp(
     if not target_email or "@" not in target_email:
         raise HTTPException(status_code=400, detail="Indica un correo de destino válido.")
 
+    import html as _html
     brand_name = (cfg.brand_name if cfg else None) or "360PARTES"
     primary = (cfg.primary_color if cfg else None) or "#0F4C81"
-    html = (
-        f'<div style="font-family:Segoe UI,Arial,sans-serif;max-width:540px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">'
-        f'<div style="background:{primary};color:#ffffff;padding:18px 22px;"><h2 style="margin:0;font-size:18px;">{brand_name} · Prueba de Correo SMTP</h2></div>'
-        f'<div style="padding:22px;color:#0f172a;font-size:14px;line-height:1.5;">'
-        f"<p>¡Conexión verificada correctamente!</p>"
-        f"<p>Los correos automáticos de recuperación, cierres diarios y alertas de <strong>{brand_name}</strong> se enviarán usando esta configuración.</p>"
-        f"</div></div>"
+    logo_url = cfg.logo_url if cfg else None
+    body_html = f"""
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:18px;">
+        <tr>
+          <td style="background-color:#ECFDF5;border:1px solid #A7F3D0;border-radius:14px;padding:16px 18px;color:#065F46;font-size:14px;font-weight:600;">
+            &#10003; Conexión SMTP verificada correctamente
+          </td>
+        </tr>
+      </table>
+      <p style="margin:0 0 14px;color:#334155;">
+        Todos los correos automáticos de <strong style="color:#0F172A;">{_html.escape(brand_name)}</strong> ya están listos para enviarse desde esta configuración:
+      </p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;">
+        <tr>
+          <td style="padding:14px 18px;font-size:13px;color:#475569;line-height:1.7;">
+            • Códigos de recuperación de contraseña (PIN)<br/>
+            • Códigos OTP de acceso al Portal de Clientes B2B<br/>
+            • Reportes automáticos de cierre diario y alertas
+          </td>
+        </tr>
+      </table>
+    """
+    html = render_premium_email_shell(
+        badge="Verificación SMTP",
+        title="Correo corporativo conectado",
+        subtitle=f"Prueba de envío exitosa para {brand_name}.",
+        preheader=f"Tu servidor SMTP corporativo para {brand_name} fue verificado con éxito.",
+        body_html=body_html,
+        brand_name=brand_name,
+        primary_color=primary,
+        logo_url=logo_url,
     )
     try:
         res = await send_branded_html_email(

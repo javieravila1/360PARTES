@@ -8,7 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.email import send_branded_html_email
+import html as _html
+from app.core.email import render_premium_email_shell, send_branded_html_email
 from app.core.permissions import get_effective_tenant_config
 from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.debt import Debt
@@ -170,35 +171,74 @@ async def send_daily_summary_email(
     branding = eff.get("branding") or {}
     brand_name = branding.get("brand_name") or "360PARTES"
     primary = branding.get("primary_color") or "#0F4C81"
+    logo_url = branding.get("logo_url")
 
     methods_html = "".join(
-        f"<tr><td style='padding:6px 0;border-bottom:1px solid #e2e8f0;'>{k}</td>"
-        f"<td style='padding:6px 0;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;'>${v:,.0f}</td></tr>"
+        f"<tr><td style='padding:8px 0;border-bottom:1px solid #E2E8F0;font-size:13px;color:#334155;'>{_html.escape(str(k))}</td>"
+        f"<td style='padding:8px 0;border-bottom:1px solid #E2E8F0;text-align:right;font-size:13px;font-weight:700;color:#0F172A;font-family:Consolas,monospace;'>${v:,.0f}</td></tr>"
         for k, v in summary["by_payment_method"].items()
-    ) or "<tr><td colspan='2' style='padding:6px 0;color:#64748b;'>Sin ventas hoy</td></tr>"
+    ) or "<tr><td colspan='2' style='padding:8px 0;color:#64748B;font-size:13px;'>Sin ventas registradas hoy</td></tr>"
 
-    html = f"""
-    <div style="font-family:Segoe UI,Arial,sans-serif;max-width:580px;margin:0 auto;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
-      <div style="background:{primary};color:#ffffff;padding:20px 24px;">
-        <div style="font-size:12px;opacity:0.85;">{brand_name} · Reporte Automático</div>
-        <h2 style="margin:4px 0 0;font-size:20px;">Cierre Diario — {summary['business_name']}</h2>
-        <div style="font-size:12px;opacity:0.9;margin-top:4px;">Fecha: {summary['date']}</div>
+    body_html = f"""
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:18px;">
+        <tr>
+          <td width="50%" style="padding:0 6px 12px 0;">
+            <div style="background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:14px 16px;">
+              <div style="font-size:10.5px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#64748B;">Ventas del día</div>
+              <div style="font-family:Consolas,monospace;font-size:22px;font-weight:800;color:#0F172A;margin-top:4px;">{summary['sales_count']}</div>
+            </div>
+          </td>
+          <td width="50%" style="padding:0 0 12px 6px;">
+            <div style="background-color:#ECFDF5;border:1px solid #A7F3D0;border-radius:14px;padding:14px 16px;">
+              <div style="font-size:10.5px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#047857;">Total vendido</div>
+              <div style="font-family:Consolas,monospace;font-size:22px;font-weight:800;color:#059669;margin-top:4px;">${summary['total_sales']:,.0f}</div>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td width="50%" style="padding:0 6px 0 0;">
+            <div style="background-color:#FFFBEB;border:1px solid #FDE68A;border-radius:14px;padding:14px 16px;">
+              <div style="font-size:10.5px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#B45309;">Gastos</div>
+              <div style="font-family:Consolas,monospace;font-size:22px;font-weight:800;color:#D97706;margin-top:4px;">${summary['total_expenses']:,.0f}</div>
+            </div>
+          </td>
+          <td width="50%" style="padding:0 0 0 6px;">
+            <div style="background-color:#F4F8FF;border:1px solid #BFDBFE;border-radius:14px;padding:14px 16px;">
+              <div style="font-size:10.5px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:{_html.escape(primary)};">Balance neto</div>
+              <div style="font-family:Consolas,monospace;font-size:22px;font-weight:800;color:{_html.escape(primary)};margin-top:4px;">${summary['net_balance']:,.0f}</div>
+            </div>
+          </td>
+        </tr>
+      </table>
+
+      <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#64748B;margin:16px 0 8px;">
+        Desglose por método de pago
       </div>
-      <div style="padding:22px 24px;color:#0f172a;font-size:14px;">
-        <table style="width:100%;border-collapse:collapse;margin-bottom:16px;">
-          <tr><td style="padding:6px 0;">Ventas realizadas</td><td style="text-align:right;font-weight:700;">{summary['sales_count']}</td></tr>
-          <tr><td style="padding:6px 0;">Total vendido</td><td style="text-align:right;font-weight:700;color:#059669;">${summary['total_sales']:,.0f}</td></tr>
-          <tr><td style="padding:6px 0;">Gastos registrados</td><td style="text-align:right;font-weight:700;color:#d97706;">${summary['total_expenses']:,.0f}</td></tr>
-          <tr><td style="padding:8px 0;border-top:2px solid #0f172a;font-weight:800;">Balance neto del día</td><td style="padding:8px 0;border-top:2px solid #0f172a;text-align:right;font-weight:800;color:{primary};">${summary['net_balance']:,.0f}</td></tr>
-        </table>
-        <h4 style="margin:14px 0 6px;font-size:12px;text-transform:uppercase;color:#64748b;">Desglose por método de pago</h4>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:14px;">{methods_html}</table>
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;font-size:13px;">
-          <strong>Alertas operativas:</strong> {summary['low_stock_count']} producto(s) en stock crítico · Cartera pendiente: <strong>${summary['pending_debts_total']:,.0f}</strong>
-        </div>
-      </div>
-    </div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:18px;">
+        {methods_html}
+      </table>
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td style="background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:13px 16px;font-size:13px;color:#334155;">
+            <strong style="color:#0F172A;">Alertas operativas:</strong>
+            {summary['low_stock_count']} producto(s) en stock crítico · Cartera pendiente:
+            <strong style="color:#0F172A;">${summary['pending_debts_total']:,.0f}</strong>
+          </td>
+        </tr>
+      </table>
     """
+
+    html = render_premium_email_shell(
+        badge="Cierre Diario",
+        title=f"Cierre Diario · {summary['business_name']}",
+        subtitle=f"Resumen financiero y operativo correspondiente al {summary['date']}.",
+        preheader=f"Cierre diario {summary['business_name']}: ${summary['total_sales']:,.0f} en ventas · Balance ${summary['net_balance']:,.0f}",
+        body_html=body_html,
+        brand_name=brand_name,
+        primary_color=primary,
+        logo_url=logo_url,
+    )
     try:
         res = await send_branded_html_email(
             to_email=target_email,

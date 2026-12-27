@@ -15,7 +15,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.email import send_branded_html_email
+from app.core.email import render_premium_email_shell, send_branded_html_email
 from app.core.permissions import check_module_enabled, serialize_tenant_config
 from app.core.rate_limit import check_rate_limit, reset_rate_limit
 from app.core.subdomains import extract_subdomain_from_host
@@ -200,19 +200,41 @@ async def request_portal_otp(
     await db.commit()
 
     brand_name = cfg.brand_name or "360PARTES"
-    safe_brand = _html.escape(brand_name)
     safe_cust = _html.escape(cust.name or "Cliente")
-    primary = _html.escape(cfg.primary_color or "#0F4C81")
-    html = (
-        f'<div style="font-family:Segoe UI,Arial,sans-serif;max-width:520px;margin:0 auto;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">'
-        f'<div style="background:{primary};color:#ffffff;padding:20px 24px;">'
-        f'<h2 style="margin:0;font-size:18px;">{safe_brand} · Portal de Clientes</h2></div>'
-        f'<div style="padding:22px 24px;color:#0f172a;font-size:14px;">'
-        f"<p>Hola <strong>{safe_cust}</strong>,</p>"
-        f"<p>Usa este código de acceso de un solo uso para consultar tus facturas, puntos, órdenes y saldos:</p>"
-        f'<div style="text-align:center;margin:20px 0;"><span style="display:inline-block;font-size:28px;font-weight:800;letter-spacing:8px;color:{primary};background:#f1f5f9;padding:12px 22px;border-radius:10px;">{pin}</span></div>'
-        f'<p style="font-size:12px;color:#64748b;">Válido por 15 minutos. Si no solicitaste este acceso, ignora este mensaje.</p>'
-        f"</div></div>"
+    primary = cfg.primary_color or "#0F4C81"
+    body_html = f"""
+      <p style="margin:0 0 14px;">Hola <strong style="color:#0B1F3A;">{safe_cust}</strong>,</p>
+      <p style="margin:0 0 18px;color:#475569;">
+        Usa este código de acceso de un solo uso para consultar tus facturas electrónicas, XML DIAN, puntos acumulados, órdenes y saldos pendientes:
+      </p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 20px;">
+        <tr>
+          <td align="center" style="background-color:#F4F8FF;border:1px solid #C8DBFA;border-radius:16px;padding:22px 16px;">
+            <div style="font-size:10.5px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#64748B;margin-bottom:8px;">
+              CÓDIGO DE ACCESO B2B
+            </div>
+            <div style="font-family:Consolas,'Liberation Mono',Menlo,monospace;font-size:34px;font-weight:800;letter-spacing:10px;color:{_html.escape(primary)};line-height:1.1;">
+              {pin}
+            </div>
+            <div style="font-size:12px;color:#64748B;margin-top:10px;">
+              Válido durante <strong>15 minutos</strong> · Máximo 5 intentos
+            </div>
+          </td>
+        </tr>
+      </table>
+      <p style="margin:0;font-size:12.5px;color:#64748B;">
+        Si no solicitaste entrar al portal de clientes, puedes ignorar este correo de forma segura.
+      </p>
+    """
+    html = render_premium_email_shell(
+        badge="Portal B2B",
+        title="Tu código de acceso",
+        subtitle=f"Acceso seguro al portal de clientes de {brand_name}.",
+        preheader=f"Tu código de acceso al portal de {brand_name} es {pin}.",
+        body_html=body_html,
+        brand_name=brand_name,
+        primary_color=primary,
+        logo_url=cfg.logo_url,
     )
     await send_branded_html_email(
         to_email=cust.email,
