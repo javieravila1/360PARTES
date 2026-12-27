@@ -382,14 +382,15 @@ async def create_signup_payment_intent(
     support_whatsapp = settings_map.get("saas_whatsapp") or "573103690094"
 
     # Si ya llegó un pago Wompi aprobado sin asignar para este correo en las últimas 24h con monto suficiente, activar ya
-    cutoff = now - timedelta(hours=24)
+    # BaseModel.created_at es TIMESTAMP WITHOUT TIME ZONE (UTC naive), por eso se compara con UTC naive
+    cutoff_naive = (now - timedelta(hours=24)).replace(tzinfo=None)
     unmatched_evt = (
         await db.execute(
             select(SaasBillingEvent)
             .where(
                 SaasBillingEvent.status == "UNMATCHED",
                 func.lower(SaasBillingEvent.payer_email) == normalized_email,
-                SaasBillingEvent.created_at >= cutoff,
+                SaasBillingEvent.created_at >= cutoff_naive,
             )
             .order_by(SaasBillingEvent.created_at.desc())
         )
