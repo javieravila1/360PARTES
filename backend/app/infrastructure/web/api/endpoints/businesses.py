@@ -84,6 +84,8 @@ async def create_business(
                     role=BusinessRole.EMPLOYEE,
                 ))
     
+    from app.core.rls import allow_business_in_rls_context
+    await allow_business_in_rls_context(db, db_business.id)
     await db.commit()
     await db.refresh(db_business)
     return db_business

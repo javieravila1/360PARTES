@@ -10,6 +10,7 @@ from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.rls import apply_rls_context
 from app.core.permissions import (
     get_effective_tenant_config,
     check_module_enabled,
@@ -185,6 +186,30 @@ async def get_current_user(
         except Exception:
             pass
 
+    # Activar aislamiento PostgreSQL Row-Level Security (RLS) para el resto de la petición
+    if user.global_role == UserRoleGlobal.SUPERADMIN:
+        await apply_rls_context(
+            db,
+            owner_id=user.id,
+            user_id=user.id,
+            allowed_business_ids=[],
+            bypass=True,
+        )
+    else:
+        owner_id_rls = (await resolve_owner_id_for_user(db, user)) or user.id
+        allowed_biz_rows = (
+            await db.execute(
+                select(BusinessUser.business_id).where(BusinessUser.user_id == user.id)
+            )
+        ).scalars().all()
+        await apply_rls_context(
+            db,
+            owner_id=owner_id_rls,
+            user_id=user.id,
+            allowed_business_ids=allowed_biz_rows,
+            bypass=False,
+        )
+
     return user
 
 
@@ -237,6 +262,17 @@ async def get_current_business_id(
                 status_code=403,
                 detail="Acceso restringido: tu rol de encargado solo tiene habilitada la consulta de disponibilidad",
             )
+
+    # Estrechar contexto RLS estrictamente a la sede activa verificada
+    existing_rls = db.info.get("rls_ctx") or {}
+    owner_id_rls = existing_rls.get("owner_id") or (await resolve_owner_id_for_user(db, current_user)) or current_user.id
+    await apply_rls_context(
+        db,
+        owner_id=owner_id_rls,
+        user_id=current_user.id,
+        allowed_business_ids=[business_uuid],
+        bypass=False,
+    )
 
     return business_uuid
 

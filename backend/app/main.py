@@ -156,6 +156,9 @@ async def lifespan(app: FastAPI):
                         await conn.execute(text(ddl))
                     except Exception as e:
                         print(f"[DDL SKIP] {ddl}: {e}")
+                if is_pg:
+                    from app.core.rls import ensure_postgresql_rls
+                    await ensure_postgresql_rls(conn)
 
             try:
                 from seed_admin import seed
