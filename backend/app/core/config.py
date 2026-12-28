@@ -30,7 +30,8 @@ class Settings(BaseSettings):
     MINIO_BUCKET: str = "360partes"
     MINIO_REGION: str = "us-east-1"
 
-    # Asistente IA (Groq)
+    # Asistente IA (Compatible con Groq, OpenAI, Ollama o vLLM nativo)
+    AI_BASE_URL: str = "https://api.groq.com/openai/v1"
     GROQ_API_KEY: str = ""
     GROQ_MODEL: str = "llama-3.3-70b-versatile"
 

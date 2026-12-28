@@ -41,6 +41,34 @@ router = APIRouter()
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 
 
+def _is_local_ai_endpoint(base_url: str) -> bool:
+    low = (base_url or "").strip().lower()
+    return any(
+        tok in low
+        for tok in ("localhost", "127.0.0.1", "ollama", "vllm", "://10.", "://192.168.", "://100.", "host.docker.internal")
+    )
+
+
+def _resolve_ai_provider_label(base_url: str) -> str:
+    low = (base_url or "").strip().lower()
+    if _is_local_ai_endpoint(low):
+        return "OLLAMA/LOCAL" if "11434" in low or "ollama" in low else "IA LOCAL"
+    if "groq.com" in low:
+        return "GROQ"
+    if "openai.com" in low:
+        return "OPENAI"
+    if "generativelanguage.googleapis.com" in low:
+        return "GEMINI"
+    return "IA CLOUD"
+
+
+def _build_chat_completions_url(base_url: str) -> str:
+    clean = (base_url or "https://api.groq.com/openai/v1").strip().rstrip("/")
+    if clean.endswith("/chat/completions"):
+        return clean
+    return f"{clean}/chat/completions"
+
+
 class ChatMessage(BaseModel):
     role: str = Field(..., pattern="^(user|assistant)$")
     content: str = Field(..., min_length=1, max_length=4000)
@@ -49,17 +77,28 @@ class ChatMessage(BaseModel):
 class CopilotChatRequest(BaseModel):
     messages: List[ChatMessage] = Field(..., min_length=1, max_length=24)
     business_id: Optional[str] = None
+    current_route: Optional[str] = Field(default=None, max_length=200)
+    current_page_label: Optional[str] = Field(default=None, max_length=120)
 
 
-async def _get_groq_runtime_config(db: AsyncSession) -> tuple[str, str]:
+async def _get_ai_runtime_config(db: AsyncSession) -> tuple[str, str, str]:
+    """Devuelve (api_key, model, base_url) soportando Groq, OpenAI, Gemini y Ollama/vLLM nativo."""
     rows = (
         await db.execute(
-            select(SystemSetting).where(SystemSetting.key.in_(["groq_api_key", "groq_model"]))
+            select(SystemSetting).where(
+                SystemSetting.key.in_(["groq_api_key", "groq_model", "ai_base_url"])
+            )
         )
     ).scalars().all()
     kv = {r.key: r.value for r in rows}
     api_key = (kv.get("groq_api_key") or settings.GROQ_API_KEY or "").strip()
     model = (kv.get("groq_model") or settings.GROQ_MODEL or "llama-3.3-70b-versatile").strip()
+    base_url = (kv.get("ai_base_url") or settings.AI_BASE_URL or "https://api.groq.com/openai/v1").strip()
+    return api_key, model, base_url
+
+
+async def _get_groq_runtime_config(db: AsyncSession) -> tuple[str, str]:
+    api_key, model, _ = await _get_ai_runtime_config(db)
     return api_key, model
 
 
@@ -284,6 +323,49 @@ def _build_allowed_tools(config: dict, is_superadmin: bool) -> list[dict]:
                         "properties": {
                             "business": {"type": "string", "description": "Nombre o ID del negocio (opcional)."},
                             "days": {"type": "integer", "description": "Días hacia atrás (1, 7, 30, etc.)."},
+                        },
+                    },
+                },
+            })
+            tools.append({
+                "type": "function",
+                "function": {
+                    "name": "diagnose_profit_and_margins",
+                    "description": "Diagnóstico financiero profundo: compara ventas, utilidad bruta y margen porcentual real del periodo actual contra el periodo inmediatamente anterior, identificando productos de mayor y menor margen.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "business": {"type": "string", "description": "Nombre o ID del negocio (opcional)."},
+                            "days": {"type": "integer", "description": "Ventana de días a comparar (ej. 7, 15, 30). Por defecto 30."},
+                        },
+                    },
+                },
+            })
+            tools.append({
+                "type": "function",
+                "function": {
+                    "name": "forecast_restock_needs",
+                    "description": "Calcula velocidad diaria de venta por producto, días de cobertura restantes y cantidad exacta sugerida a comprar para cubrir N días objetivo sin quedar sin stock.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "business": {"type": "string", "description": "Nombre o ID del negocio (opcional)."},
+                            "lookback_days": {"type": "integer", "description": "Días de historial de ventas (por defecto 30)."},
+                            "target_cover_days": {"type": "integer", "description": "Días de inventario objetivo a cubrir (por defecto 14)."},
+                        },
+                    },
+                },
+            })
+            tools.append({
+                "type": "function",
+                "function": {
+                    "name": "detect_business_anomalies",
+                    "description": "Auditoría inteligente de anomalías operativas: productos vendiéndose con margen negativo o cero, productos con demanda reciente que se agotaron, cartera vencida y picos inusuales de gastos.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "business": {"type": "string", "description": "Nombre o ID del negocio (opcional)."},
+                            "days": {"type": "integer", "description": "Ventana de días para anomalías recientes (por defecto 14)."},
                         },
                     },
                 },
@@ -809,6 +891,265 @@ async def _execute_tool(
             ],
         }, f"Consultó ventas de últimos {days} días"
 
+    if tool_name == "diagnose_profit_and_margins":
+        days = max(3, min(180, int(args.get("days") or 30)))
+        now_utc = datetime.now(timezone.utc)
+        cur_start = now_utc - timedelta(days=days)
+        prev_start = cur_start - timedelta(days=days)
+        target_biz = _resolve_target_business(businesses, args.get("business"), default_biz_id if args.get("business") else None)
+        biz_ids = [target_biz.id] if target_biz else allowed_biz_ids
+
+        cur_rev_row = (
+            await db.execute(
+                select(func.count(Sale.id), func.coalesce(func.sum(Sale.total), 0))
+                .where(Sale.business_id.in_(biz_ids), Sale.created_at >= cur_start)
+            )
+        ).first()
+        prev_rev_row = (
+            await db.execute(
+                select(func.count(Sale.id), func.coalesce(func.sum(Sale.total), 0))
+                .where(Sale.business_id.in_(biz_ids), Sale.created_at >= prev_start, Sale.created_at < cur_start)
+            )
+        ).first()
+
+        cur_count = int(cur_rev_row[0] or 0) if cur_rev_row else 0
+        cur_rev = float(cur_rev_row[1] or 0) if cur_rev_row else 0.0
+        prev_rev = float(prev_rev_row[1] or 0) if prev_rev_row else 0.0
+        growth_pct = round(((cur_rev - prev_rev) / prev_rev) * 100.0, 1) if prev_rev > 0 else None
+
+        sku_rows = (
+            await db.execute(
+                select(
+                    Product.name,
+                    Product.cost_price,
+                    Product.selling_price,
+                    func.coalesce(func.sum(SaleDetail.quantity), 0).label("qty"),
+                    func.coalesce(func.sum(SaleDetail.subtotal), 0).label("rev"),
+                )
+                .join(Sale, Sale.id == SaleDetail.sale_id)
+                .join(Product, Product.id == SaleDetail.product_id)
+                .where(Sale.business_id.in_(biz_ids), Sale.created_at >= cur_start)
+                .group_by(Product.id, Product.name, Product.cost_price, Product.selling_price)
+                .order_by(func.sum(SaleDetail.subtotal).desc())
+                .limit(40)
+            )
+        ).all()
+
+        total_cogs = 0.0
+        analyzed = []
+        for pname, pcost, pprice, qty_v, rev_v in sku_rows:
+            qty_f = float(qty_v or 0)
+            rev_f = float(rev_v or 0)
+            cost_f = float(pcost or 0)
+            cogs = cost_f * qty_f
+            total_cogs += cogs
+            gross = rev_f - cogs
+            margin_pct = round((gross / rev_f) * 100.0, 1) if rev_f > 0 else 0.0
+            entry: dict[str, Any] = {
+                "name": pname,
+                "units_sold": qty_f,
+                "revenue": round(rev_f, 2),
+                "margin_pct": margin_pct,
+            }
+            if not hide_costs:
+                entry["gross_profit"] = round(gross, 2)
+            analyzed.append(entry)
+
+        gross_total = cur_rev - total_cogs
+        overall_margin = round((gross_total / cur_rev) * 100.0, 1) if cur_rev > 0 else 0.0
+        by_margin_desc = sorted(analyzed, key=lambda x: x["margin_pct"], reverse=True)
+        by_margin_asc = sorted(analyzed, key=lambda x: x["margin_pct"])
+
+        res_payload: dict[str, Any] = {
+            "scope": target_biz.name if target_biz else "Todos los negocios",
+            "days": days,
+            "sales_count": cur_count,
+            "current_revenue": round(cur_rev, 2),
+            "previous_period_revenue": round(prev_rev, 2),
+            "revenue_growth_pct": growth_pct,
+            "overall_gross_margin_pct": overall_margin,
+            "highest_margin_products": by_margin_desc[:5],
+            "lowest_margin_products": by_margin_asc[:5],
+        }
+        if not hide_costs:
+            res_payload["estimated_gross_profit"] = round(gross_total, 2)
+        return res_payload, f"Diagnosticó márgenes y crecimiento ({days}d)"
+
+    if tool_name == "forecast_restock_needs":
+        lookback = max(7, min(90, int(args.get("lookback_days") or 30)))
+        cover = max(3, min(60, int(args.get("target_cover_days") or 14)))
+        since = datetime.now(timezone.utc) - timedelta(days=lookback)
+        target_biz = _resolve_target_business(businesses, args.get("business"), default_biz_id if args.get("business") else None)
+        biz_ids = [target_biz.id] if target_biz else allowed_biz_ids
+
+        vel_rows = (
+            await db.execute(
+                select(
+                    Product.id,
+                    Product.business_id,
+                    Product.name,
+                    Product.sku,
+                    Product.current_stock,
+                    Product.min_stock,
+                    Product.cost_price,
+                    func.coalesce(func.sum(SaleDetail.quantity), 0).label("sold_qty"),
+                )
+                .join(SaleDetail, SaleDetail.product_id == Product.id)
+                .join(Sale, Sale.id == SaleDetail.sale_id)
+                .where(Sale.business_id.in_(biz_ids), Sale.created_at >= since)
+                .group_by(Product.id)
+            )
+        ).all()
+
+        recommendations = []
+        total_est_cost = 0.0
+        for pid, bid, pname, sku, cur_st, min_st, cost_p, sold_q in vel_rows:
+            sold_f = float(sold_q or 0)
+            if sold_f <= 0:
+                continue
+            daily_vel = sold_f / float(lookback)
+            stock_f = float(cur_st or 0)
+            days_left = round(stock_f / daily_vel, 1) if daily_vel > 0 else 999.0
+            needed = max(0.0, (daily_vel * cover) - stock_f)
+            if days_left <= cover or stock_f <= float(min_st or 0):
+                order_qty = max(1, int(round(needed))) if needed > 0 else max(1, int(round(float(min_st or 1) * 2 - stock_f)))
+                est_cost = round(order_qty * float(cost_p or 0), 2)
+                total_est_cost += est_cost
+                rec: dict[str, Any] = {
+                    "business": biz_map[bid].name if bid in biz_map else "",
+                    "product": pname,
+                    "sku": sku,
+                    "current_stock": stock_f,
+                    "sold_in_lookback": sold_f,
+                    "daily_velocity": round(daily_vel, 2),
+                    "days_of_stock_left": days_left,
+                    "suggested_order_qty": order_qty,
+                }
+                if not hide_costs:
+                    rec["estimated_cost"] = est_cost
+                recommendations.append(rec)
+
+        recommendations.sort(key=lambda x: x["days_of_stock_left"])
+        out_res: dict[str, Any] = {
+            "scope": target_biz.name if target_biz else "Todos los negocios",
+            "lookback_days": lookback,
+            "target_cover_days": cover,
+            "urgent_items_count": len(recommendations),
+            "recommendations": recommendations[:15],
+        }
+        if not hide_costs:
+            out_res["total_estimated_restock_cost"] = round(total_est_cost, 2)
+        return out_res, f"Proyectó reposición ({len(recommendations)} referencias)"
+
+    if tool_name == "detect_business_anomalies":
+        days = max(3, min(90, int(args.get("days") or 14)))
+        now_utc = datetime.now(timezone.utc)
+        cur_start = now_utc - timedelta(days=days)
+        prev_start = cur_start - timedelta(days=days)
+        target_biz = _resolve_target_business(businesses, args.get("business"), default_biz_id if args.get("business") else None)
+        biz_ids = [target_biz.id] if target_biz else allowed_biz_ids
+
+        # 1. Productos con precio de venta <= costo
+        bad_margin_prods = (
+            await db.execute(
+                select(Product)
+                .where(
+                    Product.business_id.in_(biz_ids),
+                    Product.cost_price > 0,
+                    Product.selling_price <= Product.cost_price,
+                )
+                .limit(10)
+            )
+        ).scalars().all()
+
+        # 2. Productos con demanda reciente pero stock <= 0
+        hot_oos_rows = (
+            await db.execute(
+                select(
+                    Product.name,
+                    Product.business_id,
+                    func.coalesce(func.sum(SaleDetail.quantity), 0).label("sold_q"),
+                )
+                .join(SaleDetail, SaleDetail.product_id == Product.id)
+                .join(Sale, Sale.id == SaleDetail.sale_id)
+                .where(
+                    Sale.business_id.in_(biz_ids),
+                    Sale.created_at >= cur_start,
+                    Product.current_stock <= 0,
+                )
+                .group_by(Product.id, Product.name, Product.business_id)
+                .order_by(func.sum(SaleDetail.quantity).desc())
+                .limit(10)
+            )
+        ).all()
+
+        # 3. Picos de gastos vs periodo anterior
+        cur_exp = float(
+            (
+                await db.execute(
+                    select(func.coalesce(func.sum(Expense.amount), 0)).where(
+                        Expense.business_id.in_(biz_ids), Expense.created_at >= cur_start
+                    )
+                )
+            ).scalar()
+            or 0
+        )
+        prev_exp = float(
+            (
+                await db.execute(
+                    select(func.coalesce(func.sum(Expense.amount), 0)).where(
+                        Expense.business_id.in_(biz_ids),
+                        Expense.created_at >= prev_start,
+                        Expense.created_at < cur_start,
+                    )
+                )
+            ).scalar()
+            or 0
+        )
+        exp_change_pct = round(((cur_exp - prev_exp) / prev_exp) * 100.0, 1) if prev_exp > 0 else None
+
+        # 4. Deudas pendientes de cobro
+        open_debts = (
+            await db.execute(
+                select(Debt).where(Debt.business_id.in_(biz_ids), Debt.status != "PAID").limit(30)
+            )
+        ).scalars().all()
+        unpaid_rec = sum(
+            max(0.0, float((d.total_amount or 0) - (d.paid_amount or 0)))
+            for d in open_debts
+            if (d.type or "").upper() == "RECEIVABLE"
+        )
+
+        return {
+            "scope": target_biz.name if target_biz else "Todos los negocios",
+            "days": days,
+            "zero_or_negative_margin_products": [
+                {
+                    "name": p.name,
+                    "business": biz_map[p.business_id].name if p.business_id in biz_map else "",
+                    "selling_price": float(p.selling_price or 0),
+                    **({"cost_price": float(p.cost_price or 0)} if not hide_costs else {}),
+                }
+                for p in bad_margin_prods
+            ],
+            "stockout_with_recent_demand": [
+                {
+                    "name": r[0],
+                    "business": biz_map[r[1]].name if r[1] in biz_map else "",
+                    "units_sold_recently": float(r[2] or 0),
+                }
+                for r in hot_oos_rows
+            ],
+            "expenses_comparison": {
+                "current_period": round(cur_exp, 2),
+                "previous_period": round(prev_exp, 2),
+                "change_pct": exp_change_pct,
+                "is_spike": bool(exp_change_pct is not None and exp_change_pct >= 25.0),
+            },
+            "open_receivables_total": round(unpaid_rec, 2),
+            "open_debts_count": len(open_debts),
+        }, f"Auditó anomalías operativas ({days}d)"
+
     if tool_name == "get_debts_and_expenses_summary":
         days = max(1, min(365, int(args.get("days") or 30)))
         since = datetime.now(timezone.utc) - timedelta(days=days)
@@ -1100,7 +1441,9 @@ async def get_ai_copilot_status(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    api_key, model = await _get_groq_runtime_config(db)
+    api_key, model, base_url = await _get_ai_runtime_config(db)
+    is_local = _is_local_ai_endpoint(base_url)
+    provider_label = _resolve_ai_provider_label(base_url)
     is_superadmin = current_user.global_role == UserRoleGlobal.SUPERADMIN
     config = await get_effective_tenant_config(db, current_user)
     ai_sub = config.get("ai_subscription", {})
@@ -1117,7 +1460,9 @@ async def get_ai_copilot_status(
     visible = bool(is_superadmin or (module_on and can_view and ai_sub.get("is_active", False)))
     return {
         "visible": visible,
-        "provider_configured": bool(api_key),
+        "provider_configured": bool(api_key or is_local),
+        "provider_label": provider_label,
+        "is_local_native": is_local,
         "model": model,
         "module_enabled": module_on,
         "memories_count": int(memories_count),
@@ -1162,7 +1507,7 @@ async def chat_with_copilot(
                     detail=f"Has alcanzado el límite mensual de {limit} consultas de tu suscripción de Copiloto IA.",
                 )
 
-    api_key, model = await _get_groq_runtime_config(db)
+    api_key, model, base_url = await _get_ai_runtime_config(db)
     # Soporte BYOK por tenant (cifrado en TenantConfig)
     if owner_cfg_row and owner_cfg_row.ai_custom_api_key_encrypted:
         from app.core.secrets import decrypt_secret
@@ -1172,12 +1517,19 @@ async def chat_with_copilot(
     ai_cfg = (config.get("settings") or {}).get("ai") or {}
     if ai_cfg.get("model"):
         model = str(ai_cfg["model"]).strip()
+    if ai_cfg.get("base_url"):
+        base_url = str(ai_cfg["base_url"]).strip()
 
-    if not api_key:
+    is_local_native = _is_local_ai_endpoint(base_url)
+    provider_label = _resolve_ai_provider_label(base_url)
+    chat_endpoint_url = _build_chat_completions_url(base_url)
+
+    if not api_key and not is_local_native:
         return {
-            "reply": "El Copiloto IA aún no tiene configurada la API Key de Groq. Configúrala en Panel SuperAdmin o en Ajustes → IA (BYOK).",
+            "reply": "El Copiloto IA aún no tiene configurado un proveedor (Groq API Key o servidor nativo Ollama/vLLM). Configúralo en Panel SuperAdmin o en Ajustes → IA.",
             "actions_executed": [],
             "needs_api_key": True,
+            "provider_label": provider_label,
             "usage": config.get("ai_subscription", {}),
         }
 
@@ -1215,20 +1567,28 @@ async def chat_with_copilot(
         else ""
     )
 
+    screen_context = ""
+    if payload.current_page_label or payload.current_route:
+        screen_context = (
+            f"Pantalla actual abierta por el usuario: {payload.current_page_label or 'Panel'} "
+            f"({payload.current_route or '/'})\n"
+        )
+
     system_prompt = (
         f"Eres el Director Operativo IA (Copiloto) integrado en {brand_name}.\n"
         f"Usuario: {current_user.first_name} {current_user.last_name} ({'SuperAdmin' if is_superadmin else 'Propietario/Equipo'}).\n"
-        f"Sede actualmente abierta: {active_biz.name if active_biz else 'Vista Global Multi-Negocio'}.\n\n"
+        f"Sede actualmente abierta: {active_biz.name if active_biz else 'Vista Global Multi-Negocio'}.\n"
+        f"{screen_context}\n"
         f"{custom_ai_block}"
         f"ESTADO EN VIVO DE LOS NEGOCIOS ({len(businesses)} sedes):\n{live_brief}\n\n"
         f"MEMORIA PERSISTENTE APRENDIDA DE ESTE DUEÑO:\n{memories_block}\n\n"
-        "ESTILO Y COMPORTAMIENTO ESTRICTO (ANTI-RESPUESTAS GENÉRICAS):\n"
-        "1. CERO relleno robótico: NO digas '¡Claro!', 'Con mucho gusto', 'Como asistente de IA', ni 'Espero haberte ayudado'. Ve directo al dato y al diagnóstico.\n"
-        "2. Piensa como un Director de Operaciones multi-sede: relaciona los datos entre negocios (detecta sedes líderes, alertas críticas, inventario estancado y traslados internos posibles).\n"
-        "3. Usa siempre las herramientas reales antes de afirmar cifras exactas, precios o stock. Nunca inventes números.\n"
-        "4. APRENDIZAJE CONTINUO: cuando el dueño mencione una regla de negocio, margen objetivo, proveedor clave, preferencia de reporte o meta (ej. 'recuerda que...', 'mi margen mínimo es...', 'prefiero...'), llama automáticamente a `save_business_memory` y confírmalo brevemente.\n"
-        "5. Cuando ejecutes una modificación (crear producto, cambiar precio, ajustar stock, registrar gasto), indica con precisión qué valor había antes y cuál quedó después.\n"
-        "6. Cierra con 1 recomendación concreta o siguiente acción útil basada en los datos reales (solo cuando aporte valor real, nunca repetitiva)."
+        "ESTILO, RAZONAMIENTO Y REGLAS ANTI-REPETICIÓN:\n"
+        "1. CERO muletillas ni plantillas repetitivas: PROHIBIDO empezar con '¡Claro!', 'Con mucho gusto', 'Excelente pregunta', 'Como asistente de IA' o cerrar siempre con la misma frase. Cambia la estructura y enfoque de cada respuesta según la pregunta.\n"
+        "2. Razonamiento ejecutivo con datos reales: ante preguntas abiertas ('¿cómo va el negocio?', '¿qué debo mejorar?', '¿qué compro?'), encadena tus herramientas de diagnóstico (`diagnose_profit_and_margins`, `forecast_restock_needs`, `detect_business_anomalies`, `compare_businesses_performance`) en vez de dar consejos genéricos de libro.\n"
+        "3. Adapta el nivel de detalle: si te hacen una pregunta corta o puntual, responde en 2–4 líneas exactas; si piden un diagnóstico, entrega hallazgos priorizados con cifras, porcentajes de variación y responsables/sedes.\n"
+        "4. Nunca inventes cifras ni repitas en bloque el texto de turnos anteriores de la conversación; construye sobre lo ya hablado.\n"
+        "5. APRENDIZAJE CONTINUO: cuando el dueño comparta una regla, margen objetivo, proveedor clave o meta, guarda automáticamente con `save_business_memory` y confírmalo en una línea.\n"
+        "6. Al modificar datos (producto, precio, stock, gasto), reporta claramente el valor anterior y el nuevo."
     )
 
     llm_messages: list[dict[str, Any]] = [{"role": "system", "content": system_prompt}]
@@ -1238,35 +1598,39 @@ async def chat_with_copilot(
     actions_executed: list[dict[str, str]] = []
     final_reply = ""
 
-    async with httpx.AsyncClient(timeout=45.0) as client:
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+
+    async with httpx.AsyncClient(timeout=60.0) as client:
         for _turn in range(6):
             req_body: dict[str, Any] = {
                 "model": model,
                 "messages": llm_messages,
-                "temperature": 0.25,
-                "max_tokens": 1200,
+                "temperature": 0.42,
+                "frequency_penalty": 0.35,
+                "presence_penalty": 0.25,
+                "max_tokens": 1300,
             }
             if tools:
                 req_body["tools"] = tools
                 req_body["tool_choice"] = "auto"
 
             try:
-                resp = await client.post(
-                    GROQ_CHAT_URL,
-                    headers={
-                        "Authorization": f"Bearer {api_key}",
-                        "Content-Type": "application/json",
-                    },
-                    json=req_body,
-                )
+                resp = await client.post(chat_endpoint_url, headers=headers, json=req_body)
+                # Algunos proveedores OpenAI-compatible no aceptan frequency/presence_penalty: reintentar sin ellos
+                if resp.status_code == 400 and ("penalty" in resp.text.lower() or "unrecognized" in resp.text.lower()):
+                    req_body.pop("frequency_penalty", None)
+                    req_body.pop("presence_penalty", None)
+                    resp = await client.post(chat_endpoint_url, headers=headers, json=req_body)
             except httpx.RequestError as exc:
-                raise HTTPException(status_code=502, detail=f"No se pudo conectar con Groq: {exc}")
+                raise HTTPException(status_code=502, detail=f"No se pudo conectar con el motor IA ({provider_label}): {exc}")
 
             if resp.status_code == 401:
-                raise HTTPException(status_code=502, detail="La API Key de Groq es inválida o fue revocada.")
+                raise HTTPException(status_code=502, detail=f"La API Key del proveedor IA ({provider_label}) es inválida o fue revocada.")
             if resp.status_code >= 400:
                 detail = resp.text[:300]
-                raise HTTPException(status_code=502, detail=f"Error de Groq ({resp.status_code}): {detail}")
+                raise HTTPException(status_code=502, detail=f"Error de {provider_label} ({resp.status_code}): {detail}")
 
             data = resp.json()
             choice = (data.get("choices") or [{}])[0]
@@ -1323,6 +1687,7 @@ async def chat_with_copilot(
         "reply": final_reply,
         "actions_executed": actions_executed,
         "needs_api_key": False,
+        "provider_label": provider_label,
         "memories_count": int(new_mem_count),
         "usage": refreshed_cfg.get("ai_subscription", {}),
     }
