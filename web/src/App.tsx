@@ -38,6 +38,7 @@ import { useTranslation } from 'react-i18next';
 
 // Code-splitting por ruta (React.lazy) para carga ultrarrápida de Landing y Login
 const LandingPage = lazy(() => import("./pages/landing/LandingPage"));
+const SeoSolutionPage = lazy(() => import("./pages/landing/SeoSolutionPage"));
 const Login = lazy(() => import("./pages/auth/Login"));
 const SelfServeSignup = lazy(() => import("./pages/auth/SelfServeSignup"));
 const AuthHandoff = lazy(() => import("./pages/auth/AuthHandoff"));
@@ -402,6 +403,8 @@ const SecurityComplianceGate = () => {
 
 const PUBLIC_AUTH_PATHS = new Set([
   "/login",
+  "/registro",
+  "/suscripcion",
   "/auth-handoff",
   "/desktop-handoff",
   "/forgot-password",
@@ -409,6 +412,10 @@ const PUBLIC_AUTH_PATHS = new Set([
   "/privacidad",
   "/terminos",
   "/inicio",
+  "/software-gestion-multi-inventario-erp",
+  "/sistema-pos-offline-colombia",
+  "/facturacion-electronica-dian-factus",
+  "/software-repuestos-ferreterias",
 ]);
 
 const isPublicOrAuthPath = (pathname: string) =>
@@ -708,6 +715,22 @@ function App() {
           <Routes>
         <Route path="/" element={<RootEntry />} />
         <Route path="/inicio" element={<LandingPage />} />
+        <Route
+          path="/software-gestion-multi-inventario-erp"
+          element={<SeoSolutionPage slug="software-gestion-multi-inventario-erp" />}
+        />
+        <Route
+          path="/sistema-pos-offline-colombia"
+          element={<SeoSolutionPage slug="sistema-pos-offline-colombia" />}
+        />
+        <Route
+          path="/facturacion-electronica-dian-factus"
+          element={<SeoSolutionPage slug="facturacion-electronica-dian-factus" />}
+        />
+        <Route
+          path="/software-repuestos-ferreterias"
+          element={<SeoSolutionPage slug="software-repuestos-ferreterias" />}
+        />
         <Route path="/privacidad" element={<PrivacyPolicyPage />} />
         <Route path="/terminos" element={<TermsOfServicePage />} />
         <Route path="/login" element={<Login />} />

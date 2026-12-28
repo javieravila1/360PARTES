@@ -1137,8 +1137,34 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Derecha: 3 columnas limpias */}
-            <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8 text-[14px]">
+            {/* Derecha: 4 columnas limpias (incluye enlaces internos SEO a soluciones) */}
+            <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-7 text-[14px]">
+              <div className="space-y-3">
+                <div className="font-medium text-white">Soluciones ERP</div>
+                <ul className="space-y-2.5 text-[#9BA5B8]">
+                  <li>
+                    <Link to="/software-gestion-multi-inventario-erp" className="hover:text-white transition">
+                      ERP Multi-Inventario
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/sistema-pos-offline-colombia" className="hover:text-white transition">
+                      POS Offline Colombia
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/facturacion-electronica-dian-factus" className="hover:text-white transition">
+                      Facturación DIAN
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/software-repuestos-ferreterias" className="hover:text-white transition">
+                      Repuestos y Ferreterías
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
               <div className="space-y-3">
                 <div className="font-medium text-white">Plataforma</div>
                 <ul className="space-y-2.5 text-[#9BA5B8]">

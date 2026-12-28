@@ -1,7 +1,13 @@
 User-agent: *
 Allow: /
 Allow: /inicio
+Allow: /software-gestion-multi-inventario-erp
+Allow: /sistema-pos-offline-colombia
+Allow: /facturacion-electronica-dian-factus
+Allow: /software-repuestos-ferreterias
+Allow: /registro
 Allow: /privacidad
+Allow: /terminos
 Allow: /login
 Disallow: /api/
 Disallow: /superadmin
