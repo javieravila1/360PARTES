@@ -203,7 +203,7 @@ export function ProductDemoVideoSection({
                 <>
                   <video
                     ref={videoRef}
-                    src="/videos/360partes-demo.mp4?v=4"
+                    src="/videos/360partes-demo.mp4?v=5"
                     poster="/images/demo-video-poster.webp?v=4"
                     controls={hasStarted}
                     playsInline
