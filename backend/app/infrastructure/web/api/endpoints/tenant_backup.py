@@ -66,7 +66,7 @@ async def get_tenant_backup_summary(
             {
                 "id": "sql",
                 "label": "SQL PostgreSQL (.sql.gz)",
-                "description": "Sentencias INSERT aisladas en orden de llaves foráneas, restaurables en PostgreSQL.",
+                "description": "Estructura CREATE TABLE IF NOT EXISTS de tus 34 tablas + sentencias INSERT aisladas, restaurables incluso en un PostgreSQL vacío.",
             },
             {
                 "id": "zip",
@@ -129,20 +129,20 @@ async def download_tenant_backup(
                 business_id=first_biz_id,
                 user_id=current_user.id,
                 action="TENANT_BACKUP_EXPORT",
-                entity_type="TenantBackup",
+                entity="TenantBackup",
                 entity_id=str(current_user.id),
-                new_values={
+                details={
                     "format": format,
                     "filename": filename,
                     "businesses_count": len(dataset["businesses"]),
                     "total_rows": dataset["total_rows"],
                     "size_bytes": len(payload_bytes),
+                    "ip_address": (
+                        request.headers.get("cf-connecting-ip")
+                        or request.headers.get("x-real-ip")
+                        or (request.client.host if request.client else None)
+                    ),
                 },
-                ip_address=(
-                    request.headers.get("cf-connecting-ip")
-                    or request.headers.get("x-real-ip")
-                    or (request.client.host if request.client else None)
-                ),
             )
         )
         await db.commit()
