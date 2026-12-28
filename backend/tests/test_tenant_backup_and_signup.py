@@ -199,3 +199,63 @@ def test_public_landing_showcase_excludes_demo_and_sensitive_fields():
     assert "if clean_logo:" in signup_src
     assert '"demo_video_url"' in signup_src
 
+
+def test_tenant_sql_backup_includes_create_table_if_not_exists_without_secrets():
+    import gzip
+    from app.infrastructure.services.tenant_backup_service import (
+        build_create_table_ddl,
+        render_tenant_sql_gzip,
+    )
+
+    ddl = build_create_table_ddl(
+        "products",
+        ["id", "name", "price", "meta"],
+        column_defs=[
+            {"name": "id", "pg_type": "UUID", "nullable": False, "primary_key": True},
+            {"name": "name", "pg_type": "TEXT", "nullable": False, "primary_key": False},
+            {"name": "price", "pg_type": "NUMERIC(12, 2)", "nullable": True, "primary_key": False},
+            {"name": "meta", "pg_type": "JSONB", "nullable": True, "primary_key": False},
+        ],
+        json_cols={"meta"},
+    )
+    assert 'CREATE TABLE IF NOT EXISTS "products"' in ddl
+    assert '"id" UUID NOT NULL' in ddl
+    assert 'PRIMARY KEY ("id")' in ddl
+
+    sample_dataset = {
+        "generated_at": "2026-12-28T14:30:00+00:00",
+        "owner_id": "11111111-1111-1111-1111-111111111111",
+        "owner_email": "owner@test.co",
+        "owner_name": "Owner Test",
+        "brand_name": "Test Brand",
+        "slug": "testbrand",
+        "businesses": [{"id": "22222222-2222-2222-2222-222222222222", "name": "Sede 1"}],
+        "total_rows": 1,
+        "tables": [
+            {
+                "table_name": "products",
+                "columns": ["id", "name", "meta"],
+                "column_defs": [
+                    {"name": "id", "pg_type": "UUID", "nullable": False, "primary_key": True},
+                    {"name": "name", "pg_type": "TEXT", "nullable": False, "primary_key": False},
+                    {"name": "meta", "pg_type": "JSONB", "nullable": True, "primary_key": False},
+                ],
+                "json_cols": {"meta"},
+                "rows": [
+                    {
+                        "id": "33333333-3333-3333-3333-333333333333",
+                        "name": "Filtro Aceite",
+                        "meta": {"oem": "XYZ-1"},
+                    }
+                ],
+            }
+        ],
+    }
+
+    sql_text = gzip.decompress(render_tenant_sql_gzip(sample_dataset)).decode("utf-8")
+    assert 'CREATE TABLE IF NOT EXISTS "products"' in sql_text
+    assert 'INSERT INTO "products"' in sql_text
+    assert sql_text.index('CREATE TABLE IF NOT EXISTS "products"') < sql_text.index('INSERT INTO "products"')
+    assert "hashed_password" not in sql_text
+
+

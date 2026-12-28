@@ -139,6 +139,74 @@ def serialize_value_for_json(value: Any) -> Any:
     return value
 
 
+def map_sqlalchemy_type_to_pg_ddl(col) -> str:
+    """Convierte un tipo de columna SQLAlchemy a tipo PostgreSQL portable (sin ENUMs externos)."""
+    type_cls = type(col.type).__name__.upper()
+    type_str = str(col.type).upper()
+
+    if "UUID" in type_cls or "UUID" in type_str:
+        return "UUID"
+    if "JSON" in type_cls or "JSON" in type_str:
+        return "JSONB"
+    if "BOOL" in type_cls or "BOOL" in type_str:
+        return "BOOLEAN"
+    if "ENUM" in type_cls or "ENUM" in type_str:
+        return "TEXT"
+    if "BIGINT" in type_cls or "BIGINT" in type_str:
+        return "BIGINT"
+    if "INT" in type_cls or "INT" in type_str:
+        return "INTEGER"
+    if "NUMERIC" in type_cls or "DECIMAL" in type_cls or "NUMERIC" in type_str or "DECIMAL" in type_str:
+        prec = getattr(col.type, "precision", None)
+        scale = getattr(col.type, "scale", None)
+        if prec and scale is not None:
+            return f"NUMERIC({int(prec)}, {int(scale)})"
+        return "NUMERIC"
+    if "FLOAT" in type_cls or "DOUBLE" in type_cls or "REAL" in type_cls:
+        return "DOUBLE PRECISION"
+    if "DATETIME" in type_cls or "TIMESTAMP" in type_cls or "TIMESTAMP" in type_str:
+        return "TIMESTAMPTZ"
+    if type_cls == "DATE" or type_str == "DATE":
+        return "DATE"
+    return "TEXT"
+
+
+def build_create_table_ddl(
+    table_name: str,
+    columns: list[str],
+    column_defs: Optional[list[dict[str, Any]]] = None,
+    json_cols: Optional[set[str]] = None,
+) -> str:
+    """Construye una sentencia CREATE TABLE IF NOT EXISTS portable para PostgreSQL vacío."""
+    json_cols = json_cols or set()
+    defs_by_name = {d["name"]: d for d in (column_defs or [])}
+    lines: list[str] = []
+    pk_cols: list[str] = []
+
+    for col_name in columns:
+        meta = defs_by_name.get(col_name)
+        if meta:
+            pg_type = meta.get("pg_type") or ("JSONB" if col_name in json_cols else "TEXT")
+            is_pk = bool(meta.get("primary_key"))
+            nullable = bool(meta.get("nullable", True))
+        else:
+            pg_type = "JSONB" if col_name in json_cols else ("UUID" if col_name == "id" else "TEXT")
+            is_pk = col_name == "id"
+            nullable = not is_pk
+
+        if is_pk:
+            pk_cols.append(col_name)
+        null_sql = " NOT NULL" if (is_pk or not nullable) else ""
+        lines.append(f'    "{col_name}" {pg_type}{null_sql}')
+
+    if pk_cols:
+        pk_list = ", ".join(f'"{c}"' for c in pk_cols)
+        lines.append(f"    PRIMARY KEY ({pk_list})")
+
+    body = ",\n".join(lines)
+    return f'CREATE TABLE IF NOT EXISTS "{table_name}" (\n{body}\n);'
+
+
 def format_sql_literal(value: Any, is_json_col: bool = False) -> str:
     """Escapa un valor Python como literal PostgreSQL seguro sin riesgo de inyección SQL."""
     if value is None:
@@ -278,12 +346,22 @@ async def collect_tenant_dataset(
             objs = (await db.execute(stmt)).scalars().all()
 
         redacted = REDACTED_COLUMNS.get(spec.table_name, set())
-        columns = [c.name for c in model.__table__.columns if c.name not in redacted]
+        visible_cols = [c for c in model.__table__.columns if c.name not in redacted]
+        columns = [c.name for c in visible_cols]
         json_cols = {
             c.name
-            for c in model.__table__.columns
-            if c.name not in redacted and "JSON" in str(c.type).upper()
+            for c in visible_cols
+            if "JSON" in str(c.type).upper()
         }
+        column_defs = [
+            {
+                "name": c.name,
+                "pg_type": map_sqlalchemy_type_to_pg_ddl(c),
+                "nullable": bool(c.nullable),
+                "primary_key": bool(c.primary_key),
+            }
+            for c in visible_cols
+        ]
 
         rows: list[dict[str, Any]] = []
         for obj in objs:
@@ -295,6 +373,7 @@ async def collect_tenant_dataset(
             {
                 "table_name": spec.table_name,
                 "columns": columns,
+                "column_defs": column_defs,
                 "json_cols": json_cols,
                 "rows": rows,
             }
@@ -318,7 +397,7 @@ async def collect_tenant_dataset(
 
 
 def render_tenant_sql_gzip(dataset: dict[str, Any]) -> bytes:
-    """Genera un archivo .sql.gz restaurable en PostgreSQL con únicamente las filas del tenant."""
+    """Genera un archivo .sql.gz restaurable en PostgreSQL vacío con esquema (CREATE TABLE IF NOT EXISTS) y filas del tenant."""
     buf = io.StringIO()
     buf.write("-- =====================================================================\n")
     buf.write("-- 360PARTES · Respaldo SQL Aislado por Propietario (Multi-Tenant Safe)\n")
@@ -326,11 +405,31 @@ def render_tenant_sql_gzip(dataset: dict[str, Any]) -> bytes:
     buf.write(f"-- Propietario: {dataset['owner_email']} ({dataset['owner_id']})\n")
     buf.write(f"-- Generado (UTC): {dataset['generated_at']}\n")
     buf.write(f"-- Sedes incluidas: {len(dataset['businesses'])} | Registros totales: {dataset['total_rows']}\n")
+    buf.write("-- Incluye: CREATE TABLE IF NOT EXISTS (34 tablas del tenant) + datos aislados.\n")
     buf.write("-- Seguridad: Excluye tablas globales, secretos/llaves privadas y hashes de contraseña.\n")
     buf.write("-- =====================================================================\n\n")
     buf.write("BEGIN;\n")
     buf.write("SET standard_conforming_strings = on;\n\n")
 
+    buf.write("-- =====================================================================\n")
+    buf.write("-- 1. ESTRUCTURA PORTABLE DE TABLAS DEL TENANT (RESTAURABLE EN BD VACÍA)\n")
+    buf.write("-- =====================================================================\n\n")
+    for tbl in dataset["tables"]:
+        tname = tbl["table_name"]
+        cols = tbl["columns"]
+        if not cols:
+            continue
+        ddl = build_create_table_ddl(
+            tname,
+            cols,
+            column_defs=tbl.get("column_defs"),
+            json_cols=tbl.get("json_cols"),
+        )
+        buf.write(f"{ddl}\n\n")
+
+    buf.write("-- =====================================================================\n")
+    buf.write("-- 2. REGISTROS AISLADOS DEL PROPIETARIO\n")
+    buf.write("-- =====================================================================\n\n")
     for tbl in dataset["tables"]:
         tname = tbl["table_name"]
         cols = tbl["columns"]
