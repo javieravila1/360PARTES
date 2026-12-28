@@ -171,7 +171,11 @@ function replaceHeadMeta(html, { title, description, keywords, canonicalUrl, jso
 }
 
 function injectRootContent(html, innerHtml) {
-  return html.replace('<div id="root"></div>', `<div id="root">${innerHtml}</div>`);
+  const re = /<div id="root">[\s\S]*?<\/div>(\s*(?:<script\b|<\/body>))/i;
+  if (!re.test(html)) {
+    throw new Error('[prerender-seo] Could not find <div id="root">...</div> before <script> or </body>');
+  }
+  return html.replace(re, `<div id="root">\n${innerHtml}\n  </div>$1`);
 }
 
 // 1. Enrich root dist/index.html with complete crawlable SEO markup inside #root
