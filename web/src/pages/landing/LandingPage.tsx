@@ -162,8 +162,8 @@ const FALLBACK_PLANS: LandingPlanCard[] = [
     name: 'Plan Emprendedor',
     description:
       'Hasta 3 sedes y 20 encargados incluidos: POS Web/Android offline, inventario FIFO/FEFO, caja, compras, cartera y reportes sin pagos extra por usuario.',
-    monthly_price: 79000,
-    annual_price: 790000,
+    monthly_price: 120000,
+    annual_price: 1200000,
     currency: 'COP',
     max_businesses: 3,
     max_staff: 20,
@@ -181,8 +181,8 @@ const FALLBACK_PLANS: LandingPlanCard[] = [
     name: 'Plan Negocio Pro',
     description:
       'Hasta 8 sedes y 50 encargados: Facturación Electrónica DIAN, links Wompi/QR, cotizaciones Kanban, mapa de sedes y Copiloto IA.',
-    monthly_price: 149000,
-    annual_price: 1490000,
+    monthly_price: 180000,
+    annual_price: 1800000,
     currency: 'COP',
     max_businesses: 8,
     max_staff: 50,
@@ -822,7 +822,12 @@ export default function LandingPage() {
                         {plan.name}
                       </h3>
 
-                      <div className="mt-3 flex items-baseline gap-1.5">
+                      <div className="mt-3 flex flex-wrap items-baseline gap-1.5">
+                        {plan.code === 'ENTERPRISE' && (
+                          <span className="text-[12px] font-mono uppercase tracking-[0.12em] text-[#60A5FA] mr-0.5">
+                            Desde
+                          </span>
+                        )}
                         <span className="font-mono text-[32px] sm:text-[36px] font-semibold tracking-tight text-white">
                           {formatLandingPrice(price, plan.currency)}
                         </span>
@@ -830,6 +835,11 @@ export default function LandingPage() {
                           {plan.currency} / {billingCycle === 'ANNUAL' ? 'año' : 'mes'}
                         </span>
                       </div>
+                      {plan.code === 'ENTERPRISE' && (
+                        <div className="mt-1 text-[11.5px] text-blue-200/70">
+                          Tarifa base · escalable según volumen o requerimientos a la medida
+                        </div>
+                      )}
 
                       <p className="text-[14px] text-[#9BA5B8] mt-2.5 leading-relaxed min-h-[44px]">
                         {plan.description ||

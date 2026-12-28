@@ -1470,6 +1470,11 @@ export default function SelfServeSignup() {
                               </div>
                               <div className="text-right shrink-0">
                                 <div className="text-sm font-bold font-mono-num">
+                                  {p.code === 'ENTERPRISE' && (
+                                    <span className="text-[10px] font-normal uppercase tracking-wider text-sky-400 mr-1">
+                                      {t('Desde')}
+                                    </span>
+                                  )}
                                   {formatCop(priceVal, p.currency)}
                                 </div>
                                 <div className={`text-[10px] ${cardSubTextClass}`}>

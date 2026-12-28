@@ -101,7 +101,7 @@ export default function SeoSolutionPage({ slug }: { slug: string }) {
 
             <div className="pt-2 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-[#9BA5B8]">
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 size={14} className="text-emerald-400" /> Desde $79.000 COP / mes
+                <CheckCircle2 size={14} className="text-emerald-400" /> Desde $120.000 COP / mes
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 size={14} className="text-emerald-400" /> Hasta 3 sedes y 20 usuarios incluidos

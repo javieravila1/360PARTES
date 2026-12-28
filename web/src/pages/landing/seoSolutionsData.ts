@@ -86,14 +86,14 @@ export const SEO_SOLUTIONS: SeoSolutionSpec[] = [
       },
       {
         feature: 'Precio mensual transparente',
-        us: 'Desde $79.000 COP/mes (hasta 3 sedes y 20 encargados)',
+        us: 'Desde $120.000 COP/mes (hasta 3 sedes y 20 encargados)',
         legacy: 'Cobro por cada usuario y licencias rígidas',
       },
     ],
     faqs: [
       {
         q: '¿Cuántas bodegas o sedes puedo gestionar con 360PARTES ERP?',
-        a: 'Desde el Plan Emprendedor ($79.000 COP/mes) gestionas hasta 3 sedes y 20 encargados; en Plan Pro hasta 8 sedes y 50 encargados; y en Plan Empresarial hasta 25 sedes con equipo ilimitado.',
+        a: 'Desde el Plan Emprendedor ($120.000 COP/mes) gestionas hasta 3 sedes y 20 encargados; en Plan Pro ($180.000 COP/mes) hasta 8 sedes y 50 encargados; y en Plan Empresarial (desde $249.000 COP/mes) hasta 25 sedes con equipo ilimitado.',
       },
       {
         q: '¿Puedo importar mi inventario actual desde Excel?',

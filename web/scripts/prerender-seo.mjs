@@ -40,7 +40,7 @@ const SEO_PAGES = [
     keywords:
       'pagina para gestion multi inventario erp, software gestion multi inventario, erp multi bodega colombia, control de inventario varias sucursales, sistema inventario nube fifo fefo',
     h1: 'Software ERP para Gestión Multi-Inventario y Multi-Bodega en Tiempo Real',
-    lead: 'Controla existencias, costos por lote FIFO/FEFO, alertas de stock mínimo y traslados entre todas tus sedes desde una sola plataforma ERP en la nube. Activa tu empresa en 2 minutos desde $79.000 COP/mes.',
+    lead: 'Controla existencias, costos por lote FIFO/FEFO, alertas de stock mínimo y traslados entre todas tus sedes desde una sola plataforma ERP en la nube. Activa tu empresa en 2 minutos desde $120.000 COP/mes.',
     bullets: [
       'Inventario multi-sede sincronizado al segundo con mapa de stock disponible por cercanía.',
       'Lotes FIFO/FEFO, costos reales, kardex auditable e importación masiva desde Excel.',
@@ -50,7 +50,7 @@ const SEO_PAGES = [
     faqs: [
       {
         q: '¿Cuántas bodegas o sedes puedo gestionar con 360PARTES ERP?',
-        a: 'Desde el Plan Emprendedor ($79.000 COP/mes) gestionas hasta 3 sedes y 20 encargados; en Plan Pro hasta 8 sedes y 50 encargados; y en Plan Empresarial hasta 25 sedes con equipo ilimitado.',
+        a: 'Desde el Plan Emprendedor ($120.000 COP/mes) gestionas hasta 3 sedes y 20 encargados; en Plan Pro ($180.000 COP/mes) hasta 8 sedes y 50 encargados; y en Plan Empresarial (desde $249.000 COP/mes) hasta 25 sedes con equipo ilimitado.',
       },
       {
         q: '¿Puedo importar mi inventario actual desde Excel?',
@@ -194,9 +194,9 @@ const homeCrawlHtml = `
   <section>
     <h2>Planes transparentes en Colombia</h2>
     <ul>
-      <li>Plan Emprendedor ($79.000 COP/mes): hasta 3 sedes y 20 encargados, POS Offline, inventario multi-bodega, caja, compras y reportes.</li>
-      <li>Plan Pro Multi-Sede ($149.000 COP/mes): hasta 8 sedes y 50 encargados, Facturación Electrónica DIAN/Factus, Wompi, Cotizaciones Kanban y Copiloto IA.</li>
-      <li>Plan Empresarial ($249.000 COP/mes): hasta 25 sedes, encargados ilimitados, Constructor BI, Portal B2B, Puente Contable y respaldos propios SQL/ZIP.</li>
+      <li>Plan Emprendedor ($120.000 COP/mes): hasta 3 sedes y 20 encargados, POS Offline, inventario multi-bodega, caja, compras y reportes.</li>
+      <li>Plan Negocio Pro ($180.000 COP/mes): hasta 8 sedes y 50 encargados, Facturación Electrónica DIAN/Factus, Wompi, Cotizaciones Kanban y Copiloto IA.</li>
+      <li>Plan Empresarial (desde $249.000 COP/mes): hasta 25 sedes, encargados ilimitados, Constructor BI, Portal B2B, Puente Contable y respaldos propios SQL/ZIP.</li>
     </ul>
   </section>
   <p><a href="/registro">Crear cuenta y activar en 2 minutos</a> · <a href="/login">Iniciar sesión</a></p>
@@ -228,7 +228,7 @@ for (const page of SEO_PAGES) {
         description: page.description,
         offers: {
           '@type': 'AggregateOffer',
-          lowPrice: '79000',
+          lowPrice: '120000',
           highPrice: '249000',
           priceCurrency: 'COP',
           offerCount: '3',
