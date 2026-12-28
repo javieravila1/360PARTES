@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Send, X, Trash2, Sparkles, Wrench, AlertCircle, CheckCircle2, Brain, EyeOff, GripVertical } from 'lucide-react';
 import apiClient from '../api/client';
 import { useAuthStore } from '../store/authStore';
 import { useBusinessStore } from '../store/businessStore';
+import { extractModuleSlugFromPath, MODULE_SLUG_TITLES } from '../utils/routes';
 import { useTranslation } from 'react-i18next';
 
 type CopilotCorner = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
@@ -60,20 +62,77 @@ const MascotAvatar = ({ size = 40, primary }: { size?: number; primary: string }
   </svg>
 );
 
-const QUICK_PROMPTS = [
-  'Compara el rendimiento de todos mis negocios este mes',
+const DEFAULT_QUICK_PROMPTS = [
+  'Diagnostica márgenes y crecimiento de los últimos 30 días',
+  '¿Qué productos debo reponer esta semana según velocidad de venta?',
+  'Detecta anomalías: márgenes negativos, agotados o picos de gastos',
   '¿Qué faltantes puedo cubrir trasladando stock desde otra sede?',
-  'Detecta inventario estancado sin ventas en 30 días',
-  'Recuerda que mi margen mínimo objetivo es 25%',
 ];
+
+const CONTEXT_QUICK_PROMPTS: Record<string, string[]> = {
+  inventario: [
+    '¿Qué productos debo reponer para cubrir los próximos 14 días?',
+    'Detecta inventario estancado sin ventas en 30 días',
+    '¿Hay productos vendiéndose por debajo del costo o con margen crítico?',
+    '¿Qué faltantes puedo cubrir trasladando stock desde otra sede?',
+  ],
+  analitica: [
+    'Diagnostica márgenes y crecimiento vs. el periodo anterior',
+    'Compara el rendimiento de todos mis negocios este mes',
+    'Audita anomalías operativas, cartera vencida y picos de gastos',
+    '¿Qué 3 decisiones me generarían más utilidad esta semana?',
+  ],
+  'punto-de-venta': [
+    '¿Cuáles son los productos más vendidos y con riesgo de agotarse?',
+    '¿Qué productos dejan mayor margen hoy en esta sede?',
+    'Detecta productos con demanda reciente que ya están en stock 0',
+    'Resume las ventas y ticket promedio de los últimos 7 días',
+  ],
+  cotizaciones: [
+    'Compara el rendimiento y cierre comercial entre sedes',
+    '¿Qué referencias de alta rotación tienen bajo stock para cotizar?',
+    'Audita anomalías en precios y márgenes antes de cotizar',
+    'Resume cartera pendiente por cobrar y gastos del mes',
+  ],
+};
 
 export default function AICopilotWidget() {
   const { t, i18n } = useTranslation();
+  const location = useLocation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const canUseCopilot = useAuthStore((s) => s.canUseCopilot);
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const currentBusiness = useBusinessStore((s) => s.currentBusiness);
+
+  const activeModuleSlug = useMemo(
+    () => extractModuleSlugFromPath(location.pathname) || '',
+    [location.pathname]
+  );
+  const activePageLabel = useMemo(() => {
+    if (activeModuleSlug && MODULE_SLUG_TITLES[activeModuleSlug]) {
+      return MODULE_SLUG_TITLES[activeModuleSlug];
+    }
+    if (location.pathname.startsWith('/businesses')) return 'Selector de Sedes';
+    if (location.pathname.startsWith('/superadmin')) return 'SuperAdmin';
+    return 'Panel General';
+  }, [activeModuleSlug, location.pathname]);
+
+  const quickPrompts = useMemo(() => {
+    if (activeModuleSlug.includes('inventario') || activeModuleSlug.includes('productos')) {
+      return CONTEXT_QUICK_PROMPTS.inventario;
+    }
+    if (activeModuleSlug.includes('analitica') || activeModuleSlug.includes('reportes')) {
+      return CONTEXT_QUICK_PROMPTS.analitica;
+    }
+    if (activeModuleSlug.includes('punto-de-venta') || activeModuleSlug.includes('ventas')) {
+      return CONTEXT_QUICK_PROMPTS['punto-de-venta'];
+    }
+    if (activeModuleSlug.includes('cotizaciones')) {
+      return CONTEXT_QUICK_PROMPTS.cotizaciones;
+    }
+    return DEFAULT_QUICK_PROMPTS;
+  }, [activeModuleSlug]);
 
   const [open, setOpen] = useState(false);
   const [corner, setCorner] = useState<CopilotCorner>(loadSavedCorner);
@@ -83,6 +142,7 @@ export default function AICopilotWidget() {
   const [showMemories, setShowMemories] = useState(false);
   const [memories, setMemories] = useState<MemoryItem[]>([]);
   const [memoriesCount, setMemoriesCount] = useState(0);
+  const [providerLabel, setProviderLabel] = useState('IA');
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [usage, setUsage] = useState(user?.tenant_config?.ai_subscription);
@@ -90,7 +150,7 @@ export default function AICopilotWidget() {
     {
       role: 'assistant',
       content:
-        'Listo. Tengo visibilidad en vivo de tus negocios, inventario, ventas y créditos. Pídeme comparativas entre sedes, detección de traslados, ajustes o dime reglas de tu operación para recordarlas.',
+        'Listo. Analizo tus márgenes reales, proyección de compras, anomalías y traslados entre sedes sobre tu base de datos en vivo. Pregúntame directo lo que necesites resolver.',
     },
   ]);
 
@@ -208,6 +268,12 @@ export default function AICopilotWidget() {
   useEffect(() => {
     if (open && canUseCopilot()) {
       loadMemories();
+      apiClient
+        .get('/ai/status')
+        .then(({ data }) => {
+          if (data?.provider_label) setProviderLabel(String(data.provider_label));
+        })
+        .catch(() => {});
     }
   }, [open]);
 
@@ -252,6 +318,8 @@ export default function AICopilotWidget() {
       const { data } = await apiClient.post('/ai/chat', {
         messages: payloadMessages,
         business_id: currentBusiness?.id || null,
+        current_route: location.pathname,
+        current_page_label: activePageLabel,
       });
 
       setMessages((prev) => [
@@ -264,6 +332,7 @@ export default function AICopilotWidget() {
         },
       ]);
 
+      if (data.provider_label) setProviderLabel(String(data.provider_label));
       if (data.usage) setUsage(data.usage);
       if (typeof data.memories_count === 'number') setMemoriesCount(data.memories_count);
 
@@ -274,6 +343,9 @@ export default function AICopilotWidget() {
             'compare_businesses_performance',
             'find_stock_transfer_opportunities',
             'analyze_inventory_health',
+            'diagnose_profit_and_margins',
+            'forecast_restock_needs',
+            'detect_business_anomalies',
             'search_inventory',
             'get_low_stock_alerts',
             'get_sales_summary',
@@ -352,7 +424,7 @@ export default function AICopilotWidget() {
                 <div className="flex items-center gap-1.5">
                   <span className="font-semibold text-sm tracking-tight truncate">{t('Copiloto Operativo')}</span>
                   <span className="text-[10px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30">
-                    GROQ
+                    {providerLabel}
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-300 truncate">
@@ -513,7 +585,7 @@ export default function AICopilotWidget() {
                   <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
                      {t('Consultas estratégicas')} </p>
                   <div className="flex flex-wrap gap-1.5">
-                    {QUICK_PROMPTS.map((q) => (
+                    {quickPrompts.map((q) => (
                       <button
                         key={q}
                         onClick={() => sendMessage(t(q))}
