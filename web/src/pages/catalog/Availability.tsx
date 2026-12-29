@@ -9,8 +9,6 @@ import { SearchableSelect } from '../../components/SearchableSelect';
 import ThemeCustomizerPopover from '../../components/ThemeCustomizerPopover';
 import UserProfileMenu from '../../components/UserProfileMenu';
 import TopbarHelpMenu from '../../components/TopbarHelpMenu';
-import ModuleQuickGuide from '../../components/ModuleQuickGuide';
-import { BUSINESS_VIEW_GUIDES } from '../../utils/viewGuides';
 import {
   Search,
   Store,
@@ -495,7 +493,6 @@ export default function Availability({ embedded = false }: { embedded?: boolean 
       )}
 
       <main className={embedded ? 'space-y-5' : 'max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5'}>
-        {!embedded && <ModuleQuickGuide {...BUSINESS_VIEW_GUIDES.disponibilidad} />}
         {/* Tarjetas resumen */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="floating-card p-4 flex items-center gap-3.5">

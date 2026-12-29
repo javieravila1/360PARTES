@@ -25,7 +25,7 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
-import { dispatchStartOnboardingTour } from '../../components/OnboardingVillagerTour';
+import { startScreenButtonGuide } from '../../components/InteractivePageGuide';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
@@ -197,7 +197,7 @@ export default function OwnerHomeHub() {
             </div>
             <button
               type="button"
-              onClick={() => dispatchStartOnboardingTour()}
+              onClick={() => startScreenButtonGuide()}
               className="px-3 py-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition"
             >
               <Compass size={14} /> Recorrido guiado

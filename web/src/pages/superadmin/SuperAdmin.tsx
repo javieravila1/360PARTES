@@ -13,9 +13,6 @@ import NotificationBell from '../../components/NotificationBell';
 import UserProfileMenu from '../../components/UserProfileMenu';
 import DesktopAppButton from '../../components/DesktopAppButton';
 import TopbarHelpMenu from '../../components/TopbarHelpMenu';
-import OnboardingVillagerTour from '../../components/OnboardingVillagerTour';
-import ModuleQuickGuide from '../../components/ModuleQuickGuide';
-import { SUPERADMIN_TAB_GUIDES, getFallbackGuide } from '../../utils/viewGuides';
 import {
   SuperAdminPlansPanel,
   SuperAdminGeoPanel,
@@ -1291,7 +1288,6 @@ export default function SuperAdmin() {
             {renderSidebarInner(sidebarOpen, false)}
           </div>
         </ResizableSidebarAside>
-        <OnboardingVillagerTour mode="superadmin" />
 
         {/* Drawer Móvil SuperAdmin */}
         {mobileMenuOpen && (
@@ -1307,12 +1303,6 @@ export default function SuperAdmin() {
         <div className="flex-1 h-full overflow-y-auto relative">
           <main className="px-4 sm:px-6 lg:px-8 py-6">
           <div key={activeTab} className="max-w-7xl mx-auto space-y-6 animate-page-enter">
-            {activeTab !== 'ROLES' && (() => {
-              const guide =
-                SUPERADMIN_TAB_GUIDES[activeTab] ||
-                getFallbackGuide(SECTION_LABELS[activeTab] || activeTab, `sa_${activeTab}`);
-              return <ModuleQuickGuide key={guide.moduleKey} {...guide} />;
-            })()}
             {/* VISTA INICIO HUB — Estilo Imagen 3 */}
             {activeTab === 'HOME' ? (
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">

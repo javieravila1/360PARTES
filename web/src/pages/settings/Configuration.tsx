@@ -39,7 +39,6 @@ import {
 import StaffManagementSection from '../../components/StaffManagementSection';
 import OwnerSystemHub from './OwnerSystemHub';
 import OperationalSettingsPanel, { type OperationalSubTab } from './OperationalSettingsPanel';
-import ModuleQuickGuide from '../../components/ModuleQuickGuide';
 import { useAuthStore } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
 import { businessPath } from '../../utils/routes';
@@ -566,29 +565,6 @@ export default function Configuration() {
       {/* HUB DE TARJETAS BUSCABLES */}
       {section === 'hub' && (
         <div className="space-y-6">
-          <ModuleQuickGuide
-            moduleKey="configuration_hub"
-            title="¿Por dónde empezar en Configuración?"
-            subtitle="No tienes que tocar todo hoy: empieza por marca, IVA y diseño de ticket."
-            firstVisitTitle="¡Bienvenido al Centro de Configuración!"
-            firstVisitMessage="Agrupamos todos los ajustes en 5 bloques simples y con buscador en español normal. Si quieres cambiar el logo, el IVA o crear un cajero, solo escríbelo arriba y te llevamos directo."
-            aiPrompt="Explícame en palabras simples qué 3 cosas básicas debo configurar primero en 360PARTES para dejar mi negocio listo para vender."
-            steps={[
-              {
-                title: 'Empieza por lo básico',
-                detail: 'Sube tu logo en "Apariencia y Marca", verifica tu moneda/IVA y elige una plantilla de ticket.',
-              },
-              {
-                title: 'Usa el buscador en lenguaje normal',
-                detail: 'Escribe cosas como "cambiar logo", "poner IVA", "crear cajero" o "copia de seguridad".',
-              },
-              {
-                title: 'Activa lo avanzado solo cuando lo necesites',
-                detail: 'Listas de precios, combos, correos automáticos o webhooks están aquí disponibles cuando tu negocio crezca.',
-              },
-            ]}
-          />
-
           {/* Buscador grande estilo Apple / Shopify */}
           <div className="floating-container p-4 space-y-3">
             <div className="relative">

@@ -10,8 +10,7 @@ import { useBusinessStore } from '../../store/businessStore';
 import { businessPath } from '../../utils/routes';
 import { useAuthStore } from '../../store/authStore';
 import { useTranslation } from 'react-i18next';
-import ModuleQuickGuide from '../../components/ModuleQuickGuide';
-import { STANDALONE_VIEW_GUIDES } from '../../utils/viewGuides';
+import TopbarHelpMenu from '../../components/TopbarHelpMenu';
 
 const schema = z.object({
   name: z.string().min(2, 'Ingresa al menos 2 caracteres'),
@@ -169,20 +168,21 @@ export default function BusinessCreate() {
           <ArrowLeft size={14} />  {t('Volver')} </button>
 
         <div className="relative w-full max-w-[440px] mt-10 lg:mt-0 rounded-[24px] p-7 sm:p-9 bg-white border border-[#D3E2F7] shadow-[0_20px_50px_-24px_rgba(29,78,216,0.18)] space-y-6 animate-modal-in">
-          <div className="flex items-center gap-3.5">
-            <img src={logoSrc} alt={brandName} className="w-12 h-12 object-contain shrink-0" />
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#1D4ED8]">
-                 {t('Nueva sucursal')} </div>
-              <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#0B1F3A] leading-tight">
-                {t('Crear {{v0}}', { v0: bizSingular })}</h2>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3.5">
+              <img src={logoSrc} alt={brandName} className="w-12 h-12 object-contain shrink-0" />
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#1D4ED8]">
+                   {t('Nueva sucursal')} </div>
+                <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#0B1F3A] leading-tight">
+                  {t('Crear {{v0}}', { v0: bizSingular })}</h2>
+              </div>
             </div>
+            <TopbarHelpMenu />
           </div>
 
           <p className="text-sm text-[#455C82] -mt-2">
              {t('Registra los datos iniciales de tu sede. Luego podrás activar ubicación en mapa, pagos en línea y facturación electrónica.')} </p>
-
-          <ModuleQuickGuide {...STANDALONE_VIEW_GUIDES.business_create} />
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>

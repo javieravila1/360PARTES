@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { HelpCircle, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { startScreenButtonGuide } from './InteractivePageGuide';
 
 export type DrawerSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 
@@ -115,6 +116,17 @@ export function SideDrawer({
               {headerExtra}
               <button
                 type="button"
+                data-guide-ignore="true"
+                onClick={() => startScreenButtonGuide()}
+                className="px-2.5 py-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
+                title={t('Guía rápida de cada campo de este formulario')}
+              >
+                <HelpCircle size={14} />
+                <span>{t('Guía')}</span>
+              </button>
+              <button
+                type="button"
+                data-guide-ignore="true"
                 onClick={onClose}
                 className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 hover:rotate-90 transition-all duration-200 shrink-0 cursor-pointer"
                 title={t('Cerrar (Esc)')}

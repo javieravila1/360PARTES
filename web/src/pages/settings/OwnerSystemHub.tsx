@@ -34,8 +34,6 @@ import UserProfileMenu from '../../components/UserProfileMenu';
 import ActiveSessionsPanel from '../../components/ActiveSessionsPanel';
 import LoginDesignCustomizer from '../../components/LoginDesignCustomizer';
 import EmployeePermissionsManager from '../../components/EmployeePermissionsManager';
-import ModuleQuickGuide from '../../components/ModuleQuickGuide';
-import { BUSINESS_VIEW_GUIDES } from '../../utils/viewGuides';
 import { useTranslation } from 'react-i18next';
 import { localizeVocabulary, useI18nStore } from '../../i18n/translations';
 
@@ -1757,10 +1755,7 @@ export default function OwnerSystemHub({ embedded = false }: { embedded?: boolea
 
   return (
     <div className="min-h-screen p-5 sm:p-8">
-      <div className="max-w-6xl mx-auto space-y-5">
-        <ModuleQuickGuide {...BUSINESS_VIEW_GUIDES['mi-plan']} />
-        {content}
-      </div>
+      <div className="max-w-6xl mx-auto">{content}</div>
     </div>
   );
 }

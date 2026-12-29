@@ -21,7 +21,6 @@ import { useBusinessStore } from '../../store/businessStore';
 import { formatMoney } from '../../utils/formatting';
 import { businessPath } from '../../utils/routes';
 import { useTranslation } from 'react-i18next';
-import ModuleQuickGuide from '../../components/ModuleQuickGuide';
 
 type ExportFormatId = 'standard' | 'siigo' | 'alegra' | 'world_office';
 
@@ -212,29 +211,6 @@ export default function AccountingBridgePage() {
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
            {t('Actualizar')} </button>
       </div>
-
-      <ModuleQuickGuide
-        moduleKey="accounting_bridge"
-        title="¿Cómo entregarle los reportes a tu contador en 3 pasos?"
-        subtitle="Descarga ventas, compras, gastos e IVA listos para importar en Siigo, Alegra o World Office."
-        firstVisitTitle="¡Bienvenido al Puente Contable!"
-        firstVisitMessage="No tienes que pasar facturas a mano a tu contador: elige las fechas del mes, selecciona el programa que usa tu contador (Siigo, Alegra, World Office o Excel estándar) y descarga el archivo listo."
-        aiPrompt="Explícame en palabras simples qué archivo debo descargar aquí para enviarle a mi contador al final del mes."
-        steps={[
-          {
-            title: 'Elige el rango de fechas',
-            detail: 'Selecciona el mes o quincena que vas a declarar o revisar con tu contador.',
-          },
-          {
-            title: 'Revisa el resumen de IVA',
-            detail: 'Verifica de un vistazo ventas, compras, gastos y saldo neto de IVA del período.',
-          },
-          {
-            title: 'Descarga en el formato de tu contador',
-            detail: 'Haz clic en Siigo, Alegra, World Office o Estándar para bajar el Excel/CSV listo para importar.',
-          },
-        ]}
-      />
 
       {/* Selector de Período */}
       <div className="floating-container p-4 flex flex-wrap items-end justify-between gap-4">

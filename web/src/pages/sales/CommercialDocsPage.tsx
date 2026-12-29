@@ -18,7 +18,6 @@ import { useAuthStore } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
 import { SideDrawer } from '../../components/SideDrawer';
 import { ProcessStepper } from '../../components/ProcessStepper';
-import ModuleQuickGuide from '../../components/ModuleQuickGuide';
 import {
   buildCommercialDocHtml,
   formatMoney,
@@ -271,29 +270,6 @@ export default function CommercialDocsPage() {
             <Plus size={15} />  {t('Nuevo Documento')} </button>
         </div>
       </div>
-
-      <ModuleQuickGuide
-        moduleKey="commercial_docs"
-        title="¿Cómo usar Cotizaciones, Órdenes y Garantías en 3 pasos?"
-        subtitle="Lleva tus pedidos por columnas (Borrador → Aprobada → Lista) y conviértelos en venta real en 1 clic."
-        firstVisitTitle="¡Bienvenido a Cotizaciones y Órdenes!"
-        firstVisitMessage="Usa este tablero visual para cotizar a clientes, registrar órdenes de taller o remisiones sin descontar inventario todavía. Cuando el cliente apruebe, lo pasas a factura con el botón verde 'Facturar'."
-        aiPrompt="Explícame en palabras simples cómo crear una cotización, avisarle al cliente por WhatsApp y convertirla en venta."
-        steps={[
-          {
-            title: 'Crea el documento',
-            detail: 'Pulsa "+ Nuevo Documento", elige si es Cotización, Orden, Remisión o Garantía y agrega los productos.',
-          },
-          {
-            title: 'Mueve su estado',
-            detail: 'Cambia la etapa a Aprobada, En Alistamiento o Lista para Entrega y notifica por WhatsApp en 1 clic.',
-          },
-          {
-            title: 'Convierte a venta real',
-            detail: 'Cuando el cliente pague, pulsa "Facturar" para convertirlo en venta del POS automáticamente.',
-          },
-        ]}
-      />
 
       {/* Filtros + Switch Kanban/Tabla */}
       <div className="floating-card p-3.5 flex flex-wrap items-center justify-between gap-3">

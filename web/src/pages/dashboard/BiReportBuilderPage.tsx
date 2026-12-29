@@ -27,7 +27,6 @@ import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
 import { ExcelActions } from '../../components/ExcelActions';
-import ModuleQuickGuide from '../../components/ModuleQuickGuide';
 import { formatMoney } from '../../utils/formatting';
 import { useI18nStore } from '../../i18n/translations';
 
@@ -204,29 +203,6 @@ export default function BiReportBuilderPage() {
           <ExcelActions data={result.rows} filename={`Reporte_BI_${dataSource}_${groupBy}`} />
         )}
       </div>
-
-      <ModuleQuickGuide
-        moduleKey="bi_builder"
-        title="¿Cómo crear un reporte visual BI en 3 pasos?"
-        subtitle="Elige qué datos analizar, cómo agruparlos y genera gráficas listas para exportar a Excel."
-        firstVisitTitle="¡Bienvenido al Constructor Visual BI!"
-        firstVisitMessage="Aquí armas tus propios informes sin saber Excel avanzado: por ejemplo, 'Ventas por categoría', 'Gastos por mes' o 'Top productos más vendidos', y los guardas para consultarlos en 1 clic."
-        aiPrompt="Explícame en 3 pasos simples qué reporte BI me conviene crear primero para ver qué productos o categorías me dejan más ganancia."
-        steps={[
-          {
-            title: 'Elige qué quieres medir',
-            detail: 'Selecciona Fuente (Ventas, Productos, Gastos o Clientes) y cómo agruparlo (Categoría, Mes, Vendedor...).',
-          },
-          {
-            title: 'Genera la gráfica',
-            detail: 'Escoge tipo de gráfico (Barras, Área o Pastel) y pulsa "Ejecutar" para ver resultados reales.',
-          },
-          {
-            title: 'Guarda o exporta a Excel',
-            detail: 'Ponle un nombre a tu consulta para reutilizarla cada semana o descárgala en Excel.',
-          },
-        ]}
-      />
 
       {/* Panel de configuración del reporte */}
       <div className="floating-card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end text-xs">
