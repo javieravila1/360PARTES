@@ -32,6 +32,7 @@ from app.infrastructure.web.api.endpoints import (
     customer_portal,
     tenant_backup,
     public_signup,
+    roles_admin,
 )
 
 api_router = APIRouter()
@@ -51,6 +52,7 @@ api_router.include_router(debts.router, prefix="/debts", tags=["debts"])
 api_router.include_router(catalog.router, prefix="/catalog", tags=["catalog"])
 api_router.include_router(staff.router, prefix="/staff", tags=["staff"])
 api_router.include_router(superadmin.router, prefix="/superadmin", tags=["superadmin"])
+api_router.include_router(roles_admin.router, prefix="/superadmin/roles", tags=["superadmin_roles"])
 api_router.include_router(ai_copilot.router, prefix="/ai", tags=["ai"])
 api_router.include_router(settings_ops.router, prefix="/settings", tags=["settings"])
 api_router.include_router(geo.router, prefix="/geo", tags=["geo"])

@@ -27,6 +27,21 @@ class SaasPlan(BaseModel):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
+class GlobalRoleTemplate(BaseModel):
+    """Roles y perfiles globales de permisos administrados por el SuperAdmin para asignar a dueños."""
+
+    __tablename__ = "global_role_templates"
+
+    code: Mapped[str] = mapped_column(String(60), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str | None] = mapped_column(String(400), nullable=True)
+    target_scope: Mapped[str] = mapped_column(String(24), default="OWNER", index=True)  # OWNER | STAFF_BASE
+    enabled_modules: Mapped[dict] = mapped_column(JSONB, default=dict)
+    permissions_matrix: Mapped[dict] = mapped_column(JSONB, default=dict)
+    is_system: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
 class CustomRoleTemplate(BaseModel):
     """Plantillas de rol creadas por cada dueño para asignarlas a múltiples encargados."""
 

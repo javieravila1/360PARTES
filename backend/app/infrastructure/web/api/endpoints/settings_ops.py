@@ -14,6 +14,8 @@ from app.core.permissions import (
     get_effective_tenant_config,
     merge_modules,
     merge_permissions,
+    sanitize_staff_modules,
+    sanitize_staff_permissions,
     serialize_tenant_config,
 )
 from app.core.email import render_premium_email_shell, send_branded_html_email
@@ -24,6 +26,7 @@ from app.infrastructure.database.models.business import Business
 from app.infrastructure.database.models.business_user import BusinessUser, BusinessRole
 from app.infrastructure.database.models.document_sequence import DocumentSequence
 from app.infrastructure.database.models.saas_platform import CustomRoleTemplate, Notification, SaasPlan
+from app.infrastructure.database.models.staff_config import StaffConfig
 from app.infrastructure.database.models.tenant_config import TenantConfig
 from app.infrastructure.database.models.user import User, UserRoleGlobal
 from app.infrastructure.web.api.deps import (
@@ -101,6 +104,13 @@ class RoleTemplatePayload(BaseModel):
     description: Optional[str] = None
     enabled_modules: dict[str, bool] = Field(default_factory=dict)
     permissions_matrix: dict[str, dict[str, bool]] = Field(default_factory=dict)
+    sync_assigned_staff: bool = True
+    staff_ids: Optional[list[uuid.UUID]] = None
+
+
+class RoleTemplateAssignPayload(BaseModel):
+    staff_ids: list[uuid.UUID] = Field(default_factory=list)
+    replace_existing: bool = True
 
 
 class SaasPlanPayload(BaseModel):
@@ -652,13 +662,65 @@ async def upsert_sequence(
     }
 
 
-# ==================== PLANTILLAS DE ROL REUTILIZABLES (FASE 3) ====================
+# ==================== PLANTILLAS DE ROL REUTILIZABLES (FASE 3 · CRUD + ASIGNACIÓN) ====================
+
+async def _get_owner_employee_ids(db: AsyncSession, owner: User) -> set[uuid.UUID]:
+    if owner.global_role == UserRoleGlobal.SUPERADMIN:
+        biz_ids = (
+            await db.execute(select(Business.id).where(Business.is_active == True))
+        ).scalars().all()
+    else:
+        biz_ids = (
+            await db.execute(
+                select(Business.id)
+                .join(BusinessUser, Business.id == BusinessUser.business_id)
+                .where(
+                    BusinessUser.user_id == owner.id,
+                    BusinessUser.role == BusinessRole.OWNER,
+                    Business.is_active == True,
+                )
+            )
+        ).scalars().all()
+    if not biz_ids:
+        return set()
+    emp_ids = (
+        await db.execute(
+            select(BusinessUser.user_id)
+            .where(
+                BusinessUser.business_id.in_(list(biz_ids)),
+                BusinessUser.role == BusinessRole.EMPLOYEE,
+                BusinessUser.user_id != owner.id,
+            )
+            .distinct()
+        )
+    ).scalars().all()
+    return set(emp_ids)
+
+
+def _serialize_role_template(
+    tpl: CustomRoleTemplate,
+    owner_cfg: dict,
+    assigned_staff_ids: list[str],
+) -> dict:
+    return {
+        "id": str(tpl.id),
+        "name": tpl.name,
+        "description": tpl.description,
+        "enabled_modules": sanitize_staff_modules(tpl.enabled_modules, owner_cfg),
+        "permissions_matrix": sanitize_staff_permissions(tpl.permissions_matrix, owner_cfg),
+        "assigned_staff_ids": assigned_staff_ids,
+        "assigned_count": len(assigned_staff_ids),
+        "created_at": tpl.created_at.isoformat() if tpl.created_at else None,
+        "updated_at": tpl.updated_at.isoformat() if tpl.updated_at else None,
+    }
+
 
 @router.get("/role-templates")
 async def list_role_templates(
     current_user: User = Depends(require_owner_or_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    owner_cfg = await get_effective_tenant_config(db, current_user)
     rows = (
         await db.execute(
             select(CustomRoleTemplate)
@@ -666,16 +728,21 @@ async def list_role_templates(
             .order_by(CustomRoleTemplate.name)
         )
     ).scalars().all()
-    return [
-        {
-            "id": str(r.id),
-            "name": r.name,
-            "description": r.description,
-            "enabled_modules": r.enabled_modules or {},
-            "permissions_matrix": r.permissions_matrix or {},
-        }
-        for r in rows
-    ]
+
+    assigned_rows = (
+        await db.execute(
+            select(StaffConfig.user_id, StaffConfig.role_template_id).where(
+                StaffConfig.owner_id == current_user.id,
+                StaffConfig.role_template_id.is_not(None),
+            )
+        )
+    ).all()
+    by_tpl: dict[uuid.UUID, list[str]] = {}
+    for uid, tid in assigned_rows:
+        if tid:
+            by_tpl.setdefault(tid, []).append(str(uid))
+
+    return [_serialize_role_template(r, owner_cfg, by_tpl.get(r.id, [])) for r in rows]
 
 
 @router.post("/role-templates", status_code=status.HTTP_201_CREATED)
@@ -684,23 +751,170 @@ async def create_role_template(
     current_user: User = Depends(require_owner_or_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    owner_cfg = await get_effective_tenant_config(db, current_user)
+    clean_mods = sanitize_staff_modules(payload.enabled_modules, owner_cfg)
+    clean_perms = sanitize_staff_permissions(payload.permissions_matrix, owner_cfg)
+
     tpl = CustomRoleTemplate(
         owner_id=current_user.id,
         name=payload.name.strip(),
         description=payload.description.strip() if payload.description else None,
-        enabled_modules=payload.enabled_modules,
-        permissions_matrix=payload.permissions_matrix,
+        enabled_modules=clean_mods,
+        permissions_matrix=clean_perms,
         is_active=True,
     )
     db.add(tpl)
+    await db.flush()
+
+    assigned_ids: list[str] = []
+    if payload.staff_ids:
+        valid_emp_ids = await _get_owner_employee_ids(db, current_user)
+        target_ids = [sid for sid in dict.fromkeys(payload.staff_ids) if sid in valid_emp_ids]
+        if target_ids:
+            existing_cfgs = (
+                await db.execute(select(StaffConfig).where(StaffConfig.user_id.in_(target_ids)))
+            ).scalars().all()
+            cfg_by_uid = {c.user_id: c for c in existing_cfgs}
+            for sid in target_ids:
+                sc = cfg_by_uid.get(sid)
+                if not sc:
+                    sc = StaffConfig(user_id=sid, owner_id=current_user.id)
+                    db.add(sc)
+                sc.role_template_id = tpl.id
+                sc.enabled_modules = dict(clean_mods)
+                sc.permissions_matrix = {rk: dict(rv) for rk, rv in clean_perms.items()}
+                assigned_ids.append(str(sid))
+
     await db.commit()
     await db.refresh(tpl)
+    return _serialize_role_template(tpl, owner_cfg, assigned_ids)
+
+
+@router.put("/role-templates/{template_id}")
+async def update_role_template(
+    template_id: uuid.UUID,
+    payload: RoleTemplatePayload,
+    current_user: User = Depends(require_owner_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    tpl = (
+        await db.execute(
+            select(CustomRoleTemplate).where(
+                CustomRoleTemplate.id == template_id,
+                CustomRoleTemplate.owner_id == current_user.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not tpl:
+        raise HTTPException(status_code=404, detail="Plantilla de rol no encontrada")
+
+    owner_cfg = await get_effective_tenant_config(db, current_user)
+    clean_mods = sanitize_staff_modules(payload.enabled_modules, owner_cfg)
+    clean_perms = sanitize_staff_permissions(payload.permissions_matrix, owner_cfg)
+
+    tpl.name = payload.name.strip()
+    tpl.description = payload.description.strip() if payload.description else None
+    tpl.enabled_modules = clean_mods
+    tpl.permissions_matrix = clean_perms
+
+    assigned_cfgs = (
+        await db.execute(
+            select(StaffConfig).where(
+                StaffConfig.owner_id == current_user.id,
+                StaffConfig.role_template_id == tpl.id,
+            )
+        )
+    ).scalars().all()
+
+    synced_count = 0
+    if payload.sync_assigned_staff and assigned_cfgs:
+        for sc in assigned_cfgs:
+            sc.enabled_modules = dict(clean_mods)
+            sc.permissions_matrix = {rk: dict(rv) for rk, rv in clean_perms.items()}
+            synced_count += 1
+
+    await db.commit()
+    await db.refresh(tpl)
+    result = _serialize_role_template(tpl, owner_cfg, [str(sc.user_id) for sc in assigned_cfgs])
+    result["synced_staff_count"] = synced_count
+    return result
+
+
+@router.post("/role-templates/{template_id}/assign")
+async def assign_role_template_to_staff(
+    template_id: uuid.UUID,
+    payload: RoleTemplateAssignPayload,
+    current_user: User = Depends(require_owner_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    tpl = (
+        await db.execute(
+            select(CustomRoleTemplate).where(
+                CustomRoleTemplate.id == template_id,
+                CustomRoleTemplate.owner_id == current_user.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not tpl:
+        raise HTTPException(status_code=404, detail="Plantilla de rol no encontrada")
+
+    owner_cfg = await get_effective_tenant_config(db, current_user)
+    clean_mods = sanitize_staff_modules(tpl.enabled_modules, owner_cfg)
+    clean_perms = sanitize_staff_permissions(tpl.permissions_matrix, owner_cfg)
+
+    valid_emp_ids = await _get_owner_employee_ids(db, current_user)
+    requested_ids = list(dict.fromkeys(payload.staff_ids or []))
+    invalid_ids = [str(sid) for sid in requested_ids if sid not in valid_emp_ids]
+    if invalid_ids:
+        raise HTTPException(
+            status_code=403,
+            detail="Uno o más empleados seleccionados no pertenecen a tus negocios activos",
+        )
+    target_set = set(requested_ids)
+
+    existing_assigned = (
+        await db.execute(
+            select(StaffConfig).where(
+                StaffConfig.owner_id == current_user.id,
+                StaffConfig.role_template_id == tpl.id,
+            )
+        )
+    ).scalars().all()
+    if payload.replace_existing:
+        for sc in existing_assigned:
+            if sc.user_id not in target_set:
+                sc.role_template_id = None
+
+    if requested_ids:
+        target_cfgs = (
+            await db.execute(select(StaffConfig).where(StaffConfig.user_id.in_(requested_ids)))
+        ).scalars().all()
+        cfg_by_uid = {sc.user_id: sc for sc in target_cfgs}
+        for sid in requested_ids:
+            sc = cfg_by_uid.get(sid)
+            if not sc:
+                sc = StaffConfig(user_id=sid, owner_id=current_user.id)
+                db.add(sc)
+            sc.role_template_id = tpl.id
+            sc.enabled_modules = dict(clean_mods)
+            sc.permissions_matrix = {rk: dict(rv) for rk, rv in clean_perms.items()}
+
+    await db.commit()
+
+    final_ids = (
+        await db.execute(
+            select(StaffConfig.user_id).where(
+                StaffConfig.owner_id == current_user.id,
+                StaffConfig.role_template_id == tpl.id,
+            )
+        )
+    ).scalars().all()
+    str_ids = [str(uid) for uid in final_ids]
     return {
-        "id": str(tpl.id),
-        "name": tpl.name,
-        "description": tpl.description,
-        "enabled_modules": tpl.enabled_modules,
-        "permissions_matrix": tpl.permissions_matrix,
+        "status": "ok",
+        "template_id": str(tpl.id),
+        "assigned_staff_ids": str_ids,
+        "assigned_count": len(str_ids),
     }
 
 
@@ -720,9 +934,21 @@ async def delete_role_template(
     ).scalar_one_or_none()
     if not tpl:
         raise HTTPException(status_code=404, detail="Plantilla de rol no encontrada")
+
+    assigned_cfgs = (
+        await db.execute(
+            select(StaffConfig).where(
+                StaffConfig.owner_id == current_user.id,
+                StaffConfig.role_template_id == tpl.id,
+            )
+        )
+    ).scalars().all()
+    for sc in assigned_cfgs:
+        sc.role_template_id = None
+
     await db.delete(tpl)
     await db.commit()
-    return {"status": "ok"}
+    return {"status": "ok", "detached_staff": len(assigned_cfgs)}
 
 
 # ==================== PLANES SAAS REUTILIZABLES (SUPERADMIN · FASE 3) ====================

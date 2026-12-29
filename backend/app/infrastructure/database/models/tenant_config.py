@@ -58,6 +58,7 @@ class TenantConfig(BaseModel):
     # Identificador público White-Label (slug de login/checkout) y Plan SaaS / Modelo Comercial
     slug: Mapped[str | None] = mapped_column(String, unique=True, index=True, nullable=True)
     plan_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("saas_plans.id", ondelete="SET NULL"), nullable=True)
+    global_role_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("global_role_templates.id", ondelete="SET NULL"), nullable=True, index=True)
     billing_model: Mapped[str] = mapped_column(String, default="SAAS_SUBSCRIPTION")  # LIFETIME_CORE | SAAS_SUBSCRIPTION
     billing_cycle: Mapped[str] = mapped_column(String, default="MONTHLY")  # MONTHLY | ANNUAL
     plan_status: Mapped[str] = mapped_column(String, default="active")  # active | trial | grace | suspended

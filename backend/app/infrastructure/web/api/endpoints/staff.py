@@ -48,6 +48,7 @@ class StaffCreate(BaseModel):
     business_ids: List[uuid.UUID] = []
     enabled_modules: Optional[dict[str, bool]] = None
     permissions_matrix: Optional[dict[str, dict[str, bool]]] = None
+    role_template_id: Optional[uuid.UUID] = None
 
 
 class StaffUpdate(BaseModel):
@@ -61,6 +62,7 @@ class StaffUpdate(BaseModel):
     business_ids: Optional[List[uuid.UUID]] = None
     enabled_modules: Optional[dict[str, bool]] = None
     permissions_matrix: Optional[dict[str, dict[str, bool]]] = None
+    role_template_id: Optional[uuid.UUID] = None
 
 
 class EmployeePolicyUpdate(BaseModel):
@@ -125,6 +127,7 @@ def _serialize_staff(
         "has_all_businesses": len(owner_businesses) > 0 and len(valid_ids) == len(owner_businesses),
         "enabled_modules": eff_mods,
         "permissions_matrix": eff_perms,
+        "role_template_id": str(staff_cfg.role_template_id) if (staff_cfg and staff_cfg.role_template_id) else None,
         "has_business_access": has_in_business_modules(eff_mods),
         "created_at": user.created_at.isoformat() if user.created_at else None,
     }
@@ -236,19 +239,11 @@ async def get_employee_permissions_policy(
             .order_by(CustomRoleTemplate.name)
         )
     ).scalars().all()
-    role_templates = [
-        {
-            "id": str(r.id),
-            "name": r.name,
-            "description": r.description,
-            "enabled_modules": _sanitize_staff_modules(r.enabled_modules, owner_cfg),
-            "permissions_matrix": _sanitize_staff_permissions(r.permissions_matrix, owner_cfg),
-        }
-        for r in tpl_rows
-    ]
+    tpl_name_by_id = {str(r.id): r.name for r in tpl_rows}
 
     owner_businesses = await _get_owner_active_businesses(db, current_user)
     staff_members: list[dict] = []
+    assigned_by_tpl: dict[str, list[str]] = {}
     if owner_businesses:
         bu_rows = (
             await db.execute(
@@ -274,11 +269,27 @@ async def get_employee_permissions_policy(
                 await db.execute(select(StaffConfig).where(StaffConfig.user_id.in_(staff_ids)))
             ).scalars().all()
             cfg_map = {c.user_id: c for c in cfgs}
-        staff_members = [
-            _serialize_staff(u, assigned_ids, owner_businesses, cfg_map.get(u.id), owner_cfg)
-            for u, assigned_ids in by_user.values()
-        ]
+        for u, assigned_ids in by_user.values():
+            serialized = _serialize_staff(u, assigned_ids, owner_businesses, cfg_map.get(u.id), owner_cfg)
+            rt_id = serialized.get("role_template_id")
+            serialized["role_template_name"] = tpl_name_by_id.get(rt_id) if rt_id else None
+            if rt_id:
+                assigned_by_tpl.setdefault(rt_id, []).append(serialized["id"])
+            staff_members.append(serialized)
         staff_members.sort(key=lambda s: ((s["first_name"] or "").lower(), (s["email"] or "").lower()))
+
+    role_templates = [
+        {
+            "id": str(r.id),
+            "name": r.name,
+            "description": r.description,
+            "enabled_modules": _sanitize_staff_modules(r.enabled_modules, owner_cfg),
+            "permissions_matrix": _sanitize_staff_permissions(r.permissions_matrix, owner_cfg),
+            "assigned_staff_ids": assigned_by_tpl.get(str(r.id), []),
+            "assigned_count": len(assigned_by_tpl.get(str(r.id), [])),
+        }
+        for r in tpl_rows
+    ]
 
     return {
         "schema": _build_delegable_schema(owner_cfg),
@@ -567,9 +578,28 @@ async def create_staff(
             )
         )
 
-    # Si el dueño personalizó una política por defecto de empleados y el payload no envió módulos/permisos, heredarla
+    # Si se indicó una plantilla de rol del dueño, aplicar sus módulos/permisos y vincularla
     raw_mods = payload.enabled_modules
     raw_perms = payload.permissions_matrix
+    resolved_tpl_id: Optional[uuid.UUID] = None
+    if payload.role_template_id:
+        tpl = (
+            await db.execute(
+                select(CustomRoleTemplate).where(
+                    CustomRoleTemplate.id == payload.role_template_id,
+                    CustomRoleTemplate.owner_id == current_user.id,
+                    CustomRoleTemplate.is_active == True,
+                )
+            )
+        ).scalar_one_or_none()
+        if tpl:
+            resolved_tpl_id = tpl.id
+            if raw_mods is None:
+                raw_mods = tpl.enabled_modules
+            if raw_perms is None:
+                raw_perms = tpl.permissions_matrix
+
+    # Si el dueño personalizó una política por defecto de empleados y el payload no envió módulos/permisos, heredarla
     if raw_mods is None or raw_perms is None:
         tenant_row = (
             await db.execute(select(TenantConfig).where(TenantConfig.owner_id == current_user.id))
@@ -584,6 +614,7 @@ async def create_staff(
     staff_cfg = StaffConfig(
         user_id=new_user.id,
         owner_id=current_user.id,
+        role_template_id=resolved_tpl_id,
         enabled_modules=_sanitize_staff_modules(raw_mods, owner_cfg),
         permissions_matrix=_sanitize_staff_permissions(raw_perms, owner_cfg),
     )

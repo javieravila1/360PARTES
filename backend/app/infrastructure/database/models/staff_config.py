@@ -25,6 +25,12 @@ class StaffConfig(BaseModel):
         ForeignKey("users.id", ondelete="CASCADE"),
         index=True,
     )
+    role_template_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("custom_role_templates.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
 
     enabled_modules: Mapped[dict] = mapped_column(JSONB, default=dict)
     permissions_matrix: Mapped[dict] = mapped_column(JSONB, default=dict)
