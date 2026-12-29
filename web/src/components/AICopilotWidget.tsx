@@ -283,6 +283,23 @@ export default function AICopilotWidget() {
     }
   }, [messages, open, loading]);
 
+  const sendMessageRef = useRef<((textOverride?: string) => void) | null>(null);
+
+  useEffect(() => {
+    const onExternalPrompt = (e: Event) => {
+      const prompt = (e as CustomEvent<{ prompt?: string }>)?.detail?.prompt?.trim();
+      persistHidden(false);
+      setOpen(true);
+      if (prompt) {
+        window.setTimeout(() => {
+          sendMessageRef.current?.(prompt);
+        }, 120);
+      }
+    };
+    window.addEventListener('erp-open-copilot-with-prompt', onExternalPrompt);
+    return () => window.removeEventListener('erp-open-copilot-with-prompt', onExternalPrompt);
+  }, []);
+
   if (!isAuthenticated || !user || !canUseCopilot()) {
     return null;
   }
@@ -367,6 +384,8 @@ export default function AICopilotWidget() {
       setLoading(false);
     }
   };
+
+  sendMessageRef.current = sendMessage;
 
   const isRightSide = corner.endsWith('right');
   const isTopSide = corner.startsWith('top');

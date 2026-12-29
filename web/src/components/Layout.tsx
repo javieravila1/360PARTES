@@ -8,6 +8,8 @@ import ThemeCustomizerPopover from './ThemeCustomizerPopover';
 import NotificationBell from './NotificationBell';
 import UserProfileMenu from './UserProfileMenu';
 import DesktopAppButton from './DesktopAppButton';
+import TopbarHelpMenu from './TopbarHelpMenu';
+import OnboardingVillagerTour from './OnboardingVillagerTour';
 import {
   ResizableSidebarAside,
   SidebarBrandHeader,
@@ -427,7 +429,9 @@ export default function Layout() {
           <SidebarPillItem to={navTo('roles-permisos')} icon={KeyRound} iconColor="#38BDF8" stickerKey="security" label={t('nav.roles_permissions', 'Roles y Permisos')} active={isRouteActive('roles-permisos')} expanded={expanded} primaryColor={primaryColor} compact />
         )}
         <SidebarPillItem to={navTo('sesiones')} icon={MonitorSmartphone} iconColor="#22D3EE" stickerKey="sessions" label={t('nav.sessions', 'Sesiones y Dispositivos')} active={isRouteActive('sesiones')} expanded={expanded} primaryColor={primaryColor} compact />
-        <SidebarPillItem to={navTo('configuracion')} icon={Settings} iconColor="#FBBF24" stickerKey="settings" label={t('nav.settings', 'Configuración')} active={isRouteActive('configuracion')} expanded={expanded} primaryColor={primaryColor} compact />
+        <div data-tour="config-nav">
+          <SidebarPillItem to={navTo('configuracion')} icon={Settings} iconColor="#FBBF24" stickerKey="settings" label={t('nav.settings', 'Configuración')} active={isRouteActive('configuracion')} expanded={expanded} primaryColor={primaryColor} compact />
+        </div>
       </SidebarTreeGroup>
     </div>
   );
@@ -479,11 +483,12 @@ export default function Layout() {
           >
             {lang === 'es' ? 'ES' : 'EN'}
           </button>
+          <TopbarHelpMenu />
           <NotificationBell />
           <ThemeCustomizerPopover />
 
           {/* Selector de Negocio con búsqueda integrada */}
-          <div ref={bizDropdownRef} className="relative">
+          <div ref={bizDropdownRef} className="relative" data-tour="business-switcher">
             <button
               type="button"
               onClick={() => setDropdownOpen(!dropdownOpen)}
@@ -561,7 +566,7 @@ export default function Layout() {
           onExpandedChange={setSidebarOpen}
           primaryColor={primaryColor}
         >
-          <nav className="flex-1 overflow-y-auto overflow-x-hidden py-2 sidebar-scroll">
+          <nav data-tour="sidebar-nav" className="flex-1 overflow-y-auto overflow-x-hidden py-2 sidebar-scroll">
             {renderNavLinks(sidebarOpen)}
           </nav>
         </ResizableSidebarAside>
@@ -595,6 +600,9 @@ export default function Layout() {
               <Outlet />
             </div>
           </main>
+          <OnboardingVillagerTour
+            mode={user?.is_employee && !user?.is_superadmin ? 'employee' : 'owner'}
+          />
         </div>
       </div>
     </div>

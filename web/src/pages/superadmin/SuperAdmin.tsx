@@ -12,6 +12,8 @@ import ThemeCustomizerPopover from '../../components/ThemeCustomizerPopover';
 import NotificationBell from '../../components/NotificationBell';
 import UserProfileMenu from '../../components/UserProfileMenu';
 import DesktopAppButton from '../../components/DesktopAppButton';
+import TopbarHelpMenu from '../../components/TopbarHelpMenu';
+import OnboardingVillagerTour from '../../components/OnboardingVillagerTour';
 import {
   SuperAdminPlansPanel,
   SuperAdminGeoPanel,
@@ -1257,6 +1259,10 @@ export default function SuperAdmin() {
           </button>
 
           <DesktopAppButton />
+          <TopbarHelpMenu
+            isSuperAdminConsole
+            onGoToRoles={() => setActiveTab('ROLES')}
+          />
           <NotificationBell />
           <ThemeCustomizerPopover />
 
@@ -1279,8 +1285,11 @@ export default function SuperAdmin() {
           onExpandedChange={setSidebarOpen}
           primaryColor={primaryColor}
         >
-          {renderSidebarInner(sidebarOpen, false)}
+          <div data-tour="sa-sidebar" className="h-full flex flex-col">
+            {renderSidebarInner(sidebarOpen, false)}
+          </div>
         </ResizableSidebarAside>
+        <OnboardingVillagerTour mode="superadmin" />
 
         {/* Drawer Móvil SuperAdmin */}
         {mobileMenuOpen && (
