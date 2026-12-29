@@ -10,6 +10,12 @@ import UserProfileMenu from './UserProfileMenu';
 import DesktopAppButton from './DesktopAppButton';
 import TopbarHelpMenu from './TopbarHelpMenu';
 import OnboardingVillagerTour from './OnboardingVillagerTour';
+import ModuleQuickGuide from './ModuleQuickGuide';
+import {
+  BUSINESS_VIEW_GUIDES,
+  INLINE_GUIDE_BUSINESS_SLUGS,
+  getFallbackGuide,
+} from '../utils/viewGuides';
 import {
   ResizableSidebarAside,
   SidebarBrandHeader,
@@ -596,7 +602,13 @@ export default function Layout() {
         {/* Área Principal con scroll */}
         <div className="flex-1 h-full overflow-y-auto relative">
           <main className="p-4 sm:p-6 pt-5">
-            <div key={location.pathname} className="animate-page-enter">
+            <div key={location.pathname} className="animate-page-enter space-y-4">
+              {currentSlug && !INLINE_GUIDE_BUSINESS_SLUGS.has(currentSlug) && (() => {
+                const guide =
+                  BUSINESS_VIEW_GUIDES[currentSlug] ||
+                  getFallbackGuide(pageTitle, currentSlug);
+                return <ModuleQuickGuide key={guide.moduleKey} {...guide} />;
+              })()}
               <Outlet />
             </div>
           </main>

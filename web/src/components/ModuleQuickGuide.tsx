@@ -19,6 +19,10 @@ export function openCopilotWithPrompt(prompt: string) {
   );
 }
 
+export function dispatchShowCurrentModuleWelcome() {
+  window.dispatchEvent(new CustomEvent('erp-show-module-welcome'));
+}
+
 export interface QuickGuideStep {
   title: string;
   detail: string;
@@ -72,6 +76,15 @@ export default function ModuleQuickGuide({
       // ignore
     }
   }, [seenKey, firstVisitMessage]);
+
+  useEffect(() => {
+    const onShowWelcome = () => {
+      if (firstVisitMessage) setShowFirstVisitCard(true);
+      setExpanded(true);
+    };
+    window.addEventListener('erp-show-module-welcome', onShowWelcome);
+    return () => window.removeEventListener('erp-show-module-welcome', onShowWelcome);
+  }, [firstVisitMessage]);
 
   const dismissFirstVisit = () => {
     setShowFirstVisitCard(false);

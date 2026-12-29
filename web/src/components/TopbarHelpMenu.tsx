@@ -11,7 +11,7 @@ import { useAuthStore } from '../store/authStore';
 import { useBusinessStore } from '../store/businessStore';
 import { businessPath, extractModuleSlugFromPath, MODULE_SLUG_TITLES } from '../utils/routes';
 import { dispatchStartOnboardingTour } from './OnboardingVillagerTour';
-import { openCopilotWithPrompt } from './ModuleQuickGuide';
+import { dispatchShowCurrentModuleWelcome, openCopilotWithPrompt } from './ModuleQuickGuide';
 
 interface Props {
   isSuperAdminConsole?: boolean;
@@ -94,6 +94,27 @@ export default function TopbarHelpMenu({ isSuperAdminConsole = false, onGoToRole
               </p>
               <p className="text-[10.5px] text-slate-500 dark:text-slate-400">
                 Tarjetas interactivas paso a paso por el sistema
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              dispatchShowCurrentModuleWelcome();
+            }}
+            className="w-full text-left px-2.5 py-2 rounded-xl hover:bg-emerald-500/10 flex items-start gap-2.5 transition cursor-pointer"
+          >
+            <div className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+              <HelpCircle size={15} />
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                Ver guía de esta pantalla
+              </p>
+              <p className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                Muestra la tarjeta de bienvenida y los 3 pasos aquí
               </p>
             </div>
           </button>

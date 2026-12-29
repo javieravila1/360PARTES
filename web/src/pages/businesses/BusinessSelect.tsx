@@ -30,6 +30,9 @@ import { SearchableSelect } from '../../components/SearchableSelect';
 import ThemeCustomizerPopover from '../../components/ThemeCustomizerPopover';
 import UserProfileMenu from '../../components/UserProfileMenu';
 import DesktopAppButton from '../../components/DesktopAppButton';
+import TopbarHelpMenu from '../../components/TopbarHelpMenu';
+import ModuleQuickGuide from '../../components/ModuleQuickGuide';
+import { STANDALONE_VIEW_GUIDES } from '../../utils/viewGuides';
 import { useTranslation } from 'react-i18next';
 
 interface Business {
@@ -227,10 +230,13 @@ export default function BusinessSelect() {
                   <BarChart3 size={15} />  {t('Informe General')} </button>
               )}
             <DesktopAppButton />
+            <TopbarHelpMenu />
             <ThemeCustomizerPopover />
             <UserProfileMenu />
           </div>
         </div>
+
+        <ModuleQuickGuide {...STANDALONE_VIEW_GUIDES.businesses_select} />
 
         {/* VISTA SUPERADMIN: TARJETAS DE DUEÑOS / ADMINS CONTRATADOS */}
         {isSuperAdmin ? (
