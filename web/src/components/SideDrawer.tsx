@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { HelpCircle, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useI18nStore } from '../i18n/translations';
 import { startScreenButtonGuide } from './InteractivePageGuide';
 
 export type DrawerSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
@@ -47,6 +48,8 @@ export function SideDrawer({
   bodyClassName = 'p-6',
 }: SideDrawerProps) {
   const { t, i18n } = useTranslation();
+  const lang = useI18nStore((s) => s.lang);
+  const isEn = lang === 'en';
   const tx = (s?: string) => (s && i18n.exists(s) ? t(s) : s);
   const visible = Boolean(isOpen ?? open);
   const [mounted, setMounted] = useState(visible);
@@ -119,10 +122,14 @@ export function SideDrawer({
                 data-guide-ignore="true"
                 onClick={() => startScreenButtonGuide()}
                 className="px-2.5 py-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
-                title={t('Guía rápida de cada campo de este formulario')}
+                title={
+                  isEn
+                    ? 'Quick guide for each field in this form'
+                    : 'Guía rápida de cada campo de este formulario'
+                }
               >
                 <HelpCircle size={14} />
-                <span>{t('Guía')}</span>
+                <span>{isEn ? 'Guide' : 'Guía'}</span>
               </button>
               <button
                 type="button"

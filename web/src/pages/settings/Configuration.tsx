@@ -43,6 +43,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
 import { businessPath } from '../../utils/routes';
 import { useTranslation } from 'react-i18next';
+import { useI18nStore } from '../../i18n/translations';
 
 type SectionKey = 'hub' | 'system' | 'operational' | 'staff' | 'account';
 
@@ -59,6 +60,8 @@ interface SettingCardDef {
 
 export default function Configuration() {
   const { t } = useTranslation();
+  const lang = useI18nStore((s) => s.lang);
+  const isEn = lang === 'en';
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const user = useAuthStore((s) => s.user);
@@ -244,34 +247,42 @@ export default function Configuration() {
     () => [
       {
         id: 'business',
-        title: '1. Mi Negocio y Marca',
-        subtitle: 'Logo, colores, diseño visual y datos independientes por sucursal.',
+        title: isEn ? '1. My Business & Branding' : '1. Mi Negocio y Marca',
+        subtitle: isEn
+          ? 'Logo, colors, visual theme, and independent settings per branch.'
+          : 'Logo, colores, diseño visual y datos independientes por sucursal.',
         cards: [
           {
             id: 'brand',
-            title: 'Apariencia, Logo y Mi Plan',
-            description: 'Sube tu logo, cambia colores, tipografía, iconos del menú y revisa tu suscripción.',
+            title: isEn ? 'Appearance, Logo & My Plan' : 'Apariencia, Logo y Mi Plan',
+            description: isEn
+              ? 'Upload your logo, customize colors, typography, sidebar icons, and review your subscription.'
+              : 'Sube tu logo, cambia colores, tipografía, iconos del menú y revisa tu suscripción.',
             icon: Palette,
             color: '#38BDF8',
-            keywords: 'logo marca colores apariencia tema oscuro claro fuente letra plan suscripcion login',
+            keywords: 'logo marca colores apariencia tema oscuro claro fuente letra plan suscripcion login brand theme font',
             onOpen: () => setSection('system'),
           },
           {
             id: 'branch_overrides',
-            title: 'Personalizar cada Sucursal',
-            description: 'Asigna logo, WhatsApp, encabezado de recibo o precios distintos a cada sede.',
+            title: isEn ? 'Customize Each Branch' : 'Personalizar cada Sucursal',
+            description: isEn
+              ? 'Set a separate logo, WhatsApp, receipt header, or pricing per branch.'
+              : 'Asigna logo, WhatsApp, encabezado de recibo o precios distintos a cada sede.',
             icon: Building2,
             color: '#818CF8',
-            keywords: 'sede sucursal overrides tienda independiente whatsapp logo encabezado',
+            keywords: 'sede sucursal overrides tienda independiente whatsapp logo encabezado branch store',
             onOpen: () => openOpTab('branch_overrides'),
           },
           {
             id: 'branch_geo',
-            title: 'Ubicación y Mapa de Sede',
-            description: 'Marca en el mapa la dirección exacta y ciudad de tu negocio.',
+            title: isEn ? 'Branch Location & Map' : 'Ubicación y Mapa de Sede',
+            description: isEn
+              ? 'Pin the exact address and city of your store on the map.'
+              : 'Marca en el mapa la dirección exacta y ciudad de tu negocio.',
             icon: MapPin,
             color: '#F43F5E',
-            keywords: 'mapa direccion ciudad gps ubicacion coordenadas dane',
+            keywords: 'mapa direccion ciudad gps ubicacion coordenadas dane map address location',
             onOpen: () => openOpTab('branch_geo'),
             visible: hasModule('geo_maps'),
           },
@@ -279,77 +290,95 @@ export default function Configuration() {
       },
       {
         id: 'sales',
-        title: '2. Ventas, Precios y Comprobantes',
-        subtitle: 'Cómo cobras, qué IVA aplicas y cómo salen tus tickets y catálogo.',
+        title: isEn ? '2. Sales, Pricing & Receipts' : '2. Ventas, Precios y Comprobantes',
+        subtitle: isEn
+          ? 'How you charge, tax rates, receipt templates, and online catalog.'
+          : 'Cómo cobras, qué IVA aplicas y cómo salen tus tickets y catálogo.',
         cards: [
           {
             id: 'localization',
-            title: 'País, Moneda e Impuestos (IVA)',
-            description: 'Elige tu país, moneda, porcentaje de IVA y tu enlace propio de acceso.',
+            title: isEn ? 'Country, Currency & Taxes' : 'País, Moneda e Impuestos (IVA)',
+            description: isEn
+              ? 'Choose your country, currency, default tax rate, and custom login link.'
+              : 'Elige tu país, moneda, porcentaje de IVA y tu enlace propio de acceso.',
             icon: Globe,
             color: '#0EA5E9',
-            keywords: 'pais moneda iva impuesto porcentaje decimales zona horaria subdominio',
+            keywords: 'pais moneda iva impuesto porcentaje decimales zona horaria subdominio country currency tax vat',
             onOpen: () => openOpTab('localization'),
           },
           {
             id: 'receipt',
-            title: 'Diseño de Ticket y Factura PDF',
-            description: 'Escoge entre 4 plantillas visuales, textos de pie de página, QR, firma y sello.',
+            title: isEn ? 'Receipt & PDF Invoice Design' : 'Diseño de Ticket y Factura PDF',
+            description: isEn
+              ? 'Pick from 4 visual templates, footer notes, QR code, signature, and stamp.'
+              : 'Escoge entre 4 plantillas visuales, textos de pie de página, QR, firma y sello.',
             icon: Receipt,
             color: '#10B981',
-            keywords: 'ticket recibo factura impresion termica 58mm 80mm pdf qr firma sello plantilla',
+            keywords: 'ticket recibo factura impresion termica 58mm 80mm pdf qr firma sello plantilla receipt print template',
             onOpen: () => openOpTab('receipt'),
           },
           {
             id: 'sequences',
-            title: 'Numeración de Facturas',
-            description: 'Define prefijos y consecutivos de tus ventas, cotizaciones y devoluciones.',
+            title: isEn ? 'Invoice Numbering' : 'Numeración de Facturas',
+            description: isEn
+              ? 'Set prefixes and starting numbers for sales, quotes, and returns.'
+              : 'Define prefijos y consecutivos de tus ventas, cotizaciones y devoluciones.',
             icon: Hash,
             color: '#F59E0B',
-            keywords: 'numeracion consecutivos prefijo fac cotizacion resolucion numero factura',
+            keywords: 'numeracion consecutivos prefijo fac cotizacion resolucion numero factura numbering sequence prefix',
             onOpen: () => openOpTab('sequences'),
           },
           {
             id: 'price_lists',
-            title: 'Listas de Precios (Mayorista / VIP)',
-            description: 'Crea tarifas especiales por tipo de cliente o descuentos por volumen.',
+            title: isEn ? 'Price Lists (Wholesale / VIP)' : 'Listas de Precios (Mayorista / VIP)',
+            description: isEn
+              ? 'Create special pricing tiers by customer type or bulk discounts.'
+              : 'Crea tarifas especiales por tipo de cliente o descuentos por volumen.',
             icon: BadgePercent,
             color: '#A78BFA',
-            keywords: 'precios listas mayorista taller distribuidor vip descuento tarifa',
+            keywords: 'precios listas mayorista taller distribuidor vip descuento tarifa price list wholesale discount',
             onOpen: () => openOpTab('price_lists'),
           },
           {
             id: 'promotions',
-            title: 'Cupones, Combos y Puntos',
-            description: 'Crea códigos de descuento, kits de productos y programa de fidelización.',
+            title: isEn ? 'Coupons, Bundles & Loyalty Points' : 'Cupones, Combos y Puntos',
+            description: isEn
+              ? 'Create promo codes, product bundles, and customer loyalty rewards.'
+              : 'Crea códigos de descuento, kits de productos y programa de fidelización.',
             icon: Gift,
             color: '#EC4899',
-            keywords: 'cupones promociones descuentos combos kits puntos fidelizacion clientes',
+            keywords: 'cupones promociones descuentos combos kits puntos fidelizacion clientes coupons promos loyalty',
             onOpen: () => openOpTab('promotions'),
           },
           {
             id: 'public_catalog',
-            title: 'Catálogo Público y Pedidos WhatsApp',
-            description: 'Comparte tu tienda en línea para recibir pedidos directo a tu WhatsApp.',
+            title: isEn ? 'Public Catalog & WhatsApp Orders' : 'Catálogo Público y Pedidos WhatsApp',
+            description: isEn
+              ? 'Share your online catalog to receive orders directly on WhatsApp.'
+              : 'Comparte tu tienda en línea para recibir pedidos directo a tu WhatsApp.',
             icon: ShoppingBag,
             color: '#14B8A6',
-            keywords: 'catalogo publico tienda online whatsapp pedidos portal clientes',
+            keywords: 'catalogo publico tienda online whatsapp pedidos portal clientes public catalog store',
             onOpen: () => openOpTab('public_catalog'),
           },
         ] as SettingCardDef[],
       },
       {
         id: 'team',
-        title: '3. Equipo, Roles y Seguridad',
-        subtitle: 'Quién entra al sistema, qué puede hacer cada persona y seguridad de tu cuenta.',
+        title: isEn ? '3. Team, Roles & Security' : '3. Equipo, Roles y Seguridad',
+        subtitle: isEn
+          ? 'Who can sign in, what each person can do, and account security.'
+          : 'Quién entra al sistema, qué puede hacer cada persona y seguridad de tu cuenta.',
         cards: [
           {
             id: 'roles_module',
-            title: 'Roles y Permisos del Equipo',
-            description: 'Crea roles (Cajero, Bodeguero, Supervisor), edita permisos y asígnalos en 1 clic.',
+            title: isEn ? 'Team Roles & Permissions' : 'Roles y Permisos del Equipo',
+            description: isEn
+              ? 'Create roles (Cashier, Warehouse, Supervisor), edit permissions, and assign in 1 click.'
+              : 'Crea roles (Cajero, Bodeguero, Supervisor), edita permisos y asígnalos en 1 clic.',
             icon: KeyRound,
             color: '#38BDF8',
-            keywords: 'roles permisos cajero bodeguero supervisor empleados accesos restringir',
+            keywords: 'roles permisos cajero bodeguero supervisor empleados accesos restringir permissions cashier staff',
             onOpen: () => {
               if (currentBusiness) navigate(businessPath(currentBusiness.id, 'roles-permisos'));
               else openOpTab('roles');
@@ -358,38 +387,46 @@ export default function Configuration() {
           },
           {
             id: 'staff_users',
-            title: 'Crear y Gestionar Empleados',
-            description: 'Agrega cuentas para tu equipo, asigna sedes o desactiva accesos.',
+            title: isEn ? 'Create & Manage Staff' : 'Crear y Gestionar Empleados',
+            description: isEn
+              ? 'Add accounts for your team, assign branches, or deactivate access.'
+              : 'Agrega cuentas para tu equipo, asigna sedes o desactiva accesos.',
             icon: Users,
             color: '#34D399',
-            keywords: 'empleados encargados usuarios vendedores crear usuario personal equipo',
+            keywords: 'empleados encargados usuarios vendedores crear usuario personal equipo staff users employees',
             onOpen: () => setSection('staff'),
             visible: canManageStaff,
           },
           {
             id: 'deep_personalization',
-            title: 'Formularios, PIN de Aprobación y Etapas',
-            description: 'Exige PIN para descuentos altos, define campos obligatorios y pasos de compras/devoluciones.',
+            title: isEn ? 'Forms, Approval PIN & Workflow Stages' : 'Formularios, PIN de Aprobación y Etapas',
+            description: isEn
+              ? 'Require supervisor PIN for high discounts, configure required form fields, and process steps.'
+              : 'Exige PIN para descuentos altos, define campos obligatorios y pasos de compras/devoluciones.',
             icon: ShieldCheck,
             color: '#F59E0B',
-            keywords: 'pin aprobacion supervisor formularios campos obligatorios ocultar etapas compras devoluciones',
+            keywords: 'pin aprobacion supervisor formularios campos obligatorios ocultar etapas compras devoluciones approval forms',
             onOpen: () => openOpTab('deep_personalization'),
           },
           {
             id: 'sessions_link',
-            title: 'Sesiones y Dispositivos Activos',
-            description: 'Revisa en qué celulares o computadores está abierta tu cuenta y cierra sesiones.',
+            title: isEn ? 'Active Sessions & Devices' : 'Sesiones y Dispositivos Activos',
+            description: isEn
+              ? 'See which phones or computers are signed in and revoke sessions remotely.'
+              : 'Revisa en qué celulares o computadores está abierta tu cuenta y cierra sesiones.',
             icon: MonitorSmartphone,
             color: '#22D3EE',
-            keywords: 'sesiones dispositivos cerrar sesion seguridad celular pc',
+            keywords: 'sesiones dispositivos cerrar sesion seguridad celular pc sessions devices logout',
             onOpen: () => {
               if (currentBusiness) navigate(businessPath(currentBusiness.id, 'sesiones'));
             },
           },
           {
             id: 'account_security',
-            title: 'Contraseña y Correo de Acceso',
-            description: 'Cambia tu contraseña, correo principal o descarga tus respaldos de datos.',
+            title: isEn ? 'Password & Login Email' : 'Contraseña y Correo de Acceso',
+            description: isEn
+              ? 'Update your password, primary email, or download your database backups.'
+              : 'Cambia tu contraseña, correo principal o descarga tus respaldos de datos.',
             icon: Key,
             color: '#FB7185',
             keywords: 'contrasena clave password correo email cambiar cuenta seguridad',
@@ -399,83 +436,101 @@ export default function Configuration() {
       },
       {
         id: 'ops',
-        title: '4. Operación Diaria y Personalización',
-        subtitle: 'Reglas de inventario, medios de pago, etiquetas de barras y alertas.',
+        title: isEn ? '4. Daily Operations & Customization' : '4. Operación Diaria y Personalización',
+        subtitle: isEn
+          ? 'Inventory rules, payment methods, barcode labels, and alerts.'
+          : 'Reglas de inventario, medios de pago, etiquetas de barras y alertas.',
         cards: [
           {
             id: 'rules',
-            title: 'Reglas de Inventario y Costos',
-            description: 'Controla si se permite vender sin stock, método FIFO/FEFO y alertas de margen.',
+            title: isEn ? 'Inventory & Cost Rules' : 'Reglas de Inventario y Costos',
+            description: isEn
+              ? 'Control negative stock, FIFO/FEFO batch order, and margin alerts.'
+              : 'Controla si se permite vender sin stock, método FIFO/FEFO y alertas de margen.',
             icon: PackageCheck,
             color: '#60A5FA',
-            keywords: 'stock inventario negativo fifo fefo lotes costos margen credito reglas',
+            keywords: 'stock inventario negativo fifo fefo lotes costos margen credito reglas inventory rules',
             onOpen: () => openOpTab('rules'),
           },
           {
             id: 'catalogs',
-            title: 'Medios de Pago y Categorías de Gastos',
-            description: 'Personaliza los métodos de cobro (Nequi, Daviplata, Efectivo) y tipos de gasto.',
+            title: isEn ? 'Payment Methods & Expense Categories' : 'Medios de Pago y Categorías de Gastos',
+            description: isEn
+              ? 'Customize accepted payment methods (Cash, Card, Nequi) and expense types.'
+              : 'Personaliza los métodos de cobro (Nequi, Daviplata, Efectivo) y tipos de gasto.',
             icon: ListChecks,
             color: '#FBBF24',
-            keywords: 'metodos pago nequi daviplata efectivo tarjeta gastos categorias unidades',
+            keywords: 'metodos pago nequi daviplata efectivo tarjeta gastos categorias unidades payment methods expenses',
             onOpen: () => openOpTab('catalogs'),
           },
           {
             id: 'custom_fields',
-            title: 'Campos Personalizados y Etiquetas de Barras',
-            description: 'Agrega datos propios (ej. Placa, IMEI, Referencia) e imprime códigos de barras.',
+            title: isEn ? 'Custom Fields & Barcode Labels' : 'Campos Personalizados y Etiquetas de Barras',
+            description: isEn
+              ? 'Add custom fields (e.g., Plate, IMEI, Reference) and print barcode labels.'
+              : 'Agrega datos propios (ej. Placa, IMEI, Referencia) e imprime códigos de barras.',
             icon: Sliders,
             color: '#C084FC',
-            keywords: 'campos personalizados placa imei codigo barras etiquetas impresion',
+            keywords: 'campos personalizados placa imei codigo barras etiquetas impresion custom fields barcode labels',
             onOpen: () => openOpTab('custom_fields'),
           },
           {
             id: 'ai_notif',
-            title: 'Plantillas WhatsApp, Alertas e IA',
-            description: 'Edita los mensajes que envías por WhatsApp y configura tu Copiloto IA.',
+            title: isEn ? 'WhatsApp Templates, Alerts & AI' : 'Plantillas WhatsApp, Alertas e IA',
+            description: isEn
+              ? 'Edit WhatsApp message templates and configure your AI Copilot.'
+              : 'Edita los mensajes que envías por WhatsApp y configura tu Copiloto IA.',
             icon: Sparkles,
             color: '#F59E0B',
-            keywords: 'whatsapp mensajes plantillas alertas notificaciones ia copiloto',
+            keywords: 'whatsapp mensajes plantillas alertas notificaciones ia copiloto templates alerts ai',
             onOpen: () => openOpTab('ai_notif'),
           },
         ] as SettingCardDef[],
       },
       {
         id: 'tech',
-        title: '5. Correos, Conexiones y Copias de Seguridad',
-        subtitle: 'Respaldos de tu información, envíos automáticos y conexiones con otros programas.',
+        title: isEn ? '5. Emails, Integrations & Backups' : '5. Correos, Conexiones y Copias de Seguridad',
+        subtitle: isEn
+          ? 'Download backups of your data, automated emails, and external integrations.'
+          : 'Respaldos de tu información, envíos automáticos y conexiones con otros programas.',
         cards: [
           {
             id: 'backups',
-            title: 'Copias de Seguridad (.sql.gz / .zip)',
-            description: 'Descarga una copia completa solo de tus tablas, ventas, productos y clientes.',
+            title: isEn ? 'Database Backups (.sql.gz / .zip)' : 'Copias de Seguridad (.sql.gz / .zip)',
+            description: isEn
+              ? 'Download a complete isolated backup of your tables, sales, products, and customers.'
+              : 'Descarga una copia completa solo de tus tablas, ventas, productos y clientes.',
             icon: Database,
             color: '#10B981',
-            keywords: 'backup respaldo copia seguridad descargar base datos sql zip excel',
+            keywords: 'backup respaldo copia seguridad descargar base datos sql zip excel download',
             onOpen: () => setSection('account'),
           },
           {
             id: 'automations',
-            title: 'Correos Automáticos y Remitente (SMTP)',
-            description: 'Activa reportes automáticos de cierre diario y configura tu correo de envío.',
+            title: isEn ? 'Automated Emails & Sender (SMTP)' : 'Correos Automáticos y Remitente (SMTP)',
+            description: isEn
+              ? 'Enable daily closing reports and configure your outgoing email server.'
+              : 'Activa reportes automáticos de cierre diario y configura tu correo de envío.',
             icon: Zap,
             color: '#FB923C',
-            keywords: 'correos automaticos cierre diario smtp remitente alertas automatizaciones',
+            keywords: 'correos automaticos cierre diario smtp remitente alertas automatizaciones email automation',
             onOpen: () => openOpTab('automations'),
           },
           {
             id: 'integrations',
-            title: 'Conexiones Externas (API y Webhooks)',
-            description: 'Conecta 360PARTES con Zapier, Make, n8n o desarrollos a medida.',
+            title: isEn ? 'External Connections (API & Webhooks)' : 'Conexiones Externas (API y Webhooks)',
+            description: isEn
+              ? 'Connect 360PARTES with Zapier, Make, n8n, or custom apps.'
+              : 'Conecta 360PARTES con Zapier, Make, n8n o desarrollos a medida.',
             icon: Webhook,
             color: '#94A3B8',
-            keywords: 'api key webhooks zapier n8n make integraciones tecnico desarrollador',
+            keywords: 'api key webhooks zapier n8n make integraciones tecnico desarrollador integrations',
             onOpen: () => openOpTab('integrations'),
           },
         ] as SettingCardDef[],
       },
     ],
-    [currentBusiness, isOwnerOrSuper, canManageStaff, hasModule, navigate]
+    [currentBusiness, isOwnerOrSuper, canManageStaff, hasModule, navigate, isEn]
   );
 
   const filteredCategories = useMemo(() => {
@@ -498,11 +553,11 @@ export default function Configuration() {
   }, [hubCategories, hubSearch]);
 
   const sectionLabels: Record<SectionKey, string> = {
-    hub: 'Centro de Configuración',
-    system: 'Mi Plan y Apariencia',
-    operational: 'Ajustes Operativos',
-    staff: 'Equipo y Encargados',
-    account: 'Cuenta, Seguridad y Respaldos',
+    hub: isEn ? 'Settings Center' : 'Centro de Configuración',
+    system: isEn ? 'My Plan & Appearance' : 'Mi Plan y Apariencia',
+    operational: isEn ? 'Operational Settings' : 'Ajustes Operativos',
+    staff: isEn ? 'Team & Staff' : 'Equipo y Encargados',
+    account: isEn ? 'Account, Security & Backups' : 'Cuenta, Seguridad y Respaldos',
   };
 
   return (
@@ -516,17 +571,21 @@ export default function Configuration() {
               onClick={() => setSection('hub')}
               className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition"
             >
-              <ArrowLeft size={14} /> Centro de Configuración
+              <ArrowLeft size={14} /> {isEn ? 'Settings Center' : 'Centro de Configuración'}
             </button>
           )}
           <div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2">
               <Settings2 size={22} className="text-sky-500" />
-              {t(sectionLabels[section])}
+              {sectionLabels[section]}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
               {section === 'hub'
-                ? 'Encuentra cualquier ajuste en segundos buscando con tus propias palabras.'
+                ? isEn
+                  ? 'Find any setting in seconds by searching in your own words.'
+                  : 'Encuentra cualquier ajuste en segundos buscando con tus propias palabras.'
+                : isEn
+                ? 'Adjust your preferences and return to the settings hub whenever you finish.'
                 : 'Realiza tus ajustes y vuelve al centro de tarjetas cuando termines.'}
             </p>
           </div>
@@ -535,11 +594,11 @@ export default function Configuration() {
         {/* Quick View Switcher */}
         <div className="flex flex-wrap gap-1.5">
           {[
-            { k: 'hub', label: 'Inicio (Tarjetas)', icon: Search },
-            { k: 'system', label: t('Marca y Plan'), icon: Sliders },
-            { k: 'operational', label: t('Ajustes Operativos'), icon: Settings2 },
-            ...(canManageStaff ? [{ k: 'staff', label: t('Empleados'), icon: Users }] : []),
-            { k: 'account', label: t('Cuenta y Backups'), icon: Server },
+            { k: 'hub', label: isEn ? 'Home (Cards)' : 'Inicio (Tarjetas)', icon: Search },
+            { k: 'system', label: isEn ? 'Brand & Plan' : 'Marca y Plan', icon: Sliders },
+            { k: 'operational', label: isEn ? 'Operational' : 'Ajustes Operativos', icon: Settings2 },
+            ...(canManageStaff ? [{ k: 'staff', label: isEn ? 'Staff' : 'Empleados', icon: Users }] : []),
+            { k: 'account', label: isEn ? 'Account & Backups' : 'Cuenta y Backups', icon: Server },
           ].map((item) => {
             const Icon = item.icon;
             const active = section === item.k;
@@ -573,13 +632,22 @@ export default function Configuration() {
                 type="text"
                 value={hubSearch}
                 onChange={(e) => setHubSearch(e.target.value)}
-                placeholder='¿Qué quieres configurar? Ej: "cambiar logo", "poner IVA", "diseñar ticket", "crear cajero", "backup"...'
+                placeholder={
+                  isEn
+                    ? 'What do you want to configure? e.g. "logo", "tax", "receipt", "roles", "backup"...'
+                    : '¿Qué quieres configurar? Ej: "cambiar logo", "poner IVA", "diseñar ticket", "crear cajero", "backup"...'
+                }
                 className="input-field w-full pl-11 pr-4 py-3 text-sm"
               />
             </div>
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[11px] text-slate-400 mr-1">Búsquedas rápidas:</span>
-              {['logo', 'IVA', 'ticket', 'roles', 'WhatsApp', 'backup'].map((chip) => (
+              <span className="text-[11px] text-slate-400 mr-1">
+                {isEn ? 'Quick searches:' : 'Búsquedas rápidas:'}
+              </span>
+              {(isEn
+                ? ['logo', 'tax', 'receipt', 'roles', 'WhatsApp', 'backup']
+                : ['logo', 'IVA', 'ticket', 'roles', 'WhatsApp', 'backup']
+              ).map((chip) => (
                 <button
                   key={chip}
                   type="button"
@@ -595,7 +663,7 @@ export default function Configuration() {
                   onClick={() => setHubSearch('')}
                   className="text-[11px] px-2.5 py-1 rounded-full text-rose-500 hover:underline font-semibold cursor-pointer"
                 >
-                  Limpiar
+                  {isEn ? 'Clear' : 'Limpiar'}
                 </button>
               )}
             </div>
@@ -604,9 +672,15 @@ export default function Configuration() {
           {/* 5 Categorías en tarjetas limpias */}
           {filteredCategories.length === 0 ? (
             <div className="floating-container p-10 text-center space-y-2">
-              <p className="text-sm font-semibold">No encontramos ajustes para "{hubSearch}"</p>
+              <p className="text-sm font-semibold">
+                {isEn
+                  ? `No settings found for "${hubSearch}"`
+                  : `No encontramos ajustes para "${hubSearch}"`}
+              </p>
               <p className="text-xs text-slate-500">
-                Prueba con palabras como "logo", "IVA", "ticket", "empleados", "precios" o "backup".
+                {isEn
+                  ? 'Try keywords like "logo", "tax", "receipt", "staff", "prices", or "backup".'
+                  : 'Prueba con palabras como "logo", "IVA", "ticket", "empleados", "precios" o "backup".'}
               </p>
             </div>
           ) : (

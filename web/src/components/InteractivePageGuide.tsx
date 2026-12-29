@@ -10,7 +10,10 @@ import {
   X,
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
+import { useI18nStore } from '../i18n/translations';
 import { GuideCharacterAvatar } from './OnboardingVillagerTour';
+
+type AppLang = 'es' | 'en';
 
 export interface ScannedGuideStep {
   element: HTMLElement | null;
@@ -25,65 +28,275 @@ export function startScreenButtonGuide() {
   window.dispatchEvent(new CustomEvent('erp-start-screen-guide'));
 }
 
+interface SmartHint {
+  match: RegExp;
+  es: string;
+  en: string;
+}
+
 /**
- * Explicaciones simples en lenguaje humano para los botones y campos más comunes de 360PARTES.
- * Si un botón o campo no está aquí, se genera una descripción clara automáticamente desde su texto/label.
+ * Explicaciones simples en lenguaje humano (ES + EN) para botones y campos comunes de 360PARTES.
+ * Coincide con etiquetas tanto en español como en inglés y responde siempre en el idioma activo.
  */
-const SMART_BUTTON_HINTS: Array<{ match: RegExp; desc: string }> = [
-  { match: /nuevo producto|agregar producto|crear producto/i, desc: 'Abre el formulario para registrar un producto nuevo con su precio, costo, categoría y stock inicial.' },
-  { match: /importar excel/i, desc: 'Te permite subir muchos productos o datos de golpe desde un archivo Excel sin digitarlos uno por uno.' },
-  { match: /exportar|descargar excel|descargar csv/i, desc: 'Descarga los datos de esta tabla en un archivo para verlo en Excel o compartirlo.' },
-  { match: /\+\s*stock|ajustar stock|entrada/i, desc: 'Registra mercancía nueva que llegó a tu bodega, actualizando existencias y costo del lote.' },
-  { match: /nuevo rol/i, desc: 'Crea un nuevo perfil de permisos (por ejemplo: Cajero, Bodeguero o Supervisor) para asignarlo luego a tu equipo.' },
-  { match: /asignar empleados|asignar a dueños|guardar asignación/i, desc: 'Selecciona a qué personas quieres aplicarles este rol para que reciban sus permisos al instante.' },
-  { match: /guardar cambios|guardar|crear rol|actualizar/i, desc: 'Guarda en el sistema todos los cambios que acabas de hacer en este formulario.' },
-  { match: /nuevo documento|nueva cotización/i, desc: 'Crea una cotización, orden de servicio, remisión o garantía para un cliente.' },
-  { match: /personalizar etapas/i, desc: 'Cambia el nombre, color u orden de las columnas de tu tablero de seguimiento.' },
-  { match: /facturar|cobrar|finalizar venta|confirmar venta/i, desc: 'Registra la venta real, descuenta los productos del inventario y genera el comprobante.' },
-  { match: /nuevo link|qr de pago/i, desc: 'Genera un enlace o código QR para que tu cliente pague en línea y la venta quede registrada.' },
-  { match: /nuevo cliente|agregar cliente/i, desc: 'Registra un cliente con su nombre, documento, teléfono y correo para facturarle más rápido.' },
-  { match: /nuevo proveedor|agregar proveedor/i, desc: 'Guarda un proveedor para registrar tus compras de mercancía y controlar facturas por pagar.' },
-  { match: /nueva compra|registrar compra/i, desc: 'Registra una compra a proveedor para ingresar stock a tu inventario y llevar cuentas por pagar.' },
-  { match: /nuevo gasto|registrar gasto/i, desc: 'Anota un gasto del negocio (arriendo, servicios, fletes) para que tu utilidad neta sea exacta.' },
-  { match: /abrir caja|cerrar caja/i, desc: 'Inicia o cierra el turno de caja indicando el dinero en efectivo disponible.' },
-  { match: /nueva categoría/i, desc: 'Crea una categoría para agrupar tus productos y encontrarlos más fácil al vender.' },
-  { match: /nueva marca/i, desc: 'Registra una marca o fabricante para clasificar y filtrar tu catálogo.' },
-  { match: /nueva devolución|devolver/i, desc: 'Revierte una venta parcial o total devolviendo la mercancía al inventario de forma ordenada.' },
-  { match: /registrar dueño|nuevo dueño/i, desc: 'Crea una cuenta nueva de cliente (Dueño) con su contraseña temporal y módulos habilitados.' },
-  { match: /descargar sql|backup|copia de seguridad|portable/i, desc: 'Descarga una copia de respaldo con toda tu información para guardarla de forma segura.' },
-  { match: /ejecutar|generar reporte/i, desc: 'Calcula los datos con los filtros elegidos y dibuja la gráfica y tabla de resultados.' },
-  { match: /recargar|refrescar|revisar estado/i, desc: 'Vuelve a consultar los datos más recientes del servidor.' },
-  { match: /eliminar|borrar/i, desc: 'Elimina el registro seleccionado (el sistema siempre te pedirá confirmación antes).' },
-  { match: /duplicar/i, desc: 'Crea una copia rápida de este registro para editarla sin empezar desde cero.' },
-  { match: /recorrido guiado|guía/i, desc: 'Inicia esta misma guía paso a paso cuando necesites recordar para qué sirve cada botón.' },
-  { match: /volver|regresar/i, desc: 'Regresa a la vista o lista anterior.' },
-  { match: /imprimir/i, desc: 'Abre la vista lista para imprimir en impresora térmica o tamaño carta.' },
-  { match: /whatsapp/i, desc: 'Abre WhatsApp con el mensaje ya redactado para enviárselo directo a tu cliente.' },
-  { match: /activar todos|marcar todos/i, desc: 'Activa todas las opciones de esta sección con un solo clic.' },
-  { match: /desactivar todos|quitar todos|limpiar todos/i, desc: 'Desmarca todas las opciones de esta sección de una vez.' },
+const SMART_BUTTON_HINTS: SmartHint[] = [
+  {
+    match: /nuevo producto|agregar producto|crear producto|new product|add product|create product/i,
+    es: 'Abre el formulario para registrar un producto nuevo con su precio, costo, categoría y stock inicial.',
+    en: 'Opens the form to register a new product with its price, cost, category, and initial stock.',
+  },
+  {
+    match: /importar excel|import excel/i,
+    es: 'Te permite subir muchos productos o datos de golpe desde un archivo Excel sin digitarlos uno por uno.',
+    en: 'Lets you upload many products or records at once from an Excel file instead of entering them one by one.',
+  },
+  {
+    match: /exportar|descargar excel|descargar csv|export|download excel|download csv/i,
+    es: 'Descarga los datos de esta tabla en un archivo para verlo en Excel o compartirlo.',
+    en: 'Downloads the data from this table as a file so you can open it in Excel or share it.',
+  },
+  {
+    match: /\+\s*stock|ajustar stock|entrada|adjust stock|add stock/i,
+    es: 'Registra mercancía nueva que llegó a tu bodega, actualizando existencias y costo del lote.',
+    en: 'Logs incoming inventory arriving at your warehouse, updating stock quantity and batch cost.',
+  },
+  {
+    match: /nuevo rol|new role/i,
+    es: 'Crea un nuevo perfil de permisos (por ejemplo: Cajero, Bodeguero o Supervisor) para asignarlo luego a tu equipo.',
+    en: 'Creates a new permission profile (e.g., Cashier, Warehouse, or Supervisor) to assign to your team.',
+  },
+  {
+    match: /asignar empleados|asignar a dueños|guardar asignación|assign staff|assign employees|assign to owners|save assignment/i,
+    es: 'Selecciona a qué personas quieres aplicarles este rol para que reciban sus permisos al instante.',
+    en: 'Select which people should receive this role so their permissions update immediately.',
+  },
+  {
+    match: /guardar cambios|guardar|crear rol|actualizar|save changes|save|create role|update/i,
+    es: 'Guarda en el sistema todos los cambios que acabas de hacer en este formulario.',
+    en: 'Saves all the changes you just made in this form.',
+  },
+  {
+    match: /nuevo documento|nueva cotización|new document|new quote/i,
+    es: 'Crea una cotización, orden de servicio, remisión o garantía para un cliente.',
+    en: 'Creates a quote, work order, delivery note, or warranty for a customer.',
+  },
+  {
+    match: /personalizar etapas|customize stages/i,
+    es: 'Cambia el nombre, color u orden de las columnas de tu tablero de seguimiento.',
+    en: 'Changes the name, color, or order of the columns on your workflow board.',
+  },
+  {
+    match: /facturar|cobrar|finalizar venta|confirmar venta|invoice|checkout|complete sale|charge/i,
+    es: 'Registra la venta real, descuenta los productos del inventario y genera el comprobante.',
+    en: 'Records the completed sale, deducts items from inventory, and generates the receipt.',
+  },
+  {
+    match: /nuevo link|qr de pago|new payment link|payment qr/i,
+    es: 'Genera un enlace o código QR para que tu cliente pague en línea y la venta quede registrada.',
+    en: 'Generates a payment link or QR code so your customer can pay online and auto-record the sale.',
+  },
+  {
+    match: /nuevo cliente|agregar cliente|new customer|add customer/i,
+    es: 'Registra un cliente con su nombre, documento, teléfono y correo para facturarle más rápido.',
+    en: 'Registers a customer with name, ID, phone, and email for faster invoicing.',
+  },
+  {
+    match: /nuevo proveedor|agregar proveedor|new supplier|add supplier/i,
+    es: 'Guarda un proveedor para registrar tus compras de mercancía y controlar facturas por pagar.',
+    en: 'Saves a supplier so you can record inventory purchases and track accounts payable.',
+  },
+  {
+    match: /nueva compra|registrar compra|new purchase|record purchase/i,
+    es: 'Registra una compra a proveedor para ingresar stock a tu inventario y llevar cuentas por pagar.',
+    en: 'Records a supplier purchase to add stock to inventory and track balances due.',
+  },
+  {
+    match: /nuevo gasto|registrar gasto|new expense|add expense/i,
+    es: 'Anota un gasto del negocio (arriendo, servicios, fletes) para que tu utilidad neta sea exacta.',
+    en: 'Logs an operating expense (rent, utilities, shipping) so your net profit stays accurate.',
+  },
+  {
+    match: /abrir caja|cerrar caja|open cash|close cash|register/i,
+    es: 'Inicia o cierra el turno de caja indicando el dinero en efectivo disponible.',
+    en: 'Opens or closes the cash register shift by recording the available cash amount.',
+  },
+  {
+    match: /nueva categoría|new category/i,
+    es: 'Crea una categoría para agrupar tus productos y encontrarlos más fácil al vender.',
+    en: 'Creates a category to group your products and find them faster while selling.',
+  },
+  {
+    match: /nueva marca|new brand/i,
+    es: 'Registra una marca o fabricante para clasificar y filtrar tu catálogo.',
+    en: 'Registers a brand or manufacturer to organize and filter your catalog.',
+  },
+  {
+    match: /nueva devolución|devolver|new return|return/i,
+    es: 'Revierte una venta parcial o total devolviendo la mercancía al inventario de forma ordenada.',
+    en: 'Reverses a partial or full sale and returns the merchandise back to inventory cleanly.',
+  },
+  {
+    match: /registrar dueño|nuevo dueño|register owner|new owner/i,
+    es: 'Crea una cuenta nueva de cliente (Dueño) con su contraseña temporal y módulos habilitados.',
+    en: 'Creates a new client (Owner) account with a temporary password and enabled modules.',
+  },
+  {
+    match: /descargar sql|backup|copia de seguridad|portable|download sql/i,
+    es: 'Descarga una copia de respaldo con toda tu información para guardarla de forma segura.',
+    en: 'Downloads a backup copy of your data so you can keep it stored safely.',
+  },
+  {
+    match: /ejecutar|generar reporte|run report|generate/i,
+    es: 'Calcula los datos con los filtros elegidos y dibuja la gráfica y tabla de resultados.',
+    en: 'Runs the query with your selected filters and renders the chart and results table.',
+  },
+  {
+    match: /recargar|refrescar|revisar estado|refresh|reload|check status/i,
+    es: 'Vuelve a consultar los datos más recientes del servidor.',
+    en: 'Reloads the latest data from the server.',
+  },
+  {
+    match: /eliminar|borrar|delete|remove/i,
+    es: 'Elimina el registro seleccionado (el sistema siempre te pedirá confirmación antes).',
+    en: 'Deletes the selected record (the system always asks for confirmation first).',
+  },
+  {
+    match: /duplicar|duplicate/i,
+    es: 'Crea una copia rápida de este registro para editarla sin empezar desde cero.',
+    en: 'Creates a quick copy of this record so you can edit it without starting from scratch.',
+  },
+  {
+    match: /recorrido guiado|guía|guided tour|guide/i,
+    es: 'Inicia esta misma guía paso a paso cuando necesites recordar para qué sirve cada botón.',
+    en: 'Starts this step-by-step guide anytime you want a reminder of what each button does.',
+  },
+  {
+    match: /volver|regresar|back/i,
+    es: 'Regresa a la vista o lista anterior.',
+    en: 'Returns to the previous view or list.',
+  },
+  {
+    match: /imprimir|print/i,
+    es: 'Abre la vista lista para imprimir en impresora térmica o tamaño carta.',
+    en: 'Opens a print-ready view for thermal or standard letter printers.',
+  },
+  {
+    match: /whatsapp/i,
+    es: 'Abre WhatsApp con el mensaje ya redactado para enviárselo directo a tu cliente.',
+    en: 'Opens WhatsApp with a pre-filled message ready to send to your customer.',
+  },
+  {
+    match: /activar todos|marcar todos|enable all|select all|check all/i,
+    es: 'Activa todas las opciones de esta sección con un solo clic.',
+    en: 'Enables all options in this section with a single click.',
+  },
+  {
+    match: /desactivar todos|quitar todos|limpiar todos|disable all|clear all|unselect all/i,
+    es: 'Desmarca todas las opciones de esta sección de una vez.',
+    en: 'Clears all selected options in this section at once.',
+  },
 ];
 
-const SMART_FIELD_HINTS: Array<{ match: RegExp; desc: string }> = [
-  { match: /buscar|filtrar|search|¿qué quieres configurar/i, desc: 'Escribe aquí una palabra clave, nombre, código o correo para filtrar la lista al instante.' },
-  { match: /nombre/i, desc: 'Escribe aquí el nombre claro con el que identificarás este registro.' },
-  { match: /descripción|notas|observaciones/i, desc: 'Campo opcional para anotar detalles o comentarios que te ayuden a recordar este registro.' },
-  { match: /precio.*venta|precio$/i, desc: 'Ingresa el valor al que le vendes este producto al cliente.' },
-  { match: /costo|precio.*compra/i, desc: 'Ingresa cuánto te cuesta adquirir este producto; sirve para calcular tu ganancia real.' },
-  { match: /stock|cantidad|existencia/i, desc: 'Indica cuántas unidades tienes disponibles o deseas mover.' },
-  { match: /sku|código.*barras|referencia/i, desc: 'Código único o código de barras para escanear y ubicar el producto en segundos.' },
-  { match: /correo|email/i, desc: 'Escribe el correo electrónico donde llegarán notificaciones, facturas o accesos.' },
-  { match: /teléfono|celular|whatsapp/i, desc: 'Número de contacto del cliente, proveedor o negocio (útil para enviar mensajes por WhatsApp).' },
-  { match: /contraseña|password|clave/i, desc: 'Ingresa la clave de acceso (mínimo 6 caracteres para mantener tu cuenta segura).' },
-  { match: /iva|impuesto|tarifa/i, desc: 'Porcentaje de impuesto que se aplica a tus ventas o documentos.' },
-  { match: /moneda|currency/i, desc: 'Selecciona la divisa con la que operas (por ejemplo COP o USD).' },
-  { match: /categoría/i, desc: 'Elige a qué familia o categoría pertenece para organizar mejor tus reportes.' },
-  { match: /marca/i, desc: 'Selecciona o filtra por el fabricante o marca del producto.' },
-  { match: /fecha|desde|hasta|período/i, desc: 'Elige el rango de fechas que quieres consultar o registrar.' },
-  { match: /descuento/i, desc: 'Indica el valor o porcentaje de descuento que quieres aplicar.' },
-  { match: /dirección|ciudad|país/i, desc: 'Datos de ubicación de tu sede, cliente o proveedor.' },
-  { match: /nit|cédula|documento/i, desc: 'Número de identificación tributaria o personal para facturas y cartera.' },
-  { match: /prefijo|consecutivo|resolución/i, desc: 'Define con qué letras y número arrancan tus facturas o documentos.' },
-  { match: /fuente de datos|agrupar|métrica/i, desc: 'Elige qué información quieres analizar y cómo deseas agruparla en la gráfica.' },
+const SMART_FIELD_HINTS: SmartHint[] = [
+  {
+    match: /buscar|filtrar|search|filter|¿qué quieres configurar|what do you want to configure/i,
+    es: 'Escribe aquí una palabra clave, nombre, código o correo para filtrar la lista al instante.',
+    en: 'Type a keyword, name, code, or email here to filter the list instantly.',
+  },
+  {
+    match: /nombre|name/i,
+    es: 'Escribe aquí el nombre claro con el que identificarás este registro.',
+    en: 'Enter a clear name to easily identify this record.',
+  },
+  {
+    match: /descripción|notas|observaciones|description|notes/i,
+    es: 'Campo opcional para anotar detalles o comentarios que te ayuden a recordar este registro.',
+    en: 'Optional field for extra details or comments about this record.',
+  },
+  {
+    match: /precio.*venta|precio$|selling price|price$/i,
+    es: 'Ingresa el valor al que le vendes este producto al cliente.',
+    en: 'Enter the price at which you sell this product to customers.',
+  },
+  {
+    match: /costo|precio.*compra|cost|purchase price/i,
+    es: 'Ingresa cuánto te cuesta adquirir este producto; sirve para calcular tu ganancia real.',
+    en: 'Enter how much this product costs you; used to calculate your real profit.',
+  },
+  {
+    match: /stock|cantidad|existencia|quantity/i,
+    es: 'Indica cuántas unidades tienes disponibles o deseas mover.',
+    en: 'Enter how many units are available or being moved.',
+  },
+  {
+    match: /sku|código.*barras|referencia|barcode|code/i,
+    es: 'Código único o código de barras para escanear y ubicar el producto en segundos.',
+    en: 'Unique code or barcode to scan and find the product in seconds.',
+  },
+  {
+    match: /correo|email/i,
+    es: 'Escribe el correo electrónico donde llegarán notificaciones, facturas o accesos.',
+    en: 'Enter the email address for notifications, invoices, or sign-in access.',
+  },
+  {
+    match: /teléfono|celular|whatsapp|phone|mobile/i,
+    es: 'Número de contacto del cliente, proveedor o negocio (útil para enviar mensajes por WhatsApp).',
+    en: 'Contact phone number (useful for sending WhatsApp messages or receipts).',
+  },
+  {
+    match: /contraseña|password|clave/i,
+    es: 'Ingresa la clave de acceso (mínimo 6 caracteres para mantener tu cuenta segura).',
+    en: 'Enter the access password (at least 6 characters to keep the account secure).',
+  },
+  {
+    match: /iva|impuesto|tarifa|tax|vat|rate/i,
+    es: 'Porcentaje de impuesto que se aplica a tus ventas o documentos.',
+    en: 'Tax percentage applied to your sales or documents.',
+  },
+  {
+    match: /moneda|currency/i,
+    es: 'Selecciona la divisa con la que operas (por ejemplo COP o USD).',
+    en: 'Select the currency you operate with (e.g., COP or USD).',
+  },
+  {
+    match: /categoría|category/i,
+    es: 'Elige a qué familia o categoría pertenece para organizar mejor tus reportes.',
+    en: 'Choose which category it belongs to so your catalog and reports stay organized.',
+  },
+  {
+    match: /marca|brand/i,
+    es: 'Selecciona o filtra por el fabricante o marca del producto.',
+    en: 'Select or filter by product brand or manufacturer.',
+  },
+  {
+    match: /fecha|desde|hasta|período|date|from|to|period/i,
+    es: 'Elige el rango de fechas que quieres consultar o registrar.',
+    en: 'Choose the date or date range you want to inspect or record.',
+  },
+  {
+    match: /descuento|discount/i,
+    es: 'Indica el valor o porcentaje de descuento que quieres aplicar.',
+    en: 'Enter the discount amount or percentage to apply.',
+  },
+  {
+    match: /dirección|ciudad|país|address|city|country/i,
+    es: 'Datos de ubicación de tu sede, cliente o proveedor.',
+    en: 'Location details for your branch, customer, or supplier.',
+  },
+  {
+    match: /nit|cédula|documento|tax id|document/i,
+    es: 'Número de identificación tributaria o personal para facturas y cartera.',
+    en: 'Tax ID or personal identification number for invoices and credit tracking.',
+  },
+  {
+    match: /prefijo|consecutivo|resolución|prefix|sequence|resolution/i,
+    es: 'Define con qué letras y número arrancan tus facturas o documentos.',
+    en: 'Defines the prefix letters and starting number for your invoices or documents.',
+  },
+  {
+    match: /fuente de datos|agrupar|métrica|data source|group by|metric/i,
+    es: 'Elige qué información quieres analizar y cómo deseas agruparla en la gráfica.',
+    en: 'Choose which data to analyze and how to group it in the chart.',
+  },
 ];
 
 function isElementVisible(el: HTMLElement): boolean {
@@ -93,12 +306,11 @@ function isElementVisible(el: HTMLElement): boolean {
   }
   const rect = el.getBoundingClientRect();
   if (rect.width < 18 || rect.height < 18) return false;
-  // Ignorar elementos fuera de pantalla extremadamente lejos horizontalmente
   if (rect.right < 0 || rect.left > window.innerWidth) return false;
   return true;
 }
 
-function getFieldLabelText(el: HTMLElement): string {
+function getFieldLabelText(el: HTMLElement, lang: AppLang): string {
   const explicit = el.getAttribute('data-guide-label') || el.getAttribute('aria-label');
   if (explicit && explicit.trim()) return explicit.trim();
 
@@ -108,7 +320,6 @@ function getFieldLabelText(el: HTMLElement): string {
     if (lbl?.textContent?.trim()) return lbl.textContent.trim().replace(/\*+$/, '').trim();
   }
 
-  // Buscar <label> hermano anterior dentro del mismo contenedor
   const parent = el.parentElement;
   if (parent) {
     const directLabel = parent.querySelector(':scope > label');
@@ -130,6 +341,9 @@ function getFieldLabelText(el: HTMLElement): string {
   const title = el.getAttribute('title')?.trim();
   if (title) return title;
 
+  if (lang === 'en') {
+    return el.tagName === 'SELECT' ? 'Dropdown list' : 'Input field';
+  }
   return el.tagName === 'SELECT' ? 'Lista desplegable' : 'Campo de texto';
 }
 
@@ -141,12 +355,14 @@ function getButtonLabelText(el: HTMLElement): string {
   return picked.slice(0, 60);
 }
 
-function describeButton(label: string, explicitHint?: string | null): string {
+function describeButton(label: string, lang: AppLang, explicitHint?: string | null): string {
   if (explicitHint && explicitHint.trim()) return explicitHint.trim();
   for (const h of SMART_BUTTON_HINTS) {
-    if (h.match.test(label)) return h.desc;
+    if (h.match.test(label)) return lang === 'en' ? h.en : h.es;
   }
-  return `Haz clic en "${label}" para abrir o ejecutar esta opción en la pantalla actual.`;
+  return lang === 'en'
+    ? `Click "${label}" to open or run this action on the current screen.`
+    : `Haz clic en "${label}" para abrir o ejecutar esta opción en la pantalla actual.`;
 }
 
 function describeField(
@@ -154,28 +370,31 @@ function describeField(
   tag: string,
   inputType: string,
   placeholder: string,
+  lang: AppLang,
   explicitHint?: string | null
 ): string {
   if (explicitHint && explicitHint.trim()) return explicitHint.trim();
   const probe = `${label} ${placeholder}`;
   for (const h of SMART_FIELD_HINTS) {
-    if (h.match.test(probe)) return h.desc;
+    if (h.match.test(probe)) return lang === 'en' ? h.en : h.es;
   }
   if (tag === 'SELECT') {
-    return `Despliega esta lista para elegir la opción de "${label}".`;
+    return lang === 'en'
+      ? `Open this dropdown to choose an option for "${label}".`
+      : `Despliega esta lista para elegir la opción de "${label}".`;
   }
   if (inputType === 'checkbox') {
-    return `Marca o desmarca esta casilla para activar o desactivar "${label}".`;
+    return lang === 'en'
+      ? `Check or uncheck this box to enable or disable "${label}".`
+      : `Marca o desmarca esta casilla para activar o desactivar "${label}".`;
   }
-  return `Escribe aquí el dato correspondiente a "${label}".`;
+  return lang === 'en'
+    ? `Enter the value for "${label}" here.`
+    : `Escribe aquí el dato correspondiente a "${label}".`;
 }
 
-/**
- * Escanea automáticamente los botones y campos de formulario visibles en la pantalla actual
- * (priorizando un modal/drawer abierto si el usuario está llenando un formulario).
- */
-function scanVisibleScreenElements(): ScannedGuideStep[] {
-  // Si hay un formulario modal o drawer abierto (distinto de nuestra guía), enfocar SOLO ese formulario
+function scanVisibleScreenElements(lang: AppLang): ScannedGuideStep[] {
+  const isEn = lang === 'en';
   const dialogs = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).filter(
     (d) => !d.hasAttribute('data-page-guide-overlay') && isElementVisible(d)
   );
@@ -186,7 +405,11 @@ function scanVisibleScreenElements(): ScannedGuideStep[] {
 
   const isDialogScope = dialogs.length > 0;
   const headingEl = scopeRoot.querySelector<HTMLElement>('h1, h2, h3');
-  const screenTitle = (headingEl?.innerText || document.title.split('—')[0] || 'esta pantalla')
+  const screenTitle = (
+    headingEl?.innerText ||
+    document.title.split('—')[0] ||
+    (isEn ? 'this screen' : 'esta pantalla')
+  )
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 56);
@@ -195,9 +418,19 @@ function scanVisibleScreenElements(): ScannedGuideStep[] {
     {
       element: null,
       kind: 'welcome',
-      label: isDialogScope ? `Guía del formulario: ${screenTitle}` : `Guía rápida de ${screenTitle}`,
+      label: isDialogScope
+        ? isEn
+          ? `Form guide: ${screenTitle}`
+          : `Guía del formulario: ${screenTitle}`
+        : isEn
+        ? `Quick guide: ${screenTitle}`
+        : `Guía rápida de ${screenTitle}`,
       description: isDialogScope
-        ? 'Te voy a señalar uno por uno los campos y botones de este formulario para que sepas exactamente qué llenar.'
+        ? isEn
+          ? 'I will highlight each field and button in this form one by one so you know exactly what to fill in.'
+          : 'Te voy a señalar uno por uno los campos y botones de este formulario para que sepas exactamente qué llenar.'
+        : isEn
+        ? 'I will highlight the main buttons, filters, and fields on this screen in order so you know what each one does.'
         : 'Te voy a señalar los botones, filtros y campos principales de esta pantalla en orden para que sepas para qué sirve cada uno.',
     },
   ];
@@ -217,7 +450,6 @@ function scanVisibleScreenElements(): ScannedGuideStep[] {
   for (const el of rawElements) {
     if (el.closest('[data-page-guide-overlay]')) continue;
     if (el.closest('[data-guide-ignore]')) continue;
-    // Evitar filas repetitivas internas de tablas (nos quedamos con botones principales, filtros y formularios)
     if (!isDialogScope && el.closest('tbody') && collected.length >= 4) continue;
     if (!isElementVisible(el)) continue;
 
@@ -227,22 +459,21 @@ function scanVisibleScreenElements(): ScannedGuideStep[] {
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
       const inputType = (el.getAttribute('type') || 'text').toLowerCase();
       if (inputType === 'file') continue;
-      const label = getFieldLabelText(el);
+      const label = getFieldLabelText(el, lang);
       const key = `f:${label.toLowerCase()}`;
       if (!label || seenLabels.has(key)) continue;
       seenLabels.add(key);
 
       const placeholder = (el as HTMLInputElement).placeholder || '';
-      const isSearch = /buscar|filtrar|search|¿qué quieres/i.test(`${label} ${placeholder}`);
+      const isSearch = /buscar|filtrar|search|filter|¿qué quieres|what do you want/i.test(`${label} ${placeholder}`);
       collected.push({
         element: el,
         kind: isSearch ? 'search' : 'field',
         label,
-        description: describeField(label, tag, inputType, placeholder, explicitDesc),
+        description: describeField(label, tag, inputType, placeholder, lang, explicitDesc),
       });
     } else {
       const label = getButtonLabelText(el);
-      // Ignorar botones sin texto útil o de 1 solo carácter tipo "×" o números de paginación
       if (!label || label.length < 2 || /^\d+$/.test(label)) continue;
       const key = `b:${label.toLowerCase()}`;
       if (seenLabels.has(key)) continue;
@@ -252,11 +483,10 @@ function scanVisibleScreenElements(): ScannedGuideStep[] {
         element: el,
         kind: 'button',
         label,
-        description: describeButton(label, explicitDesc),
+        description: describeButton(label, lang, explicitDesc),
       });
     }
 
-    // Mantener el recorrido ágil (máximo 12 elementos clave por pantalla/formulario)
     if (collected.length >= 12) break;
   }
 
@@ -267,13 +497,13 @@ export default function InteractivePageGuide() {
   const { pathname } = useLocation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
+  const lang = useI18nStore((s) => s.lang);
+  const isEn = lang === 'en';
 
   const [tourOpen, setTourOpen] = useState(false);
   const [steps, setSteps] = useState<ScannedGuideStep[]>([]);
   const [stepIdx, setStepIdx] = useState(0);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
-
-  // Tarjeta de bienvenida pequeña estilo Clash al entrar por primera vez a una vista
   const [showCornerPrompt, setShowCornerPrompt] = useState(false);
 
   const isPublicRoute =
@@ -302,20 +532,26 @@ export default function InteractivePageGuide() {
   const launchGuide = useCallback(() => {
     setShowCornerPrompt(false);
     markRouteSeen();
-    const scanned = scanVisibleScreenElements();
+    const scanned = scanVisibleScreenElements(lang);
     setSteps(scanned);
-    setStepIdx(scanned.length > 1 ? 0 : 0);
+    setStepIdx(0);
     setTourOpen(true);
-  }, [markRouteSeen]);
+  }, [markRouteSeen, lang]);
 
-  // Escuchar botón "? Guía" desde cualquier barra superior
+  // Si el usuario cambia de idioma ES ↔ EN mientras la guía está abierta, actualizar los textos en vivo
+  useEffect(() => {
+    if (!tourOpen) return;
+    const rescanned = scanVisibleScreenElements(lang);
+    setSteps(rescanned);
+    setStepIdx((prev) => Math.min(prev, Math.max(0, rescanned.length - 1)));
+  }, [lang, tourOpen]);
+
   useEffect(() => {
     const onStart = () => launchGuide();
     window.addEventListener('erp-start-screen-guide', onStart);
     return () => window.removeEventListener('erp-start-screen-guide', onStart);
   }, [launchGuide]);
 
-  // Al cambiar de pantalla: cerrar tour anterior y mostrar tarjetica Clash solo si es la 1ª vez del usuario en esta vista
   useEffect(() => {
     setTourOpen(false);
     setShowCornerPrompt(false);
@@ -387,7 +623,6 @@ export default function InteractivePageGuide() {
 
   if (!isAuthenticated || !user || isPublicRoute) return null;
 
-  // 1. Tarjeta flotante amigable estilo Clash en primera visita a cada vista (sin tapar ni estorbar)
   if (!tourOpen && showCornerPrompt) {
     return (
       <div
@@ -396,7 +631,7 @@ export default function InteractivePageGuide() {
       >
         <div className="px-3.5 py-2 bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-amber-300">
-            <Compass size={12} /> Guía rápida de esta pantalla
+            <Compass size={12} /> {isEn ? 'Quick screen guide' : 'Guía rápida de esta pantalla'}
           </span>
           <button
             type="button"
@@ -405,7 +640,7 @@ export default function InteractivePageGuide() {
               setShowCornerPrompt(false);
             }}
             className="p-0.5 rounded hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer"
-            aria-label="Cerrar"
+            aria-label={isEn ? 'Close' : 'Cerrar'}
           >
             <X size={14} />
           </button>
@@ -415,10 +650,14 @@ export default function InteractivePageGuide() {
           <GuideCharacterAvatar mood="welcome" size={58} />
           <div className="min-w-0 flex-1 space-y-2">
             <p className="text-xs font-extrabold text-slate-900 dark:text-white leading-snug">
-              ¿Primera vez aquí, {user.first_name || 'bienvenido'}?
+              {isEn
+                ? `First time here${user.first_name ? `, ${user.first_name}` : ''}?`
+                : `¿Primera vez aquí${user.first_name ? `, ${user.first_name}` : ''}?`}
             </p>
             <p className="text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed">
-              Te señalo en segundos para qué sirve cada botón y cada campo de esta pantalla.
+              {isEn
+                ? 'In seconds, I can point out what every button and form field on this screen does.'
+                : 'Te señalo en segundos para qué sirve cada botón y cada campo de esta pantalla.'}
             </p>
             <div className="flex items-center gap-2 pt-0.5">
               <button
@@ -426,7 +665,7 @@ export default function InteractivePageGuide() {
                 onClick={launchGuide}
                 className="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-xs flex items-center gap-1 cursor-pointer"
               >
-                <Sparkles size={12} /> Ver botones y campos
+                <Sparkles size={12} /> {isEn ? 'Show buttons & fields' : 'Ver botones y campos'}
               </button>
               <button
                 type="button"
@@ -436,7 +675,7 @@ export default function InteractivePageGuide() {
                 }}
                 className="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
               >
-                Ahora no
+                {isEn ? 'Not now' : 'Ahora no'}
               </button>
             </div>
           </div>
@@ -451,14 +690,21 @@ export default function InteractivePageGuide() {
   const isLast = stepIdx === steps.length - 1;
   const kindBadge =
     currentStep.kind === 'welcome'
-      ? 'Inicio de la guía'
+      ? isEn
+        ? 'Guide overview'
+        : 'Inicio de la guía'
       : currentStep.kind === 'search'
-      ? 'Buscador / Filtro'
+      ? isEn
+        ? 'Search / Filter'
+        : 'Buscador / Filtro'
       : currentStep.kind === 'field'
-      ? 'Campo de formulario'
+      ? isEn
+        ? 'Form field'
+        : 'Campo de formulario'
+      : isEn
+      ? 'Action button'
       : 'Botón de acción';
 
-  // Posicionar la tarjeta inteligentemente cerca del elemento iluminado
   const cardWidth = Math.min(410, typeof window !== 'undefined' ? window.innerWidth - 24 : 410);
   let cardStyle: React.CSSProperties = {
     position: 'fixed',
@@ -507,7 +753,6 @@ export default function InteractivePageGuide() {
       role="dialog"
       aria-modal="true"
     >
-      {/* Fondo oscuro con recorte sobre el botón/campo real */}
       {!targetRect ? (
         <div
           className="fixed inset-0 bg-slate-950/60 backdrop-blur-[1.5px]"
@@ -530,7 +775,6 @@ export default function InteractivePageGuide() {
         </>
       )}
 
-      {/* Tarjeta de diálogo estilo Clash señalando exactamente el botón o campo */}
       <div
         style={cardStyle}
         className="z-[99] rounded-2xl border-2 border-amber-400/75 bg-white dark:bg-slate-900 shadow-2xl shadow-slate-950/50 overflow-hidden transition-all duration-250"
@@ -548,7 +792,7 @@ export default function InteractivePageGuide() {
             type="button"
             onClick={() => setTourOpen(false)}
             className="p-1 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer"
-            aria-label="Cerrar guía"
+            aria-label={isEn ? 'Close guide' : 'Cerrar guía'}
           >
             <X size={14} />
           </button>
@@ -575,7 +819,7 @@ export default function InteractivePageGuide() {
             onClick={() => setTourOpen(false)}
             className="text-[11px] font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
           >
-            Cerrar
+            {isEn ? 'Close' : 'Cerrar'}
           </button>
 
           <div className="flex items-center gap-2">
@@ -585,7 +829,7 @@ export default function InteractivePageGuide() {
                 onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
                 className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 cursor-pointer"
               >
-                <ArrowLeft size={13} /> Anterior
+                <ArrowLeft size={13} /> {isEn ? 'Previous' : 'Anterior'}
               </button>
             )}
             <button
@@ -595,11 +839,11 @@ export default function InteractivePageGuide() {
             >
               {isLast ? (
                 <>
-                  <CheckCircle2 size={13} /> ¡Listo!
+                  <CheckCircle2 size={13} /> {isEn ? 'Done!' : '¡Listo!'}
                 </>
               ) : (
                 <>
-                  Siguiente <ArrowRight size={13} />
+                  {isEn ? 'Next' : 'Siguiente'} <ArrowRight size={13} />
                 </>
               )}
             </button>

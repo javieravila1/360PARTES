@@ -75,6 +75,7 @@ export default function OwnerHomeHub() {
       .catch(() => {});
   }, [user]);
 
+  const isEn = lang === 'en';
   const onboardingSteps = useMemo(() => {
     const hasCustomBrand = Boolean(
       branding?.logo_url ||
@@ -94,45 +95,45 @@ export default function OwnerHomeHub() {
       {
         id: 'brand',
         done: hasCustomBrand,
-        title: 'Personaliza el logo y nombre de tu negocio',
-        desc: 'Dale tu identidad al sistema y a tus comprobantes.',
-        actionLabel: 'Personalizar marca',
+        title: isEn ? 'Customize your business logo and name' : 'Personaliza el logo y nombre de tu negocio',
+        desc: isEn ? 'Give your own brand identity to the system and receipts.' : 'Dale tu identidad al sistema y a tus comprobantes.',
+        actionLabel: isEn ? 'Customize brand' : 'Personalizar marca',
         onClick: () => goTo('mi-plan'),
       },
       {
         id: 'products',
         done: hasProducts,
-        title: 'Crea o importa tus primeros productos',
-        desc: 'Agrega referencias a mano o sube tu listado desde Excel.',
-        actionLabel: 'Ir a Inventario',
+        title: isEn ? 'Create or import your first products' : 'Crea o importa tus primeros productos',
+        desc: isEn ? 'Add items manually or upload your list from Excel.' : 'Agrega referencias a mano o sube tu listado desde Excel.',
+        actionLabel: isEn ? 'Go to Inventory' : 'Ir a Inventario',
         onClick: () => goTo('inventario'),
       },
       {
         id: 'receipt',
         done: hasReceiptConfigured,
-        title: 'Revisa tu ticket de venta, moneda e IVA',
-        desc: 'Elige el diseño de recibo y los datos que verán tus clientes.',
-        actionLabel: 'Ajustar ticket',
+        title: isEn ? 'Review your sales receipt, currency & tax' : 'Revisa tu ticket de venta, moneda e IVA',
+        desc: isEn ? 'Pick a receipt design and what your customers see.' : 'Elige el diseño de recibo y los datos que verán tus clientes.',
+        actionLabel: isEn ? 'Setup receipt' : 'Ajustar ticket',
         onClick: () => goTo('configuracion', 'open=receipt'),
       },
       {
         id: 'sale',
         done: hasSales,
-        title: 'Registra tu primera venta en el POS',
-        desc: 'Prueba cobrar, generar el ticket y descontar inventario.',
-        actionLabel: 'Abrir Punto de Venta',
+        title: isEn ? 'Record your first sale in POS' : 'Registra tu primera venta en el POS',
+        desc: isEn ? 'Test checkout, receipt printing, and automatic stock deduction.' : 'Prueba cobrar, generar el ticket y descontar inventario.',
+        actionLabel: isEn ? 'Open POS' : 'Abrir Punto de Venta',
         onClick: () => goTo('punto-de-venta'),
       },
       {
         id: 'team',
         done: hasStaffOrRoles,
-        title: 'Crea un rol o agrega a tu equipo (opcional)',
-        desc: 'Define qué puede hacer un cajero, bodeguero o vendedor.',
-        actionLabel: 'Roles y Permisos',
+        title: isEn ? 'Create a role or add your team (optional)' : 'Crea un rol o agrega a tu equipo (opcional)',
+        desc: isEn ? 'Control what cashiers, warehouse staff, or supervisors can do.' : 'Define qué puede hacer un cajero, bodeguero o vendedor.',
+        actionLabel: isEn ? 'Roles & Permissions' : 'Roles y Permisos',
         onClick: () => goTo('roles-permisos'),
       },
     ];
-  }, [branding, metrics, opSettings, hasStaffOrRoles, currentBusiness?.id]);
+  }, [branding, metrics, opSettings, hasStaffOrRoles, currentBusiness?.id, isEn]);
 
   const completedStepsCount = onboardingSteps.filter((s) => s.done).length;
   const checklistPct = Math.round((completedStepsCount / onboardingSteps.length) * 100);
@@ -200,7 +201,7 @@ export default function OwnerHomeHub() {
               onClick={() => startScreenButtonGuide()}
               className="px-3 py-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition"
             >
-              <Compass size={14} /> Recorrido guiado
+              <Compass size={14} /> {isEn ? 'Guided tour' : 'Recorrido guiado'}
             </button>
           </div>
 
@@ -218,21 +219,25 @@ export default function OwnerHomeHub() {
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                        Pon tu negocio en marcha
+                        {isEn ? 'Get your business up and running' : 'Pon tu negocio en marcha'}
                       </h2>
                       <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300">
-                        {completedStepsCount} de {onboardingSteps.length} listos ({checklistPct}%)
+                        {isEn
+                          ? `${completedStepsCount} of ${onboardingSteps.length} done (${checklistPct}%)`
+                          : `${completedStepsCount} de ${onboardingSteps.length} listos (${checklistPct}%)`}
                       </span>
                     </div>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      No necesitas configurar todo el sistema hoy. Completa estos pasos básicos y ya podrás operar con tranquilidad.
+                      {isEn
+                        ? 'You do not need to configure everything today. Complete these basic steps to start operating smoothly.'
+                        : 'No necesitas configurar todo el sistema hoy. Completa estos pasos básicos y ya podrás operar con tranquilidad.'}
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={dismissChecklist}
-                  title="Ocultar guía de primeros pasos"
+                  title={isEn ? 'Hide getting started checklist' : 'Ocultar guía de primeros pasos'}
                   className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <X size={15} />
@@ -291,7 +296,7 @@ export default function OwnerHomeHub() {
                           : 'bg-sky-600 hover:bg-sky-500 text-white shadow-xs'
                       }`}
                     >
-                      {st.done ? 'Revisar' : st.actionLabel}
+                      {st.done ? (isEn ? 'Review' : 'Revisar') : st.actionLabel}
                     </button>
                   </div>
                 ))}
