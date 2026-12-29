@@ -183,8 +183,11 @@ const homeLinksHtml = SEO_PAGES.map(
   (p) => `<li><a href="/${p.slug}">${esc(p.h1)}</a></li>`
 ).join('');
 
+const SR_ONLY_STYLE =
+  'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0';
+
 const homeCrawlHtml = `
-<main style="background:#080B12;color:#FFFFFF;font-family:system-ui,sans-serif;padding:48px 24px;max-width:1120px;margin:0 auto">
+<main style="${SR_ONLY_STYLE}">
   <h1>360PARTES — Software ERP de Gestión Multi-Inventario, POS Offline y Facturación DIAN</h1>
   <p>Plataforma ERP comercial multi-sede en la nube para Colombia y LATAM. Controla múltiples bodegas e inventarios FIFO/FEFO en tiempo real, punto de venta POS Web y Android offline, facturación electrónica DIAN/Factus, pagos Wompi/PSE/Nequi/Bre-B, Constructor Visual BI, Cotizaciones Kanban y Portal de Clientes B2B.</p>
   <section>
@@ -253,7 +256,7 @@ for (const page of SEO_PAGES) {
   };
 
   const pageBody = `
-<main style="background:#080B12;color:#FFFFFF;font-family:system-ui,sans-serif;padding:48px 24px;max-width:1120px;margin:0 auto">
+<main style="${SR_ONLY_STYLE}">
   <nav><a href="/">360PARTES Inicio</a> · <a href="/registro">Crear cuenta</a></nav>
   <h1>${esc(page.h1)}</h1>
   <p>${esc(page.lead)}</p>
