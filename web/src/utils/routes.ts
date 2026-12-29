@@ -22,6 +22,7 @@ export type BusinessModuleSlug =
   | 'mapa-sedes'
   | 'contabilidad'
   | 'mi-plan'
+  | 'roles-permisos'
   | 'sesiones'
   | 'configuracion';
 
@@ -63,6 +64,8 @@ export const LEGACY_TO_CANONICAL_SLUG: Record<string, BusinessModuleSlug> = {
   contabilidad: 'contabilidad',
   'my-plan': 'mi-plan',
   'mi-plan': 'mi-plan',
+  roles: 'roles-permisos',
+  'roles-permisos': 'roles-permisos',
   sessions: 'sesiones',
   sesiones: 'sesiones',
   config: 'configuracion',
@@ -88,6 +91,7 @@ export const MODULE_SLUG_TITLES: Record<BusinessModuleSlug, string> = {
   'mapa-sedes': 'Mapa de Sedes',
   contabilidad: 'Puente Contable',
   'mi-plan': 'Mi Plan y Apariencia',
+  'roles-permisos': 'Roles y Permisos',
   sesiones: 'Sesiones y Dispositivos',
   configuracion: 'Configuración',
 };

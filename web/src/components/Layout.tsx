@@ -39,6 +39,7 @@ import {
   MapPin,
   BarChart3,
   MonitorSmartphone,
+  KeyRound,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import {
@@ -72,6 +73,7 @@ const ROUTE_TITLES: Record<BusinessModuleSlug, string> = {
   'mapa-sedes': 'Mapa de Sedes y Stock Cercano',
   contabilidad: 'Puente Contable y Exportación',
   'mi-plan': 'Mi Plan, Permisos y Apariencia',
+  'roles-permisos': 'Roles y Permisos del Equipo',
   sesiones: 'Sesiones y Dispositivos',
   configuracion: 'Configuración y Sistema',
 };
@@ -159,7 +161,7 @@ export default function Layout() {
     ) {
       return 'management';
     }
-    if (pathname.startsWith('/superadmin') || slug === 'mi-plan' || slug === 'configuracion') {
+    if (pathname.startsWith('/superadmin') || slug === 'mi-plan' || slug === 'roles-permisos' || slug === 'configuracion') {
       return 'system';
     }
     return null;
@@ -421,6 +423,9 @@ export default function Layout() {
           />
         )}
         <SidebarPillItem to={navTo('mi-plan')} icon={Sliders} iconColor="#A78BFA" stickerKey="plan" label={t('nav.my_plan', 'Mi Plan y Apariencia')} active={isRouteActive('mi-plan')} expanded={expanded} primaryColor={primaryColor} compact />
+        {(!user?.is_employee || user?.is_superadmin) && (
+          <SidebarPillItem to={navTo('roles-permisos')} icon={KeyRound} iconColor="#38BDF8" stickerKey="security" label={t('nav.roles_permissions', 'Roles y Permisos')} active={isRouteActive('roles-permisos')} expanded={expanded} primaryColor={primaryColor} compact />
+        )}
         <SidebarPillItem to={navTo('sesiones')} icon={MonitorSmartphone} iconColor="#22D3EE" stickerKey="sessions" label={t('nav.sessions', 'Sesiones y Dispositivos')} active={isRouteActive('sesiones')} expanded={expanded} primaryColor={primaryColor} compact />
         <SidebarPillItem to={navTo('configuracion')} icon={Settings} iconColor="#FBBF24" stickerKey="settings" label={t('nav.settings', 'Configuración')} active={isRouteActive('configuracion')} expanded={expanded} primaryColor={primaryColor} compact />
       </SidebarTreeGroup>

@@ -18,6 +18,7 @@ import {
   SuperAdminPaymentsPanel,
   SuperAdminFiscalPanel,
 } from './SuperAdminPlatformExtras';
+import SuperAdminRolesPanel from './SuperAdminRolesPanel';
 import OperationalSettingsPanel from '../settings/OperationalSettingsPanel';
 import ActiveSessionsPanel from '../../components/ActiveSessionsPanel';
 import {
@@ -161,8 +162,8 @@ export default function SuperAdmin() {
   const { user } = useAuthStore();
   const setCurrentBusiness = useBusinessStore((s) => s.setCurrentBusiness);
 
-  type SuperAdminTab = 'HOME' | 'OWNERS' | 'BUSINESSES' | 'AUDIT' | 'SESSIONS' | 'AI' | 'PLANS' | 'GEO' | 'PAYMENTS' | 'FISCAL' | 'SETTINGS';
-  const VALID_TABS: SuperAdminTab[] = ['HOME', 'OWNERS', 'BUSINESSES', 'AUDIT', 'SESSIONS', 'AI', 'PLANS', 'GEO', 'PAYMENTS', 'FISCAL', 'SETTINGS'];
+  type SuperAdminTab = 'HOME' | 'OWNERS' | 'BUSINESSES' | 'ROLES' | 'AUDIT' | 'SESSIONS' | 'AI' | 'PLANS' | 'GEO' | 'PAYMENTS' | 'FISCAL' | 'SETTINGS';
+  const VALID_TABS: SuperAdminTab[] = ['HOME', 'OWNERS', 'BUSINESSES', 'ROLES', 'AUDIT', 'SESSIONS', 'AI', 'PLANS', 'GEO', 'PAYMENTS', 'FISCAL', 'SETTINGS'];
   const [activeTab, setActiveTab] = useState<SuperAdminTab>(() => {
     const raw = (searchParams.get('tab') || '').toUpperCase() as SuperAdminTab;
     return VALID_TABS.includes(raw) ? raw : 'HOME';
@@ -209,7 +210,7 @@ export default function SuperAdmin() {
   useEffect(() => {
     if (activeTab === 'OWNERS' || activeTab === 'BUSINESSES' || activeTab === 'PLANS') {
       setOpenGroups((g) => (g.platform ? g : { ...g, platform: true }));
-    } else if (activeTab === 'AUDIT' || activeTab === 'SESSIONS') {
+    } else if (activeTab === 'ROLES' || activeTab === 'AUDIT' || activeTab === 'SESSIONS') {
       setOpenGroups((g) => (g.security ? g : { ...g, security: true }));
     } else if (activeTab === 'PAYMENTS' || activeTab === 'FISCAL') {
       setOpenGroups((g) => (g.fintech ? g : { ...g, fintech: true }));
@@ -756,6 +757,7 @@ export default function SuperAdmin() {
     HOME: t('Inicio'),
     OWNERS: t('Dueños y Tenants'),
     BUSINESSES: t('Negocios y Sedes'),
+    ROLES: t('Roles y Permisos Globales'),
     AUDIT: t('Auditoría y Trazabilidad'),
     SESSIONS: t('Sesiones y Dispositivos'),
     AI: t('Copiloto IA (Groq)'),
@@ -836,6 +838,17 @@ export default function SuperAdmin() {
       iconColor: '#F43F5E',
       stickerKey: 'security',
       items: [
+        {
+          key: 'ROLES',
+          label: t('Roles y Permisos'),
+          icon: KeyRound,
+          iconColor: '#38BDF8',
+          stickerKey: 'security',
+          onClick: () => {
+            setActiveTab('ROLES');
+            setMobileMenuOpen(false);
+          },
+        },
         {
           key: 'SESSIONS',
           label: t('Sesiones y Dispositivos'),
@@ -1901,6 +1914,8 @@ export default function SuperAdmin() {
                 {/* CONTENIDO TAB DUEÑOS / NEGOCIOS / AUDITORIA / GROQ AI / PLANES / GEO / PAYMENTS / FISCAL / SETTINGS */}
                 {activeTab === 'PLANS' ? (
                   <SuperAdminPlansPanel owners={owners} onRefresh={fetchAll} />
+                ) : activeTab === 'ROLES' ? (
+                  <SuperAdminRolesPanel owners={owners} onRefresh={fetchAll} />
                 ) : activeTab === 'GEO' ? (
                   <SuperAdminGeoPanel />
                 ) : activeTab === 'PAYMENTS' ? (

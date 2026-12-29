@@ -68,6 +68,7 @@ const CommercialDocsPage = lazy(() => import("./pages/sales/CommercialDocsPage")
 const Returns = lazy(() => import("./pages/sales/Returns"));
 const Configuration = lazy(() => import("./pages/settings/Configuration"));
 const OwnerSystemHub = lazy(() => import("./pages/settings/OwnerSystemHub"));
+const OwnerRolesPage = lazy(() => import("./pages/settings/OwnerRolesPage"));
 const Availability = lazy(() => import("./pages/catalog/Availability"));
 const SuperAdmin = lazy(() => import("./pages/superadmin/SuperAdmin"));
 const PaymentLinksPage = lazy(() => import("./pages/payments/PaymentLinksPage"));
@@ -825,6 +826,7 @@ function App() {
           <Route path="mapa-sedes" element={<ProtectedRoute requiredModule="geo_maps"><GeoMapPage /></ProtectedRoute>} />
           <Route path="contabilidad" element={<ProtectedRoute requiredModule="accounting_bridge"><AccountingBridgePage /></ProtectedRoute>} />
           <Route path="mi-plan" element={<OwnerSystemHub embedded />} />
+          <Route path="roles-permisos" element={<ProtectedRoute ownerOnly><OwnerRolesPage /></ProtectedRoute>} />
           <Route path="sesiones" element={<ActiveSessionsPanel mode="self" />} />
           <Route path="configuracion" element={<Configuration />} />
         </Route>
@@ -847,6 +849,7 @@ function App() {
         <Route path="/geo-map" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="mapa-sedes" /></ProtectedRoute>} />
         <Route path="/accounting" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="contabilidad" /></ProtectedRoute>} />
         <Route path="/my-plan" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="mi-plan" /></ProtectedRoute>} />
+        <Route path="/roles-permisos" element={<ProtectedRoute ownerOnly><LegacyBusinessRedirect targetSlug="roles-permisos" /></ProtectedRoute>} />
         <Route path="/config" element={<ProtectedRoute adminOnly><LegacyBusinessRedirect targetSlug="configuracion" /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
