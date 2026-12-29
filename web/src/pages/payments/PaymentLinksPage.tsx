@@ -19,6 +19,7 @@ import { useAuthStore } from '../../store/authStore';
 import { formatMoney } from '../../utils/formatting';
 import { buildWhatsAppUrl, DEFAULT_MESSAGE_TEMPLATES, renderMessageTemplate } from '../../utils/messageTemplates';
 import QrCodeCanvas from '../../components/QrCodeCanvas';
+import ModuleQuickGuide from '../../components/ModuleQuickGuide';
 import { useTranslation } from 'react-i18next';
 
 type TabKey = 'links' | 'gateways' | 'transactions';
@@ -257,6 +258,29 @@ export default function PaymentLinksPage() {
             <Plus className="w-4 h-4" />  {t('Nuevo Link / QR de Pago')} </button>
         </div>
       </div>
+
+      <ModuleQuickGuide
+        moduleKey="payment_links"
+        title="¿Cómo cobrar por WhatsApp y código QR en 3 pasos?"
+        subtitle="Crea un enlace de pago o QR, envíalo al cliente y deja que la venta se registre sola al aprobarse."
+        firstVisitTitle="¡Bienvenido a Pagos Online y Links QR!"
+        firstVisitMessage="Ya no necesitas esperar capturas de pantalla: aquí generas un link o código QR para cobrar con tarjeta, PSE, Nequi o Bancolombia, y cuando el cliente paga, el sistema confirma automáticamente."
+        aiPrompt="Explícame en 3 pasos simples cómo configurar mi pasarela de pagos y generar mi primer link o QR de cobro por WhatsApp."
+        steps={[
+          {
+            title: 'Conecta tu pasarela',
+            detail: 'En la pestaña "Pasarelas", activa Wompi, Mercado Pago, Stripe o tu llave Bre-B.',
+          },
+          {
+            title: 'Crea un Link o QR',
+            detail: 'Pulsa "+ Nuevo Link / QR de Pago", escribe el valor o selecciona el producto y guárdalo.',
+          },
+          {
+            title: 'Compártelo por WhatsApp',
+            detail: 'Copia el enlace o muestra el QR en mostrador; las transacciones aprobadas aparecen automáticamente.',
+          },
+        ]}
+      />
 
       {/* Sub-tabs */}
       <div className="flex gap-2">

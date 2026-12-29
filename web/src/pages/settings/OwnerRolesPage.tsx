@@ -26,6 +26,7 @@ import apiClient from '../../api/client';
 import { useBusinessStore } from '../../store/businessStore';
 import { businessPath } from '../../utils/routes';
 import EmployeePermissionsManager from '../../components/EmployeePermissionsManager';
+import ModuleQuickGuide from '../../components/ModuleQuickGuide';
 
 interface ModuleMeta {
   key: string;
@@ -421,6 +422,30 @@ export default function OwnerRolesPage() {
           </button>
         </div>
       </div>
+
+      {/* Guía contextual en 3 pasos + tarjeta de primera visita */}
+      <ModuleQuickGuide
+        moduleKey="owner_roles_permissions"
+        title="¿Cómo crear y asignar roles a tu equipo en 3 pasos?"
+        subtitle="Controla qué puede ver y hacer cada empleado (Cajero, Bodeguero, Supervisor) sin complicaciones."
+        firstVisitTitle="¡Bienvenido a Roles y Permisos!"
+        firstVisitMessage="Aquí defines exactamente qué puede tocar cada persona de tu equipo. Por ejemplo, puedes crear un rol 'Cajero' que solo venda y consulte stock, sin poder ver costos ni borrar facturas."
+        aiPrompt="Soy dueño de negocio y quiero crear roles para mi equipo (por ejemplo Cajero y Bodeguero). Explícame en 3 pasos simples cómo hacerlo en esta pantalla."
+        steps={[
+          {
+            title: 'Crea un rol o usa una plantilla',
+            detail: 'Pulsa "+ Nuevo Rol" o haz clic en una plantilla sugerida abajo (Cajero, Bodeguero, Supervisor).',
+          },
+          {
+            title: 'Elige módulos y acciones',
+            detail: 'Marca en qué secciones puede entrar y qué botones puede usar (Ver, Crear, Editar, Anular).',
+          },
+          {
+            title: 'Asigna tus empleados',
+            detail: 'Abre la pestaña "Asignar Empleados", marca quiénes usarán este rol y guarda. ¡Listo!',
+          },
+        ]}
+      />
 
       {mainTab === 'POLICY' ? (
         <EmployeePermissionsManager />

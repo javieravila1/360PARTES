@@ -56,7 +56,7 @@ import {
 } from './PlatformExtensibilityTabs';
 import { DeepPersonalizationTab } from './DeepPersonalizationTab';
 
-type SubTab =
+export type OperationalSubTab =
   | 'localization'
   | 'receipt'
   | 'price_lists'
@@ -73,6 +73,8 @@ type SubTab =
   | 'roles'
   | 'ai_notif'
   | 'branch_geo';
+
+type SubTab = OperationalSubTab;
 
 interface CountryOption {
   iso2: string;
@@ -105,7 +107,11 @@ interface RoleTemplate {
   permissions_matrix: Record<string, Record<string, boolean>>;
 }
 
-export default function OperationalSettingsPanel() {
+export default function OperationalSettingsPanel({
+  initialTab,
+}: {
+  initialTab?: SubTab;
+} = {}) {
   const user = useAuthStore((s) => s.user);
   const fetchMe = useAuthStore((s) => s.fetchMe);
   const hasModule = useAuthStore((s) => s.hasModule);
@@ -113,7 +119,11 @@ export default function OperationalSettingsPanel() {
   const setActiveBusiness = useBusinessStore((s) => s.setCurrentBusiness);
   const t = useI18nStore((s) => s.t);
 
-  const [tab, setTab] = useState<SubTab>('localization');
+  const [tab, setTab] = useState<SubTab>(initialTab || 'localization');
+
+  useEffect(() => {
+    if (initialTab) setTab(initialTab);
+  }, [initialTab]);
   const [settingsSearch, setSettingsSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -374,8 +384,8 @@ export default function OperationalSettingsPanel() {
       groupLabel: t('settings.cat.company', 'Empresa y Sedes'),
       items: [
         { id: 'localization', label: t('País, Moneda e Impuestos'), icon: Globe, keywords: 'pais moneda iva impuesto slug subdominio zona horaria' },
-        { id: 'branch_overrides', label: t('Overrides por Sede'), icon: Building2, keywords: 'sede sucursal independiente recibo impuesto tarifa' },
-        { id: 'sequences', label: t('Consecutivos'), icon: Hash, keywords: 'numeracion factura prefijo resolucion' },
+        { id: 'branch_overrides', label: t('Personalizar cada Sucursal'), icon: Building2, keywords: 'sede sucursal overrides independiente recibo impuesto tarifa' },
+        { id: 'sequences', label: t('Numeración de Facturas'), icon: Hash, keywords: 'numeracion consecutivos factura prefijo resolucion' },
         ...(hasModule('geo_maps') ? [{ id: 'branch_geo' as SubTab, label: t('Ubicación de Sede'), icon: MapPin, keywords: 'mapa gps latitud longitud ciudad dane' }] : []),
       ],
     },
@@ -398,7 +408,7 @@ export default function OperationalSettingsPanel() {
       items: [
         { id: 'public_catalog', label: t('Catálogo Público y Portal B2B'), icon: ShoppingBag, keywords: 'tienda online catalogo publico whatsapp portal clientes mi cuenta' },
         { id: 'ai_notif', label: hasModule('ai_copilot') ? 'Alertas, WhatsApp e IA' : 'Alertas y Plantillas', icon: Sparkles, keywords: 'whatsapp correo plantilla ia copiloto groq byok' },
-        { id: 'automations', label: t('Automatizaciones y SMTP'), icon: Zap, keywords: 'cierre diario correo smtp remitente reglas alerta' },
+        { id: 'automations', label: t('Correos Automáticos y Remitente'), icon: Zap, keywords: 'cierre diario correo smtp remitente reglas alerta automatizaciones' },
       ],
     },
     {
@@ -406,7 +416,7 @@ export default function OperationalSettingsPanel() {
       groupLabel: t('settings.cat.security', 'Seguridad e Integraciones'),
       items: [
         { id: 'roles', label: t('Plantillas de Roles'), icon: ShieldCheck, keywords: 'roles empleados permisos plantilla' },
-        { id: 'integrations', label: t('API Keys y Webhooks'), icon: Webhook, keywords: 'api key webhook zapier n8n make hmac integracion' },
+        { id: 'integrations', label: t('Conexiones Externas (API y Webhooks)'), icon: Webhook, keywords: 'api key webhook zapier n8n make hmac integracion' },
       ],
     },
   ];

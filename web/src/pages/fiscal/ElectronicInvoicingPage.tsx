@@ -20,6 +20,7 @@ import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { formatMoney } from '../../utils/formatting';
 import { useTranslation } from 'react-i18next';
+import ModuleQuickGuide from '../../components/ModuleQuickGuide';
 
 type TabKey = 'documents' | 'config' | 'resolutions';
 
@@ -309,6 +310,29 @@ export default function ElectronicInvoicingPage({
 
   return (
     <div className="space-y-5">
+      <ModuleQuickGuide
+        moduleKey="electronic_invoicing"
+        title="¿Cómo funciona la Facturación Electrónica DIAN / Factus?"
+        subtitle="Emite facturas legales con CUFE y código QR, descarga el XML/PDF o genera notas crédito."
+        firstVisitTitle="¡Bienvenido a Facturación Electrónica!"
+        firstVisitMessage="Aquí ves todas tus facturas electrónicas enviadas a la DIAN/Factus, su estado (Aceptada, Pendiente o Rechazada) y puedes emitir nuevas desde tus ventas o descargar el PDF y XML en 1 clic."
+        aiPrompt="Explícame en palabras simples cómo funciona el envío de facturas electrónicas DIAN / Factus y qué hago si una queda pendiente o rechazada."
+        steps={[
+          {
+            title: 'Verifica conexión y resolución',
+            detail: 'Confirma que tu sede tenga resolución de facturación activa (el administrador conecta DIAN o Factus).',
+          },
+          {
+            title: 'Emite desde tus ventas',
+            detail: 'Al vender en el POS o desde esta tabla, envía la factura electrónica para obtener su CUFE.',
+          },
+          {
+            title: 'Descarga PDF/XML o emite Nota Crédito',
+            detail: 'Comparte la factura legal a tu cliente o genera una nota crédito si necesitas anularla.',
+          },
+        ]}
+      />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">

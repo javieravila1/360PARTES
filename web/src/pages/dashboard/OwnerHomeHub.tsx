@@ -1,13 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   BarChart3,
   Briefcase,
+  CheckCircle2,
+  Circle,
+  Compass,
   CreditCard,
   FileText,
   MapPin,
   Package,
+  Rocket,
   Search,
   Settings,
   ShoppingCart,
@@ -19,7 +23,9 @@ import {
   AlertTriangle,
   Activity,
   TrendingUp,
+  X,
 } from 'lucide-react';
+import { dispatchStartOnboardingTour } from '../../components/OnboardingVillagerTour';
 import apiClient from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { useBusinessStore } from '../../store/businessStore';
@@ -47,6 +53,97 @@ export default function OwnerHomeHub() {
 
   const [metrics, setMetrics] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const checklistDismissKey = `360partes_home_checklist_hidden_${user?.id || 'anon'}`;
+  const [checklistHidden, setChecklistHidden] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(`360partes_home_checklist_hidden_${user?.id || 'anon'}`) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [hasStaffOrRoles, setHasStaffOrRoles] = useState(false);
+
+  useEffect(() => {
+    if (!user || user.is_employee) return;
+    apiClient
+      .get('/staff/employee-policy')
+      .then((res) => {
+        const staffCount = (res.data?.staff || []).length;
+        const tplCount = (res.data?.role_templates || []).length;
+        setHasStaffOrRoles(staffCount > 0 || tplCount > 0);
+      })
+      .catch(() => {});
+  }, [user]);
+
+  const onboardingSteps = useMemo(() => {
+    const hasCustomBrand = Boolean(
+      branding?.logo_url ||
+        (branding?.brand_name && branding.brand_name !== '360PARTES')
+    );
+    const hasProducts = Number(metrics?.total_products ?? 0) > 0;
+    const hasReceiptConfigured = Boolean(
+      opSettings?.receipt?.header_text ||
+        opSettings?.receipt?.footer_text ||
+        opSettings?.localization?.currency
+    );
+    const hasSales =
+      Number(metrics?.total_sales ?? 0) > 0 ||
+      (metrics?.recent_activity || []).length > 0;
+
+    return [
+      {
+        id: 'brand',
+        done: hasCustomBrand,
+        title: 'Personaliza el logo y nombre de tu negocio',
+        desc: 'Dale tu identidad al sistema y a tus comprobantes.',
+        actionLabel: 'Personalizar marca',
+        onClick: () => goTo('mi-plan'),
+      },
+      {
+        id: 'products',
+        done: hasProducts,
+        title: 'Crea o importa tus primeros productos',
+        desc: 'Agrega referencias a mano o sube tu listado desde Excel.',
+        actionLabel: 'Ir a Inventario',
+        onClick: () => goTo('inventario'),
+      },
+      {
+        id: 'receipt',
+        done: hasReceiptConfigured,
+        title: 'Revisa tu ticket de venta, moneda e IVA',
+        desc: 'Elige el diseño de recibo y los datos que verán tus clientes.',
+        actionLabel: 'Ajustar ticket',
+        onClick: () => goTo('configuracion', 'open=receipt'),
+      },
+      {
+        id: 'sale',
+        done: hasSales,
+        title: 'Registra tu primera venta en el POS',
+        desc: 'Prueba cobrar, generar el ticket y descontar inventario.',
+        actionLabel: 'Abrir Punto de Venta',
+        onClick: () => goTo('punto-de-venta'),
+      },
+      {
+        id: 'team',
+        done: hasStaffOrRoles,
+        title: 'Crea un rol o agrega a tu equipo (opcional)',
+        desc: 'Define qué puede hacer un cajero, bodeguero o vendedor.',
+        actionLabel: 'Roles y Permisos',
+        onClick: () => goTo('roles-permisos'),
+      },
+    ];
+  }, [branding, metrics, opSettings, hasStaffOrRoles, currentBusiness?.id]);
+
+  const completedStepsCount = onboardingSteps.filter((s) => s.done).length;
+  const checklistPct = Math.round((completedStepsCount / onboardingSteps.length) * 100);
+  const dismissChecklist = () => {
+    setChecklistHidden(true);
+    try {
+      localStorage.setItem(checklistDismissKey, '1');
+    } catch {
+      // ignore
+    }
+  };
 
   useEffect(() => {
     const load = async (silent = false) => {
@@ -89,14 +186,118 @@ export default function OwnerHomeHub() {
         {/* Columna principal izquierda (8 cols — mismo lenguaje editorial que SuperAdmin Inicio) */}
         <div className="xl:col-span-8 space-y-6">
           {/* Saludo superior */}
-          <div className="space-y-1">
-            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{t('Inicio')}</div>
-            <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 dark:text-white">
-              {t('Hola, {{v0}}', { v0: userFullName })}</h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              {currentBusiness?.name || t('Sede activa')} · {brandName} · {formattedNow}
-            </p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{t('Inicio')}</div>
+              <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 dark:text-white">
+                {t('Hola, {{v0}}', { v0: userFullName })}</h1>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                {currentBusiness?.name || t('Sede activa')} · {brandName} · {formattedNow}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => dispatchStartOnboardingTour()}
+              className="px-3 py-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition"
+            >
+              <Compass size={14} /> Recorrido guiado
+            </button>
           </div>
+
+          {/* Checklist de Primeros Pasos (solo para Dueños / SuperAdmin, ocultable cuando se completa) */}
+          {(!user?.is_employee || user?.is_superadmin) && !checklistHidden && (
+            <section
+              data-tour="home-checklist"
+              className="rounded-2xl border border-sky-500/25 bg-gradient-to-br from-sky-50/70 via-white to-amber-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/40 p-4 sm:p-5 space-y-4 shadow-xs"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <Rocket size={20} />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                        Pon tu negocio en marcha
+                      </h2>
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300">
+                        {completedStepsCount} de {onboardingSteps.length} listos ({checklistPct}%)
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      No necesitas configurar todo el sistema hoy. Completa estos pasos básicos y ya podrás operar con tranquilidad.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={dismissChecklist}
+                  title="Ocultar guía de primeros pasos"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              {/* Progress Bar */}
+              <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-sky-500 via-blue-500 to-emerald-500 transition-all duration-500"
+                  style={{ width: `${Math.max(8, checklistPct)}%` }}
+                />
+              </div>
+
+              {/* Steps */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {onboardingSteps.map((st, idx) => (
+                  <div
+                    key={st.id}
+                    className={`rounded-xl border p-3 flex items-center justify-between gap-3 transition ${
+                      st.done
+                        ? 'border-emerald-500/30 bg-emerald-500/[0.06]'
+                        : 'border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      {st.done ? (
+                        <CheckCircle2 size={18} className="text-emerald-500 shrink-0 mt-0.5" />
+                      ) : (
+                        <div className="relative flex items-center justify-center shrink-0 mt-0.5">
+                          <Circle size={18} className="text-slate-300 dark:text-slate-600" />
+                          <span className="absolute text-[9px] font-bold text-slate-500">{idx + 1}</span>
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p
+                          className={`text-xs font-bold leading-snug ${
+                            st.done
+                              ? 'line-through text-slate-500 dark:text-slate-400'
+                              : 'text-slate-900 dark:text-white'
+                          }`}
+                        >
+                          {st.title}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
+                          {st.desc}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={st.onClick}
+                      className={`shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                        st.done
+                          ? 'border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15'
+                          : 'bg-sky-600 hover:bg-sky-500 text-white shadow-xs'
+                      }`}
+                    >
+                      {st.done ? 'Revisar' : st.actionLabel}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Bloque 1: Operación comercial diaria */}
           {showQuickActions && (

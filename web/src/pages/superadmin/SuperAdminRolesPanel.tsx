@@ -20,6 +20,7 @@ import {
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../../api/client';
+import ModuleQuickGuide from '../../components/ModuleQuickGuide';
 
 interface ModuleMeta {
   key: string;
@@ -385,6 +386,29 @@ export default function SuperAdminRolesPanel({ owners, onRefresh }: Props) {
 
   return (
     <div className="space-y-5">
+      <ModuleQuickGuide
+        moduleKey="superadmin_roles"
+        title="¿Cómo funcionan los Roles Globales de Plataforma?"
+        subtitle="Crea perfiles reutilizables de módulos y permisos y asígnalos a uno o varios dueños en 1 clic."
+        firstVisitTitle="Módulo de Roles y Permisos Globales"
+        firstVisitMessage="En lugar de configurar dueño por dueño a mano, aquí creas perfiles estándar (ej. Comercial, Pro DIAN, Empresarial) y los asignas en bloque. Si editas un rol, puedes propagar el cambio a todos sus dueños."
+        aiPrompt="Explícame en 3 pasos cómo organizar roles globales para mis dueños en el Panel SuperAdmin."
+        steps={[
+          {
+            title: 'Crea o edita un perfil global',
+            detail: 'Usa los 3 roles base incluidos o pulsa "+ Nuevo Rol" para armar uno a tu medida.',
+          },
+          {
+            title: 'Activa módulos y permisos',
+            detail: 'Define exactamente qué módulos y acciones tendrá cualquier dueño que reciba este rol.',
+          },
+          {
+            title: 'Asigna a tus dueños',
+            detail: 'Ve a "Asignar a Dueños", selecciona las cuentas y guarda para aplicar los permisos al instante.',
+          },
+        ]}
+      />
+
       {/* Header + KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="floating-container p-4 flex items-center gap-3">
