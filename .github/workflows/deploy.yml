@@ -1,0 +1,192 @@
+name: 360PARTES GitOps Deploy (Production)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy_target:
+        description: 'Componentes a desplegar'
+        required: true
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - both
+          - frontend
+          - backend
+
+concurrency:
+  group: production-deploy-360partes
+  cancel-in-progress: false
+
+jobs:
+  # 1. Detectar qué cambió para acelerar despliegues (si solo cambia web, no reconstruye Docker backend)
+  changes:
+    name: Detect Changed Components
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.resolve.outputs.backend }}
+      frontend: ${{ steps.resolve.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'backend/**'
+              - 'docker-compose.yml'
+              - 'scripts/deploy_prod.sh'
+            frontend:
+              - 'web/**'
+
+      - name: Resolve deploy targets
+        id: resolve
+        run: |
+          EVENT="${{ github.event_name }}"
+          TARGET="${{ github.event.inputs.deploy_target }}"
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$TARGET" != "auto" ]; then
+            if [ "$TARGET" = "both" ]; then
+              echo "backend=true" >> "$GITHUB_OUTPUT"
+              echo "frontend=true" >> "$GITHUB_OUTPUT"
+            elif [ "$TARGET" = "backend" ]; then
+              echo "backend=true" >> "$GITHUB_OUTPUT"
+              echo "frontend=false" >> "$GITHUB_OUTPUT"
+            elif [ "$TARGET" = "frontend" ]; then
+              echo "backend=false" >> "$GITHUB_OUTPUT"
+              echo "frontend=true" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "backend=${{ steps.filter.outputs.backend }}" >> "$GITHUB_OUTPUT"
+            echo "frontend=${{ steps.filter.outputs.frontend }}" >> "$GITHUB_OUTPUT"
+          fi
+
+  # 2. Gate de calidad Backend (solo si cambió backend)
+  backend-test:
+    name: Backend · Pytest Quality Gate
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        run: pip install -r requirements.txt
+      - name: Run pytest suite
+        env:
+          DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/test
+          SECRET_KEY: ci-test-secret-key-360partes
+          ENVIRONMENT: test
+        run: pytest -v
+
+  # 3. Gate de calidad y build Frontend en GitHub (cero consumo de CPU/RAM en el VPS)
+  frontend-build:
+    name: Web · TypeScript, Vite & SEO Build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: TypeScript check, Vite build & SEO prerender
+        env:
+          VITE_API_URL: https://360partes.cloud/api/v1
+        run: npm run build
+      - name: Package production bundle
+        run: tar -czf ../web-dist.tgz -C dist .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: web-dist.tgz
+          retention-days: 1
+
+  # 4. Despliegue automático seguro en VPS (Zero-Data-Loss + Snapshot BD + Rollback automático)
+  deploy:
+    name: Deploy to Production VPS
+    needs: [changes, backend-test, frontend-build]
+    if: |
+      always() &&
+      (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true') &&
+      (needs.backend-test.result == 'success' || needs.backend-test.result == 'skipped') &&
+      (needs.frontend-build.result == 'success' || needs.frontend-build.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download built frontend artifact
+        if: needs.changes.outputs.frontend == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: .
+
+      - name: Configure SSH deploy key
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "${{ secrets.VPS_PORT || '22' }}" -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Upload deploy script & frontend bundle
+        run: |
+          PORT="${{ secrets.VPS_PORT || '22' }}"
+          TARGET="${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}"
+          SHORT_SHA="${GITHUB_SHA::8}"
+
+          # Normalizar LF por seguridad y copiar script de despliegue
+          sed -i 's/\r$//' scripts/deploy_prod.sh
+          scp -i ~/.ssh/deploy_key -P "$PORT" scripts/deploy_prod.sh "${TARGET}:/tmp/deploy_prod_${SHORT_SHA}.sh"
+
+          if [ "${{ needs.changes.outputs.frontend }}" = "true" ]; then
+            scp -i ~/.ssh/deploy_key -P "$PORT" web-dist.tgz "${TARGET}:/tmp/360partes_web_${SHORT_SHA}.tgz"
+          fi
+
+      - name: Execute zero-data-loss deploy on VPS
+        run: |
+          PORT="${{ secrets.VPS_PORT || '22' }}"
+          TARGET="${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}"
+          SHORT_SHA="${GITHUB_SHA::8}"
+
+          FLAGS="--sha ${GITHUB_SHA}"
+          if [ "${{ needs.changes.outputs.backend }}" = "true" ]; then
+            FLAGS="${FLAGS} --backend"
+          fi
+          if [ "${{ needs.changes.outputs.frontend }}" = "true" ]; then
+            FLAGS="${FLAGS} --frontend --frontend-archive /tmp/360partes_web_${SHORT_SHA}.tgz"
+          fi
+
+          ssh -i ~/.ssh/deploy_key -p "$PORT" "$TARGET" \
+            "chmod +x /tmp/deploy_prod_${SHORT_SHA}.sh && /tmp/deploy_prod_${SHORT_SHA}.sh ${FLAGS} && rm -f /tmp/deploy_prod_${SHORT_SHA}.sh"
+
+      - name: Write deployment summary
+        if: success()
+        run: |
+          {
+            echo "## 360PARTES — Despliegue GitOps Exitoso"
+            echo ""
+            echo "- **Commit:** \`${GITHUB_SHA::8}\`"
+            echo "- **Backend desplegado:** \`${{ needs.changes.outputs.backend }}\` (snapshot BD preventivo + \`360partes_db\` intacta)"
+            echo "- **Frontend desplegado:** \`${{ needs.changes.outputs.frontend }}\`"
+            echo "- **Producción:** https://360partes.cloud"
+          } >> "$GITHUB_STEP_SUMMARY"

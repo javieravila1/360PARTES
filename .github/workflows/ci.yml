@@ -1,8 +1,8 @@
-name: 360PARTES CI
+name: 360PARTES CI (PR & Dev)
 
 on:
   push:
-    branches: [main, dev]
+    branches: [dev]
   pull_request:
     branches: [main, dev]
 
