@@ -6,9 +6,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.core.password_policy import (
-    GENERIC_OWNER_PASSWORD,
     PRIVACY_POLICY_VERSION,
     ensure_password_not_reused,
+    generate_temp_password,
     record_password_history,
     validate_password_strength,
 )
@@ -29,7 +29,7 @@ def test_password_strength_rules():
     assert validate_password_strength("Abcdefgh") is not None  # sin número/símbolo
     assert validate_password_strength("Abcdefg1") is not None  # sin símbolo
     assert validate_password_strength("Abcdef1!") is None
-    assert validate_password_strength(GENERIC_OWNER_PASSWORD) is None
+    assert validate_password_strength(generate_temp_password()) is None
     assert PRIVACY_POLICY_VERSION == "2026.1"
 
 
