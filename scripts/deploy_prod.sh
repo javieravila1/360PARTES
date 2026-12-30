@@ -150,7 +150,8 @@ if [[ "$DEPLOY_FRONTEND" -eq 1 ]]; then
   fi
 
   echo "[Frontend 1/4] Validando paquete ${FRONTEND_ARCHIVE}..."
-  if ! tar -tzf "$FRONTEND_ARCHIVE" | grep -qE '(^|\./)index\.html$'; then
+  TAR_LIST="$(tar -tzf "$FRONTEND_ARCHIVE")"
+  if ! grep -qE '(^|\./)index\.html$' <<< "$TAR_LIST"; then
     echo "ERROR: El archivo frontend no contiene index.html. Abortando." >&2
     exit 1
   fi
