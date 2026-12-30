@@ -113,10 +113,10 @@ if [[ "$DEPLOY_BACKEND" -eq 1 ]]; then
   docker rm -f 360partes_backend || true
   docker-compose up -d --no-deps backend
 
-  echo "[5/5] Verificando salud de API (http://127.0.0.1:8000/health)..."
+  echo "[5/5] Verificando salud de API (http://127.0.0.1:8000/api/v1/health)..."
   HEALTH_OK=0
   for i in $(seq 1 25); do
-    if curl -sf http://127.0.0.1:8000/health | grep -q '"ok"'; then
+    if curl -sf http://127.0.0.1:8000/api/v1/health | grep -q '"ok"'; then
       HEALTH_OK=1
       echo "  -> Backend saludable en intento ${i}!"
       break
