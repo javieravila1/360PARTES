@@ -90,3 +90,46 @@ def test_deep_personalization_approval_rules_and_defaults():
     req_ret, _ = evaluate_approval_requirement(rules, "return", days_elapsed=14)
     ok_ret, _ = evaluate_approval_requirement(rules, "return", days_elapsed=3)
     assert req_ret is True and ok_ret is False
+
+
+def test_advanced_bi_engine_multi_metric_pivot_filters_and_fingerprint():
+    from app.core.bi_engine import run_advanced_bi_aggregation
+
+    records = [
+        {"category": "Frenos", "payment_method": "EFECTIVO", "total": 120000, "profit": 40000, "folio": "FAC-01"},
+        {"category": "Frenos", "payment_method": "NEQUI", "total": 80000, "profit": 25000, "folio": "FAC-02"},
+        {"category": "Lubricantes", "payment_method": "EFECTIVO", "total": 50000, "profit": 15000, "folio": "FAC-03"},
+        {"category": "Filtros", "payment_method": "TARJETA", "total": 20000, "profit": 5000, "folio": "FAC-04"},
+    ]
+
+    res = run_advanced_bi_aggregation(
+        records,
+        group_by="category",
+        pivot_by="payment_method",
+        metrics=[
+            {"key": "total", "agg": "sum", "label": "Valor vendido", "format": "money"},
+            {"key": "profit", "agg": "sum", "label": "Utilidad", "format": "money"},
+        ],
+        filters=[{"field": "total", "operator": "gte", "value": "50000"}],
+        sort_by="total",
+        sort_dir="desc",
+        top_n=10,
+        detail_columns=[
+            {"key": "folio", "label": "Folio", "format": "text"},
+            {"key": "total", "label": "Total", "format": "money"},
+        ],
+    )
+
+    # Filtros excluye FAC-04 (20.000 < 50.000)
+    assert res["total_count"] == 3
+    assert len(res["rows"]) == 2
+    assert res["rows"][0]["label"] == "Frenos"
+    assert res["rows"][0]["m_total"] == 200000.0
+    assert res["rows"][0]["m_profit"] == 65000.0
+    assert res["rows"][0]["pivot"]["EFECTIVO"] == 120000.0
+    assert res["rows"][0]["pivot"]["NEQUI"] == 80000.0
+    assert set(res["pivot_columns"]) == {"EFECTIVO", "NEQUI"}
+    assert len(res["kpis"]) == 3  # Registros analizados + Valor vendido + Utilidad
+    assert len(res["detail_rows"]) == 3
+    assert res["detail_rows"][0]["_group_key"] == "Frenos"
+    assert len(res["sha256_fingerprint"]) == 64
