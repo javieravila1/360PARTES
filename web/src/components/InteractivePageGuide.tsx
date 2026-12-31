@@ -4,9 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  Compass,
   HelpCircle,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
@@ -22,7 +20,7 @@ export interface ScannedGuideStep {
   description: string;
 }
 
-const SEEN_PAGE_PREFIX = '360partes_simple_guide_seen_v2_';
+const SEEN_PAGE_PREFIX = '360partes_simple_guide_seen_v3_';
 
 export function startScreenButtonGuide() {
   window.dispatchEvent(new CustomEvent('erp-start-screen-guide'));
@@ -504,7 +502,6 @@ export default function InteractivePageGuide() {
   const [steps, setSteps] = useState<ScannedGuideStep[]>([]);
   const [stepIdx, setStepIdx] = useState(0);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
-  const [showCornerPrompt, setShowCornerPrompt] = useState(false);
 
   const isPublicRoute =
     pathname === '/' ||
@@ -530,7 +527,6 @@ export default function InteractivePageGuide() {
   }, [routeKey]);
 
   const launchGuide = useCallback(() => {
-    setShowCornerPrompt(false);
     markRouteSeen();
     const scanned = scanVisibleScreenElements(lang);
     setSteps(scanned);
@@ -552,23 +548,29 @@ export default function InteractivePageGuide() {
     return () => window.removeEventListener('erp-start-screen-guide', onStart);
   }, [launchGuide]);
 
+  // Al entrar por primera vez a cualquier vista, abrir directamente la guía paso a paso (sin tarjetica en esquina)
   useEffect(() => {
     setTourOpen(false);
-    setShowCornerPrompt(false);
     if (!isAuthenticated || !user || isPublicRoute) return;
 
     try {
       const seen = localStorage.getItem(routeKey);
       if (!seen) {
         const timer = window.setTimeout(() => {
-          setShowCornerPrompt(true);
-        }, 650);
+          const scanned = scanVisibleScreenElements(lang);
+          if (scanned.length > 0) {
+            markRouteSeen();
+            setSteps(scanned);
+            setStepIdx(0);
+            setTourOpen(true);
+          }
+        }, 750);
         return () => window.clearTimeout(timer);
       }
     } catch {
       // ignore
     }
-  }, [pathname, isAuthenticated, user, isPublicRoute, routeKey]);
+  }, [pathname, isAuthenticated, user, isPublicRoute, routeKey, lang, markRouteSeen]);
 
   const currentStep = steps[stepIdx] || null;
 
@@ -622,67 +624,6 @@ export default function InteractivePageGuide() {
   }, [tourOpen, stepIdx, steps.length]);
 
   if (!isAuthenticated || !user || isPublicRoute) return null;
-
-  if (!tourOpen && showCornerPrompt) {
-    return (
-      <div
-        data-page-guide-overlay="true"
-        className="fixed bottom-5 left-5 z-[85] max-w-[370px] rounded-2xl border-2 border-amber-400/75 bg-white dark:bg-slate-900 shadow-2xl shadow-slate-950/35 overflow-hidden animate-modal-in"
-      >
-        <div className="px-3.5 py-2 bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-amber-300">
-            <Compass size={12} /> {isEn ? 'Quick screen guide' : 'Guía rápida de esta pantalla'}
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              markRouteSeen();
-              setShowCornerPrompt(false);
-            }}
-            className="p-0.5 rounded hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer"
-            aria-label={isEn ? 'Close' : 'Cerrar'}
-          >
-            <X size={14} />
-          </button>
-        </div>
-
-        <div className="p-3.5 flex items-start gap-3">
-          <GuideCharacterAvatar mood="welcome" size={58} />
-          <div className="min-w-0 flex-1 space-y-2">
-            <p className="text-xs font-extrabold text-slate-900 dark:text-white leading-snug">
-              {isEn
-                ? `First time here${user.first_name ? `, ${user.first_name}` : ''}?`
-                : `¿Primera vez aquí${user.first_name ? `, ${user.first_name}` : ''}?`}
-            </p>
-            <p className="text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed">
-              {isEn
-                ? 'In seconds, I can point out what every button and form field on this screen does.'
-                : 'Te señalo en segundos para qué sirve cada botón y cada campo de esta pantalla.'}
-            </p>
-            <div className="flex items-center gap-2 pt-0.5">
-              <button
-                type="button"
-                onClick={launchGuide}
-                className="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-xs flex items-center gap-1 cursor-pointer"
-              >
-                <Sparkles size={12} /> {isEn ? 'Show buttons & fields' : 'Ver botones y campos'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  markRouteSeen();
-                  setShowCornerPrompt(false);
-                }}
-                className="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
-              >
-                {isEn ? 'Not now' : 'Ahora no'}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   if (!tourOpen || !currentStep) return null;
 
