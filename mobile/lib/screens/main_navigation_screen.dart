@@ -12,6 +12,9 @@ import '../providers/navigation_provider.dart';
 import '../providers/offline_provider.dart';
 import '../providers/websocket_provider.dart';
 import '../widgets/liquid_glass.dart';
+import '../widgets/mobile_ux_kit.dart';
+import 'product_form_screen.dart';
+import 'statistics_screen.dart';
 import '../l10n/app_tr.dart';
 
 class MainNavigationScreen extends ConsumerStatefulWidget {
@@ -103,17 +106,79 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
 
     final safeIndex = currentIndex >= screens.length ? 0 : currentIndex;
 
+    // Speed Dial rápido en la pantalla principal (Pattern #9)
+    final speedDialActions = <SpeedDialAction>[];
+    final posIdx = authState.hasModule('pos')
+        ? (authState.hasModule('dashboard') ? 1 : 0) +
+            (authState.hasModule('inventory') ? 1 : 0)
+        : -1;
+    final expIdx = (authState.hasModule('purchases_expenses') ||
+            authState.hasModule('debts'))
+        ? (authState.hasModule('dashboard') ? 1 : 0) +
+            (authState.hasModule('inventory') ? 1 : 0) +
+            (authState.hasModule('pos') ? 1 : 0)
+        : -1;
+
+    if (posIdx >= 0 && posIdx < screens.length) {
+      speedDialActions.add(SpeedDialAction(
+        label: trRaw('Nueva Venta (POS)'),
+        icon: PhosphorIconsBold.shoppingCart,
+        color: const Color(0xFF0284C7),
+        onTap: () => ref.read(navigationIndexProvider.notifier).state = posIdx,
+      ));
+    }
+    if (authState.hasModule('inventory')) {
+      speedDialActions.add(SpeedDialAction(
+        label: trRaw('Nuevo Producto'),
+        icon: PhosphorIconsBold.package,
+        color: const Color(0xFF10B981),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const ProductFormScreen()),
+        ),
+      ));
+    }
+    if (expIdx >= 0 && expIdx < screens.length) {
+      speedDialActions.add(SpeedDialAction(
+        label: trRaw('Registrar Gasto'),
+        icon: PhosphorIconsBold.wallet,
+        color: const Color(0xFFF59E0B),
+        onTap: () => ref.read(navigationIndexProvider.notifier).state = expIdx,
+      ));
+    }
+    if (authState.hasModule('dashboard')) {
+      speedDialActions.add(SpeedDialAction(
+        label: trRaw('Analítica BI'),
+        icon: PhosphorIconsBold.chartLineUp,
+        color: const Color(0xFF8B5CF6),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const StatisticsScreen()),
+        ),
+      ));
+    }
+
     return Scaffold(
       extendBody: true,
-      body: Column(
+      body: Stack(
         children: [
-          const OfflineStatusBanner(),
-          Expanded(
-            child: IndexedStack(
-              index: safeIndex,
-              children: screens,
-            ),
+          Column(
+            children: [
+              const OfflineStatusBanner(),
+              Expanded(
+                child: IndexedStack(
+                  index: safeIndex,
+                  children: screens,
+                ),
+              ),
+            ],
           ),
+          if (safeIndex == 0 && speedDialActions.isNotEmpty)
+            Positioned(
+              right: 16,
+              bottom: 92,
+              child: SpeedDialFab(actions: speedDialActions),
+            ),
         ],
       ),
       bottomNavigationBar: navItems.length >= 2

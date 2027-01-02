@@ -17,6 +17,7 @@ import '../screens/payment_links_screen.dart';
 import '../screens/returns_screen.dart';
 import '../screens/statistics_screen.dart';
 import '../widgets/form_widgets.dart';
+import '../widgets/mobile_ux_kit.dart';
 import '../widgets/notifications_sheet.dart';
 import '../l10n/app_tr.dart';
 
@@ -107,7 +108,7 @@ class DashboardScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       body: dashboardAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const DashboardSkeletonView(),
         error: (error, stack) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -137,21 +138,134 @@ class DashboardScreen extends ConsumerWidget {
         ),
         data: (metrics) {
           final lowStock = metrics['low_stock'] as List<dynamic>? ?? [];
+          final salesChart = metrics['sales_chart'] as List<dynamic>? ?? [];
+          final recentAct = (metrics['recent_activity'] as List<dynamic>? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .toList();
+          final totalSales = (metrics['total_sales'] as num? ?? 0);
+          final totalProfit = (metrics['total_profit'] as num? ?? 0);
+          final totalExpenses = (metrics['total_expenses'] as num? ?? 0);
+          final netBalance =
+              (metrics['profit_after_expenses'] as num?) ?? (totalSales - totalExpenses);
+          final marginPct = totalSales > 0
+              ? ((totalProfit / totalSales) * 100).round().clamp(0, 100)
+              : 0;
+
+          final salesPts = salesChart
+              .map((e) => double.tryParse((e['total'] ?? 0).toString()) ?? 0.0)
+              .toList();
+          final profitPts = salesChart
+              .map((e) => double.tryParse((e['profit'] ?? 0).toString()) ?? 0.0)
+              .toList();
+
+          final heatmapSrc = recentAct.isNotEmpty
+              ? recentAct
+              : salesChart
+                  .map((d) => <String, dynamic>{
+                        'date': '${d['date']}T14:00:00',
+                        'amount': d['total'],
+                      })
+                  .toList();
+
           return RefreshIndicator(
-            onRefresh: () async => ref.refresh(dashboardProvider.future),
+            onRefresh: () async {
+              final _ = await ref.refresh(dashboardProvider.future);
+              if (context.mounted) {
+                AppFloatingToast.show(
+                  context,
+                  trRaw('Indicadores actualizados'),
+                  isSuccess: true,
+                );
+              }
+            },
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildEditorialHero(metrics, authState, isDark, context, ref),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 18),
+                  SnapKpiCarousel(
+                    items: [
+                      SparklineKpiItem(
+                        title: trRaw('Ventas Totales'),
+                        value: _fmtMoney(totalSales),
+                        subtitle: trRaw('Facturación bruta'),
+                        badge: trRaw('Live'),
+                        points: salesPts,
+                        accent: const Color(0xFF38BDF8),
+                      ),
+                      SparklineKpiItem(
+                        title: trRaw('Balance Neto'),
+                        value: _fmtMoney(netBalance),
+                        subtitle: trRaw('Ventas menos gastos'),
+                        badge: netBalance >= 0 ? '+$marginPct%' : trRaw('Alerta'),
+                        points: profitPts,
+                        accent: const Color(0xFF10B981),
+                        isHero: netBalance >= 0,
+                      ),
+                      SparklineKpiItem(
+                        title: trRaw('Utilidad Neta'),
+                        value: _fmtMoney(totalProfit),
+                        subtitle: trRaw('Margen sobre costo'),
+                        badge: '$marginPct%',
+                        points: profitPts,
+                        accent: const Color(0xFF10B981),
+                      ),
+                      SparklineKpiItem(
+                        title: trRaw('Gastos Operativos'),
+                        value: _fmtMoney(totalExpenses),
+                        subtitle: trRaw('Egresos del periodo'),
+                        badge: trRaw('Caja'),
+                        points: salesPts.map((v) => v * 0.3).toList(),
+                        accent: const Color(0xFFF59E0B),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
                   _buildOwnerModulesHub(metrics, authState, isDark, context, ref),
+                  const SizedBox(height: 22),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      children: [
+                        SegmentedGaugeCard(
+                          title: trRaw('Eficiencia Operativa'),
+                          subtitle: trRaw('Margen real frente a facturación'),
+                          percentage: marginPct,
+                          centerLabel: trRaw('Margen'),
+                          rows: [
+                            SegmentedGaugeRow(
+                              label: trRaw('Ventas'),
+                              value: _fmtMoney(totalSales),
+                              color: const Color(0xFF38BDF8),
+                            ),
+                            SegmentedGaugeRow(
+                              label: trRaw('Utilidad'),
+                              value: _fmtMoney(totalProfit),
+                              color: const Color(0xFF10B981),
+                            ),
+                            SegmentedGaugeRow(
+                              label: trRaw('Gastos'),
+                              value: _fmtMoney(totalExpenses),
+                              color: const Color(0xFFF59E0B),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        ActivityHeatmapCard(
+                          title: trRaw('Mapa de Calor · Horas Pico'),
+                          subtitle: trRaw('Actividad por día y franja horaria'),
+                          events: heatmapSrc,
+                        ),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 22),
                   _buildInventoryCostSection(metrics, isDark, context, ref),
                   const SizedBox(height: 22),
                   _buildLowStockSection(lowStock, isDark),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 110),
                 ],
               ),
             ),

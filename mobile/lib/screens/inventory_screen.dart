@@ -10,6 +10,7 @@ import 'package:dio/dio.dart';
 import '../api/api_client.dart';
 import 'product_form_screen.dart';
 import '../widgets/form_widgets.dart';
+import '../widgets/mobile_ux_kit.dart';
 import '../l10n/app_tr.dart';
 class InventoryScreen extends ConsumerStatefulWidget {
   const InventoryScreen({super.key});
@@ -278,10 +279,10 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                   if (!c.mounted) return;
                   Navigator.pop(c);
                   if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Stock añadido exitosamente'))));
+                  AppFloatingToast.show(context, trRaw('Stock añadido exitosamente'), isSuccess: true);
                 } catch (e) {
                   if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trRaw('Error: $e'))));
+                  AppFloatingToast.show(context, trRaw('Error: $e'), isError: true);
                 } finally {
                   if (mounted) setModalState(() => isSaving = false);
                 }
@@ -389,7 +390,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               },
               child: inventoryAsync.when(
               skipLoadingOnReload: true,
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const InventoryListSkeleton(),
               error: (error, stack) => Center(
                 child: Text(trRaw('Error: $error'), style: const TextStyle(color: Colors.red)),
               ),

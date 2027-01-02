@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../providers/dashboard_provider.dart';
+import '../widgets/mobile_ux_kit.dart';
 import '../l10n/app_tr.dart';
 
 class StatisticsScreen extends ConsumerWidget {
@@ -28,43 +29,120 @@ class StatisticsScreen extends ConsumerWidget {
         ],
       ),
       body: dashAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const DashboardSkeletonView(),
         error: (e, s) => Center(child: Text(trRaw('Error: $e'))),
         data: (metrics) {
-          final totalSales = metrics['total_sales'] ?? 0.0;
-          final expenses = metrics['total_expenses'] ?? 0.0;
-          final totalProfit = metrics['total_profit'] ?? 0.0;
+          final totalSales = (metrics['total_sales'] as num? ?? 0).toDouble();
+          final expenses = (metrics['total_expenses'] as num? ?? 0).toDouble();
+          final totalProfit = (metrics['total_profit'] as num? ?? 0).toDouble();
           final productsSold = metrics['products_sold'] ?? 0;
           final lowStockCount = (metrics['low_stock'] as List?)?.length ?? 0;
-          final salesChart = metrics['sales_chart'] as List<dynamic>? ?? [];
+          final salesChart = List<dynamic>.from(metrics['sales_chart'] as List<dynamic>? ?? []);
+          final topSold = (metrics['top_sold'] as List<dynamic>? ?? []);
+          final recentAct = (metrics['recent_activity'] as List<dynamic>? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .toList();
+          final marginPct = totalSales > 0
+              ? ((totalProfit / totalSales) * 100).round().clamp(0, 100)
+              : 0;
+          const donutColors = [
+            Color(0xFF38BDF8),
+            Color(0xFF10B981),
+            Color(0xFF8B5CF6),
+            Color(0xFFF59E0B),
+            Color(0xFFEC4899),
+          ];
+          final slices = List.generate(
+            topSold.take(5).length,
+            (i) => DonutSliceData(
+              name: (topSold[i]['name'] ?? '#${i + 1}').toString(),
+              value: double.tryParse((topSold[i]['quantity'] ?? 0).toString()) ?? 0,
+              color: donutColors[i % donutColors.length],
+            ),
+          );
+          final totalTopQty = slices.fold<double>(0, (acc, s) => acc + s.value).round();
+          final heatmapSrc = recentAct.isNotEmpty
+              ? recentAct
+              : salesChart
+                  .map((d) => <String, dynamic>{
+                        'date': '${d['date']}T14:00:00',
+                        'amount': d['total'],
+                      })
+                  .toList();
 
-          return SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeaderStats(totalSales, totalProfit, expenses, isDark),
-                const SizedBox(height: 24),
-                _buildChartSection(salesChart, isDark, ref),
-                const SizedBox(height: 24),
-                _buildSectionTitle('Métricas Adicionales', PhosphorIconsRegular.chartBar),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(child: _buildMiniCard('Productos Vendidos', '$productsSold', PhosphorIconsRegular.package, Colors.indigo, isDark)),
-                    const SizedBox(width: 12),
-                    Expanded(child: _buildMiniCard('Stock Crítico', '$lowStockCount', PhosphorIconsRegular.warning, Colors.redAccent, isDark)),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(child: _buildMiniCard('Balance Total', '\$${(totalSales - expenses).toStringAsFixed(0)}', PhosphorIconsRegular.scales, (totalSales - expenses) >= 0 ? Colors.green : Colors.orange, isDark)),
-                  ],
-                ),
-                const SizedBox(height: 40),
-              ],
+          return RefreshIndicator(
+            onRefresh: () async {
+              final _ = await ref.refresh(dashboardProvider.future);
+              if (context.mounted) {
+                AppFloatingToast.show(context, trRaw('Analítica actualizada'), isSuccess: true);
+              }
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeaderStats(totalSales, totalProfit, expenses, isDark),
+                  const SizedBox(height: 24),
+                  _buildChartSection(salesChart, isDark, ref),
+                  const SizedBox(height: 20),
+                  CenteredDonutCard(
+                    title: trRaw('Distribución de Top Ventas'),
+                    subtitle: trRaw('Participación por producto más vendido'),
+                    centerValue: '$totalTopQty',
+                    centerLabel: trRaw('Unidades'),
+                    slices: slices,
+                  ),
+                  const SizedBox(height: 16),
+                  SegmentedGaugeCard(
+                    title: trRaw('Eficiencia de Margen'),
+                    subtitle: trRaw('Rentabilidad sobre facturación del periodo'),
+                    percentage: marginPct,
+                    centerLabel: trRaw('Margen'),
+                    rows: [
+                      SegmentedGaugeRow(
+                        label: trRaw('Ventas'),
+                        value: '\$${totalSales.toStringAsFixed(0)}',
+                        color: const Color(0xFF38BDF8),
+                      ),
+                      SegmentedGaugeRow(
+                        label: trRaw('Utilidad'),
+                        value: '\$${totalProfit.toStringAsFixed(0)}',
+                        color: const Color(0xFF10B981),
+                      ),
+                      SegmentedGaugeRow(
+                        label: trRaw('Gastos'),
+                        value: '\$${expenses.toStringAsFixed(0)}',
+                        color: const Color(0xFFF59E0B),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  ActivityHeatmapCard(
+                    title: trRaw('Mapa de Calor · Horas Pico'),
+                    subtitle: trRaw('Concentración de movimientos por franja horaria'),
+                    events: heatmapSrc,
+                  ),
+                  const SizedBox(height: 24),
+                  _buildSectionTitle(trRaw('Métricas Adicionales'), PhosphorIconsRegular.chartBar),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(child: _buildMiniCard(trRaw('Productos Vendidos'), '$productsSold', PhosphorIconsRegular.package, Colors.indigo, isDark)),
+                      const SizedBox(width: 12),
+                      Expanded(child: _buildMiniCard(trRaw('Stock Crítico'), '$lowStockCount', PhosphorIconsRegular.warning, Colors.redAccent, isDark)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(child: _buildMiniCard(trRaw('Balance Total'), '\$${(totalSales - expenses).toStringAsFixed(0)}', PhosphorIconsRegular.scales, (totalSales - expenses) >= 0 ? Colors.green : Colors.orange, isDark)),
+                    ],
+                  ),
+                  const SizedBox(height: 40),
+                ],
+              ),
             ),
           );
         },
