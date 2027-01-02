@@ -635,6 +635,22 @@ html.dark .Toastify__close-button {
   opacity: 1 !important;
 }
 
+@media (max-width: 767px) {
+  .Toastify__toast-container--bottom-right,
+  .Toastify__toast-container--bottom-center,
+  .Toastify__toast-container--bottom-left {
+    bottom: 78px !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+  }
+  .Toastify__toast {
+    border-radius: 9999px !important;
+    padding: 10px 18px !important;
+    min-height: 44px !important;
+  }
+}
+
 /* ============================================================
    ARMONIZACIÓN GLOBAL (RESPETANDO LEGIBILIDAD Y SIN GLASS-ON-GLASS)
    ============================================================ */

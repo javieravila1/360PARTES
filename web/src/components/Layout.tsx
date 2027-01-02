@@ -9,6 +9,13 @@ import NotificationBell from './NotificationBell';
 import UserProfileMenu from './UserProfileMenu';
 import DesktopAppButton from './DesktopAppButton';
 import TopbarHelpMenu from './TopbarHelpMenu';
+import { CommandPaletteTrigger } from './CommandPalette';
+import {
+  MobileBottomSheet,
+  MobileBottomTabBar,
+  MobileSpeedDial,
+  PullToRefreshContainer,
+} from './MobileUiPatterns';
 import {
   ResizableSidebarAside,
   SidebarBrandHeader,
@@ -120,6 +127,7 @@ export default function Layout() {
   const [showAllSidebarBiz, setShowAllSidebarBiz] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
   const [openSections, setOpenSections] = useState<Record<SectionKey, boolean>>(() => {
     try {
@@ -196,6 +204,7 @@ export default function Layout() {
 
   useEffect(() => {
     setMobileMenuOpen(false);
+    setMobileMoreOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -473,6 +482,7 @@ export default function Layout() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <CommandPaletteTrigger />
           <DesktopAppButton />
           <button
             type="button"
@@ -592,15 +602,36 @@ export default function Layout() {
           </div>
         )}
 
-        {/* Área Principal con scroll */}
-        <div className="flex-1 h-full overflow-y-auto relative">
-          <main className="p-4 sm:p-6 pt-5">
+        {/* Área Principal con scroll + Pull-to-Refresh en móvil */}
+        <PullToRefreshContainer
+          onRefresh={() => {
+            window.dispatchEvent(new Event('db_updated'));
+            toast.info(lang === 'en' ? 'Refreshing data...' : 'Actualizando datos...', { autoClose: 1400 });
+          }}
+        >
+          <main className="p-4 sm:p-6 pt-5 pb-24 md:pb-6">
             <div key={location.pathname} className="animate-page-enter">
               <Outlet />
             </div>
           </main>
-        </div>
+        </PullToRefreshContainer>
       </div>
+
+      {/* Patrones Móviles #1 Tab Bar, #2 Bottom Sheet y #9 Speed Dial FAB */}
+      <MobileBottomTabBar
+        currentSlug={currentSlug}
+        navTo={navTo}
+        hasModule={hasModule}
+        onOpenMore={() => setMobileMoreOpen(true)}
+      />
+      <MobileSpeedDial navTo={navTo} hasModule={hasModule} />
+      <MobileBottomSheet
+        open={mobileMoreOpen}
+        onClose={() => setMobileMoreOpen(false)}
+        title={lang === 'en' ? 'All modules & navigation' : 'Todos los módulos y navegación'}
+      >
+        <div className="space-y-1">{renderNavLinks(true)}</div>
+      </MobileBottomSheet>
     </div>
   );
 }

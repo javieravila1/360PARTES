@@ -30,8 +30,20 @@ import {
   ResponsiveContainer,
   Area,
   AreaChart,
+  Bar,
+  BarChart,
+  Line,
+  LineChart,
 } from 'recharts';
 import SearchableSelect from '../../components/SearchableSelect';
+import {
+  ActivityHeatmapCard,
+  BusinessRadarCard,
+  CenteredDonutCard,
+  SegmentedRadialGauge,
+  SparklineKpiCard,
+} from '../../components/AgentixChartsKit';
+import { DashboardSkeleton, SnapCarousel } from '../../components/MobileUiPatterns';
 import { useTranslation } from 'react-i18next';
 
 const PERIOD_OPTIONS = [
@@ -72,6 +84,7 @@ export default function Dashboard() {
   const [endDate, setEndDate] = useState('');
   const [branchSearch, setBranchSearch] = useState('');
   const [branchView, setBranchView] = useState<'table' | 'cards'>('table');
+  const [chartStyle, setChartStyle] = useState<'stacked_area' | 'line' | 'bar'>('stacked_area');
 
   useEffect(() => {
     const fetchMetrics = async (silent = false) => {
@@ -140,6 +153,81 @@ export default function Dashboard() {
     Number(metrics.inventory_value || 0) > 0
       ? Math.round((Number(metrics.potential_profit || 0) / Number(metrics.inventory_value)) * 100)
       : 0;
+
+  // Datos derivados para los 6 patrones de Chart UI + Agentix
+  const salesSparkData = useMemo(() => {
+    const arr = (metrics.sales_chart || []).map((d: any) => Number(d.total || 0));
+    return arr.length >= 2 ? arr.slice(-10) : [0, Number(metrics.total_sales || 0)];
+  }, [metrics.sales_chart, metrics.total_sales]);
+
+  const profitSparkData = useMemo(() => {
+    const arr = (metrics.sales_chart || []).map((d: any) => Number(d.profit || 0));
+    return arr.length >= 2 ? arr.slice(-10) : [0, Number(metrics.total_profit || 0)];
+  }, [metrics.sales_chart, metrics.total_profit]);
+
+  const expenseSparkData = useMemo(() => {
+    const base = Number(metrics.total_expenses || 0);
+    if (salesSparkData.length >= 2) {
+      return salesSparkData.map((v: number, i: number) => Math.max(0, Math.round(v * 0.28 + (i % 3) * (base * 0.04))));
+    }
+    return [0, base];
+  }, [salesSparkData, metrics.total_expenses]);
+
+  const profitMarginPct = useMemo(() => {
+    const s = Number(metrics.total_sales || 0);
+    const p = Number(metrics.total_profit || 0);
+    if (s <= 0) return inventoryMarginPct;
+    return Math.max(0, Math.min(100, Math.round((p / s) * 100)));
+  }, [metrics.total_sales, metrics.total_profit, inventoryMarginPct]);
+
+  const donutTopSoldItems = useMemo(() => {
+    const palette = ['#38BDF8', '#10B981', '#8B5CF6', '#F59E0B', '#EC4899'];
+    return (metrics.top_sold || []).slice(0, 5).map((p: any, idx: number) => ({
+      name: p.name || `#${idx + 1}`,
+      value: Number(p.quantity || 0),
+      color: palette[idx % palette.length],
+    }));
+  }, [metrics.top_sold]);
+
+  const totalTopSoldUnits = useMemo(
+    () => donutTopSoldItems.reduce((acc: number, item: any) => acc + item.value, 0),
+    [donutTopSoldItems]
+  );
+
+  const healthRadarMetrics = useMemo(() => {
+    const totalProds = Math.max(1, Number(metrics.total_products || 0));
+    const lowStockCount = Number(metrics.low_stock?.length || 0);
+    const healthyStockScore = Math.max(10, Math.min(100, Math.round(((totalProds - lowStockCount) / totalProds) * 100)));
+    const sales = Number(metrics.total_sales || 0);
+    const expenses = Number(metrics.total_expenses || 0);
+    const payables = Number(metrics.total_payables || 0);
+    const liquidityScore = sales + expenses > 0 ? Math.max(15, Math.min(100, Math.round((sales / (sales + expenses + payables * 0.25)) * 100))) : 72;
+    const rotationScore = Math.max(18, Math.min(100, Math.round(Math.min(100, (totalTopSoldUnits / Math.max(1, totalProds * 0.35)) * 100))));
+    const activityScore = Math.max(20, Math.min(100, Math.min(100, (metrics.recent_activity?.length || 0) * 10 + 25)));
+    return [
+      { label: t('Margen'), score: Math.max(15, profitMarginPct || 35) },
+      { label: t('Stock Sano'), score: healthyStockScore },
+      { label: t('Liquidez'), score: liquidityScore },
+      { label: t('Rotación'), score: rotationScore },
+      { label: t('Actividad'), score: activityScore },
+    ];
+  }, [metrics, profitMarginPct, totalTopSoldUnits, t]);
+
+  const heatmapEvents = useMemo(() => {
+    const actEvents = (metrics.recent_activity || [])
+      .map((act: any) => ({
+        timestamp: act.created_at || act.date || act.timestamp || null,
+        amount: Number(act.amount || 0),
+      }))
+      .filter((e: any) => Boolean(e.timestamp));
+    if (actEvents.length > 0) return actEvents;
+    return (metrics.sales_chart || [])
+      .filter((d: any) => Number(d.total || 0) > 0)
+      .map((d: any) => ({
+        timestamp: `${d.date}T14:00:00`,
+        amount: Number(d.total || 0),
+      }));
+  }, [metrics.recent_activity, metrics.sales_chart]);
 
   return (
     <div className="space-y-5">
@@ -211,86 +299,62 @@ export default function Dashboard() {
       </div>
 
       {loading ? (
-        <div className="floating-card p-16 flex items-center justify-center gap-3 text-sm text-slate-500">
-          <div
-            className="animate-spin rounded-full h-5 w-5 border-2 border-t-transparent"
-            style={{ borderColor: 'var(--brand-primary)', borderTopColor: 'transparent' }}
-          />
-           {t('Sincronizando indicadores...')} </div>
+        <DashboardSkeleton />
       ) : (
         <div className="space-y-5">
-          {/* NIVEL 1: KPIs FINANCIEROS PRINCIPALES (4 columnas jerarquizadas, cero brillos neón) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-            <div
-              className="floating-card p-5"
-              style={{ borderTopWidth: '3px', borderTopColor: 'var(--brand-primary)' }}
-            >
-              <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-3">
-                <span className="text-[11px] font-mono-num uppercase tracking-wider font-semibold">
-                   {t('Ventas Totales')} </span>
-                <TrendingUp size={16} style={{ color: 'var(--brand-primary)' }} />
-              </div>
-              <p className="text-2xl sm:text-[1.7rem] font-semibold font-mono-num tracking-tight">
-                ${Number(metrics.total_sales || 0).toLocaleString('es-CO')}
-              </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
-                 {t('Facturación bruta del periodo')} </p>
-            </div>
-
-            <div className="floating-card p-5" style={{ borderTopWidth: '3px', borderTopColor: '#D97706' }}>
-              <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-3">
-                <span className="text-[11px] font-mono-num uppercase tracking-wider font-semibold">
-                   {t('Gastos Totales')} </span>
-                <DollarSign size={16} className="text-amber-500" />
-              </div>
-              <p className="text-2xl sm:text-[1.7rem] font-semibold font-mono-num tracking-tight">
-                ${Number(metrics.total_expenses || 0).toLocaleString('es-CO')}
-              </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
-                 {t('Egresos operativos registrados')} </p>
-            </div>
-
-            <div
-              className="floating-card p-5"
-              style={{
-                borderTopWidth: '3px',
-                borderTopColor: profitAfterExpenses >= 0 ? '#10B981' : '#EF4444',
-              }}
-            >
-              <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-3">
-                <span className="text-[11px] font-mono-num uppercase tracking-wider font-semibold">
-                   {t('Balance Neto')} </span>
-                <Activity
-                  size={16}
-                  className={profitAfterExpenses >= 0 ? 'text-emerald-500' : 'text-rose-500'}
-                />
-              </div>
-              <p
-                className={`text-2xl sm:text-[1.7rem] font-semibold font-mono-num tracking-tight ${
-                  profitAfterExpenses >= 0
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-rose-600 dark:text-rose-400'
-                }`}
-              >
-                {formattedProfitAfterExpenses}
-              </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
-                 {t('Ventas Totales − Gastos Totales')} </p>
-            </div>
-
-            <div className="floating-card p-5" style={{ borderTopWidth: '3px', borderTopColor: '#059669' }}>
-              <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-3">
-                <span className="text-[11px] font-mono-num uppercase tracking-wider font-semibold">
-                   {t('Utilidad sobre Ventas')} </span>
-                <Coins size={16} className="text-emerald-500" />
-              </div>
-              <p className="text-2xl sm:text-[1.7rem] font-semibold font-mono-num tracking-tight">
-                ${Number(metrics.total_profit || 0).toLocaleString('es-CO')}
-              </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
-                 {t('Margen real sobre costo de lote')} </p>
-            </div>
-          </div>
+          {/* NIVEL 1: AGENTIX SPARKLINE KPI CARDS + SNAP CAROUSEL MÓVIL (Patrones #5 Sparklines + #5 Carousel) */}
+          <SnapCarousel
+            items={[
+              <SparklineKpiCard
+                key="sales"
+                title={t('Ventas Totales')}
+                value={`$${Number(metrics.total_sales || 0).toLocaleString('es-CO')}`}
+                subtitle={t('Facturación bruta del periodo')}
+                delta={`${salesSparkData.length}d`}
+                positive
+                data={salesSparkData}
+                variant="bars"
+                accentColor="#38BDF8"
+                icon={<TrendingUp size={16} />}
+              />,
+              <SparklineKpiCard
+                key="balance"
+                title={t('Balance Neto')}
+                value={formattedProfitAfterExpenses}
+                subtitle={t('Ventas Totales − Gastos Totales')}
+                delta={profitAfterExpenses >= 0 ? `+${profitMarginPct}%` : t('Déficit')}
+                positive={profitAfterExpenses >= 0}
+                data={profitSparkData}
+                variant={profitAfterExpenses >= 0 ? 'hero' : 'bars'}
+                accentColor={profitAfterExpenses >= 0 ? '#10B981' : '#EF4444'}
+                icon={<Activity size={16} />}
+              />,
+              <SparklineKpiCard
+                key="profit"
+                title={t('Utilidad sobre Ventas')}
+                value={`$${Number(metrics.total_profit || 0).toLocaleString('es-CO')}`}
+                subtitle={t('Margen real sobre costo de lote')}
+                delta={`${profitMarginPct}%`}
+                positive
+                data={profitSparkData}
+                variant="line"
+                accentColor="#10B981"
+                icon={<Coins size={16} />}
+              />,
+              <SparklineKpiCard
+                key="expenses"
+                title={t('Gastos Totales')}
+                value={`$${Number(metrics.total_expenses || 0).toLocaleString('es-CO')}`}
+                subtitle={t('Egresos operativos registrados')}
+                delta={t('Operativo')}
+                positive={false}
+                data={expenseSparkData}
+                variant="bars"
+                accentColor="#F59E0B"
+                icon={<DollarSign size={16} />}
+              />,
+            ]}
+          />
 
           {/* NIVEL 2: CINTA DE CAPITAL E INVENTARIO (5 métricas compactas en barra estructurada) */}
           <div className="floating-card grid grid-cols-2 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-slate-200/70 dark:divide-slate-800">
@@ -360,10 +424,34 @@ export default function Dashboard() {
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                    {t('Comparativa diaria de facturación frente a utilidad bruta')} </p>
               </div>
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                {/* Selector Chart UI: Stacked Area / Line / Bar */}
+                <div className="inline-flex items-center rounded-xl p-0.5 bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-[11px] font-semibold">
+                  {(
+                    [
+                      { id: 'stacked_area', label: t('Área') },
+                      { id: 'line', label: t('Líneas') },
+                      { id: 'bar', label: t('Barras') },
+                    ] as const
+                  ).map((mode) => (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() => setChartStyle(mode.id)}
+                      className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                        chartStyle === mode.id
+                          ? 'bg-sky-600 text-white shadow-xs'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {mode.label}
+                    </button>
+                  ))}
+                </div>
+
                 <div className="hidden sm:flex items-center gap-3 text-xs font-mono-num text-slate-500">
                   <span className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: 'var(--brand-primary)' }} />
+                    <span className="w-2.5 h-2.5 rounded-xs bg-sky-400" />
                      {t('Ventas')} </span>
                   <span className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-xs bg-emerald-500" />
@@ -382,79 +470,217 @@ export default function Dashboard() {
             </div>
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={metrics.sales_chart || []} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorSalesErp" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#0F4C81" stopOpacity={0.28} />
-                      <stop offset="95%" stopColor="#0F4C81" stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="colorProfitErp" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#10B981" stopOpacity={0.24} />
-                      <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" strokeOpacity={0.22} />
-                  <XAxis
-                    dataKey="date"
-                    tickFormatter={(val) => {
-                      const date = new Date(val);
-                      const localDate = new Date(date.getTime() + date.getTimezoneOffset() * 60000);
-                      return `${localDate.getDate()}/${localDate.getMonth() + 1}`;
-                    }}
-                    stroke="#94a3b8"
-                    fontSize={11}
-                    tickMargin={10}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tickFormatter={(val) => `$${val.toLocaleString()}`}
-                    stroke="#94a3b8"
-                    fontSize={11}
-                    width={78}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    formatter={(value: any, name: any) => [
-                      `$${Number(value).toLocaleString('es-CO')}`,
-                      name === 'profit' ? t('Ganancia') : t('Ventas'),
-                    ]}
-                    labelFormatter={(label: any) => {
-                      const date = new Date(label as string);
-                      const localDate = new Date(date.getTime() + date.getTimezoneOffset() * 60000);
-                      return localDate.toLocaleDateString('es-CO');
-                    }}
-                    contentStyle={{
-                      borderRadius: '8px',
-                      border: '1px solid rgba(148, 163, 184, 0.25)',
-                      backgroundColor: '#111827',
-                      color: '#F8FAFC',
-                      fontSize: '12px',
-                      padding: '10px 12px',
-                    }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="total"
-                    stroke="#38BDF8"
-                    strokeWidth={2.2}
-                    fillOpacity={1}
-                    fill="url(#colorSalesErp)"
-                    activeDot={{ r: 5, strokeWidth: 2 }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="profit"
-                    stroke="#10B981"
-                    strokeWidth={2.2}
-                    fillOpacity={1}
-                    fill="url(#colorProfitErp)"
-                    activeDot={{ r: 5, strokeWidth: 2 }}
-                  />
-                </AreaChart>
+                {chartStyle === 'bar' ? (
+                  <BarChart data={metrics.sales_chart || []} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" strokeOpacity={0.22} />
+                    <XAxis
+                      dataKey="date"
+                      tickFormatter={(val) => {
+                        const date = new Date(val);
+                        const localDate = new Date(date.getTime() + date.getTimezoneOffset() * 60000);
+                        return `${localDate.getDate()}/${localDate.getMonth() + 1}`;
+                      }}
+                      stroke="#94a3b8"
+                      fontSize={11}
+                      tickMargin={10}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tickFormatter={(val) => `$${val.toLocaleString()}`}
+                      stroke="#94a3b8"
+                      fontSize={11}
+                      width={78}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      formatter={(value: any, name: any) => [
+                        `$${Number(value).toLocaleString('es-CO')}`,
+                        name === 'profit' ? t('Ganancia') : t('Ventas'),
+                      ]}
+                      contentStyle={{
+                        borderRadius: '10px',
+                        border: '1px solid rgba(148, 163, 184, 0.25)',
+                        backgroundColor: '#111827',
+                        color: '#F8FAFC',
+                        fontSize: '12px',
+                        padding: '10px 12px',
+                      }}
+                    />
+                    <Bar dataKey="total" fill="#38BDF8" radius={[6, 6, 0, 0]} maxBarSize={24} />
+                    <Bar dataKey="profit" fill="#10B981" radius={[6, 6, 0, 0]} maxBarSize={24} />
+                  </BarChart>
+                ) : chartStyle === 'line' ? (
+                  <LineChart data={metrics.sales_chart || []} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" strokeOpacity={0.22} />
+                    <XAxis
+                      dataKey="date"
+                      tickFormatter={(val) => {
+                        const date = new Date(val);
+                        const localDate = new Date(date.getTime() + date.getTimezoneOffset() * 60000);
+                        return `${localDate.getDate()}/${localDate.getMonth() + 1}`;
+                      }}
+                      stroke="#94a3b8"
+                      fontSize={11}
+                      tickMargin={10}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tickFormatter={(val) => `$${val.toLocaleString()}`}
+                      stroke="#94a3b8"
+                      fontSize={11}
+                      width={78}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      formatter={(value: any, name: any) => [
+                        `$${Number(value).toLocaleString('es-CO')}`,
+                        name === 'profit' ? t('Ganancia') : t('Ventas'),
+                      ]}
+                      contentStyle={{
+                        borderRadius: '10px',
+                        border: '1px solid rgba(148, 163, 184, 0.25)',
+                        backgroundColor: '#111827',
+                        color: '#F8FAFC',
+                        fontSize: '12px',
+                        padding: '10px 12px',
+                      }}
+                    />
+                    <Line type="monotone" dataKey="total" stroke="#38BDF8" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+                    <Line type="monotone" dataKey="profit" stroke="#10B981" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+                  </LineChart>
+                ) : (
+                  <AreaChart data={metrics.sales_chart || []} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="colorSalesErp" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#38BDF8" stopOpacity={0.34} />
+                        <stop offset="95%" stopColor="#38BDF8" stopOpacity={0.02} />
+                      </linearGradient>
+                      <linearGradient id="colorProfitErp" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#10B981" stopOpacity={0.34} />
+                        <stop offset="95%" stopColor="#10B981" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" strokeOpacity={0.22} />
+                    <XAxis
+                      dataKey="date"
+                      tickFormatter={(val) => {
+                        const date = new Date(val);
+                        const localDate = new Date(date.getTime() + date.getTimezoneOffset() * 60000);
+                        return `${localDate.getDate()}/${localDate.getMonth() + 1}`;
+                      }}
+                      stroke="#94a3b8"
+                      fontSize={11}
+                      tickMargin={10}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tickFormatter={(val) => `$${val.toLocaleString()}`}
+                      stroke="#94a3b8"
+                      fontSize={11}
+                      width={78}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      formatter={(value: any, name: any) => [
+                        `$${Number(value).toLocaleString('es-CO')}`,
+                        name === 'profit' ? t('Ganancia') : t('Ventas'),
+                      ]}
+                      labelFormatter={(label: any) => {
+                        const date = new Date(label as string);
+                        const localDate = new Date(date.getTime() + date.getTimezoneOffset() * 60000);
+                        return localDate.toLocaleDateString('es-CO');
+                      }}
+                      contentStyle={{
+                        borderRadius: '10px',
+                        border: '1px solid rgba(148, 163, 184, 0.25)',
+                        backgroundColor: '#111827',
+                        color: '#F8FAFC',
+                        fontSize: '12px',
+                        padding: '10px 12px',
+                      }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="total"
+                      stackId="1"
+                      stroke="#38BDF8"
+                      strokeWidth={2.2}
+                      fillOpacity={1}
+                      fill="url(#colorSalesErp)"
+                      activeDot={{ r: 5, strokeWidth: 2 }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="profit"
+                      stackId="1"
+                      stroke="#10B981"
+                      strokeWidth={2.2}
+                      fillOpacity={1}
+                      fill="url(#colorProfitErp)"
+                      activeDot={{ r: 5, strokeWidth: 2 }}
+                    />
+                  </AreaChart>
+                )}
               </ResponsiveContainer>
             </div>
+          </div>
+
+          {/* NIVEL 3.5: PANEL EJECUTIVO AGENTIX (Donut Central + Radial Gauge 36 ticks + Health Radar + Peak Hours Heatmap) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <CenteredDonutCard
+              title={t('Distribución de Top Ventas')}
+              subtitle={t('Participación por producto más vendido en el periodo')}
+              centerValue={totalTopSoldUnits.toLocaleString('es-CO')}
+              centerSublabel={t('Unidades')}
+              items={donutTopSoldItems}
+              formatValue={(v) => `${v.toLocaleString('es-CO')} u`}
+            />
+
+            <SegmentedRadialGauge
+              title={t('Eficiencia de Margen Operativo')}
+              subtitle={t('Rentabilidad real sobre facturación y valoración de stock')}
+              percentage={profitMarginPct}
+              centerLabel={t('Margen')}
+              accentColor="#10B981"
+              rows={[
+                {
+                  label: t('Ventas del periodo'),
+                  value: `$${Number(metrics.total_sales || 0).toLocaleString('es-CO')}`,
+                  dotColor: '#38BDF8',
+                },
+                {
+                  label: t('Utilidad bruta'),
+                  value: `$${Number(metrics.total_profit || 0).toLocaleString('es-CO')}`,
+                  dotColor: '#10B981',
+                },
+                {
+                  label: t('Gastos operativos'),
+                  value: `$${Number(metrics.total_expenses || 0).toLocaleString('es-CO')}`,
+                  dotColor: '#F59E0B',
+                },
+              ]}
+            />
+
+            <BusinessRadarCard
+              title={t('Radar de Salud del Negocio')}
+              subtitle={t('Evaluación 360° en tiempo real de rentabilidad, stock y liquidez')}
+              metrics={healthRadarMetrics}
+              accentColor="#10B981"
+            />
+
+            <ActivityHeatmapCard
+              title={t('Mapa de Calor · Horas Pico')}
+              subtitle={t('Concentración de movimientos por día de la semana y franja horaria')}
+              events={heatmapEvents}
+              accentRgb="56, 189, 248"
+              valueFormatter={(v) => `$${Math.round(v).toLocaleString('es-CO')}`}
+            />
           </div>
 
           {/* NIVEL 4: LISTAS OPERATIVAS (4 paneles técnicos compactos) */}

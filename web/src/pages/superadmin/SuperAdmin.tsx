@@ -13,6 +13,7 @@ import NotificationBell from '../../components/NotificationBell';
 import UserProfileMenu from '../../components/UserProfileMenu';
 import DesktopAppButton from '../../components/DesktopAppButton';
 import TopbarHelpMenu from '../../components/TopbarHelpMenu';
+import { CommandPaletteTrigger } from '../../components/CommandPalette';
 import {
   SuperAdminPlansPanel,
   SuperAdminGeoPanel,
@@ -1257,6 +1258,7 @@ export default function SuperAdmin() {
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
 
+          <CommandPaletteTrigger />
           <DesktopAppButton />
           <TopbarHelpMenu
             isSuperAdminConsole

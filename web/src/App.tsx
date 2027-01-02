@@ -55,6 +55,7 @@ const BusinessCreate = lazy(() => import("./pages/businesses/BusinessCreate"));
 const Layout = lazy(() => import("./components/Layout"));
 const AICopilotWidget = lazy(() => import("./components/AICopilotWidget"));
 const InteractivePageGuide = lazy(() => import("./components/InteractivePageGuide"));
+const CommandPalette = lazy(() => import("./components/CommandPalette"));
 const Dashboard = lazy(() => import("./pages/dashboard/Dashboard"));
 const BiReportBuilderPage = lazy(() => import("./pages/dashboard/BiReportBuilderPage"));
 const OwnerHomeHub = lazy(() => import("./pages/dashboard/OwnerHomeHub"));
@@ -856,6 +857,7 @@ function App() {
           </Routes>
           <AICopilotWidget />
           <InteractivePageGuide />
+          <CommandPalette />
         </Suspense>
       </BrowserRouter>
     </ErrorBoundary>
